@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/apps/" />
+  <Folder Name="/apps/app-host/">
+    <Project Path="apps/app-host/StarterRepository.AppHost.csproj" />
+  </Folder>
+</Solution>

@@ -1,8 +1,10 @@
 {
   "recommendations": [
+    "csharpier.csharpier-vscode",
     "dbaeumer.vscode-eslint",
     "EditorConfig.EditorConfig",
     "esbenp.prettier-vscode",
+    "ms-dotnettools.csdevkit",
     "nrwl.angular-console"
   ]
 }

@@ -8,11 +8,13 @@
   },
   "scripts": {
     "prepare": "husky",
-    "test": "nx run-many -t typecheck lint",
-    "ci": "nx run-many -t typecheck lint scan-secrets scan-dependencies -c ci"
+    "test": "nx run-many -t typecheck lint build",
+    "ci": "nx run-many -t typecheck lint build scan-secrets scan-dependencies -c ci",
+    "start": "nx run app-host:run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@nx/dotnet": "^24.0.2",
     "@tsconfig/node26": "^26.0.1",
     "@types/node": "^26.6.2",
     "eslint": "^10.11.0",
@@ -31,7 +33,8 @@
     "nx": false
   },
   "lint-staged": {
-    "**/*": "prettier --write --ignore-unknown"
+    "**/*": "prettier --write --ignore-unknown",
+    "**/*.{cs,csproj,props,targets,slnx}": "dotnet csharpier format"
   },
   "overrides": {
     "nx": {

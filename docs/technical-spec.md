@@ -89,6 +89,8 @@ The plugin declares the API's generated OpenAPI documents as outputs of its `bui
 
 Not caused by the plugin, but found by the spike: on the .NET 10 SDK, `dotnet test` runs xUnit v3 on Microsoft.Testing.Platform only when `global.json` opts in (`"test": { "runner": "Microsoft.Testing.Platform" }`).
 
+Found when adding the AppHost: by default, the Aspire AppHost SDK references the orchestrator (DCP) and dashboard packages for the build machine's platform, so its NuGet lock file differs between macOS and Linux, and CI's locked restore fails. The AppHost sets `AspireUseCliBundle`, and takes both from the Aspire CLI's bundle instead. With `AspireCliInvocationMode` set to `DnxPinned`, the build fetches the CLI version that matches the SDK through `dnx`, so the CLI needn't be installed.
+
 ### Front end
 
 | Concern              | Choice                                     | License · governance       | Notes                                                                                                                                                 |

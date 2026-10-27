@@ -122,7 +122,7 @@ Acceptance:
 Notes:
 
 - The AppHost moves here from the homepage changeset, so the solution's first project does something.
-- This story settles the directory layout and records it in the codebase tour (see [Open questions](#open-questions)).
+- This story settles the directory layout: Nx's `apps/` and `libs/`, with each .NET test project beside the project it tests, and the OpenTofu code in `infra/`. It's recorded in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
 
 ## Placeholder homepage
 
@@ -493,7 +493,6 @@ Acceptance:
 
 ## Open questions
 
-- `[question]` **Directory layout** (story 6). Recommended: Nx's `apps/` and `libs/`, with each .NET test project beside the project it tests, and the OpenTofu code in `infra/`. Easy to change now; harder once paths spread through workflows and docs.
 - `[question]` **How the BFF reaches the API in `dev`** (story 17). ECS Service Connect adds no load balancer, but the rollout needs another way to see the API's health, since a chiseled image can't run a `curl` health check. A private ALB target group gives a real `/health` check, at the cost of more routing. Recommended: Service Connect, with the rollout gated by the post-deploy smoke test.
 - `[question]` **The API's database role** (story 20). Row-level security doesn't apply to a table's owner, so the API should connect as a separate, less privileged role than the migrator. It's cheapest to set up before the next epic adds tenancy. Recommended: the migrator creates the role idempotently, with its password in Secrets Manager. RDS IAM authentication would avoid the password, but ties the API to AWS.
 - `[question]` **Who applies infrastructure changes** (story 9). Recommended for this epic: an operator, from the command line, following the docs, while CI checks formatting and validity. Planning on pull requests and applying on `main` can follow without a redesign (see [Leave the door open to automation](engineering-principles.md#leave-the-door-open-to-automation)).

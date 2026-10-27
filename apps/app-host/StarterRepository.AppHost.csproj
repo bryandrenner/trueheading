@@ -1,0 +1,14 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.4">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>11e3bc27-8fc3-4843-a5e2-c5de3ed99d4c</UserSecretsId>
+    <!--
+      Take the orchestrator and the dashboard from the Aspire CLI's bundle,
+      rather than from NuGet packages for the build machine's platform, so the
+      lock file is the same on every platform. The build fetches the CLI version
+      that matches this SDK through `dnx`, so it needn't be installed.
+    -->
+    <AspireUseCliBundle>true</AspireUseCliBundle>
+    <AspireCliInvocationMode>DnxPinned</AspireCliInvocationMode>
+  </PropertyGroup>
+</Project>

@@ -3,6 +3,10 @@
 *.json            text
 *.md              text
 *.ts              text
+*.cs              text
+*.csproj          text
+*.props           text
+*.slnx            text
 
 .husky/pre-commit text
 .gitattributes    text
@@ -14,3 +18,4 @@ LICENSE           text
 
 .vscode/*.json    linguist-language=jsonc
 package-lock.json linguist-generated=true -merge
+.prettierignore   text

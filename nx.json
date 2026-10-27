@@ -4,11 +4,49 @@
   "neverConnectToCloud": true,
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": ["{workspaceRoot}/.nvmrc", "{workspaceRoot}/nx.json"]
+    "sharedGlobals": ["{workspaceRoot}/.nvmrc", "{workspaceRoot}/nx.json"],
+    "production": [
+      "default",
+      "!{projectRoot}/**/*.Tests/**/*",
+      "!{projectRoot}/**/bin/**/*",
+      "!{projectRoot}/**/obj/**/*"
+    ]
   },
   "targetDefaults": {
-    "lint": { "cache": true },
-    "typecheck": { "cache": true }
+    "lint": {
+      "cache": true
+    },
+    "typecheck": {
+      "cache": true
+    }
   },
-  "tui": { "autoExit": true }
+  "tui": {
+    "autoExit": true
+  },
+  "plugins": [
+    {
+      "plugin": "@nx/dotnet",
+      "options": {
+        "restore": {
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "build": {
+          "dependsOn": ["restore", "^build"],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

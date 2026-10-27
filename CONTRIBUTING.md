@@ -6,6 +6,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
   - [One-time workstation setup](#one-time-workstation-setup)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
 - [Common tasks](#common-tasks)
+- [Codebase tour](#codebase-tour)
 - [Continuous integration](#continuous-integration)
   - [One-time repository setup](#one-time-repository-setup)
 - [Uncommon Tasks](#uncommon-tasks)
@@ -33,6 +34,26 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
+3. **Install the .NET SDK.**
+
+   See [global.json](global.json) for the required version. Any later patch in the same feature band, or a later feature band, also works. Download it from [.NET's download page](https://dotnet.microsoft.com/download/dotnet), or install it with Homebrew:
+
+   ```sh
+   brew install --cask dotnet-sdk
+   ```
+
+4. **Trust the HTTPS development certificate.**
+
+   The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. Create it and trust it once per workstation:
+
+   ```sh
+   dotnet dev-certs https --trust
+   ```
+
+   On macOS, this asks for your password, to add the certificate to your login keychain. To confirm it worked, run `dotnet dev-certs https --check --trust`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+
+5. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
+
 ### After switching to a different commit
 
 1. **Confirm the correct Node version is active.**
@@ -53,9 +74,22 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    ```sh
    npm install
+   dotnet tool restore
    ```
 
+   `dotnet tool restore` installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs. NuGet packages are restored by the build.
+
 ## Common tasks
+
+**Start the local system:**
+
+```sh
+npm start
+```
+
+This builds and starts the Aspire AppHost, which starts every host. It prints the Aspire dashboard's URL, including a login token, and opens it in the browser. The dashboard shows each host's logs, traces, and metrics. Press Ctrl+C to stop everything.
+
+To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging.
 
 Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `npx nx report` shows where the cache is.
 
@@ -67,7 +101,7 @@ These checks run fast and are suitable to run frequently during development.
 npm test
 ```
 
-This includes type-checking and linting.
+This includes type-checking, linting, and building the .NET solution. Compiler and analyzer warnings stay warnings.
 
 <!-- TBD unit testing -->
 
@@ -79,7 +113,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, stricter linting that fails on any warning, and the security scans (see [Uncommon tasks](#uncommon-tasks)).
+This includes type-checking, linting and building that fail on any warning, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -92,6 +126,26 @@ npx nx reset
 ```
 
 This also stops the Nx daemon. Use it when a cached result looks stale.
+
+## Codebase tour
+
+| Path                                                 | What's there                                                                                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `StarterRepository.AppHost`. |
+| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                   |
+| `infra/`                                             | OpenTofu code. None yet.                                                                                                                                        |
+| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                    |
+| [StarterRepository.slnx](StarterRepository.slnx)     | The .NET solution. Add each new .NET project to it.                                                                                                             |
+| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                  |
+| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                              |
+| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                     |
+| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                       |
+
+Conventions:
+
+- A .NET project's namespace starts with `StarterRepository`, such as `StarterRepository.Api`. Its Nx project is named for the deployable or library alone, such as `api`, by a `project.json` beside the `.csproj` that holds only `name` and any target overrides. See [Conventions at one-way doors](docs/technical-spec.md#conventions-at-one-way-doors).
+- A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `StarterRepository.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
+- Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 
 ## Continuous integration
 
@@ -194,6 +248,25 @@ Never disable a scan. Instead, add an allowlist entry that states why the findin
 
 > [!CAUTION]
 > If gitleaks finds a real secret, revoke and replace the secret first. Deleting it from the repository, or even rewriting history, doesn't undo the leak.
+
+**Format C# and MSBuild files:**
+
+```sh
+dotnet csharpier format .
+```
+
+CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files automatically on commit, as Prettier does the rest.
+
+**Add or update a NuGet package:**
+
+1. Set its version in [Directory.Packages.props](Directory.Packages.props), with a `PackageVersion` item.
+2. Reference it, without a version, from each project that uses it, with a `PackageReference` item.
+3. Run `npm test`. Its restore updates each affected project's `packages.lock.json`. Commit those with the change, since CI restores in locked mode, and fails if they're stale.
+
+**Upgrade .NET or Aspire:**
+
+- For the .NET SDK, update the version in [global.json](global.json).
+- For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/StarterRepository.AppHost.csproj). The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
 
 **Upgrade Nx:**
 

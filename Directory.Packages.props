@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Each package's version is set here, once for the solution. The Aspire
+    AppHost SDK adds `Aspire.Hosting.AppHost` itself, at the SDK's version, so
+    it isn't listed.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+</Project>

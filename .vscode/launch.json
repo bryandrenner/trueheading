@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Debug with F5, or run without debugging with Ctrl+F5.
+      "name": "app-host",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/app-host/StarterRepository.AppHost.csproj"
+    }
+  ]
+}
