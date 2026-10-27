@@ -1,5 +1,7 @@
 # Contributing
 
+This document is for every contributor, human or agent. Agents start from [AGENTS.md](AGENTS.md), which points here, so keep instructions in this document rather than in agent instruction files.
+
 - [Quick start](#quick-start)
   - [One-time workstation setup](#one-time-workstation-setup)
   - [After switching to a different commit](#after-switching-to-a-different-commit)

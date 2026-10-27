@@ -1,0 +1,31 @@
+# Agent instructions
+
+This file points to the repository's docs. They're written for every contributor, human or agent, so this file doesn't repeat them.
+
+## Read first
+
+- [README.md](README.md): what the product is, and its domain terms, such as user, team, membership, and staff.
+- [CONTRIBUTING.md](CONTRIBUTING.md): setup, commands, and how to work in the repository.
+
+## Read for the task at hand
+
+| Document                                                         | Read it when you're                                                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [docs/product-vision.md](docs/product-vision.md)                 | deciding what a feature should do, and for whom                                                         |
+| [docs/engineering-principles.md](docs/engineering-principles.md) | designing, implementing, or reviewing a change, or weighing a trade-off                                 |
+| [docs/technical-spec.md](docs/technical-spec.md)                 | choosing a tool or library, or following a convention, such as names, hostnames, identifiers, or errors |
+| [docs/upcoming-epics.md](docs/upcoming-epics.md)                 | working out what's being built now and next, and why                                                    |
+| [docs/upcoming-stories.md](docs/upcoming-stories.md)             | implementing a story. Its "Every story" section applies to each one.                                    |
+
+## Commands
+
+[CONTRIBUTING.md](CONTRIBUTING.md#common-tasks) says what each command does and when to run it.
+
+- `npm install`
+- `npm test`
+- `npm run ci`
+
+## Keeping the docs current
+
+- When a change affects setup, commands, or how to work in the repository, update `CONTRIBUTING.md`, not this file. Update this file only to point to a new document.
+- When a change alters a decision recorded in the technical spec, update the spec.

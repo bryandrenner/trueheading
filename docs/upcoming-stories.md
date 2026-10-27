@@ -88,17 +88,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 1. Point agents to the docs
 
-As a contributing agent, I want an instruction file that points me to the repository's docs and commands, so that I start from the same source as human contributors.
-
-Acceptance:
-
-- `AGENTS.md`, at the repository's root, points to `README.md`, `CONTRIBUTING.md`, and the documents in `docs/`, and says which to read for what. It names the commands rather than restating how they work.
-- Tool-specific instruction files, such as `CLAUDE.md`, only import or point to `AGENTS.md`.
-- Given a new agent session with no other context, when it's asked how to run the checks, then it answers from `CONTRIBUTING.md`, by way of `AGENTS.md`.
-
-Notes:
-
-- One source, with pointers (see [Agent-ready by default](engineering-principles.md#agent-ready-by-default)). Later stories update `CONTRIBUTING.md`, not this file, unless a new doc needs a pointer.
+Done: [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imports it.
 
 ### 2. Spike the Nx .NET plugin
 
