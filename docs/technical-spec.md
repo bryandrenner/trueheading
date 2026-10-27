@@ -167,7 +167,6 @@ axe-core accessibility checks run at three levels: in stories, in component test
 | TypeScript | Already configured: strict `tsc`, typescript-eslint `strictTypeChecked`, and Prettier. Add `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, and `@tanstack/eslint-plugin-query`.                                                                               |
 | C#         | `Nullable` enabled, `AnalysisLevel` set to `latest-recommended`, and `EnforceCodeStyleInBuild`. Warnings become errors in CI. **CSharpier** (MIT, single maintainer) formats on commit; it's fast enough for a hook, unlike `dotnet format`, which is the exit path. |
 | OpenTofu   | `tofu fmt`, `tofu validate`, and TFLint (MPL-2.0).                                                                                                                                                                                                                   |
-| Markdown   | markdownlint-cli2 (MIT).                                                                                                                                                                                                                                             |
 | Hooks      | husky and lint-staged (already configured). Formatters only; slower checks run in CI.                                                                                                                                                                                |
 
 ### Containers and local environment

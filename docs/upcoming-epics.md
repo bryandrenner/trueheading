@@ -103,7 +103,7 @@ Workspace and build (see [Workspace and build](technical-spec.md#workspace-and-b
 - A `.slnx` solution with Central Package Management, NuGet lock files, and `Directory.Build.props` setting compiler strictness: `Nullable`, `AnalysisLevel` set to `latest-recommended`, `EnforceCodeStyleInBuild`, and warnings as errors in CI.
 - Nx with the `@nx/dotnet` plugin, over npm workspaces. `npm test` and `npm run ci` delegate to Nx targets, and `npm start` runs the Aspire AppHost.
 - Projects named per the [naming convention](technical-spec.md#conventions-at-one-way-doors), such as the `StarterRepository.Api` namespace.
-- CSharpier added to lint-staged. markdownlint-cli2. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
+- CSharpier added to lint-staged. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
 - VS Code launch and task configurations for each host, each test suite, and the focused test.
 
 Hosts and libraries (see [Deployables](technical-spec.md#deployables)):

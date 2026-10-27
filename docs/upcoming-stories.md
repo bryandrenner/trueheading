@@ -100,10 +100,9 @@ As a contributing developer, I want `npm test` and `npm run ci` to run through N
 
 Acceptance:
 
-- When I run `npm test`, then Nx runs the quick checks: typechecking, ESLint, and markdownlint-cli2.
+- When I run `npm test`, then Nx runs the quick checks: typechecking and ESLint.
 - When I run `npm run ci`, then Nx runs all checks, and ESLint fails on any warning.
 - When I run either again with no changes, then the results replay from the local Nx cache.
-- The existing docs pass markdownlint-cli2. Rules that conflict with Prettier, such as line length, are turned off, and any other disabled rule states its reason.
 
 Notes:
 
