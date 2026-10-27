@@ -1,4 +1,4 @@
-# B2C SaaS Foundation
+# B2C Starter Repository
 
 > [!NOTE]
 > See [CONTRIBUTING.md](CONTRIBUTING.md) for a developer quick-start.
@@ -11,7 +11,7 @@
 
 ## Introduction
 
-The Foundation is is a deploy-ready, fully instrumented, open-source starter repository for consumer (B2C) SaaS. A startup duplicates it and has a working product skeleton on day one.
+The B2C Starter Repository is a deploy-ready, fully instrumented, open-source foundation for consumer (B2C) SaaS. A startup duplicates it and has a working product skeleton on day one.
 
 Every runtime, framework, and dependency is preselected and preconfigured. Foundational tooling decisions — runtime, language, APIs, front end, CMS, documentation, frameworks, deployment — have been made deliberately, up front, to maximize robustness and minimize future distractions and refactors.
 
@@ -21,7 +21,7 @@ Alongside those, it ships a minimal example feature ("BusinessItem") and the ess
 
 ## Disambiguating concepts
 
-The Foundation itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
+The Starter Repository itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
 
 Within a product instance:
 

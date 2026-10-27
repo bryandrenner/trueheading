@@ -1,5 +1,5 @@
 {
-  "name": "@bryandrenner/sovereign-stack",
+  "name": "@bryandrenner/b2c-starter-repository",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "test": "tsc && eslint",
-    "test:all": "tsc && CI=true eslint --max-warnings 0"
+    "ci": "tsc && CI=true eslint --max-warnings 0"
   },
   "dependencies": {},
   "devDependencies": {

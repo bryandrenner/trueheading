@@ -762,6 +762,7 @@ Capabilities for the product org's developers, and their LLM agents, who build o
 
 #### Build and quality tooling
 
+- `[mvp]` One command starts the whole system locally.
 - `[mvp]` Preconfigured automated test suites.
 - `[mvp]` Build operations.
 - `[mvp]` CI/CD wired end-to-end, so the first commit deploys.
@@ -777,6 +778,7 @@ Capabilities for the product org's developers, and their LLM agents, who build o
 
 - `[mvp]` Migrations: versioned, ordered database migrations that are applied automatically as part of deployment, so schema changes ship with the code that needs them.
 - `[mvp]` Seed data: an idempotent seeding routine can hydrate a local development database on demand.
+  - Demo data is easy to define, and grows with each entity it exercises.
 
 #### Upstream updates
 

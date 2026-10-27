@@ -91,7 +91,7 @@ Format-checking is omitted, because formatting runs automatically on commit.
 npx tsc
 ```
 
-This is performed as a part of `npm test` and `npm run test:all`.
+This is performed as a part of `npm test` and `npm run ci`.
 
 **Lint:**
 
@@ -99,7 +99,7 @@ This is performed as a part of `npm test` and `npm run test:all`.
 npx eslint
 ```
 
-This is performed as a part of `npm test` and `npm run test:all`.
+This is performed as a part of `npm test` and `npm run ci`.
 
 Strict:
 
@@ -107,7 +107,7 @@ Strict:
 CI=true npx eslint --max-warnings 0
 ```
 
-This is performed as a part of `npm run test:all`.
+This is performed as a part of `npm run ci`.
 
 **Check formatting:**
 
