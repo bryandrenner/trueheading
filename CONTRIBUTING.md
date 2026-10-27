@@ -38,6 +38,8 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 ## Common tasks
 
+Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `npx nx report` shows where the cache is.
+
 **Run quick checks:**
 
 These checks run fast and are suitable to run frequently during development.
@@ -58,11 +60,19 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking and stricter linting.
+This includes type-checking and stricter linting, which fails on any warning.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
 <!-- TBD unit testing, bundling, integration/E2E testing -->
+
+**Clear the Nx cache:**
+
+```sh
+npx nx reset
+```
+
+This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Uncommon Tasks
 
@@ -90,7 +100,7 @@ Format-checking is omitted, because formatting runs automatically on commit.
 **Type-check:**
 
 ```sh
-npx tsc
+npx nx typecheck workspace
 ```
 
 This is performed as a part of `npm test` and `npm run ci`.
@@ -98,15 +108,15 @@ This is performed as a part of `npm test` and `npm run ci`.
 **Lint:**
 
 ```sh
-npx eslint
+npx nx lint workspace
 ```
 
-This is performed as a part of `npm test` and `npm run ci`.
+This is performed as a part of `npm test`.
 
 Strict:
 
 ```sh
-CI=true npx eslint --max-warnings 0
+npx nx lint workspace --configuration ci
 ```
 
 This is performed as a part of `npm run ci`.
@@ -118,3 +128,14 @@ npx prettier --check .
 ```
 
 Formatting is performed automatically on commit.
+
+**Upgrade Nx:**
+
+```sh
+npx nx migrate latest
+npx nx migrate --run-migrations
+```
+
+See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Then check whether `package.json` still needs its `overrides` entry for `undici`. Nx 24.0.2 pins a vulnerable `undici`, so the entry lifts it to a patched version. Once `npm ls undici` shows that Nx's own pin is patched, remove the entry.
+
+Nx's install script is denied in `package.json`'s `allowScripts`. It only updates the Nx Cloud client, which this repository doesn't use.

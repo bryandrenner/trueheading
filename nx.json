@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "sharedGlobals": ["{workspaceRoot}/.nvmrc", "{workspaceRoot}/nx.json"]
+  },
+  "targetDefaults": {
+    "lint": { "cache": true },
+    "typecheck": { "cache": true }
+  },
+  "tui": { "autoExit": true }
+}

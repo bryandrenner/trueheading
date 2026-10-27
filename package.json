@@ -8,10 +8,9 @@
   },
   "scripts": {
     "prepare": "husky",
-    "test": "tsc && eslint",
-    "ci": "tsc && CI=true eslint --max-warnings 0"
+    "test": "nx run-many -t typecheck lint",
+    "ci": "nx run-many -t typecheck lint -c ci"
   },
-  "dependencies": {},
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tsconfig/node26": "^26.0.1",
@@ -22,14 +21,24 @@
     "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "lint-staged": "^17.5.1",
+    "nx": "^24.0.2",
     "prettier": "3.9.10",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1"
   },
   "allowScripts": {
-    "protobufjs@7.6.6": true
+    "protobufjs@7.6.6": true,
+    "nx": false
   },
   "lint-staged": {
     "**/*": "prettier --write --ignore-unknown"
+  },
+  "overrides": {
+    "nx": {
+      "undici": "^7.30.1"
+    }
+  },
+  "nx": {
+    "includedScripts": []
   }
 }

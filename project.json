@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "name": "workspace",
+  "targets": {
+    "lint": {
+      "command": "eslint",
+      "inputs": [
+        "{projectRoot}/**/*.ts",
+        "{projectRoot}/eslint.config.ts",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/.gitignore",
+        "sharedGlobals"
+      ],
+      "configurations": {
+        "ci": {
+          "env": { "CI": "true" },
+          "args": "--max-warnings 0"
+        }
+      }
+    },
+    "typecheck": {
+      "command": "tsc",
+      "inputs": [
+        "{projectRoot}/**/*.ts",
+        "{projectRoot}/tsconfig.json",
+        "sharedGlobals"
+      ]
+    }
+  }
+}
