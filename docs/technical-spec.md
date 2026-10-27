@@ -67,12 +67,27 @@ Shared libraries:
 
 ### Workspace and build
 
-| Concern                | Choice                                                       | License · governance  | Notes                                                                                                             |
-| ---------------------- | ------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Monorepo orchestration | Nx, using the official `@nx/dotnet` plugin                   | MIT · Nrwl            | Polyglot task graph with caching. The `@nx/dotnet` plugin is young (October 2025). Local cache only; no Nx Cloud. |
-| JS packages            | npm workspaces                                               | Artistic-2.0 · GitHub | Already in place. Vanilla.                                                                                        |
-| .NET solution          | `.slnx`, Central Package Management, `Directory.Build.props` | MIT · .NET Foundation | One place for package versions and compiler strictness.                                                           |
-| Bundler / dev server   | Vite                                                         | MIT · VoidZero        | Used by the SPAs, Storybook, and Vitest.                                                                          |
+| Concern                | Choice                                                       | License · governance  | Notes                                                                                                                                                              |
+| ---------------------- | ------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Monorepo orchestration | Nx, using the official `@nx/dotnet` plugin                   | MIT · Nrwl            | Polyglot task graph with caching. The `@nx/dotnet` plugin is young (October 2025), so it was [spiked](#nx-and-net) before adoption. Local cache only; no Nx Cloud. |
+| JS packages            | npm workspaces                                               | Artistic-2.0 · GitHub | Already in place. Vanilla.                                                                                                                                         |
+| .NET solution          | `.slnx`, Central Package Management, `Directory.Build.props` | MIT · .NET Foundation | One place for package versions and compiler strictness.                                                                                                            |
+| Bundler / dev server   | Vite                                                         | MIT · VoidZero        | Used by the SPAs, Storybook, and Vitest.                                                                                                                           |
+
+#### Nx and .NET
+
+A spike (October 2026, Nx and `@nx/dotnet` 24.0.2, .NET SDK 10.0.201) kept the plugin. Over npm workspaces, with a `.slnx` solution using Central Package Management and NuGet lock files, it inferred build and test targets, replayed unchanged work from the local cache, rebuilt only affected projects, ordered a JavaScript target after a .NET one, and ran the Aspire AppHost as a long-running target, shutting it down cleanly on Ctrl+C. It needs these workarounds:
+
+- **Restore before build.** The plugin's `build` targets pass `--no-restore`, so a fresh clone fails to build. Turn on the plugin's opt-in `restore` target, uncached so it can never replay without its files, and make `build` depend on it, through the plugin's options in `nx.json`.
+- **Declare test projects without a restore.** The plugin infers `test` targets from MSBuild's `IsTestProject`, which the test packages set only after a restore. On a fresh clone, `nx run-many -t test` otherwise finds no tests, and succeeds. `Directory.Build.props` sets `IsTestProject` for every project whose name ends in `.Tests`.
+- **Name projects by convention.** The plugin names a project after its `.csproj` file, such as `StarterRepository.Api`. A `project.json` beside it, holding only `name`, gives the Nx project name, such as `api`.
+- **Run the AppHost continuously.** The inferred `run` target isn't continuous, so `app-host`'s `project.json` marks it `continuous: true`.
+- **Make generated clients affected by their source.** A JavaScript target that depends on a .NET target, such as `api-client`'s generation after `api`'s build, needs `implicitDependencies` as well as `dependsOn`. Without it, `nx affected` misses the JavaScript project when only the .NET project changes.
+- **Create `nx.json` before `nx add @nx/dotnet`.** The plugin's init generator fails in a workspace without one.
+
+The plugin declares the API's generated OpenAPI documents as outputs of its `build` target, so they cache and restore with the build.
+
+Not caused by the plugin, but found by the spike: on the .NET 10 SDK, `dotnet test` runs xUnit v3 on Microsoft.Testing.Platform only when `global.json` opts in (`"test": { "runner": "Microsoft.Testing.Platform" }`).
 
 ### Front end
 

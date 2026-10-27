@@ -92,20 +92,7 @@ Done: [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imp
 
 ### 2. Spike the Nx .NET plugin
 
-As a contributing developer, I want the young `@nx/dotnet` plugin tested against this repository's needs before anything depends on it, so that switching away stays cheap if it falls short.
-
-Acceptance:
-
-- A throwaway branch shows whether `@nx/dotnet`, over npm workspaces, can:
-  - infer build and test targets for a `.slnx` solution that uses Central Package Management
-  - cache those targets locally, and rerun only what a change affects
-  - order a JavaScript target after a .NET one, as generating `api-client` will follow generating the API's OpenAPI documents
-  - run the Aspire AppHost as a long-running target
-- The finding is recorded in the technical spec: keep the plugin (noting any workarounds), or take the exit path, Nx targets that wrap the `dotnet` CLI (see [Accepted risks](technical-spec.md#accepted-risks)).
-
-Notes:
-
-- Time-box it. The spike's code is thrown away, and later stories rebuild what's kept, test-first (see [Test-driven development](engineering-principles.md#test-driven-development)).
+Done: the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
 
 ### 3. Run the checks through Nx
 
