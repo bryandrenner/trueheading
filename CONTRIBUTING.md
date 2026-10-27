@@ -6,6 +6,8 @@ This document is for every contributor, human or agent. Agents start from [AGENT
   - [One-time workstation setup](#one-time-workstation-setup)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
 - [Common tasks](#common-tasks)
+- [Continuous integration](#continuous-integration)
+  - [One-time repository setup](#one-time-repository-setup)
 - [Uncommon Tasks](#uncommon-tasks)
 
 ## Quick start
@@ -73,6 +75,23 @@ npx nx reset
 ```
 
 This also stops the Nx daemon. Use it when a cached result looks stale.
+
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs `npm run ci` on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
+
+Keep build logic out of workflows. A workflow step calls an npm script or an Nx target, so that the checks run the same way locally, and the workflows port to another CI service. Pin each action by its full commit SHA, with the release tag in a comment.
+
+### One-time repository setup
+
+An administrator requires the check before merging, in the repository's settings on GitHub. This is a manual step, since the setting isn't stored in the repository.
+
+1. In **Settings** > **Rules** > **Rulesets**, create a branch ruleset targeting the default branch.
+2. Turn on **Require status checks to pass**, and add the **Verify** check, from GitHub Actions.
+
+A required check also rejects direct pushes to `main`, since a pushed commit has no result yet. Add anyone who still pushes directly to the ruleset's bypass list. Rulesets on a private repository need a paid GitHub plan.
+
+See GitHub's [guide to creating rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
 
 ## Uncommon Tasks
 
