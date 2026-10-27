@@ -8,12 +8,17 @@
     "production": [
       "default",
       "!{projectRoot}/**/*.Tests/**/*",
+      "!{projectRoot}/**/*.test.ts",
+      "!{projectRoot}/vitest.config.ts",
       "!{projectRoot}/**/bin/**/*",
       "!{projectRoot}/**/obj/**/*"
     ]
   },
   "targetDefaults": {
     "lint": {
+      "cache": true
+    },
+    "test": {
       "cache": true
     },
     "typecheck": {

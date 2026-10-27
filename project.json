@@ -5,9 +5,9 @@
     "lint": {
       "command": "eslint",
       "inputs": [
-        "{projectRoot}/**/*.ts",
+        "{workspaceRoot}/**/*.ts",
+        "{workspaceRoot}/**/tsconfig.json",
         "{projectRoot}/eslint.config.ts",
-        "{projectRoot}/tsconfig.json",
         "{projectRoot}/.gitignore",
         "sharedGlobals"
       ],

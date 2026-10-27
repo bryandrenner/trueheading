@@ -3,6 +3,7 @@
 *.json            text
 *.md              text
 *.ts              text
+*.astro           text
 *.cs              text
 *.csproj          text
 *.props           text

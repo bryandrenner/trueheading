@@ -8,8 +8,8 @@
   },
   "scripts": {
     "prepare": "husky",
-    "test": "nx run-many -t typecheck lint build",
-    "ci": "nx run-many -t typecheck lint build scan-secrets scan-dependencies -c ci",
+    "test": "nx run-many -t typecheck lint build test",
+    "ci": "nx run-many -t typecheck lint build test scan-secrets scan-dependencies -c ci",
     "start": "nx run app-host:run"
   },
   "devDependencies": {
@@ -25,12 +25,14 @@
     "lint-staged": "^17.5.1",
     "nx": "^24.0.2",
     "prettier": "3.9.10",
+    "prettier-plugin-astro": "1.1.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.1"
   },
   "allowScripts": {
     "protobufjs@7.6.6": true,
-    "nx": false
+    "nx": false,
+    "fsevents": false
   },
   "lint-staged": {
     "**/*": "prettier --write --ignore-unknown",
@@ -43,5 +45,9 @@
   },
   "nx": {
     "includedScripts": []
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ]
 }

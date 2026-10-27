@@ -11,6 +11,10 @@ node_modules/
 .nx/cache/
 .nx/workspace-data/
 
+# Astro
+**/.astro/
+**/dist/
+
 # .NET
 **/bin/
 **/obj/

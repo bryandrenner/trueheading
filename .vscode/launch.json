@@ -7,6 +7,39 @@
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/apps/app-host/StarterRepository.AppHost.csproj"
+    },
+    {
+      // The Astro dev server alone, without the AppHost. Debugs the pages'
+      // server-side code, such as their frontmatter.
+      "name": "public-website",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev --workspace apps/public-website",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "public-website: tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run"],
+      "cwd": "${workspaceFolder}/apps/public-website",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Runs the test file open in the editor. To debug the test at the
+      // cursor, use the Vitest extension's gutter icons instead.
+      "name": "public-website: tests in current file",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}/apps/public-website",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
     }
   ]
 }

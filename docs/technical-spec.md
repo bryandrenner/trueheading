@@ -162,12 +162,15 @@ The vision's three homes for content, each with its own tool:
 
 axe-core accessibility checks run at three levels: in stories, in component tests, and in end-to-end tests.
 
+Astro pages and components are tested in Vitest by rendering them to HTML with Astro's container API, and querying the result with jsdom. The container API is still marked experimental, so an Astro upgrade may change it; only tests depend on it.
+
 ### Static analysis and formatting
 
 | Scope      | Choice                                                                                                                                                                                                                                                               |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | TypeScript | Already configured: strict `tsc`, typescript-eslint `strictTypeChecked`, and Prettier. Add `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, and `@tanstack/eslint-plugin-query`.                                                                               |
 | C#         | `Nullable` enabled, `AnalysisLevel` set to `latest-recommended`, and `EnforceCodeStyleInBuild`. Warnings become errors in CI. **CSharpier** (MIT, single maintainer) formats on commit; it's fast enough for a hook, unlike `dotnet format`, which is the exit path. |
+| Astro      | `astro check` typechecks `.astro` files. Prettier formats them through `prettier-plugin-astro`, pinned exactly like Prettier, since it decides formatting too.                                                                                                       |
 | OpenTofu   | `tofu fmt`, `tofu validate`, and TFLint (MPL-2.0).                                                                                                                                                                                                                   |
 | Hooks      | husky and lint-staged (already configured). Formatters only; slower checks run in CI.                                                                                                                                                                                |
 

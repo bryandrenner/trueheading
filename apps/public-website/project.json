@@ -1,0 +1,31 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "public-website",
+  "targets": {
+    "build": {
+      "command": "astro build",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": true,
+      "inputs": ["production"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "dev": {
+      "command": "astro dev --ignore-lock",
+      "options": { "cwd": "{projectRoot}" },
+      "continuous": true
+    },
+    "test": {
+      "command": "vitest run",
+      "options": { "cwd": "{projectRoot}" }
+    },
+    "typecheck": {
+      "command": "astro check",
+      "options": { "cwd": "{projectRoot}" },
+      "configurations": {
+        "ci": {
+          "args": "--minimumFailingSeverity warning"
+        }
+      }
+    }
+  }
+}

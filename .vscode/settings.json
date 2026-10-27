@@ -1,5 +1,11 @@
 {
   "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // Prettier formats Astro files through `prettier-plugin-astro`, but the
+  // Prettier extension doesn't claim them unless told to.
+  "prettier.documentSelectors": ["**/*.astro"],
+  "[astro]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
   "[csharp]": {
     "editor.defaultFormatter": "csharpier.csharpier-vscode"
   }

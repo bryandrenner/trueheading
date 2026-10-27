@@ -23,7 +23,7 @@ The stories that deliver the immediate epic, the [walking skeleton](upcoming-epi
 - Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are the epic's: contributing developers (human or agent), operators, and visitors. No story needs a signed-in user; sign-in arrives with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
 - Stories are grouped by the epic's [suggested changesets](upcoming-epics.md#suggested-changesets), and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, the infrastructure (stories 9 to 11) doesn't wait for the homepage (stories 7 and 8).
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
-- The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that links its pull request (or its commit, if it landed without one). When the epic is done, replace this document's stories with the next epic's.
+- The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that summarizes what landed. When the epic is done, replace this document's stories with the next epic's.
 
 ### Changes from the suggested changesets
 
@@ -59,7 +59,7 @@ Besides its own acceptance scenarios, each story:
 | 4   | ✅ Done: [Verify every pull request in CI](#4-verify-every-pull-request-in-ci)                                         | Contributing developers            | 3          |
 | 5   | ✅ Done: [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
 | 6   | ✅ Done: [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)      | Contributing developers            | 2, 4       |
-| 7   | [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                                        | Contributing developers            | 6          |
+| 7   | ✅ Done: [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                               | Contributing developers            | 6          |
 | 8   | [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                                | Operators                          | 5, 7       |
 | 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                                        | Operators                          | —          |
 | 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                                       | Operators                          | 9          |
@@ -88,45 +88,33 @@ Besides its own acceptance scenarios, each story:
 
 ### 1. Point agents to the docs
 
-✅ Done in [`584936e`](https://github.com/bryandrenner/b2c-saas-foundation/commit/584936eab24b548811410847432fd7c6ad74b984): [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imports it.
+✅ Done: [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imports it.
 
 ### 2. Spike the Nx .NET plugin
 
-✅ Done in [`c680c1a`](https://github.com/bryandrenner/b2c-saas-foundation/commit/c680c1a3674565aa4dbdb969fb67557e033ec362): the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
+✅ Done: the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
 
 ### 3. Run the checks through Nx
 
-✅ Done in [`6b521a2`](https://github.com/bryandrenner/b2c-saas-foundation/commit/6b521a23bc63ec0612df8566d48adbbb1a0e54b4): `npm test` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan in [`138d07c`](https://github.com/bryandrenner/b2c-saas-foundation/commit/138d07c954290e616c9463a85ac04bf0bd56f460).
+✅ Done: `npm test` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan.
 
 ### 4. Verify every pull request in CI
 
-✅ Done in [`b5694d1`](https://github.com/bryandrenner/b2c-saas-foundation/commit/b5694d1f851a883f0c9df2b064771171ea42a2c3): the [CI workflow](../.github/workflows/ci.yml) runs `npm run ci` on each pull request and each commit to `main`. Requiring its **Verify** check is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
+✅ Done: the [CI workflow](../.github/workflows/ci.yml) runs `npm run ci` on each pull request and each commit to `main`. Requiring its **Verify** check is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 5. Scan for leaked secrets and vulnerable dependencies
 
-✅ Done in [`6d71a75`](https://github.com/bryandrenner/b2c-saas-foundation/commit/6d71a75b8a7d6706cc750a1c821bbd1856e07d1b): gitleaks and OSV-Scanner run as Nx targets in `npm run ci`, from upstream images pinned by digest, with Podman. Turning on push protection is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
+✅ Done: gitleaks and OSV-Scanner run as Nx targets in `npm run ci`, from upstream images pinned by digest, with Podman. Turning on push protection is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 6. Build .NET strictly and start it with one command
 
-✅ Done in [`66e061a`](https://github.com/bryandrenner/b2c-saas-foundation/commit/66e061a586d2fd5549e99d2fd3d9338d4faeae9b): `npm start` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
+✅ Done: `npm start` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
 
 ## Placeholder homepage
 
 ### 7. Run the placeholder homepage locally
 
-As a contributing developer, I want the public website's placeholder homepage running under `npm start`, so that the first deployable exists before there's anywhere to deploy it.
-
-Acceptance:
-
-- When I run `npm start`, then the AppHost starts the Astro dev server, and the homepage shows the product's name, the B2C Starter Repository.
-- When I edit the page, then the browser reloads it.
-- An Nx build target produces the static site, and `npm run ci` runs it.
-- The page is semantic HTML: a `lang` attribute, a title, a `main` landmark, and one top-level heading.
-
-Notes:
-
-- One plain Astro page. Starlight arrives with the help center, in the [public website epic](upcoming-epics.md#public-website-and-help-center).
-- Automated accessibility checks of this page arrive with the [end-to-end test](#24-test-the-journey-end-to-end).
+✅ Done: `npm start` runs the public website's Astro dev server, in [`apps/public-website`](../apps/public-website), and a Vitest test checks the page's semantic HTML. When Astro detects an AI agent, `astro dev` runs in the background unless given `--ignore-lock` (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#uncommon-tasks)).
 
 ### 8. Package the homepage as an image
 

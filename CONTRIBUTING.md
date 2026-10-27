@@ -6,6 +6,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
   - [One-time workstation setup](#one-time-workstation-setup)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
 - [Common tasks](#common-tasks)
+- [Deployables](#deployables)
 - [Codebase tour](#codebase-tour)
 - [Continuous integration](#continuous-integration)
   - [One-time repository setup](#one-time-repository-setup)
@@ -87,7 +88,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 npm start
 ```
 
-This builds and starts the Aspire AppHost, which starts every host. It prints the Aspire dashboard's URL, including a login token, and opens it in the browser. The dashboard shows each host's logs, traces, and metrics. Press Ctrl+C to stop everything.
+This builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables). It prints the Aspire dashboard's URL, including a login token, and opens it in the browser. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything.
 
 To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging.
 
@@ -101,9 +102,7 @@ These checks run fast and are suitable to run frequently during development.
 npm test
 ```
 
-This includes type-checking, linting, and building the .NET solution. Compiler and analyzer warnings stay warnings.
-
-<!-- TBD unit testing -->
+This includes type-checking, linting, building every project, and the unit tests. Compiler and analyzer warnings stay warnings.
 
 **Run all checks:**
 
@@ -113,11 +112,11 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, linting and building that fail on any warning, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This includes type-checking, linting and building that fail on any warning, the unit tests, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
-<!-- TBD unit testing, bundling, integration/E2E testing -->
+<!-- TBD integration/E2E testing -->
 
 **Clear the Nx cache:**
 
@@ -127,11 +126,18 @@ npx nx reset
 
 This also stops the Nx daemon. Use it when a cached result looks stale.
 
+## Deployables
+
+| Deployable         | Nx project       | What it is                                                                                                |
+| ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| **Public website** | `public-website` | The product's public face, built with [Astro](https://docs.astro.build). For now, a placeholder homepage. |
+
 ## Codebase tour
 
 | Path                                                 | What's there                                                                                                                                                    |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `StarterRepository.AppHost`. |
+| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page.                                                                                                        |
 | `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                   |
 | `infra/`                                             | OpenTofu code. None yet.                                                                                                                                        |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                    |
@@ -145,6 +151,8 @@ Conventions:
 
 - A .NET project's namespace starts with `StarterRepository`, such as `StarterRepository.Api`. Its Nx project is named for the deployable or library alone, such as `api`, by a `project.json` beside the `.csproj` that holds only `name` and any target overrides. See [Conventions at one-way doors](docs/technical-spec.md#conventions-at-one-way-doors).
 - A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `StarterRepository.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
+- A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
+- A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 
 ## Continuous integration
@@ -215,6 +223,34 @@ npx nx lint workspace --configuration ci
 
 This is performed as a part of `npm run ci`.
 
+**Run the unit tests:**
+
+```sh
+npx nx run-many -t test
+npx nx test public-website
+```
+
+These are performed as a part of `npm test` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
+
+**Run the public website alone:**
+
+```sh
+npx nx dev public-website
+```
+
+This starts Astro's dev server, without the AppHost, and prints its URL. To debug the pages' server-side code, run the **public-website** configuration in VS Code's **Run and Debug** view.
+
+To build the static site into `apps/public-website/dist/`:
+
+```sh
+npx nx build public-website
+```
+
+This is performed as a part of `npm test` and `npm run ci`.
+
+> [!NOTE]
+> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script and Nx target pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
+
 **Check formatting:**
 
 ```sh
@@ -278,3 +314,7 @@ npx nx migrate --run-migrations
 See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Then check whether `package.json` still needs its `overrides` entry for `undici`. Nx 24.0.2 pins a vulnerable `undici`, so the entry lifts it to a patched version. Once `npm ls undici` shows that Nx's own pin is patched, remove the entry.
 
 Nx's install script is denied in `package.json`'s `allowScripts`. It only updates the Nx Cloud client, which this repository doesn't use.
+
+**Respond to an install script warning:**
+
+npm runs a package's install scripts only if `package.json`'s `allowScripts` allows them, and warns about any that it doesn't cover. Run `npm install-scripts ls` to review them, then allow or deny each in `allowScripts`, and say why in the commit. Deny a script that the package works without. For example, `fsevents` ships a prebuilt binary, so its script, which would only rebuild it, is denied.
