@@ -164,7 +164,7 @@ Docs (see [Contributor docs](product-vision.md#contributor-docs)):
 
 ### Suggested changesets
 
-Each is atomic and verified, and leaves `main` deployable once deployment exists. `CONTRIBUTING.md` is updated in each one, rather than at the end.
+Each is atomic and verified, and leaves `main` deployable once deployment exists. `CONTRIBUTING.md` is updated in each one, rather than at the end. [Upcoming stories](upcoming-stories.md) breaks these into stories, and notes where it departs from them.
 
 1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `npm test` and `npm run ci`, and a CI workflow that runs them.
 2. **Placeholder homepage and local orchestration.** The public website's placeholder page and its image, the Aspire AppHost, and `npm start`.
