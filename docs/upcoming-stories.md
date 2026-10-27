@@ -51,38 +51,38 @@ Besides its own acceptance scenarios, each story:
 
 ## The sequence
 
-| #   | Story                                                                                                         | For                                | Depends on |
-| --- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------- |
-| 1   | ✅ Done: [Point agents to the docs](#1-point-agents-to-the-docs)                                              | Contributing agents                | —          |
-| 2   | ✅ Done: [Spike the Nx .NET plugin](#2-spike-the-nx-net-plugin)                                               | Contributing developers            | —          |
-| 3   | [Run the checks through Nx](#3-run-the-checks-through-nx)                                                     | Contributing developers            | 2          |
-| 4   | [Verify every pull request in CI](#4-verify-every-pull-request-in-ci)                                         | Contributing developers            | 3          |
-| 5   | [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
-| 6   | [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)      | Contributing developers            | 2, 4       |
-| 7   | [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                               | Contributing developers            | 6          |
-| 8   | [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                       | Operators                          | 5, 7       |
-| 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                               | Operators                          | —          |
-| 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                              | Operators                          | 9          |
-| 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                              | Operators                          | 10         |
-| 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                | Visitors, operators                | 8, 11      |
-| 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                          | Operators                          | 11         |
-| 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                        | Contributing developers            | 6          |
-| 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                   | Contributing developers            | 14         |
-| 16  | [Test across hosts](#16-test-across-hosts)                                                                    | Contributing developers            | 14         |
-| 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                        | Operators                          | 12, 14     |
-| 18  | [Provision the dev database](#18-provision-the-dev-database)                                                  | Operators                          | 11         |
-| 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                          | Contributing developers, operators | 17, 18     |
-| 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                           | Operators                          | 19         |
-| 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                          | Contributing developers            | 3          |
-| 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                              | Contributing developers            | 14, 21     |
-| 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                      | Visitors                           | 15, 22     |
-| 24  | [Test the journey end to end](#24-test-the-journey-end-to-end)                                                | Contributing developers            | 23         |
-| 25  | [Publish the web client](#25-publish-the-web-client)                                                          | Visitors, operators                | 17, 19, 24 |
-| 26  | [Run the Grafana stack in dev](#26-run-the-grafana-stack-in-dev)                                              | Operators                          | 18         |
-| 27  | [Follow a request across hosts in Grafana](#27-follow-a-request-across-hosts-in-grafana)                      | Operators                          | 25, 26     |
-| 28  | [Flag breaking changes to the public API](#28-flag-breaking-changes-to-the-public-api)                        | Contributing developers            | 4, 15      |
-| 29  | [Keep dependencies current](#29-keep-dependencies-current)                                                    | Contributing developers            | 4          |
-| 30  | [Prove the epic from a fresh clone](#30-prove-the-epic-from-a-fresh-clone)                                    | Contributing developers, operators | All        |
+| #   | Story                                                                                                                  | For                                | Depends on |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------- |
+| 1   | ✅ Done: [Point agents to the docs](#1-point-agents-to-the-docs)                                                       | Contributing agents                | —          |
+| 2   | ✅ Done: [Spike the Nx .NET plugin](#2-spike-the-nx-net-plugin)                                                        | Contributing developers            | —          |
+| 3   | ✅ Done: [Run the checks through Nx](#3-run-the-checks-through-nx)                                                     | Contributing developers            | 2          |
+| 4   | ✅ Done: [Verify every pull request in CI](#4-verify-every-pull-request-in-ci)                                         | Contributing developers            | 3          |
+| 5   | ✅ Done: [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
+| 6   | [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)               | Contributing developers            | 2, 4       |
+| 7   | [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                                        | Contributing developers            | 6          |
+| 8   | [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                                | Operators                          | 5, 7       |
+| 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                                        | Operators                          | —          |
+| 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                                       | Operators                          | 9          |
+| 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                                       | Operators                          | 10         |
+| 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                         | Visitors, operators                | 8, 11      |
+| 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                                   | Operators                          | 11         |
+| 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                                 | Contributing developers            | 6          |
+| 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                            | Contributing developers            | 14         |
+| 16  | [Test across hosts](#16-test-across-hosts)                                                                             | Contributing developers            | 14         |
+| 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                                 | Operators                          | 12, 14     |
+| 18  | [Provision the dev database](#18-provision-the-dev-database)                                                           | Operators                          | 11         |
+| 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                                   | Contributing developers, operators | 17, 18     |
+| 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                                    | Operators                          | 19         |
+| 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                                   | Contributing developers            | 3          |
+| 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                                       | Contributing developers            | 14, 21     |
+| 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                               | Visitors                           | 15, 22     |
+| 24  | [Test the journey end to end](#24-test-the-journey-end-to-end)                                                         | Contributing developers            | 23         |
+| 25  | [Publish the web client](#25-publish-the-web-client)                                                                   | Visitors, operators                | 17, 19, 24 |
+| 26  | [Run the Grafana stack in dev](#26-run-the-grafana-stack-in-dev)                                                       | Operators                          | 18         |
+| 27  | [Follow a request across hosts in Grafana](#27-follow-a-request-across-hosts-in-grafana)                               | Operators                          | 25, 26     |
+| 28  | [Flag breaking changes to the public API](#28-flag-breaking-changes-to-the-public-api)                                 | Contributing developers            | 4, 15      |
+| 29  | [Keep dependencies current](#29-keep-dependencies-current)                                                             | Contributing developers            | 4          |
+| 30  | [Prove the epic from a fresh clone](#30-prove-the-epic-from-a-fresh-clone)                                             | Contributing developers, operators | All        |
 
 ## Workspace and CI
 
@@ -96,50 +96,15 @@ Besides its own acceptance scenarios, each story:
 
 ### 3. Run the checks through Nx
 
-As a contributing developer, I want `npm test` and `npm run ci` to run through Nx, so that the checks run the same way locally and in CI, and unchanged work replays from the cache.
-
-Acceptance:
-
-- When I run `npm test`, then Nx runs the quick checks: typechecking and ESLint.
-- When I run `npm run ci`, then Nx runs all checks, and ESLint fails on any warning.
-- When I run either again with no changes, then the results replay from the local Nx cache.
-
-Notes:
-
-- Local cache only; no Nx Cloud. Prettier keeps formatting on commit through lint-staged.
+✅ Done in [`6b521a2`](https://github.com/bryandrenner/b2c-saas-foundation/commit/6b521a23bc63ec0612df8566d48adbbb1a0e54b4): `npm test` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan in [`138d07c`](https://github.com/bryandrenner/b2c-saas-foundation/commit/138d07c954290e616c9463a85ac04bf0bd56f460).
 
 ### 4. Verify every pull request in CI
 
-As a contributing developer, I want every pull request and every commit on `main` checked automatically, so that `main` stays releasable without anyone remembering to run the checks.
-
-Acceptance:
-
-- When a pull request is opened or updated, then a GitHub Actions workflow runs `npm run ci` and reports the result on the pull request.
-- When a commit lands on `main`, then the same workflow runs on it.
-- The workflow uses the Node.js version from `.nvmrc`, installs from the lockfile with `npm ci`, and only calls npm scripts and Nx targets.
-- Every action is pinned by commit SHA.
-- `CONTRIBUTING.md` documents requiring the check in branch protection: a one-time, manual repository setting.
-
-Notes:
-
-- Keeping build logic out of the workflow keeps it portable to Forgejo Actions or Woodpecker (see [Infrastructure and delivery](technical-spec.md#infrastructure-and-delivery)).
+✅ Done in [`b5694d1`](https://github.com/bryandrenner/b2c-saas-foundation/commit/b5694d1f851a883f0c9df2b064771171ea42a2c3): the [CI workflow](../.github/workflows/ci.yml) runs `npm run ci` on each pull request and each commit to `main`. Requiring its **Verify** check is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 5. Scan for leaked secrets and vulnerable dependencies
 
-As an operator, I want each pull request scanned for secrets and for dependencies with known vulnerabilities, so that neither reaches `main`.
-
-Acceptance:
-
-- Given a pull request that adds something shaped like a secret, such as an AWS access key, when CI runs, then gitleaks fails the check and names the file and line.
-- Given a lockfile with a known-vulnerable dependency, when CI runs, then OSV-Scanner fails the check and names the package and the advisory.
-- Both scans are Nx targets, so a contributor can run them locally.
-- `CONTRIBUTING.md` says how to handle a false positive: an allowlist entry with a stated reason, never a disabled scan.
-- `CONTRIBUTING.md` documents turning on GitHub push protection: a one-time, manual repository setting.
-
-Notes:
-
-- Moved forward from the supply chain changeset, so scanning is in place before the [infrastructure bootstrap](#9-bootstrap-the-infrastructure).
-- Images join the scan as they appear (see [Every story](#every-story)).
+✅ Done in [`6d71a75`](https://github.com/bryandrenner/b2c-saas-foundation/commit/6d71a75b8a7d6706cc750a1c821bbd1856e07d1b): gitleaks and OSV-Scanner run as Nx targets in `npm run ci`, from upstream images pinned by digest, with Podman. Turning on push protection is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 6. Build .NET strictly and start it with one command
 
