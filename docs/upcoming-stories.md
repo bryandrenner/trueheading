@@ -23,7 +23,7 @@ The stories that deliver the immediate epic, the [walking skeleton](upcoming-epi
 - Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are the epic's: contributing developers (human or agent), operators, and visitors. No story needs a signed-in user; sign-in arrives with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
 - Stories are grouped by the epic's [suggested changesets](upcoming-epics.md#suggested-changesets), and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, the infrastructure (stories 9 to 11) doesn't wait for the homepage (stories 7 and 8).
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
-- The plan changes as stories teach us things. When a story lands, trim its section to one line that links its pull request. When the epic is done, replace this document's stories with the next epic's.
+- The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that links its pull request (or its commit, if it landed without one). When the epic is done, replace this document's stories with the next epic's.
 
 ### Changes from the suggested changesets
 
@@ -53,8 +53,8 @@ Besides its own acceptance scenarios, each story:
 
 | #   | Story                                                                                                         | For                                | Depends on |
 | --- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------- |
-| 1   | [Point agents to the docs](#1-point-agents-to-the-docs)                                                       | Contributing agents                | —          |
-| 2   | [Spike the Nx .NET plugin](#2-spike-the-nx-net-plugin)                                                        | Contributing developers            | —          |
+| 1   | ✅ Done: [Point agents to the docs](#1-point-agents-to-the-docs)                                              | Contributing agents                | —          |
+| 2   | ✅ Done: [Spike the Nx .NET plugin](#2-spike-the-nx-net-plugin)                                               | Contributing developers            | —          |
 | 3   | [Run the checks through Nx](#3-run-the-checks-through-nx)                                                     | Contributing developers            | 2          |
 | 4   | [Verify every pull request in CI](#4-verify-every-pull-request-in-ci)                                         | Contributing developers            | 3          |
 | 5   | [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
@@ -88,11 +88,11 @@ Besides its own acceptance scenarios, each story:
 
 ### 1. Point agents to the docs
 
-Done: [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imports it.
+✅ Done in [`584936e`](https://github.com/bryandrenner/b2c-saas-foundation/commit/584936eab24b548811410847432fd7c6ad74b984): [`AGENTS.md`](../AGENTS.md) points agents to the docs, and `CLAUDE.md` imports it.
 
 ### 2. Spike the Nx .NET plugin
 
-Done: the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
+✅ Done in [`c680c1a`](https://github.com/bryandrenner/b2c-saas-foundation/commit/c680c1a3674565aa4dbdb969fb67557e033ec362): the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
 
 ### 3. Run the checks through Nx
 
