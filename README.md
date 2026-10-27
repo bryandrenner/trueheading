@@ -8,7 +8,6 @@
 - [Contents](#contents)
 - [Introduction](#introduction)
 - [Disambiguating concepts](#disambiguating-concepts)
-- [See also](#see-also)
 
 ## Introduction
 
@@ -38,7 +37,3 @@ This document uses "account" only as UI language ("account settings", "delete yo
 **The web client** is the web-based end-user GUI. This document deliberately avoids calling it "the app", because that has too many false friends, and "the workspace", because many consumer products call a team a workspace. By contrast, a **third-party app** would be a product that a user connects to this one via integration.
 
 **Staff** refers to the product org's _internal_ staff, who maintain and provide their distinct product. Staff work through dedicated **staff users**, separate from customer users. The **staff console** is the GUI used by staff to perform instance troubleshooting, customer service, and other internal operations.
-
-## See also
-
-See the extended [product vision](docs/product-vision.md).
