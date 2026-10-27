@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "test": "nx run-many -t typecheck lint build test",
-    "ci": "nx run-many -t typecheck lint build test scan-secrets scan-dependencies -c ci",
+    "ci": "nx run-many -t typecheck lint build test image test-image scan-image scan-secrets scan-dependencies -c ci",
     "start": "nx run app-host:run"
   },
   "devDependencies": {

@@ -60,7 +60,7 @@ Besides its own acceptance scenarios, each story:
 | 5   | ✅ Done: [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
 | 6   | ✅ Done: [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)      | Contributing developers            | 2, 4       |
 | 7   | ✅ Done: [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                               | Contributing developers            | 6          |
-| 8   | [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                                | Operators                          | 5, 7       |
+| 8   | ✅ Done: [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                       | Operators                          | 5, 7       |
 | 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                                        | Operators                          | —          |
 | 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                                       | Operators                          | 9          |
 | 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                                       | Operators                          | 10         |
@@ -118,13 +118,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 8. Package the homepage as an image
 
-As an operator, I want the homepage built into an OCI image that runs unprivileged, so that it can be deployed like every other deployable.
-
-Acceptance:
-
-- An Nx target builds the image from a `Containerfile` on `nginx-unprivileged`, with any OCI builder, and tags it with the full commit SHA.
-- When the image runs, then nginx runs as a non-root user and serves the page with restrictive security headers, including a Content Security Policy.
-- CI builds the image on every pull request, and OSV-Scanner scans it.
+✅ Done: the `image`, `test-image`, and `scan-image` targets build the homepage's image on `nginx-unprivileged`, run it to test its non-root user and security headers, and scan it with OSV-Scanner, in `npm run ci`. The build upgrades Alpine's packages and removes curl, so the scan passes without waiting for nginx to republish its image.
 
 ## First deployment
 

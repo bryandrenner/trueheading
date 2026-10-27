@@ -22,7 +22,20 @@
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run"],
+      "args": ["run", "--project", "unit"],
+      "cwd": "${workspaceFolder}/apps/public-website",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Builds the image first, with Podman.
+      "name": "public-website: image tests",
+      "type": "node",
+      "request": "launch",
+      "preLaunchTask": "public-website: image",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--project", "image"],
       "cwd": "${workspaceFolder}/apps/public-website",
       "autoAttachChildProcesses": true,
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
@@ -30,7 +43,8 @@
     },
     {
       // Runs the test file open in the editor. To debug the test at the
-      // cursor, use the Vitest extension's gutter icons instead.
+      // cursor, use the Vitest extension's gutter icons instead. An image
+      // test needs the image built first, by `npx nx image public-website`.
       "name": "public-website: tests in current file",
       "type": "node",
       "request": "launch",

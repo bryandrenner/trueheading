@@ -4,6 +4,9 @@
 *.md              text
 *.ts              text
 *.astro           text
+*.conf            text
+Containerfile     text
+.containerignore  text
 *.cs              text
 *.csproj          text
 *.props           text

@@ -112,7 +112,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, linting and building that fail on any warning, the unit tests, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This includes type-checking, linting and building that fail on any warning, the unit tests, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -128,16 +128,18 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | What it is                                                                                                |
-| ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| **Public website** | `public-website` | The product's public face, built with [Astro](https://docs.astro.build). For now, a placeholder homepage. |
+| Deployable         | Nx project       | Image                               | What it is                                                                                                                                  |
+| ------------------ | ---------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public website** | `public-website` | `starter-repository-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage. |
+
+Each deployable's image is tagged with the full SHA of the commit it's built from.
 
 ## Codebase tour
 
 | Path                                                 | What's there                                                                                                                                                    |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `StarterRepository.AppHost`. |
-| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page.                                                                                                        |
+| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                   |
 | `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                   |
 | `infra/`                                             | OpenTofu code. None yet.                                                                                                                                        |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                    |
@@ -153,6 +155,7 @@ Conventions:
 - A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `StarterRepository.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
+- A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 
 ## Continuous integration
@@ -251,6 +254,28 @@ This is performed as a part of `npm test` and `npm run ci`.
 > [!NOTE]
 > When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script and Nx target pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
 
+**Build, test, and scan a deployable's image:**
+
+```sh
+npx nx image public-website
+npx nx test-image public-website
+npx nx scan-image public-website
+```
+
+These are performed as a part of `npm run ci`, and need Podman running.
+
+- `image` builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so.
+- `test-image` builds the image, runs it in a container, and tests what it serves, with Vitest. In VS Code, the **public-website: image tests** configuration builds the image, then debugs these tests.
+- `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it.
+
+To run the image yourself, and browse to `http://localhost:8080`:
+
+```sh
+podman run --rm --publish 8080:8080 starter-repository-public-website:$(git rev-parse HEAD)
+```
+
+The public website's base image is pinned by tag and digest in its [Containerfile](apps/public-website/Containerfile). To upgrade it, update both together. The build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image.
+
 **Check formatting:**
 
 ```sh
@@ -273,7 +298,7 @@ These are performed as a part of `npm run ci`, and need Podman running.
 
 Neither is cached, because what they check isn't only in the working tree: the git history, and the advisory database, which changes daily.
 
-Each scanner's image is pinned by digest in [project.json](project.json). To upgrade one, update its tag and digest together.
+Each scanner's image is pinned by digest in [project.json](project.json), and OSV-Scanner's again in each deployable's `scan-image` target, such as in [apps/public-website/project.json](apps/public-website/project.json). To upgrade one, update its tag and digest together, everywhere.
 
 **Handle a scanner's false positive:**
 

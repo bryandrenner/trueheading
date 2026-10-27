@@ -6,4 +6,9 @@ const port = process.env['PORT']
 
 export default defineConfig({
   ...(port === undefined ? {} : { server: { port: Number(port) } }),
+  build: {
+    // By default, Astro inlines small stylesheets, which the image's Content
+    // Security Policy (in `nginx/default.conf`) would block.
+    inlineStylesheets: 'never',
+  },
 })

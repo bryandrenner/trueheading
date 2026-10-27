@@ -9,6 +9,7 @@
       "default",
       "!{projectRoot}/**/*.Tests/**/*",
       "!{projectRoot}/**/*.test.ts",
+      "!{projectRoot}/test/**/*",
       "!{projectRoot}/vitest.config.ts",
       "!{projectRoot}/**/bin/**/*",
       "!{projectRoot}/**/obj/**/*"
