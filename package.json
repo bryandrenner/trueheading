@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "test": "nx run-many -t typecheck lint",
-    "ci": "nx run-many -t typecheck lint -c ci"
+    "ci": "nx run-many -t typecheck lint scan-secrets scan-dependencies -c ci"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

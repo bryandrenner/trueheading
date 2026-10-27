@@ -507,7 +507,7 @@ As a contributing developer, I want Renovate to open update pull requests, group
 
 Acceptance:
 
-- Renovate covers npm, NuGet, container images, OpenTofu providers, and GitHub Actions, updating the actions' pinned SHAs.
+- Renovate covers npm, NuGet, container images, OpenTofu providers, and GitHub Actions, updating the actions' pinned SHAs. Container images include the scanners' images, pinned by tag and digest in the root `project.json`, which need a custom manager.
 - Updates are grouped per ecosystem, and majors arrive in dedicated pull requests.
 - The [version constraints](technical-spec.md#version-policy) hold: TypeScript stays on 6.x, PostgreSQL follows RDS's GA major, and xUnit stays on the `xunit.v3` packages.
 - Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`.

@@ -1,0 +1,10 @@
+# OSV-Scanner's configuration, for every lockfile in the repository.
+#
+# Ignore a vulnerability only when it's a false positive, or when it can't
+# affect this repository, and state why. An ignore expires, so it's reviewed
+# again. See CONTRIBUTING.md, "Handle a scanner's false positive".
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31
+# reason = "Why the vulnerability doesn't affect this repository."

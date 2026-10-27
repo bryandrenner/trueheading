@@ -25,6 +25,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # gitleaks scans every commit, not only the checked-out tree, so a
+          # secret added and then removed still fails the check.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js

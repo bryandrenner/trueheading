@@ -22,6 +22,17 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    It is recommended to install Node through a version manager like [nvm](https://github.com/nvm-sh/nvm).
 
+2. **Install Podman.**
+
+   `npm run ci` runs the security scanners from their container images, with [Podman](https://podman.io/docs/installation). On macOS, Podman runs containers in a virtual machine, which needs creating once:
+
+   ```sh
+   brew install podman
+   podman machine init
+   ```
+
+   If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
+
 ### After switching to a different commit
 
 1. **Confirm the correct Node version is active.**
@@ -32,7 +43,13 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    nvm use
    ```
 
-2. **Restore dependencies.**
+2. **Start the Podman machine,** if it isn't running (macOS only).
+
+   ```sh
+   podman machine start
+   ```
+
+3. **Restore dependencies.**
 
    ```sh
    npm install
@@ -62,7 +79,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking and stricter linting, which fails on any warning.
+This includes type-checking, stricter linting that fails on any warning, and the security scans (see [Uncommon tasks](#uncommon-tasks)).
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -80,6 +97,8 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 The [CI workflow](.github/workflows/ci.yml) runs `npm run ci` on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
 
+The checkout includes every commit, since the secret scan covers the whole history.
+
 Keep build logic out of workflows. A workflow step calls an npm script or an Nx target, so that the checks run the same way locally, and the workflows port to another CI service. Pin each action by its full commit SHA, with the release tag in a comment.
 
 ### One-time repository setup
@@ -92,6 +111,8 @@ An administrator requires the check before merging, in the repository's settings
 A required check also rejects direct pushes to `main`, since a pushed commit has no result yet. Add anyone who still pushes directly to the ruleset's bypass list. Rulesets on a private repository need a paid GitHub plan.
 
 See GitHub's [guide to creating rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
+
+An administrator also turns on push protection, so that GitHub rejects a push containing a known kind of secret before it reaches any branch. In **Settings** > **Advanced Security**, turn on **Secret Protection**, then **Push protection**. On a private repository, this needs GitHub Secret Protection, a paid add-on. See GitHub's [guide to enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection).
 
 ## Uncommon Tasks
 
@@ -147,6 +168,32 @@ npx prettier --check .
 ```
 
 Formatting is performed automatically on commit.
+
+**Scan for secrets and vulnerable dependencies:**
+
+```sh
+npx nx scan-secrets workspace
+npx nx scan-dependencies workspace
+```
+
+These are performed as a part of `npm run ci`, and need Podman running.
+
+- `scan-secrets` runs [gitleaks](https://github.com/gitleaks/gitleaks) over every commit in the local repository, so it catches a secret that was committed and later deleted. It doesn't scan uncommitted changes.
+- `scan-dependencies` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile that git doesn't ignore.
+
+Neither is cached, because what they check isn't only in the working tree: the git history, and the advisory database, which changes daily.
+
+Each scanner's image is pinned by digest in [project.json](project.json). To upgrade one, update its tag and digest together.
+
+**Handle a scanner's false positive:**
+
+Never disable a scan. Instead, add an allowlist entry that states why the finding is safe to ignore, and have it reviewed like any other change.
+
+- For gitleaks, add the finding's `Fingerprint`, from the scan's output, to `.gitleaksignore`, with a comment above it giving the reason. See [gitleaks' docs on `.gitleaksignore`](https://github.com/gitleaks/gitleaks#gitleaksignore).
+- For OSV-Scanner, add an `[[IgnoredVulns]]` entry to [osv-scanner.toml](osv-scanner.toml), with a `reason`, and an `ignoreUntil` date so it's reviewed again. See [OSV-Scanner's configuration docs](https://google.github.io/osv-scanner/configuration/).
+
+> [!CAUTION]
+> If gitleaks finds a real secret, revoke and replace the secret first. Deleting it from the repository, or even rewriting history, doesn't undo the leak.
 
 **Upgrade Nx:**
 
