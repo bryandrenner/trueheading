@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.json            text
+*.md              text
+*.ts              text
+
+.husky/pre-commit text
+.gitattributes    text
+.gitignore        text
+.editorconfig     text
+.npmrc            text
+.nvmrc            text
+LICENSE           text
+
+.vscode/*.json    linguist-language=jsonc
+package-lock.json linguist-generated=true -merge
