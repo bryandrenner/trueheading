@@ -58,7 +58,7 @@ Besides its own acceptance scenarios, each story:
 | 3   | ✅ Done: [Run the checks through Nx](#3-run-the-checks-through-nx)                                                     | Contributing developers            | 2          |
 | 4   | ✅ Done: [Verify every pull request in CI](#4-verify-every-pull-request-in-ci)                                         | Contributing developers            | 3          |
 | 5   | ✅ Done: [Scan for leaked secrets and vulnerable dependencies](#5-scan-for-leaked-secrets-and-vulnerable-dependencies) | Operators                          | 4          |
-| 6   | [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)               | Contributing developers            | 2, 4       |
+| 6   | ✅ Done: [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)      | Contributing developers            | 2, 4       |
 | 7   | [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                                        | Contributing developers            | 6          |
 | 8   | [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                                | Operators                          | 5, 7       |
 | 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                                        | Operators                          | —          |
@@ -108,21 +108,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 6. Build .NET strictly and start it with one command
 
-As a contributing developer, I want the .NET solution's strictness and formatting in place before its first real code, and `npm start` to run the local system, so that every later host starts strict and starts the same way.
-
-Acceptance:
-
-- Given a fresh clone, with the prerequisites in `CONTRIBUTING.md` installed (the .NET SDK, and an OCI runtime such as Podman), when I run `npm start`, then the Aspire AppHost starts, and prints the Aspire dashboard's URL.
-- The `.slnx` solution uses Central Package Management and NuGet lock files. `Directory.Build.props` sets `Nullable`, `AnalysisLevel` to `latest-recommended`, and `EnforceCodeStyleInBuild`.
-- Given a change that introduces a compiler or analyzer warning, when CI runs, then the build fails. Locally, it stays a warning, so it doesn't block the inner loop.
-- When I commit a C# file, then CSharpier formats it, through lint-staged.
-- `npm test` and `npm run ci` build the solution through Nx, using whatever the [spike](#2-spike-the-nx-net-plugin) settled on.
-- Names follow the [naming convention](technical-spec.md#conventions-at-one-way-doors): the `StarterRepository.AppHost` project, and the `app-host` Nx project.
-
-Notes:
-
-- The AppHost moves here from the homepage changeset, so the solution's first project does something.
-- This story settles the directory layout: Nx's `apps/` and `libs/`, with each .NET test project beside the project it tests, and the OpenTofu code in `infra/`. It's recorded in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
+✅ Done in [`66e061a`](https://github.com/bryandrenner/b2c-saas-foundation/commit/66e061a586d2fd5549e99d2fd3d9338d4faeae9b): `npm start` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
 
 ## Placeholder homepage
 
