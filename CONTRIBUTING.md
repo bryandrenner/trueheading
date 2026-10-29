@@ -7,6 +7,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
   - [After switching to a different commit](#after-switching-to-a-different-commit)
 - [Common tasks](#common-tasks)
 - [Deployables](#deployables)
+- [Instances](#instances)
 - [Codebase tour](#codebase-tour)
 - [Secrets](#secrets)
 - [Continuous integration](#continuous-integration)
@@ -31,7 +32,15 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    ```sh
    brew install podman
-   podman machine init
+   podman machine init --memory 4096
+   ```
+
+   `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the virtual machine's default 2 GiB. A check killed this way fails with no error of its own. To give an existing machine more memory:
+
+   ```sh
+   podman machine stop
+   podman machine set --memory 4096
+   podman machine start
    ```
 
    If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
@@ -145,24 +154,36 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 | ------------------ | ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage. |
 
-Each deployable's image is tagged with the full SHA of the commit it's built from.
+Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
+
+## Instances
+
+| Environment | Base URI                                                           | AWS account                                                                                | AWS CLI profile        |
+| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------- |
+| `dev`       | [https://b2cstarter.drenner.tech](https://b2cstarter.drenner.tech) | The management account, for now (see the [account split plan](docs/account-split-plan.md)) | `b2c-starter-repo-dev` |
+
+Every host is served under the environment's base URI, the public website at the base URI itself, and each other host at a subdomain (see [Hostnames](docs/technical-spec.md#conventions-at-one-way-doors)). Until a deployable is rolled out, its host answers with a `404`.
+
+Nothing is deployed to `dev` automatically yet. An operator applies its infrastructure from their workstation, one OpenTofu configuration at a time, in order, as [docs/infrastructure.md](docs/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
 ## Codebase tour
 
-| Path                                                 | What's there                                                                                                                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`.                                      |
-| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                     |
-| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                                                     |
-| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).                                          |
-| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                                                                |
-| [infra/dns/](infra/dns)                              | The environment's Route 53 zone for its base domain, and its certificate. See [docs/infrastructure.md](docs/infrastructure.md), which also lists the configurations that come after it, in order. |
-| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                      |
-| [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                                                               |
-| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                                                    |
-| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                                                                |
-| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                                                       |
-| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                                                         |
+| Path                                                 | What's there                                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`.                                                                                       |
+| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                                                                      |
+| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                                                                                                      |
+| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).                                                                                           |
+| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                                                                                                                 |
+| [infra/dns/](infra/dns)                              | The environment's Route 53 zone for its base domain, and its certificate. See [docs/infrastructure.md](docs/infrastructure.md), which also lists the configurations that come after it, in order.                                                  |
+| [infra/network/](infra/network)                      | The environment's VPC, its public and private subnets, and its NAT gateway.                                                                                                                                                                        |
+| [infra/platform/](infra/platform)                    | The environment's ECS cluster, a registry for each deployable, and the load balancer, with the DNS records that point the base domain and its subdomains at it. Add each new deployable to `deployables` in [locals.tf](infra/platform/locals.tf). |
+| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                       |
+| [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                |
+| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                                                                                                     |
+| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                                                                                                                 |
+| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                                                                                                        |
+| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                                                                                                          |
 
 Conventions:
 

@@ -64,7 +64,7 @@ Besides its own acceptance scenarios, each story:
 | 8   | ✅ Done: [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                       | Operators                          | 5, 7       |
 | 9   | ✅ Done: [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                               | Operators                          | —          |
 | 10  | ✅ Done: [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                              | Operators                          | 9          |
-| 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                                       | Operators                          | 10         |
+| 11  | ✅ Done: [Stand up the dev environment](#11-stand-up-the-dev-environment)                                              | Operators                          | 10         |
 | 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                         | Visitors, operators                | 8, 11      |
 | 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                                   | Operators                          | 11         |
 | 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                                 | Contributing developers            | 6          |
@@ -133,19 +133,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 11. Stand up the dev environment
 
-As an operator, I want the `dev` environment's network, cluster, registry, and load balancer defined in OpenTofu, so that deployables have somewhere to run.
-
-Acceptance:
-
-- When OpenTofu applies, then `dev` has a VPC with private subnets for tasks, an ECS cluster on Fargate, an ECR repository per deployable with immutable tags, and an ALB with an HTTPS listener using the certificate.
-- HTTP redirects to HTTPS. A request for an unknown host gets a `404` from the ALB.
-- Resource names use the `b2c-starter-repo` prefix.
-- `CONTRIBUTING.md` gains an instances section, listing `dev`, its base URI, and how to apply infrastructure changes.
-
-Notes:
-
-- Tasks in private subnets reach ECR and Secrets Manager through one NAT gateway, rather than one per availability zone, to keep the fixed cost of `dev` down. Production's resilience is a question for [launch readiness](upcoming-epics.md#launch-readiness).
-- The VPC, its subnets, and the NAT gateway go in a new `infra/network` configuration. The cluster, the registries, and the ALB go in a new `infra/platform`, which looks up the zone and the issued certificate by the base domain. See [The configurations](infrastructure.md#the-configurations), and add each to its table.
+✅ Done: [`infra/network`](../infra/network) creates a VPC across two availability zones, with public and private subnets, one NAT gateway, and a free S3 gateway endpoint for ECR's layers. [`infra/platform`](../infra/platform) creates the ECS cluster on Fargate, an ECR repository with immutable tags for each deployable, named for its image, and an ALB that redirects HTTP to HTTPS and answers an unknown host with a `404`. It also points the base domain and a wildcard for its subdomains at the ALB. `CONTRIBUTING.md` lists the instances, and [`docs/infrastructure.md`](infrastructure.md) walks through applying and checking both.
 
 ### 12. Publish the homepage on every merge
 
