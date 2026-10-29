@@ -11,6 +11,12 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
   - [3. Confirm the delegation](#3-confirm-the-delegation)
   - [4. Wait for the certificate](#4-wait-for-the-certificate)
   - [5. Confirm that a second apply changes nothing](#5-confirm-that-a-second-apply-changes-nothing)
+- [Setting up the cost alerts](#setting-up-the-cost-alerts)
+  - [1. Add the alert addresses to your secrets file](#1-add-the-alert-addresses-to-your-secrets-file)
+  - [2. Apply the cost alerts](#2-apply-the-cost-alerts)
+  - [3. Confirm each address's subscription](#3-confirm-each-addresss-subscription)
+  - [4. Turn on the `Project` cost allocation tag](#4-turn-on-the-project-cost-allocation-tag)
+  - [5. Test the reminder](#5-test-the-reminder)
 - [Standing up the network and platform](#standing-up-the-network-and-platform)
   - [1. Apply the network](#1-apply-the-network)
   - [2. Apply the platform](#2-apply-the-platform)
@@ -24,13 +30,14 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, in its own folder in [infra/](../infra), with its own state. Apply them in this order, and destroy them in the reverse order.
 
-| Order | Configuration                   | What it holds                                                   | Why it's separate                                                                                                                          |
-| ----- | ------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | [bootstrap](../infra/bootstrap) | The state bucket, and CI's deploy role                          | Everything else keeps its state in its bucket. See [bootstrap.md](bootstrap.md).                                                           |
-| 2     | [dns](../infra/dns)             | The Route 53 zone for the base domain, and its ACM certificate  | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
-| 3     | [network](../infra/network)     | The VPC, its subnets, and the NAT gateway                       | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
-| 4     | [platform](../infra/platform)   | The ECS cluster, the ECR repositories, the ALB, and the web ACL | It changes as hosts are added. The ALB is the other large fixed cost.                                                                      |
-| 5     | `database` (story 18)           | The RDS instance                                                | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
+| Order | Configuration                       | What it holds                                                              | Why it's separate                                                                                                                          |
+| ----- | ----------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | [bootstrap](../infra/bootstrap)     | The state bucket, and CI's deploy role                                     | Everything else keeps its state in its bucket. See [bootstrap.md](bootstrap.md).                                                           |
+| 2     | [cost-alerts](../infra/cost-alerts) | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
+| 3     | [dns](../infra/dns)                 | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
+| 4     | [network](../infra/network)         | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
+| 5     | [platform](../infra/platform)       | The ECS cluster, the ECR repositories, the ALB, and the web ACL            | It changes as hosts are added. The ALB is the other large fixed cost.                                                                      |
+| 6     | `database` (story 18)               | The RDS instance                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
 
 The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](upcoming-stories.md#26-run-the-grafana-stack-in-dev).
 
@@ -126,6 +133,65 @@ sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns plan -var-file=dev.tfv
 
 It reports `No changes`, and exits with `0`.
 
+## Setting up the cost alerts
+
+The network's NAT gateway and the platform's load balancer are charged by the hour, whether or not anyone uses `dev`. So `cost-alerts` emails a list of addresses in two cases:
+
+- **Each evening,** at the hour and in the time zone set in its `.tfvars` file, if the NAT gateway or the load balancer is still up. A schedule starts a Step Functions state machine, which looks for each by name, and emails through SNS. If the check itself fails, it emails that instead.
+- **When the project's costs for a day pass the daily budget,** through AWS Budgets, as a backstop for anything the nightly check doesn't look for. Billing data arrives 8 to 24 hours late, so this alert can come the next day. Daily budgets can't alert on forecast costs.
+
+Set it up after the [bootstrap](bootstrap.md), and before the network and platform, so that the reminder is in place before anything costly exists.
+
+### 1. Add the alert addresses to your secrets file
+
+They aren't secret, but they're kept out of the repository. In your secrets file (see [Secrets](../CONTRIBUTING.md#secrets)), add `TF_VAR_alert_emails`, as a list in OpenTofu's syntax, with up to 10 addresses:
+
+```sh
+sops edit secrets/dev.enc.yaml
+```
+
+```yaml
+TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
+```
+
+### 2. Apply the cost alerts
+
+Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration), with `-chdir=infra/cost-alerts`.
+
+### 3. Confirm each address's subscription
+
+SNS emails each address once, from `AWS Notifications`, asking it to confirm its subscription to the topic. An address gets no reminders until it does, and an unconfirmed subscription expires after 3 days. To send a fresh request, apply again with `-replace` for that address's subscription, such as `-replace='aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'`.
+
+The budget's alerts need no confirmation.
+
+### 4. Turn on the `Project` cost allocation tag
+
+The budget counts only resources tagged `Project` `b2c-starter-repo`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
+
+A tag can only be turned on once it appears in billing data, up to 24 hours after a resource with it is first charged. Check:
+
+```sh
+aws ce list-cost-allocation-tags --tag-keys Project
+```
+
+Once it's listed, as `Inactive`, turn it on:
+
+```sh
+aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Active
+```
+
+It counts costs from then on, not before.
+
+### 5. Test the reminder
+
+Start the check by hand, rather than waiting for the evening:
+
+```sh
+aws stepfunctions start-execution --state-machine-arn "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts output -raw teardown_reminder_state_machine_arn')"
+```
+
+If the network or platform is up, each confirmed address gets a reminder within a minute. If neither is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
+
 ## Standing up the network and platform
 
 The network is a VPC across two availability zones, each with a public and a private subnet. The load balancer and the NAT gateway sit in the public subnets, and tasks sit in the private ones, reaching ECR, Secrets Manager, and the rest of the internet through the NAT gateway.
@@ -168,7 +234,7 @@ Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second
 
 Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above.
 
-To cut `dev`'s cost while no one's using it, destroy only the most expensive layers, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits. Apply them again, in order, to bring `dev` back.
+To cut `dev`'s cost while no one's using it, destroy only the most expensive layers, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits. Apply them again, in order, to bring `dev` back.
 
 If you do destroy `dns`, remove the base domain's NS records from the parent domain too. Applying it again creates a zone with new name servers, which needs [step 2](#2-delegate-the-base-domain-from-the-parent-domain) again.
 
@@ -182,7 +248,7 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
-So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of it in `network` and `platform`.
+So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of it in `network` and `platform`. That's about $2 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
 
 ## Troubleshooting
 
@@ -202,4 +268,5 @@ So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of
 
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
+- **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-repo-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
 - **A plan of `dns` would replace the zone:** a replaced zone gets new name servers, which breaks the delegation until [step 2](#2-delegate-the-base-domain-from-the-parent-domain) is redone. Don't apply it unless you mean to redo it.

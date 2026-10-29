@@ -166,6 +166,8 @@ Every host is served under the environment's base URI, the public website at the
 
 Nothing is deployed to `dev` automatically yet. An operator applies its infrastructure from their workstation, one OpenTofu configuration at a time, in order, as [docs/infrastructure.md](docs/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
+Tear down `dev`'s network and platform when no one's using it, since they're charged by the hour (see [Tearing down](docs/infrastructure.md#tearing-down)). Each evening at 7 p.m. Central, an email reminds you if either is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
+
 ## Codebase tour
 
 | Path                                                 | What's there                                                                                                                                                                                                                                       |
@@ -175,6 +177,7 @@ Nothing is deployed to `dev` automatically yet. An operator applies its infrastr
 | `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                                                                                                      |
 | [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).                                                                                           |
 | [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                                                                                                                 |
+| [infra/cost-alerts/](infra/cost-alerts)              | A nightly email while the environment's network or platform is still up, and a daily budget.                                                                                                                                                       |
 | [infra/dns/](infra/dns)                              | The environment's Route 53 zone for its base domain, and its certificate. See [docs/infrastructure.md](docs/infrastructure.md), which also lists the configurations that come after it, in order.                                                  |
 | [infra/network/](infra/network)                      | The environment's VPC, its public and private subnets, and its NAT gateway.                                                                                                                                                                        |
 | [infra/platform/](infra/platform)                    | The environment's ECS cluster, a registry for each deployable, and the load balancer, with the DNS records that point the base domain and its subdomains at it. Add each new deployable to `deployables` in [locals.tf](infra/platform/locals.tf). |

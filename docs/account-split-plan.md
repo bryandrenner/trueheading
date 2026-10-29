@@ -45,9 +45,10 @@ These keep `dev`'s footprint in the management account easy to find and remove, 
 
 Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
 
-| What                                                          | Created by                                                                      | How to undo                                                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none. | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>` |
+| What                                                          | Created by                                                                                                                                           | How to undo                                                                                                                                           |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                      | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                             |
+| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization. | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive` |
 
 Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
 
