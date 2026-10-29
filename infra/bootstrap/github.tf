@@ -1,6 +1,15 @@
 # CI's way into the environment's account: GitHub Actions workflows sign in
 # with short-lived OIDC tokens, so CI holds no long-lived AWS keys.
 
+# An account has at most one provider for GitHub's issuer, shared by every
+# repository that deploys to the account from GitHub Actions. So an operator
+# creates it by hand (see docs/bootstrap.md), rather than this repository
+# owning what other repositories depend on, and the bootstrap fails if it's
+# missing.
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+}
+
 data "aws_iam_policy_document" "deploy_trust" {
   statement {
     effect  = "Allow"
@@ -8,7 +17,7 @@ data "aws_iam_policy_document" "deploy_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
@@ -26,12 +35,6 @@ data "aws_iam_policy_document" "deploy_trust" {
       values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
     }
   }
-}
-
-# An account has at most one provider for GitHub's issuer.
-resource "aws_iam_openid_connect_provider" "github" {
-  client_id_list = ["sts.amazonaws.com"]
-  url            = "https://token.actions.githubusercontent.com"
 }
 
 # The role that the deploy workflow assumes. It starts with no permissions, and

@@ -1,7 +1,22 @@
 # Plans the bootstrap against a mocked AWS provider, so these run offline, with
 # no AWS credentials.
 
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_data "aws_iam_openid_connect_provider" {
+    defaults = {
+      arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+    }
+  }
+
+  # Otherwise the mock renders each policy document as a random string, which
+  # the resources that use them reject as invalid JSON. The tests check the
+  # documents' statements instead.
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{}"
+    }
+  }
+}
 
 variables {
   aws_account_id    = "123456789012"
@@ -37,6 +52,18 @@ run "lets_only_the_main_branch_assume_the_deploy_role" {
       condition.values if condition.variable == "token.actions.githubusercontent.com:aud"
     ])) == toset(["sts.amazonaws.com"])
     error_message = "The deploy role should trust only tokens meant for AWS STS."
+  }
+}
+
+run "trusts_the_accounts_existing_github_oidc_provider" {
+  command = plan
+
+  assert {
+    condition = toset(one([
+      for principal in data.aws_iam_policy_document.deploy_trust.statement[0].principals :
+      principal.identifiers if principal.type == "Federated"
+    ])) == toset(["arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"])
+    error_message = "The deploy role should trust the GitHub OIDC provider that the account already has."
   }
 }
 

@@ -17,7 +17,8 @@ The configuration still treats `dev` as an environment with its own account. Onl
 
 - `aws_account_id` in [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars).
 - Your IAM Identity Center assignment of `AdministratorAccess` on the management account, and the `b2c-starter-repo-dev` AWS CLI profile that uses it.
-- The bootstrap's resources: the state bucket, GitHub's OIDC provider, and the deploy role.
+- The bootstrap's resources: the state bucket and the deploy role.
+- GitHub's OIDC provider, created by hand (see the [footprint log](#footprint-log)).
 - Everything that later stories add to `dev`, such as its Route 53 zone, certificate, network, cluster, registries, load balancer, web ACL, database, and Grafana stack.
 
 There's no production environment until it can have its own account. Don't create a `prod.tfvars` before then.
@@ -29,19 +30,7 @@ Follow [docs/bootstrap.md](bootstrap.md), with these differences:
 1. **Skip step 1.** There's no new account. The management account's ID stands in for it.
 2. **In step 2,** assign your user and the `AdministratorAccess` permission set to the management account.
 3. **In step 3,** choose the management account. Still name the profile `b2c-starter-repo-dev`.
-4. **Before step 6,** check whether the account already has GitHub's OIDC provider. An account can have only one for GitHub, so creating a second one fails with `EntityAlreadyExists`.
-
-   ```sh
-   aws iam list-open-id-connect-providers
-   ```
-
-   If an ARN ending in `token.actions.githubusercontent.com` is listed, after `init` in step 6, adopt it into the bootstrap's state before applying:
-
-   ```sh
-   sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap import -var-file=dev.tfvars aws_iam_openid_connect_provider.github <its ARN>'
-   ```
-
-   Then check that the plan in step 6 doesn't change the provider in a way that breaks whatever else uses it, and add it to the [footprint log](#footprint-log).
+4. **In step 4,** if you create GitHub's OIDC provider, add it to the [footprint log](#footprint-log).
 
 ## Rules until the split
 
@@ -56,8 +45,9 @@ These keep `dev`'s footprint in the management account easy to find and remove, 
 
 Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
 
-| What | Created by | How to undo |
-| ---- | ---------- | ----------- |
+| What                                                          | Created by                                                                      | How to undo                                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none. | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>` |
 
 Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
 
@@ -81,14 +71,8 @@ Once the quota allows another account:
       sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
       ```
 
-   3. If the footprint log says the OIDC provider was adopted, remove it from the state, so that destroying the bootstrap leaves it in place:
-
-      ```sh
-      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap state rm aws_iam_openid_connect_provider.github'
-      ```
-
-   4. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
-   5. Destroy the bootstrap, then delete its local state and working folder:
+   3. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
+   4. Destroy the bootstrap, then delete its local state and working folder:
 
       ```sh
       sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
@@ -99,7 +83,7 @@ Once the quota allows another account:
 4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter-repo` in any region. Check IAM by hand for roles and policies named `b2c-starter-repo-dev-*`, and watch Cost Explorer for charges over the following days.
 5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-repo-dev`.
 6. **Point the `b2c-starter-repo-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-repo-dev`.
-7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 8. A fresh passphrase is fine, since the old state is gone.
+7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.
 8. **Rebuild `dev`.**
    1. Apply each environment configuration again, in order.
    2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, as in story 10's manual step, and wait until `dig NS b2cstarter.drenner.tech` returns them.
