@@ -234,7 +234,22 @@ Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second
 
 Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above.
 
-To cut `dev`'s cost while no one's using it, destroy only the most expensive layers, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits. Apply them again, in order, to bring `dev` back.
+To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits.
+
+[infra/environment.sh](../infra/environment.sh) does this in one command, destroying `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
+
+```sh
+aws sso login --sso-session b2c-starter-repo
+infra/environment.sh down dev
+```
+
+To bring them back, applying `network`, then `platform`:
+
+```sh
+infra/environment.sh up dev
+```
+
+It uses the `b2c-starter-repo-dev` AWS profile, unless `AWS_PROFILE` names another.
 
 If you do destroy `dns`, remove the base domain's NS records from the parent domain too. Applying it again creates a zone with new name servers, which needs [step 2](#2-delegate-the-base-domain-from-the-parent-domain) again.
 

@@ -166,7 +166,7 @@ Every host is served under the environment's base URI, the public website at the
 
 Nothing is deployed to `dev` automatically yet. An operator applies its infrastructure from their workstation, one OpenTofu configuration at a time, in order, as [docs/infrastructure.md](docs/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
-Tear down `dev`'s network and platform when no one's using it, since they're charged by the hour (see [Tearing down](docs/infrastructure.md#tearing-down)). Each evening at 7 p.m. Central, an email reminds you if either is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
+Tear down `dev`'s network and platform when no one's using it, since they're charged by the hour, with `infra/environment.sh down dev`, and bring them back with `infra/environment.sh up dev` (see [Tearing down](docs/infrastructure.md#tearing-down)). Each evening at 7 p.m. Central, an email reminds you if either is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
 
 ## Codebase tour
 
