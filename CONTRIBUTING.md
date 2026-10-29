@@ -324,7 +324,7 @@ These are performed as a part of `npm run ci`, and need Podman running.
 - `tofu-check` runs `tofu fmt -check`, `tofu validate`, and `tofu test`, whose tests, in each configuration's `tests/` folder, plan against a mocked AWS provider, so they need no AWS credentials.
 - `tflint` runs [TFLint](https://github.com/terraform-linters/tflint), with the AWS ruleset. It downloads the ruleset from GitHub, so set `GITHUB_TOKEN` if GitHub rate-limits you, such as with `GITHUB_TOKEN=$(gh auth token)`.
 
-Their images are pinned by digest in each configuration's `project.json`, such as [infra/bootstrap/project.json](infra/bootstrap/project.json).
+Both targets are defined once, in `targetDefaults` in [nx.json](nx.json), with their images pinned by tag and digest. Each configuration's `project.json` only declares them, so a new configuration's is a copy of [infra/dns/project.json](infra/dns/project.json) with its own name.
 
 **Apply the infrastructure:**
 

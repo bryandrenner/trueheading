@@ -2,15 +2,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "infra-bootstrap",
   "targets": {
-    "tflint": {
-      "command": "podman run --rm --volume \"$PWD:/repo:ro\" --workdir /repo/{projectRoot} --env GITHUB_TOKEN --entrypoint sh ghcr.io/terraform-linters/tflint:v0.65.0@sha256:2788f4d4fc663c0e953b011b01bf443fe5bfce7587ee916e588e6057b85d6359 -c 'tflint --config=/repo/infra/.tflint.hcl --init && tflint --config=/repo/infra/.tflint.hcl'",
-      "cache": true,
-      "inputs": ["{projectRoot}/**/*.tf", "{workspaceRoot}/infra/.tflint.hcl"]
-    },
-    "tofu-check": {
-      "command": "podman run --rm --volume \"$PWD:/repo\" --workdir /repo/{projectRoot} --env TF_VAR_state_passphrase=placeholder-for-checks --entrypoint sh ghcr.io/opentofu/opentofu:1.13.2@sha256:25bdfbe87000b8a88d44c7ef0cca53381da95f6203f7aed1e8cf5b81ecbe18eb -c 'tofu fmt -check -recursive && tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test'",
-      "cache": true,
-      "inputs": ["{projectRoot}/**/*"]
-    }
+    "tflint": {},
+    "tofu-check": {}
   }
 }
