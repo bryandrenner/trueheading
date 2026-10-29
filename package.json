@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "test": "nx run-many -t typecheck lint build test",
-    "ci": "nx run-many -t typecheck lint build test image test-image scan-image scan-secrets scan-dependencies -c ci",
+    "ci": "nx run-many -t typecheck lint build test image test-image scan-image tofu-check tflint scan-secrets scan-dependencies -c ci",
     "start": "nx run app-host:run"
   },
   "devDependencies": {
@@ -36,7 +36,8 @@
   },
   "lint-staged": {
     "**/*": "prettier --write --ignore-unknown",
-    "**/*.{cs,csproj,props,targets,slnx}": "dotnet csharpier format"
+    "**/*.{cs,csproj,props,targets,slnx}": "dotnet csharpier format",
+    "**/*.{tf,tfvars,tftest.hcl}": "tofu fmt"
   },
   "overrides": {
     "nx": {

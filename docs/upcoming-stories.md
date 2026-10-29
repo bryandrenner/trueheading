@@ -47,7 +47,8 @@ Besides its own acceptance scenarios, each story:
 - Puts each check in the right command. `npm test` runs static analysis and the tests that start no container or browser. `npm run ci` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
 - Defines infrastructure only in OpenTofu, so that applying twice changes nothing the second time.
-- Keeps secrets out of the repository. Locally, they live in .NET user secrets or a git-ignored `.env` file; in `dev`, in Secrets Manager.
+- Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `secrets/<environment>.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
+- Until `dev` has its own AWS account, follows the [account split plan's rules](account-split-plan.md#rules-until-the-split), so that `dev`'s footprint in the management account stays easy to remove.
 
 ## The sequence
 
@@ -463,5 +464,4 @@ Acceptance:
 
 - `[question]` **How the BFF reaches the API in `dev`** (story 17). ECS Service Connect adds no load balancer, but the rollout needs another way to see the API's health, since a chiseled image can't run a `curl` health check. A private ALB target group gives a real `/health` check, at the cost of more routing. Recommended: Service Connect, with the rollout gated by the post-deploy smoke test.
 - `[question]` **The API's database role** (story 20). Row-level security doesn't apply to a table's owner, so the API should connect as a separate, less privileged role than the migrator. It's cheapest to set up before the next epic adds tenancy. Recommended: the migrator creates the role idempotently, with its password in Secrets Manager. RDS IAM authentication would avoid the password, but ties the API to AWS.
-- `[question]` **Who applies infrastructure changes** (story 9). Recommended for this epic: an operator, from the command line, following the docs, while CI checks formatting and validity. Planning on pull requests and applying on `main` can follow without a redesign (see [Leave the door open to automation](engineering-principles.md#leave-the-door-open-to-automation)).
 - `[question]` **Renaming after duplicating**, carried over from the [epic's open questions](upcoming-epics.md#open-questions). Not blocking.

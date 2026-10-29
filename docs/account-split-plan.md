@@ -1,0 +1,113 @@
+# Account split plan
+
+Each environment belongs in its own AWS account (see [Environments](technical-spec.md#infrastructure-and-delivery)). For now, `dev` lives in the organization's management account instead, because AWS Organizations' account quota doesn't yet allow creating another account. An increase has been requested.
+
+This document is for operators. It records what's temporary, the rules that keep it easy to undo, and how to move `dev` into its own account once the quota allows. When the split is done, delete this document.
+
+- [What's temporary](#whats-temporary)
+- [Bootstrapping dev in the management account](#bootstrapping-dev-in-the-management-account)
+- [Rules until the split](#rules-until-the-split)
+- [Footprint log](#footprint-log)
+- [Carrying out the split](#carrying-out-the-split)
+- [Then production](#then-production)
+
+## What's temporary
+
+The configuration still treats `dev` as an environment with its own account. Only these things point at the management account:
+
+- `aws_account_id` in [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars).
+- Your IAM Identity Center assignment of `AdministratorAccess` on the management account, and the `starter-repository-dev` AWS CLI profile that uses it.
+- The bootstrap's resources: the state bucket, GitHub's OIDC provider, and the deploy role.
+- Everything that later stories add to `dev`, such as its Route 53 zone, certificate, network, cluster, registries, load balancer, web ACL, database, and Grafana stack.
+
+There's no production environment until it can have its own account. Don't create a `prod.tfvars` before then.
+
+## Bootstrapping dev in the management account
+
+Follow [docs/bootstrap.md](bootstrap.md), with these differences:
+
+1. **Skip step 1.** There's no new account. The management account's ID stands in for it.
+2. **In step 2,** assign your user and the `AdministratorAccess` permission set to the management account.
+3. **In step 3,** choose the management account. Still name the profile `starter-repository-dev`.
+4. **Before step 6,** check whether the account already has GitHub's OIDC provider. An account can have only one for GitHub, so creating a second one fails with `EntityAlreadyExists`.
+
+   ```sh
+   aws iam list-open-id-connect-providers
+   ```
+
+   If an ARN ending in `token.actions.githubusercontent.com` is listed, after `init` in step 6, adopt it into the bootstrap's state before applying:
+
+   ```sh
+   sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap import -var-file=dev.tfvars aws_iam_openid_connect_provider.github <its ARN>'
+   ```
+
+   Then check that the plan in step 6 doesn't change the provider in a way that breaks whatever else uses it, and add it to the [footprint log](#footprint-log).
+
+## Rules until the split
+
+These keep `dev`'s footprint in the management account easy to find and remove, and keep it from affecting what else lives there.
+
+- **Every resource is defined in OpenTofu,** and every configuration's AWS provider sets `default_tags` with `Project = "starter-repository"` and `Environment = "dev"`, as [the bootstrap's](../infra/bootstrap/providers.tf) does.
+- **Change no account-wide settings,** such as S3's account-level public access block, EBS encryption by default, ECS account settings, ECR's registry settings, GuardDuty, Security Hub, or the IAM password policy. If a story can't avoid one, record it in the footprint log.
+- **Keep the deploy role's permissions scoped to `dev`'s own resources,** such as by the `starter-repository-dev` name prefix. Never grant it Organizations, Identity Center, or wildcard IAM actions. Service control policies don't restrict the management account, so nothing else would limit them.
+- **Keep nothing in `dev` worth keeping.** The split rebuilds it from nothing.
+
+## Footprint log
+
+Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
+
+| What | Created by | How to undo |
+| ---- | ---------- | ----------- |
+
+Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
+
+## Carrying out the split
+
+Once the quota allows another account:
+
+1. **Create the `dev` account, and give yourself access to it,** following [bootstrap.md](bootstrap.md) steps 1 and 2.
+2. **Pause deploys,** so that no workflow run deploys to the old account or a half-built new one:
+
+   ```sh
+   gh workflow disable <the deploy workflow>
+   ```
+
+3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `starter-repository-dev` profile still point to it.
+   1. Destroy each environment configuration other than the bootstrap, in the reverse of the order they were applied, with `tofu destroy -var-file=dev.tfvars`.
+   2. Bring the bootstrap's state back to your workstation, since its bucket is about to be deleted:
+
+      ```sh
+      printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
+      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+      ```
+
+   3. If the footprint log says the OIDC provider was adopted, remove it from the state, so that destroying the bootstrap leaves it in place:
+
+      ```sh
+      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap state rm aws_iam_openid_connect_provider.github'
+      ```
+
+   4. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
+   5. Destroy the bootstrap, then delete its local state and working folder:
+
+      ```sh
+      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
+      rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
+      rm -r infra/bootstrap/.terraform
+      ```
+
+4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `starter-repository` in any region. Check IAM by hand for roles and policies named `starter-repository-dev-*`, and watch Cost Explorer for charges over the following days.
+5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `starter-repository-dev`.
+6. **Point the `starter-repository-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile starter-repository-dev`.
+7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 8. A fresh passphrase is fine, since the old state is gone.
+8. **Rebuild `dev`.**
+   1. Apply each environment configuration again, in order.
+   2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, as in story 10's manual step, and wait until `dig NS b2cstarter.drenner.tech` returns them.
+   3. Update the deploy role's ARN wherever the deploy workflow reads it, since it includes the account ID.
+   4. Re-enable deploys with `gh workflow enable`, and run the deploy workflow for `main`'s latest commit. The new registries are empty, so it builds and pushes every image.
+9. **Verify:** each deployed host loads under the base domain, and a second `plan` of each configuration reports `No changes`.
+10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](bootstrap.md), the [technical spec](technical-spec.md), the "Every story" section of [upcoming-stories.md](upcoming-stories.md), and [AGENTS.md](../AGENTS.md). Then delete this document.
+
+## Then production
+
+When production gets its account, bootstrap it like any other environment: follow [bootstrap.md](bootstrap.md) with a new `prod.tfvars`. The epic that adds it is [launch readiness](upcoming-epics.md#launch-readiness).

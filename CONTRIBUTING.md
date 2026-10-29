@@ -8,6 +8,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 - [Common tasks](#common-tasks)
 - [Deployables](#deployables)
 - [Codebase tour](#codebase-tour)
+- [Secrets](#secrets)
 - [Continuous integration](#continuous-integration)
   - [One-time repository setup](#one-time-repository-setup)
 - [Uncommon Tasks](#uncommon-tasks)
@@ -54,6 +55,18 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    On macOS, this asks for your password, to add the certificate to your login keychain. To confirm it worked, run `dotnet dev-certs https --check --trust`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 5. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
+
+6. **If you'll change the infrastructure, install OpenTofu.**
+
+   The commit hook formats OpenTofu files with `tofu fmt`. See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf).
+
+   ```sh
+   brew install opentofu
+   ```
+
+   The checks in `npm run ci` run OpenTofu and TFLint from their container images, so you needn't install them only to run the checks.
+
+7. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
 
 ### After switching to a different commit
 
@@ -141,7 +154,8 @@ Each deployable's image is tagged with the full SHA of the commit it's built fro
 | [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `StarterRepository.AppHost`. |
 | [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                   |
 | `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                   |
-| `infra/`                                             | OpenTofu code. None yet.                                                                                                                                        |
+| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).        |
+| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                              |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                    |
 | [StarterRepository.slnx](StarterRepository.slnx)     | The .NET solution. Add each new .NET project to it.                                                                                                             |
 | [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                  |
@@ -157,6 +171,26 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
+
+## Secrets
+
+Secrets never enter the repository. A secret that a command on your workstation needs, such as the passphrase that encrypts OpenTofu's state, lives in a secrets file for its environment, `secrets/<environment>.enc.yaml`, such as `secrets/dev.enc.yaml`. The `secrets/` folder is git-ignored. Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as an age key or a password manager's. How you configure SOPS is up to you; the repository doesn't depend on it.
+
+Each file's keys are environment variables, such as `TF_VAR_state_passphrase`. Run a command that needs them through `sops exec-env`:
+
+```sh
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars'
+```
+
+Commands read secrets only from environment variables, so anything that sets them works as well.
+
+To create or change a secrets file:
+
+```sh
+sops edit secrets/dev.enc.yaml
+```
+
+The docs for each command that needs a secret name its variable, and say where its value comes from. Keep a copy of any secret you can't regenerate, such as a passphrase, in your password manager, since your secrets files live only on your workstation.
 
 ## Continuous integration
 
@@ -275,6 +309,24 @@ podman run --rm --publish 8080:8080 starter-repository-public-website:$(git rev-
 ```
 
 The public website's base image is pinned by tag and digest in its [Containerfile](apps/public-website/Containerfile). To upgrade it, update both together. The build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image.
+
+**Check the infrastructure code:**
+
+```sh
+npx nx tofu-check infra-bootstrap
+npx nx tflint infra-bootstrap
+```
+
+These are performed as a part of `npm run ci`, and need Podman running.
+
+- `tofu-check` runs `tofu fmt -check`, `tofu validate`, and `tofu test`, whose tests, in each configuration's `tests/` folder, plan against a mocked AWS provider, so they need no AWS credentials.
+- `tflint` runs [TFLint](https://github.com/terraform-linters/tflint), with the AWS ruleset. It downloads the ruleset from GitHub, so set `GITHUB_TOKEN` if GitHub rate-limits you, such as with `GITHUB_TOKEN=$(gh auth token)`.
+
+Their images are pinned by digest in each configuration's `project.json`, such as [infra/bootstrap/project.json](infra/bootstrap/project.json).
+
+**Apply the infrastructure:**
+
+An operator applies each OpenTofu configuration from their workstation, rather than CI. For the bootstrap, see [docs/bootstrap.md](docs/bootstrap.md).
 
 **Check formatting:**
 

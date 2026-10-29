@@ -48,3 +48,7 @@ jobs:
 
       - name: Run all checks
         run: npm run ci
+        env:
+          # TFLint downloads its AWS ruleset from GitHub, which rate-limits
+          # anonymous requests from shared runners.
+          GITHUB_TOKEN: ${{ github.token }}

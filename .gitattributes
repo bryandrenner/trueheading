@@ -5,6 +5,9 @@
 *.ts              text
 *.astro           text
 *.conf            text
+*.tf              text
+*.tfvars          text
+*.hcl             text
 Containerfile     text
 .containerignore  text
 *.cs              text

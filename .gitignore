@@ -19,3 +19,13 @@ node_modules/
 **/bin/
 **/obj/
 /artifacts/
+
+# OpenTofu
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*_override.tf
+
+# Secrets, encrypted with SOPS by each contributor (see CONTRIBUTING.md)
+/secrets/
