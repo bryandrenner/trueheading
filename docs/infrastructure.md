@@ -59,7 +59,9 @@ sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfv
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
 ```
 
-Review the plan, then answer `yes`. To check that a configuration matches what's deployed, plan it with `-detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
+Review the plan, then answer `yes`.
+
+Pass `-var-file` to every `tofu` command for a configuration, including `init` and `output`, not only `plan` and `apply`. Each configuration's backend names the state bucket from the environment's variables, so any command that reads the state needs them. To check that a configuration matches what's deployed, plan it with `-detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
 
 ## Setting up DNS for the first time
 
@@ -84,7 +86,7 @@ It doesn't wait for the certificate, which can't be issued until the delegation 
 To show the name servers again later:
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns output name_servers'
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns output -var-file=dev.tfvars name_servers'
 ```
 
 ### 2. Delegate the base domain from the parent domain
@@ -156,7 +158,14 @@ TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
 
 ### 2. Apply the cost alerts
 
-Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration), with `-chdir=infra/cost-alerts`.
+Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration):
+
+```sh
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts init -var-file=dev.tfvars'
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts apply -var-file=dev.tfvars'
+```
+
+If it asks for `var.alert_emails`, your secrets file is missing `TF_VAR_alert_emails` (see [step 1](#1-add-the-alert-addresses-to-your-secrets-file)).
 
 ### 3. Confirm each address's subscription
 
@@ -187,7 +196,7 @@ It counts costs from then on, not before.
 Start the check by hand, rather than waiting for the evening:
 
 ```sh
-aws stepfunctions start-execution --state-machine-arn "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts output -raw teardown_reminder_state_machine_arn')"
+aws stepfunctions start-execution --state-machine-arn "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts output -var-file=dev.tfvars -raw teardown_reminder_state_machine_arn')"
 ```
 
 If the network or platform is up, each confirmed address gets a reminder within a minute. If neither is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
@@ -268,6 +277,7 @@ So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of
 ## Troubleshooting
 
 - **`AccessDenied`, `ExpiredToken`, `account ID not allowed`, or a decryption error:** see the [bootstrap's troubleshooting](bootstrap.md#troubleshooting), which applies to every configuration.
+- **OpenTofu asks for `var.aws_account_id`, `var.environment`, or `var.region`:** the command is missing `-var-file=dev.tfvars`. Every command needs it, including `init` and `output` (see [Applying a configuration](#applying-a-configuration)). Press Ctrl+C, rather than typing the values, and run it again with the file.
 - **The certificate stays `PENDING_VALIDATION`:** check the delegation with [step 3](#3-confirm-the-delegation). Then check that the validation record resolves, using the record's name from the certificate:
 
   ```sh
