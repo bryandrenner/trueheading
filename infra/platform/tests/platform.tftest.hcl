@@ -145,6 +145,23 @@ run "lets_anyone_reach_the_listeners" {
   }
 }
 
+# The mocked provider accepts any description, but EC2 accepts only these
+# characters, at create time.
+run "describes_the_security_group_in_characters_that_ec2_accepts" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for description in concat(
+        [aws_security_group.load_balancer.description],
+        [for rule in aws_vpc_security_group_ingress_rule.load_balancer : rule.description],
+      ) :
+      can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{1,255}$", description))
+    ])
+    error_message = "Security group and rule descriptions may only hold letters, digits, spaces, and . _-:/()#,@[]+=&;{}!$*, up to 255 characters."
+  }
+}
+
 run "redirects_http_to_https" {
   command = plan
 

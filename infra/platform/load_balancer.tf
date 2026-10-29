@@ -57,7 +57,9 @@ resource "aws_lb_listener" "https" {
 # is behind the load balancer. Each deployable's story lets it reach that
 # deployable's tasks.
 resource "aws_security_group" "load_balancer" {
-  description = "The ${var.environment} environment's load balancer."
+  # EC2 rejects an apostrophe, among other characters, in a security group's
+  # description, and replaces the group to change it.
+  description = "Load balancer for the ${var.environment} environment."
   name        = "${local.name_prefix}-load-balancer"
   vpc_id      = data.aws_vpc.main.id
 }
