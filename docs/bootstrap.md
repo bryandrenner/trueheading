@@ -146,7 +146,7 @@ GitHub Actions workflows sign in to AWS through the account's OIDC provider for 
 
 ## 5. Create the state passphrase
 
-OpenTofu encrypts the bootstrap's state with a passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. The bootstrap itself doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
+OpenTofu encrypts the state of each of the environment's configurations, starting with the bootstrap's, with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. The bootstrap itself doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
 
 > [!CAUTION]
 > Losing the passphrase loses the state. Keep a copy in your password manager, since the secrets file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.

@@ -1,0 +1,5 @@
+# DNS
+
+The environment's Route 53 hosted zone for its base domain, and an ACM certificate for the base domain and its subdomains, validated through a DNS record in the zone. The parent domain delegates the base domain to the zone by hand, with NS records.
+
+An operator applies it from their workstation, after the [bootstrap](../bootstrap), with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.

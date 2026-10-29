@@ -34,7 +34,7 @@ variable "region" {
 }
 
 variable "state_passphrase" {
-  description = "The passphrase that encrypts the bootstrap's state and plans. Losing it loses the state."
+  description = "The passphrase that encrypts the environment's OpenTofu state and plans, shared by all of its configurations. Losing it loses the state."
   type        = string
   sensitive   = true
 

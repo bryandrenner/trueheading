@@ -63,7 +63,7 @@ Once the quota allows another account:
    ```
 
 3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `b2c-starter-repo-dev` profile still point to it.
-   1. Destroy each environment configuration other than the bootstrap, in the reverse of the order they were applied, with `tofu destroy -var-file=dev.tfvars`.
+   1. Destroy each environment configuration other than the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `tofu destroy -var-file=dev.tfvars`.
    2. Bring the bootstrap's state back to your workstation, since its bucket is about to be deleted:
 
       ```sh
@@ -85,8 +85,8 @@ Once the quota allows another account:
 6. **Point the `b2c-starter-repo-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-repo-dev`.
 7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.
 8. **Rebuild `dev`.**
-   1. Apply each environment configuration again, in order.
-   2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, as in story 10's manual step, and wait until `dig NS b2cstarter.drenner.tech` returns them.
+   1. Apply each environment configuration again, in [order](infrastructure.md#the-configurations).
+   2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, and wait for the certificate, as in [Setting up DNS for the first time](infrastructure.md#setting-up-dns-for-the-first-time), steps 2 to 4. The configurations after `dns` fail to plan until the certificate is issued.
    3. Update the deploy role's ARN wherever the deploy workflow reads it, since it includes the account ID.
    4. Re-enable deploys with `gh workflow enable`, and run the deploy workflow for `main`'s latest commit. The new registries are empty, so it builds and pushes every image.
 9. **Verify:** each deployed host loads under the base domain, and a second `plan` of each configuration reports `No changes`.

@@ -63,7 +63,7 @@ Besides its own acceptance scenarios, each story:
 | 7   | ✅ Done: [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                               | Contributing developers            | 6          |
 | 8   | ✅ Done: [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                       | Operators                          | 5, 7       |
 | 9   | ✅ Done: [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                               | Operators                          | —          |
-| 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                                       | Operators                          | 9          |
+| 10  | ✅ Done: [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                              | Operators                          | 9          |
 | 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                                       | Operators                          | 10         |
 | 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                         | Visitors, operators                | 8, 11      |
 | 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                                   | Operators                          | 11         |
@@ -129,18 +129,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 10. Delegate the base domain to Route 53
 
-As an operator, I want `b2cstarter.drenner.tech` served from a Route 53 zone, with a validated certificate, so that every host can be reached over HTTPS under one base domain.
-
-Acceptance:
-
-- The base domain is an OpenTofu variable. No hostname is hard-coded.
-- When OpenTofu applies, then a Route 53 hosted zone exists for the base domain, and its four name servers are an output.
-- When I follow the documented manual step, adding those name servers as `NS` records for `b2cstarter` in Cloudflare, then `dig NS b2cstarter.drenner.tech` returns the Route 53 name servers.
-- An ACM certificate covering the apex and its subdomains (`*.b2cstarter.drenner.tech`) is issued, validated through DNS records in the zone.
-
-Notes:
-
-- Do this early: delegation can take a while to propagate. The wildcard covers `app.` and `grafana.` now, and `auth.`, `api.`, and `staff.` later (see [Hostnames](technical-spec.md#conventions-at-one-way-doors)).
+✅ Done: [`infra/dns`](../infra/dns) creates the Route 53 zone for the base domain, a variable, and outputs its name servers, and an ACM certificate for the base domain and its subdomains, validated through a record in the zone. [`docs/infrastructure.md`](infrastructure.md) walks through delegating the base domain from Cloudflare, and sets out the environment's configurations by lifecycle, in the order they're applied: `dns`, then `network`, `platform`, and `database`.
 
 ### 11. Stand up the dev environment
 
@@ -156,6 +145,7 @@ Acceptance:
 Notes:
 
 - Tasks in private subnets reach ECR and Secrets Manager through one NAT gateway, rather than one per availability zone, to keep the fixed cost of `dev` down. Production's resilience is a question for [launch readiness](upcoming-epics.md#launch-readiness).
+- The VPC, its subnets, and the NAT gateway go in a new `infra/network` configuration. The cluster, the registries, and the ALB go in a new `infra/platform`, which looks up the zone and the issued certificate by the base domain. See [The configurations](infrastructure.md#the-configurations), and add each to its table.
 
 ### 12. Publish the homepage on every merge
 
@@ -189,6 +179,7 @@ Acceptance:
 Notes:
 
 - `[mvp-non-deferrable]` in the vision (see [Abuse protection](product-vision.md#abuse-protection)). Until the Grafana stack exists, blocked requests show in WAF's own metrics.
+- The web ACL goes in `infra/platform`, beside the ALB.
 
 ## API and service defaults
 
@@ -269,6 +260,7 @@ Acceptance:
 
 Notes:
 
+- The instance goes in a new `infra/database` configuration (see [The configurations](infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
 - Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness).
 
 ### 19. Migrate before every start and rollout

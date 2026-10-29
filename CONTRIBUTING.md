@@ -149,19 +149,20 @@ Each deployable's image is tagged with the full SHA of the commit it's built fro
 
 ## Codebase tour
 
-| Path                                                 | What's there                                                                                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`. |
-| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                |
-| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                |
-| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).     |
-| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                           |
-| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                 |
-| [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                          |
-| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                               |
-| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                           |
-| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                  |
-| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                    |
+| Path                                                 | What's there                                                                                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`.                                      |
+| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                     |
+| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                                                     |
+| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).                                          |
+| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                                                                |
+| [infra/dns/](infra/dns)                              | The environment's Route 53 zone for its base domain, and its certificate. See [docs/infrastructure.md](docs/infrastructure.md), which also lists the configurations that come after it, in order. |
+| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                      |
+| [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                                                               |
+| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                                                    |
+| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                                                                |
+| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                                                       |
+| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                                                         |
 
 Conventions:
 
@@ -313,8 +314,9 @@ The public website's base image is pinned by tag and digest in its [Containerfil
 **Check the infrastructure code:**
 
 ```sh
-npx nx tofu-check infra-bootstrap
-npx nx tflint infra-bootstrap
+npx nx run-many -t tofu-check tflint --projects 'infra-*'
+npx nx tofu-check infra-dns
+npx nx tflint infra-dns
 ```
 
 These are performed as a part of `npm run ci`, and need Podman running.
@@ -326,7 +328,7 @@ Their images are pinned by digest in each configuration's `project.json`, such a
 
 **Apply the infrastructure:**
 
-An operator applies each OpenTofu configuration from their workstation, rather than CI. For the bootstrap, see [docs/bootstrap.md](docs/bootstrap.md).
+An operator applies each OpenTofu configuration from their workstation, rather than CI. For the bootstrap, see [docs/bootstrap.md](docs/bootstrap.md). For the configurations after it, and the order to apply them in, see [docs/infrastructure.md](docs/infrastructure.md).
 
 **Check formatting:**
 
