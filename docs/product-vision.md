@@ -1,4 +1,4 @@
-# Vision for the Starter Repository
+# Vision for the B2C Starter Repository
 
 - [This document](#this-document)
   - [Tags](#tags)
@@ -96,7 +96,7 @@ Additional tags:
 
 ## Introduction
 
-The **Starter Repository** is a deploy-ready, fully instrumented, open-source foundation for consumer (B2C) SaaS. A startup duplicates it and has a working product skeleton on day one.
+The **B2C Starter Repository** is a deploy-ready, fully instrumented, open-source foundation for consumer (B2C) SaaS. A startup duplicates it and has a working product skeleton on day one.
 
 Every runtime, framework, and dependency is preselected and preconfigured. Foundational tooling decisions — runtime, language, APIs, front end, CMS, documentation, frameworks, deployment — have been made deliberately, up front, to maximize robustness and minimize future distractions and refactors.
 
@@ -113,7 +113,7 @@ Alongside those, it ships a minimal example feature ("BusinessItem") and the ess
 
 ## Disambiguating concepts
 
-The Starter Repository itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
+The B2C Starter Repository itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
 
 Within a product instance:
 
@@ -753,7 +753,7 @@ Capabilities:
 
 ### Developer experience
 
-Capabilities for the product org's developers, and their LLM agents, who build on the Starter Repository.
+Capabilities for the product org's developers, and their LLM agents, who build on the B2C Starter Repository.
 
 #### Contributor docs
 
@@ -782,7 +782,7 @@ Capabilities for the product org's developers, and their LLM agents, who build o
 
 #### Upstream updates
 
-- `[aspirational]` A product built on the Starter Repository can pull upstream improvements from the foundation.
+- `[aspirational]` A product built on the B2C Starter Repository can pull upstream improvements from the foundation.
 
 #### License
 

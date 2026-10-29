@@ -21,7 +21,7 @@ Alongside those, it ships a minimal example feature ("BusinessItem") and the ess
 
 ## Disambiguating concepts
 
-The Starter Repository itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
+The B2C Starter Repository itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
 
 Within a product instance:
 

@@ -141,32 +141,32 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                               | What it is                                                                                                                                  |
-| ------------------ | ---------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Public website** | `public-website` | `starter-repository-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage. |
+| Deployable         | Nx project       | Image                             | What it is                                                                                                                                  |
+| ------------------ | ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage. |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from.
 
 ## Codebase tour
 
-| Path                                                 | What's there                                                                                                                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `StarterRepository.AppHost`. |
-| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                   |
-| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                   |
-| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).        |
-| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                              |
-| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                    |
-| [StarterRepository.slnx](StarterRepository.slnx)     | The .NET solution. Add each new .NET project to it.                                                                                                             |
-| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                  |
-| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                              |
-| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                     |
-| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                       |
+| Path                                                 | What's there                                                                                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`. |
+| [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                |
+| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                |
+| [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).     |
+| [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                           |
+| [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                 |
+| [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                          |
+| [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                               |
+| [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                           |
+| [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                  |
+| [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                    |
 
 Conventions:
 
-- A .NET project's namespace starts with `StarterRepository`, such as `StarterRepository.Api`. Its Nx project is named for the deployable or library alone, such as `api`, by a `project.json` beside the `.csproj` that holds only `name` and any target overrides. See [Conventions at one-way doors](docs/technical-spec.md#conventions-at-one-way-doors).
-- A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `StarterRepository.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
+- A .NET project's namespace starts with `B2cStarterRepo`, such as `B2cStarterRepo.Api`. Its Nx project is named for the deployable or library alone, such as `api`, by a `project.json` beside the `.csproj` that holds only `name` and any target overrides. See [Conventions at one-way doors](docs/technical-spec.md#conventions-at-one-way-doors).
+- A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `B2cStarterRepo.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
@@ -305,7 +305,7 @@ These are performed as a part of `npm run ci`, and need Podman running.
 To run the image yourself, and browse to `http://localhost:8080`:
 
 ```sh
-podman run --rm --publish 8080:8080 starter-repository-public-website:$(git rev-parse HEAD)
+podman run --rm --publish 8080:8080 b2c-starter-repo-public-website:$(git rev-parse HEAD)
 ```
 
 The public website's base image is pinned by tag and digest in its [Containerfile](apps/public-website/Containerfile). To upgrade it, update both together. The build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image.
@@ -379,7 +379,7 @@ CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files auto
 **Upgrade .NET or Aspire:**
 
 - For the .NET SDK, update the version in [global.json](global.json).
-- For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/StarterRepository.AppHost.csproj). The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
+- For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarterRepo.AppHost.csproj). The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
 
 **Upgrade Nx:**
 

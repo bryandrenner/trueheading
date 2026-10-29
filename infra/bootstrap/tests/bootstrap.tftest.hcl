@@ -15,7 +15,7 @@ run "names_the_state_bucket_for_the_environment_and_account" {
   command = plan
 
   assert {
-    condition     = aws_s3_bucket.state.bucket == "starter-repository-dev-opentofu-state-123456789012"
+    condition     = aws_s3_bucket.state.bucket == "b2c-starter-repo-dev-opentofu-state-123456789012"
     error_message = "The state bucket's name should hold the environment and the account ID."
   }
 }

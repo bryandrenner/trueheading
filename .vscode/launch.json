@@ -6,7 +6,7 @@
       "name": "app-host",
       "type": "dotnet",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/app-host/StarterRepository.AppHost.csproj"
+      "projectPath": "${workspaceFolder}/apps/app-host/B2cStarterRepo.AppHost.csproj"
     },
     {
       // The Astro dev server alone, without the AppHost. Debugs the pages'

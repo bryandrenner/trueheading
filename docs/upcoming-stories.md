@@ -163,7 +163,7 @@ Acceptance:
 
 - When OpenTofu applies, then `dev` has a VPC with private subnets for tasks, an ECS cluster on Fargate, an ECR repository per deployable with immutable tags, and an ALB with an HTTPS listener using the certificate.
 - HTTP redirects to HTTPS. A request for an unknown host gets a `404` from the ALB.
-- Resource names use the `starter-repository` prefix.
+- Resource names use the `b2c-starter-repo` prefix.
 - `CONTRIBUTING.md` gains an instances section, listing `dev`, its base URI, and how to apply infrastructure changes.
 
 Notes:

@@ -1,6 +1,6 @@
 # Upcoming epics
 
-A roadmap-like sequence of the epics that build the Starter Repository's MVP, drawn from the [product vision](product-vision.md) and the [technical spec](technical-spec.md). The immediate epic is planned in detail. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
+A roadmap-like sequence of the epics that build the B2C Starter Repository's MVP, drawn from the [product vision](product-vision.md) and the [technical spec](technical-spec.md). The immediate epic is planned in detail. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
 
 - [How to read this document](#how-to-read-this-document)
 - [The sequence](#the-sequence)
@@ -102,7 +102,7 @@ Workspace and build (see [Workspace and build](technical-spec.md#workspace-and-b
 
 - A `.slnx` solution with Central Package Management, NuGet lock files, and `Directory.Build.props` setting compiler strictness: `Nullable`, `AnalysisLevel` set to `latest-recommended`, `EnforceCodeStyleInBuild`, and warnings as errors in CI.
 - Nx with the `@nx/dotnet` plugin, over npm workspaces. `npm test` and `npm run ci` delegate to Nx targets, and `npm start` runs the Aspire AppHost.
-- Projects named per the [naming convention](technical-spec.md#conventions-at-one-way-doors), such as the `StarterRepository.Api` namespace.
+- Projects named per the [naming convention](technical-spec.md#conventions-at-one-way-doors), such as the `B2cStarterRepo.Api` namespace.
 - CSharpier added to lint-staged. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
 - VS Code launch and task configurations for each host, each test suite, and the focused test.
 
