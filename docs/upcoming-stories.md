@@ -62,7 +62,7 @@ Besides its own acceptance scenarios, each story:
 | 6   | ✅ Done: [Build .NET strictly and start it with one command](#6-build-net-strictly-and-start-it-with-one-command)      | Contributing developers            | 2, 4       |
 | 7   | ✅ Done: [Run the placeholder homepage locally](#7-run-the-placeholder-homepage-locally)                               | Contributing developers            | 6          |
 | 8   | ✅ Done: [Package the homepage as an image](#8-package-the-homepage-as-an-image)                                       | Operators                          | 5, 7       |
-| 9   | [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                                        | Operators                          | —          |
+| 9   | ✅ Done: [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                               | Operators                          | —          |
 | 10  | [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                                       | Operators                          | 9          |
 | 11  | [Stand up the dev environment](#11-stand-up-the-dev-environment)                                                       | Operators                          | 10         |
 | 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                         | Visitors, operators                | 8, 11      |
@@ -125,20 +125,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 9. Bootstrap the infrastructure
 
-As an operator, I want the OpenTofu state backend and CI's AWS access created by a documented bootstrap, so that the infrastructure can be rebuilt from nothing, and CI never holds long-lived keys.
-
-Acceptance:
-
-- Given an empty AWS account for `dev`, when I follow the bootstrap docs, then an S3 bucket holds OpenTofu state, with native locking and client-side state encryption.
-- An IAM role trusts GitHub's OIDC provider for this repository only, deploys only from `main`, and grants only what deployment needs.
-- When I run the bootstrap again, then nothing changes.
-- `tofu fmt`, `tofu validate`, and TFLint run in `npm run ci`.
-
-Notes:
-
-- Creating the AWS account is a manual prerequisite, documented with the bootstrap.
-- The bootstrap's own state starts local, then moves into the bucket it creates.
-- The role's permissions grow with each story that needs more, rather than starting broad.
+✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, with no permissions yet, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `npm run ci` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
 
 ### 10. Delegate the base domain to Route 53
 
