@@ -17,6 +17,7 @@ This file points to the repository's docs. They're written for every contributor
 | [docs/upcoming-epics.md](docs/upcoming-epics.md)                 | working out what's being built now and next, and why                                                                 |
 | [docs/upcoming-stories.md](docs/upcoming-stories.md)             | implementing a story. Its "Every story" section applies to each one.                                                 |
 | [docs/bootstrap.md](docs/bootstrap.md)                           | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account             |
+| [docs/command-cheatsheet.md](docs/command-cheatsheet.md)         | doing a quick lookup of a CLI command                                                                                |
 | [docs/infrastructure.md](docs/infrastructure.md)                 | adding to, changing, applying, or tearing down an environment's infrastructure in `infra/`, other than the bootstrap |
 | [docs/account-split-plan.md](docs/account-split-plan.md)         | adding anything to `dev` while it's in the management account, or moving it into its own account                     |
 
