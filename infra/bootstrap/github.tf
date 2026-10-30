@@ -26,13 +26,13 @@ data "aws_iam_policy_document" "deploy_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # GitHub sets `sub` to `repo:<owner>/<name>:ref:<ref>` for a job that
-    # doesn't use a GitHub environment. A job that does gets a different `sub`,
-    # which this role doesn't trust.
+    # GitHub sets `sub` to the repository's subject prefix, then `:ref:<ref>`,
+    # for a job that doesn't use a GitHub environment. A job that does gets a
+    # different `sub`, which this role doesn't trust.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      values   = ["${var.github_subject_prefix}:ref:refs/heads/main"]
     }
   }
 }

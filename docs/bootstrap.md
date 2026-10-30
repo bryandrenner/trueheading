@@ -172,7 +172,17 @@ OpenTofu encrypts the state of each of the environment's configurations, startin
 
 ## 6. Name the account in the configuration
 
-In [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars), set `aws_account_id` to the new account's ID, and commit it. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one.
+In [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars), set `aws_account_id` to the new account's ID. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one.
+
+In the same file, set `github_subject_prefix` to the start of the `sub` claim in the repository's OIDC tokens, which the deploy role trusts. Ask GitHub for it, with your repository's owner and name:
+
+```sh
+gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix
+```
+
+With [immutable subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims), it includes the owner's and the repository's numeric IDs, such as `repo:octo-org@123/octo-repo@456`, so a repository deleted and recreated with the same name can't assume the role. Without them, it's `repo:<owner>/<name>`. If GitHub's answer has no `sub_claim_prefix`, use that form.
+
+Commit the file.
 
 ## 7. Apply the bootstrap, with local state
 

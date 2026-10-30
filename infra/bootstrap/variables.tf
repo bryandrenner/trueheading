@@ -18,13 +18,16 @@ variable "environment" {
   }
 }
 
-variable "github_repository" {
-  description = "The GitHub repository whose workflows may deploy to the environment, as `owner/name`."
+variable "github_subject_prefix" {
+  description = "The prefix of the `sub` claim in the OIDC tokens of the GitHub repository whose workflows may deploy to the environment, as GitHub's API reports it, such as `repo:owner@123/name@456` with immutable subjects, or `repo:owner/name` without (see docs/bootstrap.md)."
   type        = string
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repository))
-    error_message = "The GitHub repository must be given as `owner/name`."
+    # With immutable subjects, the owner's and the repository's numeric IDs
+    # follow their names, so a repository deleted and recreated with the same
+    # name gets a different prefix.
+    condition     = can(regex("^repo:[A-Za-z0-9-]+(@[0-9]+)?/[A-Za-z0-9._-]+(@[0-9]+)?$", var.github_subject_prefix))
+    error_message = "The GitHub subject prefix must be given as GitHub's API reports it, such as `repo:owner@123/name@456` or `repo:owner/name`."
   }
 }
 

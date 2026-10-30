@@ -19,11 +19,11 @@ mock_provider "aws" {
 }
 
 variables {
-  aws_account_id    = "123456789012"
-  environment       = "dev"
-  github_repository = "example-owner/example-repository"
-  region            = "us-east-1"
-  state_passphrase  = "a-test-passphrase-of-adequate-length"
+  aws_account_id        = "123456789012"
+  environment           = "dev"
+  github_subject_prefix = "repo:example-owner@123/example-repository@456"
+  region                = "us-east-1"
+  state_passphrase      = "a-test-passphrase-of-adequate-length"
 }
 
 run "names_the_state_bucket_for_the_environment_and_account" {
@@ -42,7 +42,7 @@ run "lets_only_the_main_branch_assume_the_deploy_role" {
     condition = toset(one([
       for condition in data.aws_iam_policy_document.deploy_trust.statement[0].condition :
       condition.values if condition.variable == "token.actions.githubusercontent.com:sub"
-    ])) == toset(["repo:example-owner/example-repository:ref:refs/heads/main"])
+    ])) == toset(["repo:example-owner@123/example-repository@456:ref:refs/heads/main"])
     error_message = "The deploy role should trust only workflow runs on the repository's main branch."
   }
 
@@ -127,6 +127,32 @@ run "holds_the_deploy_role_to_its_declared_policy" {
     condition     = aws_iam_role_policies_exclusive.deploy.policy_names == toset(["deploy"])
     error_message = "The deploy role should have only the policy declared here."
   }
+}
+
+run "accepts_a_subject_prefix_without_immutable_ids" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "repo:example-owner/example-repository"
+  }
+
+  assert {
+    condition = toset(one([
+      for condition in data.aws_iam_policy_document.deploy_trust.statement[0].condition :
+      condition.values if condition.variable == "token.actions.githubusercontent.com:sub"
+    ])) == toset(["repo:example-owner/example-repository:ref:refs/heads/main"])
+    error_message = "The deploy role should trust a repository without immutable subjects by its name alone."
+  }
+}
+
+run "rejects_a_repository_name_without_the_subject_prefix" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "example-owner/example-repository"
+  }
+
+  expect_failures = [var.github_subject_prefix]
 }
 
 run "rejects_a_malformed_account_id" {
