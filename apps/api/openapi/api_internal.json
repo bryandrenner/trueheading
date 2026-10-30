@@ -1,0 +1,51 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "B2C Starter Repository internal API",
+    "description": "For the product's own clients only. Not a stable contract.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/internal/greeting": {
+      "get": {
+        "tags": [
+          "Greetings"
+        ],
+        "operationId": "getGreeting",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Greeting"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Greeting": {
+        "required": [
+          "serverTime"
+        ],
+        "type": "object",
+        "properties": {
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Greetings"
+    }
+  ]
+}

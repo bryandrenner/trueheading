@@ -1,3 +1,4 @@
 # Written by .NET tools, which would rewrite Prettier's formatting each time.
 **/packages.lock.json
 dotnet-tools.json
+apps/api/openapi/

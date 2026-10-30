@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,12 +28,20 @@ public static class OptionsExtensions
     >(this IServiceCollection services, IConfiguration configuration)
         where TOptions : class
     {
-        services
-            .AddOptions<TOptions>()
-            .Bind(configuration)
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        var options = services.AddOptions<TOptions>().Bind(configuration).ValidateDataAnnotations();
+        if (!IsGeneratingOpenApiDocuments)
+        {
+            options.ValidateOnStart();
+        }
 
         return services;
     }
+
+    // The build's OpenAPI document generator starts the host only to read its
+    // documents, without the settings that a running host gets, so validating
+    // them at startup would fail the build. The options are still validated
+    // when first used. See
+    // https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-run-time-behavior-during-build-time-document-generation
+    private static bool IsGeneratingOpenApiDocuments =>
+        Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 }

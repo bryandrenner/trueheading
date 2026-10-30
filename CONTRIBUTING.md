@@ -134,7 +134,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -150,10 +150,10 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                             | What it is                                                                                                                                   |
-| ------------------ | ---------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API**            | `api`            | None yet                          | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, only its health endpoints, `/health` and `/alive`. Runs only locally. |
-| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.  |
+| Deployable         | Nx project       | Image                             | What it is                                                                                                                                                                   |
+| ------------------ | ---------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API**            | `api`            | None yet                          | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health` and `/alive`, and a placeholder internal greeting. Runs only locally. |
+| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                  |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
 
@@ -176,6 +176,7 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | [.github/workflows/](.github/workflows)              | The [CI and deploy workflows](#continuous-integration).                                                                                                                                                                                                                                                                                                                                         |
 | [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`.                                                                                                                                                                                                                                    |
 | [apps/api/](apps/api)                                | The API. [Program.cs](apps/api/Program.cs) composes it on the service defaults.                                                                                                                                                                                                                                                                                                                 |
+| [apps/api/openapi/](apps/api/openapi)                | The API's `public` and `internal` OpenAPI documents, which the build writes. Commit them with the change that alters them. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                               |
 | [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                                                                                                                                                                                                                   |
 | [libs/](libs)                                        | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                             |
 | [libs/service-defaults/](libs/service-defaults)      | What every .NET host shares: telemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable `code`, security headers, the clock, and options validated at startup.                                                                                                                                                                                                           |
@@ -185,6 +186,7 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | [infra/dns/](infra/dns)                              | The environment's Route 53 zone for its base domain, and its certificate. See [docs/infrastructure.md](docs/infrastructure.md), which also lists the configurations that come after it, in order.                                                                                                                                                                                               |
 | [infra/network/](infra/network)                      | The environment's VPC, its public and private subnets, and its NAT gateway.                                                                                                                                                                                                                                                                                                                     |
 | [infra/platform/](infra/platform)                    | The environment's ECS cluster, a registry for each deployable, and the load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it. Each deployable's service is in a file of its own, such as [public_website.tf](infra/platform/public_website.tf). Add each new deployable to `deployables` in [locals.tf](infra/platform/locals.tf). |
+| [tools/](tools)                                      | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                |
 | [tools/deploy/](tools/deploy)                        | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                              |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                    |
 | [BannedSymbols.txt](BannedSymbols.txt)               | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                        |
@@ -204,6 +206,7 @@ Conventions:
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
+- Each API operation is mapped in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, as [Program.cs](apps/api/Program.cs) does. An operation with no group name is in neither document. Handlers return `TypedResults`, so their responses are in the documents too.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
 
@@ -324,6 +327,18 @@ npx nx run api:run
 This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile, in [launchSettings.json](apps/api/Properties/launchSettings.json).
+
+**Change the API's contract:**
+
+Every build of the API, such as in `npm test`, regenerates its OpenAPI documents in [apps/api/openapi/](apps/api/openapi): `api_public.json`, for outside consumers, and `api_internal.json`, for the product's own clients. Review what changed in them, then commit them with the change. `npm run ci` runs the `check-openapi` target, which fails if they differ from what git has staged.
+
+```sh
+npx nx check-openapi api
+```
+
+A change to the `public` document must stay backward compatible (see [Backward compatibility by default](docs/engineering-principles.md#backward-compatibility-by-default)). The `internal` document's consumers deploy with the API, so it can change in lockstep with them.
+
+The documents are generated by [Microsoft.Extensions.ApiDescription.Server](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time), which starts the API during the build, without the settings a running host gets. So `AddValidatedOptions` validates options when they're first used, rather than at startup, during that build step. Code in `Program.cs` that would reach a dependency, such as the database, at startup must skip that step too. See Microsoft's guide to [customizing build-time behavior](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-run-time-behavior-during-build-time-document-generation).
 
 **Run the public website alone:**
 

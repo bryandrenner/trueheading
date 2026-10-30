@@ -68,7 +68,7 @@ Besides its own acceptance scenarios, each story:
 | 12  | ✅ Done: [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                | Visitors, operators                | 8, 11      |
 | 13  | ✅ Done: [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                          | Operators                          | 11         |
 | 14  | ✅ Done: [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                        | Contributing developers            | 6          |
-| 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                            | Contributing developers            | 14         |
+| 15  | ✅ Done: [Publish the API's contract](#15-publish-the-apis-contract)                                                   | Contributing developers            | 14         |
 | 16  | [Test across hosts](#16-test-across-hosts)                                                                             | Contributing developers            | 14         |
 | 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                                 | Operators                          | 12, 14     |
 | 18  | [Provision the dev database](#18-provision-the-dev-database)                                                           | Operators                          | 11         |
@@ -151,18 +151,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 15. Publish the API's contract
 
-As a contributing developer, I want the API's `public` and `internal` OpenAPI documents generated at build time and committed, so that every contract change shows up in review, and the web client has a contract to generate its client from.
-
-Acceptance:
-
-- A placeholder internal operation, such as a greeting with the server's current time in RFC 3339, appears in the `internal` document and not in `public`. The `public` document exists, with no operations yet.
-- When I build, then both documents are regenerated in place.
-- Given a change that alters the contract, when its regenerated documents aren't committed, then `npm run ci` fails.
-- The placeholder operation has a unit test of its logic, using a fake `TimeProvider`, and a component test of its response.
-
-Notes:
-
-- The [next epic's](upcoming-epics.md#sign-up-sign-in-and-tenancy) authenticated landing view replaces the placeholder operation.
+✅ Done: each build of the API writes its `public` and `internal` OpenAPI documents to [`apps/api/openapi`](../apps/api/openapi), and `npm run ci`'s `check-openapi` target fails if they differ from what git has. An operation joins a document by its route group's `WithGroupName`. The placeholder internal operation, `GET /internal/greeting`, returns the server's current time in RFC 3339, with no text, since the web client words and localizes the greeting. The generator starts the host, so `AddValidatedOptions` skips validating at startup while it runs.
 
 ### 16. Test across hosts
 

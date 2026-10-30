@@ -1,4 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    Each build writes the OpenAPI documents to `openapi/`, to be committed with
+    the change that alters them, so that every contract change shows up in
+    review. The generator names each `<file-name>_<document>.json`, such as
+    `api_public.json`, rather than after the assembly.
+  -->
+  <PropertyGroup>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/openapi</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name api</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../libs/service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />
   </ItemGroup>
