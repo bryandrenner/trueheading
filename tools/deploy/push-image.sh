@@ -53,10 +53,12 @@ main() {
   fi
 
   # A throwaway credentials file, so the registry's token doesn't outlive the
-  # push in Podman's own.
+  # push in Podman's own. Podman reads it before logging in, and rejects an
+  # empty file as invalid JSON, so it starts as an empty object.
   local -r auth_file=$(mktemp)
   # shellcheck disable=SC2064 # Expands now, while the local is in scope.
   trap "rm -f '${auth_file}'" EXIT
+  printf '{}' >"$auth_file"
 
   echo "==> Pushing ${repository_uri}:${commit}"
   aws ecr get-login-password |
