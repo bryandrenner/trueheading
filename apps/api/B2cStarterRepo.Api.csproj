@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../libs/service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

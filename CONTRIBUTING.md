@@ -124,7 +124,7 @@ These checks run fast and are suitable to run frequently during development.
 npm test
 ```
 
-This includes type-checking, linting, building every project, and the unit tests. Compiler and analyzer warnings stay warnings.
+This includes type-checking, linting, building every project, the unit tests, and the .NET component tests, which host a deployable in memory. Compiler and analyzer warnings stay warnings.
 
 **Run all checks:**
 
@@ -134,7 +134,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, linting and building that fail on any warning, the unit tests, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -150,9 +150,10 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                             | What it is                                                                                                                                  |
-| ------------------ | ---------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage. |
+| Deployable         | Nx project       | Image                             | What it is                                                                                                                                   |
+| ------------------ | ---------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API**            | `api`            | None yet                          | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, only its health endpoints, `/health` and `/alive`. Runs only locally. |
+| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.  |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
 
@@ -174,8 +175,10 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [.github/workflows/](.github/workflows)              | The [CI and deploy workflows](#continuous-integration).                                                                                                                                                                                                                                                                                                                                         |
 | [apps/](apps)                                        | Deployables, and the Aspire AppHost. One folder per Nx project, named for it, such as [apps/app-host/](apps/app-host), which holds `B2cStarterRepo.AppHost`.                                                                                                                                                                                                                                    |
+| [apps/api/](apps/api)                                | The API. [Program.cs](apps/api/Program.cs) composes it on the service defaults.                                                                                                                                                                                                                                                                                                                 |
 | [apps/public-website/](apps/public-website)          | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                                                                                                                                                                                                                   |
-| `libs/`                                              | Libraries shared by the apps, with the same layout. None yet.                                                                                                                                                                                                                                                                                                                                   |
+| [libs/](libs)                                        | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                             |
+| [libs/service-defaults/](libs/service-defaults)      | What every .NET host shares: telemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable `code`, security headers, the clock, and options validated at startup.                                                                                                                                                                                                           |
 | [infra/](infra)                                      | OpenTofu code: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl).                                                                                                                                                                                                                                        |
 | [infra/bootstrap/](infra/bootstrap)                  | What an environment's AWS account needs first: the state bucket, and CI's deploy role. See [docs/bootstrap.md](docs/bootstrap.md).                                                                                                                                                                                                                                                              |
 | [infra/cost-alerts/](infra/cost-alerts)              | A nightly email while the environment's network or platform is still up, and a daily budget.                                                                                                                                                                                                                                                                                                    |
@@ -184,6 +187,7 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | [infra/platform/](infra/platform)                    | The environment's ECS cluster, a registry for each deployable, and the load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it. Each deployable's service is in a file of its own, such as [public_website.tf](infra/platform/public_website.tf). Add each new deployable to `deployables` in [locals.tf](infra/platform/locals.tf). |
 | [tools/deploy/](tools/deploy)                        | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                              |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                    |
+| [BannedSymbols.txt](BannedSymbols.txt)               | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                        |
 | [B2cStarterRepo.slnx](B2cStarterRepo.slnx)           | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                             |
 | [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                                                                                                                                                                                                                                                  |
 | [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                                                                                                                                                                                                                                                              |
@@ -199,6 +203,9 @@ Conventions:
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
+- Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
+- .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
+- A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
 
 ## Secrets
 
@@ -292,14 +299,31 @@ npx nx lint workspace --configuration ci
 
 This is performed as a part of `npm run ci`.
 
-**Run the unit tests:**
+**Run the unit and component tests:**
 
 ```sh
 npx nx run-many -t test
 npx nx test public-website
+npx nx test api-tests
 ```
 
-These are performed as a part of `npm test` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
+These are performed as a part of `npm test` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
+
+With `-c ci`, as in `npm run ci`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
+
+```sh
+npx nx test api-tests -c ci
+```
+
+**Run the API alone:**
+
+```sh
+npx nx run api:run
+```
+
+This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
+
+The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile, in [launchSettings.json](apps/api/Properties/launchSettings.json).
 
 **Run the public website alone:**
 

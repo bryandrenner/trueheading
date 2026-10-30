@@ -1,0 +1,7 @@
+P:System.DateTime.Now;Inject TimeProvider, and call its GetLocalNow, so that tests can control time.
+P:System.DateTime.UtcNow;Inject TimeProvider, and call its GetUtcNow, so that tests can control time.
+P:System.DateTime.Today;Inject TimeProvider, and call its GetLocalNow, so that tests can control time.
+P:System.DateTimeOffset.Now;Inject TimeProvider, and call its GetLocalNow, so that tests can control time.
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider, and call its GetUtcNow, so that tests can control time.
+P:System.TimeProvider.System;Inject TimeProvider, rather than reading the system's, so that tests can control time.
+T:System.Diagnostics.Stopwatch;Inject TimeProvider, and call its GetTimestamp and GetElapsedTime, so that tests can control time.

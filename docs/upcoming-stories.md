@@ -67,7 +67,7 @@ Besides its own acceptance scenarios, each story:
 | 11  | ✅ Done: [Stand up the dev environment](#11-stand-up-the-dev-environment)                                              | Operators                          | 10         |
 | 12  | ✅ Done: [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                | Visitors, operators                | 8, 11      |
 | 13  | ✅ Done: [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                          | Operators                          | 11         |
-| 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                                 | Contributing developers            | 6          |
+| 14  | ✅ Done: [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                        | Contributing developers            | 6          |
 | 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                            | Contributing developers            | 14         |
 | 16  | [Test across hosts](#16-test-across-hosts)                                                                             | Contributing developers            | 14         |
 | 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                                 | Operators                          | 12, 14     |
@@ -147,22 +147,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 14. Run the API locally on service defaults
 
-As a contributing developer, I want the API running under `npm start` on shared service defaults, so that every later .NET host gets telemetry, health checks, consistent errors, and safe headers without setting them up again.
-
-Acceptance:
-
-- When I run `npm start`, then the AppHost starts the API, and its logs, traces, and metrics appear in the Aspire dashboard.
-- `GET /alive` reports healthy while the process runs. `GET /health` reports healthy when the API's dependencies are (none yet).
-- A request for an unknown route gets a `404` problem details response with a stable `code` and a `traceId`. An unhandled exception gets a `500` problem details response, with no exception message or stack trace.
-- Given a required option is missing, when the API starts, then it fails at startup, naming the option.
-- Every response carries restrictive security headers.
-- Code reads the clock only through an injected `TimeProvider`.
-- A unit test and a component test (with `WebApplicationFactory`) serve as working examples to copy. `npm run ci` reports coverage through coverlet.
-
-Notes:
-
-- Minimal APIs with route groups and `TypedResults`, and logs through `[LoggerMessage]` (see [Back end](technical-spec.md#back-end)).
-- Coverage is reported, not enforced. It's a signal, not a target (see [Robust coverage per the Test Pyramid](engineering-principles.md#robust-coverage-per-the-test-pyramid)).
+✅ Done: `npm start` runs the API, in [`apps/api`](../apps/api), on [`libs/service-defaults`](../libs/service-defaults): OpenTelemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable camelCase `code` and a `traceId`, restrictive security headers, an injected `TimeProvider`, and `AddValidatedOptions`. A host refuses to start without `OTEL_SERVICE_NAME`. The build bans the static clocks, through `BannedSymbols.txt`. A unit test, of the problem codes, and `WebApplicationFactory` component tests, of the API, run in `npm test`, and `npm run ci` writes their coverage through `coverlet.MTP`.
 
 ### 15. Publish the API's contract
 
@@ -207,6 +192,7 @@ Notes:
 
 - The public `api.` host arrives with [personal API keys](upcoming-epics.md#personal-api-keys).
 - Chiseled images have no shell, so an ECS container health check can't run `curl`. How the rollout learns the API is healthy depends on how the BFF reaches it (see [Open questions](#open-questions)).
+- The task definition must set `OTEL_SERVICE_NAME`, or the API refuses to start. The API sends HSTS outside Development, so leave `ASPNETCORE_ENVIRONMENT` unset or set it to anything but `Development`.
 
 ## Database
 

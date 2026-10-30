@@ -71,6 +71,19 @@
               }
             }
           }
+        },
+        "test": {
+          "configurations": {
+            "ci": {
+              "args": [
+                "--no-build",
+                "--no-restore",
+                "--coverlet",
+                "--coverlet-output-format",
+                "cobertura"
+              ]
+            }
+          }
         }
       }
     }

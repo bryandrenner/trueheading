@@ -1,5 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
+builder.AddProject<Projects.B2cStarterRepo_Api>("api").WithHttpHealthCheck("/health");
+
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.
 //

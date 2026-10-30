@@ -1,6 +1,19 @@
 <Solution>
   <Folder Name="/apps/" />
+  <Folder Name="/apps/api/">
+    <Project Path="apps/api/B2cStarterRepo.Api.csproj" />
+  </Folder>
+  <Folder Name="/apps/api-tests/">
+    <Project Path="apps/api-tests/B2cStarterRepo.Api.Tests.csproj" />
+  </Folder>
   <Folder Name="/apps/app-host/">
     <Project Path="apps/app-host/B2cStarterRepo.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/libs/" />
+  <Folder Name="/libs/service-defaults/">
+    <Project Path="libs/service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/libs/service-defaults-tests/">
+    <Project Path="libs/service-defaults-tests/B2cStarterRepo.ServiceDefaults.Tests.csproj" />
   </Folder>
 </Solution>

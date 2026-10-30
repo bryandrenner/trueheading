@@ -9,6 +9,27 @@
       "projectPath": "${workspaceFolder}/apps/app-host/B2cStarterRepo.AppHost.csproj"
     },
     {
+      // The API alone, without the AppHost, so with no telemetry dashboard.
+      "name": "api",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/api/B2cStarterRepo.Api.csproj"
+    },
+    {
+      // To debug the test at the cursor, or the tests in the file open in the
+      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
+      "name": "api: tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/api-tests/B2cStarterRepo.Api.Tests.csproj"
+    },
+    {
+      "name": "service-defaults: tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/libs/service-defaults-tests/B2cStarterRepo.ServiceDefaults.Tests.csproj"
+    },
+    {
       // The Astro dev server alone, without the AppHost. Debugs the pages'
       // server-side code, such as their frontmatter.
       "name": "public-website",

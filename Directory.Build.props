@@ -8,6 +8,10 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
   <!--
     Warnings fail the build in CI, but stay warnings locally, so they don't
     block the inner loop. `npm run ci` sets `CI` too, so it fails the same way.
@@ -23,7 +27,12 @@
     clone, `@nx/dotnet` would infer no `test` targets, and `nx run-many -t test`
     would pass without running anything. Naming sets it before any restore.
   -->
+  <!--
+    Test names separate the subject from its scenario and outcome with
+    underscores, such as `ForStatus_NamesAKnownStatus`, which CA1707 forbids.
+  -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
     <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
 </Project>
