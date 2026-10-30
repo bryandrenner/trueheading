@@ -244,6 +244,18 @@ The `-replace` line resends an expired subscription confirmation; its quoting is
 | `curl --head http://b2cstarter.drenner.tech`                  | `301` redirect to HTTPS                  |
 | `curl --include https://no-such-host.b2cstarter.drenner.tech` | `HTTP/2 404`, with a trusted certificate |
 
+### Check the per-IP rate limit
+
+From docs/infrastructure.md, in order:
+
+```sh
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
+for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done   # 200s, then 429s
+aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-repo-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-repo-dev'].Id" --output text)"
+# from CloudShell: curl --include https://b2cstarter.drenner.tech gets a 200; wait about 6 minutes, then yours does too
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
+```
+
 ### Moving dev out of the management account
 
 From docs/account-split-plan.md, in order:

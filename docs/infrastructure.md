@@ -23,6 +23,13 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
   - [3. Roll out the deployables](#3-roll-out-the-deployables)
   - [4. Confirm that the load balancer answers](#4-confirm-that-the-load-balancer-answers)
   - [5. Confirm that a second apply of each changes nothing](#5-confirm-that-a-second-apply-of-each-changes-nothing)
+- [Checking the per-IP rate limit](#checking-the-per-ip-rate-limit)
+  - [1. Lower the limit](#1-lower-the-limit)
+  - [2. Exceed it from your address](#2-exceed-it-from-your-address)
+  - [3. Confirm that other addresses are unaffected](#3-confirm-that-other-addresses-are-unaffected)
+  - [4. Confirm that your address recovers](#4-confirm-that-your-address-recovers)
+  - [5. Find the blocked requests in WAF's metrics](#5-find-the-blocked-requests-in-wafs-metrics)
+  - [6. Restore the limit](#6-restore-the-limit)
 - [Tearing down](#tearing-down)
 - [Cost](#cost)
 - [Troubleshooting](#troubleshooting)
@@ -206,7 +213,7 @@ If the network or platform is up, each confirmed address gets a reminder within 
 
 The network is a VPC across two availability zones, each with a public and a private subnet. The load balancer and the NAT gateway sit in the public subnets, and tasks sit in the private ones, reaching ECR, Secrets Manager, and the rest of the internet through the NAT gateway.
 
-The platform is the ECS cluster, an ECR repository for each deployable, the load balancer, which every host under the base domain shares, and each deployable's service. The platform points the base domain, and a wildcard for its subdomains, at the load balancer. The load balancer redirects HTTP to HTTPS, and routes each HTTPS request by its host. Each deployable's service has a rule for its host. A request for any other host gets a `404`.
+The platform is the ECS cluster, an ECR repository for each deployable, the load balancer, which every host under the base domain shares, and each deployable's service. The platform points the base domain, and a wildcard for its subdomains, at the load balancer. The load balancer redirects HTTP to HTTPS, and routes each HTTPS request by its host. Each deployable's service has a rule for its host. A request for any other host gets a `404`. Before any rule, the load balancer's WAF web ACL limits how many requests each IP address may make, across every host, and answers an address that's over the limit with a `429` (see [Checking the per-IP rate limit](#checking-the-per-ip-rate-limit)).
 
 The platform owns each service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the platform is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-repo-dev-public-website`, for 7 days.
 
@@ -261,6 +268,81 @@ It answers `HTTP/2 200`, with the placeholder homepage.
 
 Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing). Each reports `No changes`, and exits with `0`.
 
+## Checking the per-IP rate limit
+
+The platform's web ACL counts each IP address's requests to any host under the base domain, over the last 5 minutes. While an address's count is over `rate_limit_per_ip`, a variable in [infra/platform/variables.tf](../infra/platform/variables.tf), its requests get a `429` with `Too many requests`, and other addresses' requests are unaffected. The limit is generous by default, so to see it work, lower it for a while, then restore it. The steps take about 15 minutes.
+
+WAF counts approximately, so it starts and stops blocking an address a little after the address crosses the limit, usually within 30 seconds, but sometimes after several minutes. See [WAF's caveats for rate-based rules](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-caveats.html).
+
+### 1. Lower the limit
+
+Apply `platform` with WAF's lowest limit, 10 requests in 5 minutes:
+
+```sh
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
+```
+
+The plan changes only the web ACL, in place. It shows the rule removed and added back, since the web ACL's rules are a set, but only `limit` differs. Changing the limit resets WAF's counts and pauses the rule for up to a minute, so wait a minute before the next step.
+
+### 2. Exceed it from your address
+
+Request the homepage every 2 seconds for 3 minutes:
+
+```sh
+for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done
+```
+
+The first requests answer `200`, and later ones `429`, once WAF catches up. To see the body that a blocked request gets:
+
+```sh
+curl --include https://b2cstarter.drenner.tech
+```
+
+It answers `HTTP/2 429`, with `Too many requests`. WAF lists the addresses it's blocking:
+
+```sh
+aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-repo-dev --rule-name rate-limit-per-ip \
+  --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-repo-dev'].Id" --output text)"
+```
+
+Your public address is under `ManagedKeysIPV4`, such as `203.0.113.7/32`. `curl https://checkip.amazonaws.com` shows your address.
+
+### 3. Confirm that other addresses are unaffected
+
+While your address is blocked, request the homepage from another network. [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home), in the console, has its own public address:
+
+```sh
+curl --include https://b2cstarter.drenner.tech
+```
+
+It answers `HTTP/2 200`, with the homepage. A phone off Wi-Fi works too.
+
+### 4. Confirm that your address recovers
+
+Stop sending requests, and wait about 6 minutes, for your requests to leave the 5-minute window. Then, from your workstation:
+
+```sh
+curl --include https://b2cstarter.drenner.tech
+```
+
+It answers `HTTP/2 200` again, and the list from [step 2](#2-exceed-it-from-your-address) no longer has your address.
+
+### 5. Find the blocked requests in WAF's metrics
+
+Until the Grafana stack exists, blocked requests show only in WAF's own CloudWatch metrics. In the console, open **WAF & Shield** > **Web ACLs**, choose the `US East (N. Virginia)` region, then `b2c-starter-repo-dev`. **Traffic overview** charts the rule's blocked requests, and **Sampled requests** lists some of them. Or, on macOS, sum the last hour's blocked requests:
+
+```sh
+aws cloudwatch get-metric-statistics --namespace AWS/WAFV2 --metric-name BlockedRequests --statistics Sum --period 3600 \
+  --dimensions Name=WebACL,Value=b2c-starter-repo-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-repo-dev-rate-limit-per-ip \
+  --start-time "$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+```
+
+Its `Sum` counts the `429`s from [step 2](#2-exceed-it-from-your-address). The metrics can lag by a few minutes.
+
+### 6. Restore the limit
+
+Apply `platform` again, without `-var`, as in [Applying a configuration](#applying-a-configuration), then confirm that a second plan changes nothing, as in [step 5 of standing up the platform](#5-confirm-that-a-second-apply-of-each-changes-nothing).
+
 ## Tearing down
 
 Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above.
@@ -291,12 +373,13 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **Public ACM certificates** are free when used with AWS services, such as a load balancer.
 - **The NAT gateway** costs about $33 a month, plus about $0.045 for each gigabyte it processes. Downloads from S3, such as ECR's image layers, skip it through a free gateway endpoint. See [VPC's pricing](https://aws.amazon.com/vpc/pricing/).
 - **The load balancer** costs about $16 a month, plus a small charge for its capacity units. See [Elastic Load Balancing's pricing](https://aws.amazon.com/elasticloadbalancing/pricing/).
+- **The web ACL** costs about $6 a month: $5 for the web ACL, and $1 for its one rule, both by the hour, plus $0.60 for each million requests it inspects. Its CloudWatch metrics are free. See [WAF's pricing](https://aws.amazon.com/waf/pricing/).
 - **Public IPv4 addresses** cost about $3.60 a month each. `dev` has three: the NAT gateway's, and the load balancer's, one per availability zone.
 - **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's one task, with 0.25 vCPU and 0.5 GB of memory on x86-64, costs about $9 a month.
 - **CloudWatch Logs** charges about $0.50 for each gigabyte of the tasks' output, which it keeps for 7 days. At `dev`'s traffic, that's a few cents a month. See [CloudWatch's pricing](https://aws.amazon.com/cloudwatch/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
-So `dev`'s fixed cost is about $70 a month, almost all of it in `network` and `platform`. That's about $2.30 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
+So `dev`'s fixed cost is about $76 a month, almost all of it in `network` and `platform`. That's about $2.50 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
 
 ## Troubleshooting
 
@@ -327,4 +410,5 @@ So `dev`'s fixed cost is about $70 a month, almost all of it in `network` and `p
 
 - **The deploy workflow fails, saying there's no service:** the platform isn't applied, or was torn down. Bring it back, as in [Tearing down](#tearing-down).
 - **The public website answers with a `503`:** its service has no healthy task, such as after the platform is applied, before a rollout. Roll out `main`, as in [step 3 of standing up the platform](#3-roll-out-the-deployables).
+- **Requests get a `429`, with `Too many requests`:** their IP address passed the platform's per-IP rate limit, and is blocked until its rate drops, within about 5 minutes. [Step 2 of checking the rate limit](#2-exceed-it-from-your-address) lists the addresses being blocked. If real use passes the limit, such as from many people behind one address, raise it by setting `rate_limit_per_ip` in the platform's `.tfvars` file, and apply the platform.
 - **A plan of `dns` would replace the zone:** a replaced zone gets new name servers, which breaks the delegation until [step 2](#2-delegate-the-base-domain-from-the-parent-domain) is redone. Don't apply it unless you mean to redo it.

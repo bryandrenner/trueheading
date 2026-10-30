@@ -92,6 +92,12 @@ mock_provider "aws" {
       id = "sg-0123456789abcdef0"
     }
   }
+
+  mock_resource "aws_wafv2_web_acl" {
+    defaults = {
+      arn = "arn:aws:wafv2:us-east-1:123456789012:regional/webacl/b2c-starter-repo-dev/00000000-0000-0000-0000-000000000000"
+    }
+  }
 }
 
 # The mock gives every security group the same ID, so the public website's
@@ -275,6 +281,61 @@ run "answers_an_unknown_host_with_a_404" {
       && one(one(aws_lb_listener.https.default_action).fixed_response).status_code == "404"
     )
     error_message = "A request that no rule matches, such as for an unknown host, should get a 404."
+  }
+}
+
+run "rate_limits_each_ip_at_the_load_balancer" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_wafv2_web_acl_association.load_balancer.resource_arn == aws_lb.main.arn
+      && aws_wafv2_web_acl_association.load_balancer.web_acl_arn == aws_wafv2_web_acl.main.arn
+    )
+    error_message = "The web ACL should be attached to the load balancer, so it covers every host behind it."
+  }
+
+  assert {
+    condition = (
+      aws_wafv2_web_acl.main.scope == "REGIONAL"
+      && length(one(aws_wafv2_web_acl.main.default_action).allow) == 1
+      && length(aws_wafv2_web_acl.main.rule) == 1
+    )
+    error_message = "The web ACL should allow every request that its one rule doesn't block."
+  }
+
+  assert {
+    condition = (
+      one(one(one(aws_wafv2_web_acl.main.rule).statement).rate_based_statement).aggregate_key_type == "IP"
+      && one(one(one(aws_wafv2_web_acl.main.rule).statement).rate_based_statement).limit == 3000
+    )
+    error_message = "The rule should count each IP's requests, with a generous limit by default."
+  }
+
+  assert {
+    condition     = one(one(one(one(aws_wafv2_web_acl.main.rule).action).block).custom_response).response_code == 429
+    error_message = "An IP over the limit should get a 429."
+  }
+
+  assert {
+    condition = (
+      one(one(aws_wafv2_web_acl.main.rule).visibility_config).cloudwatch_metrics_enabled
+      && one(one(aws_wafv2_web_acl.main.rule).visibility_config).sampled_requests_enabled
+    )
+    error_message = "The rule's blocked requests should show in WAF's metrics, with samples."
+  }
+}
+
+run "takes_the_rate_limit_from_a_variable" {
+  command = plan
+
+  variables {
+    rate_limit_per_ip = 10
+  }
+
+  assert {
+    condition     = one(one(one(aws_wafv2_web_acl.main.rule).statement).rate_based_statement).limit == 10
+    error_message = "The rule's limit should be the variable's value."
   }
 }
 
@@ -500,6 +561,26 @@ run "rejects_an_uppercase_base_domain" {
   }
 
   expect_failures = [var.base_domain]
+}
+
+run "rejects_a_rate_limit_below_wafs_minimum" {
+  command = plan
+
+  variables {
+    rate_limit_per_ip = 9
+  }
+
+  expect_failures = [var.rate_limit_per_ip]
+}
+
+run "rejects_a_fractional_rate_limit" {
+  command = plan
+
+  variables {
+    rate_limit_per_ip = 100.5
+  }
+
+  expect_failures = [var.rate_limit_per_ip]
 }
 
 run "rejects_a_malformed_account_id" {

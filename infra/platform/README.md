@@ -1,6 +1,6 @@
 # Platform
 
-The environment's ECS cluster on Fargate, an ECR repository for each deployable, and the load balancer that every host under the base domain shares. The load balancer redirects HTTP to HTTPS, serves the [dns](../dns) configuration's certificate, and answers any host without a rule of its own with a `404`. Alias records point the base domain and its subdomains at it.
+The environment's ECS cluster on Fargate, an ECR repository for each deployable, and the load balancer that every host under the base domain shares. The load balancer redirects HTTP to HTTPS, serves the [dns](../dns) configuration's certificate, and answers any host without a rule of its own with a `404`. A WAF web ACL, in [web_acl.tf](web_acl.tf), limits how many requests each IP address may make to any host, and answers an address over the limit with a `429`. The limit is `rate_limit_per_ip`, in [variables.tf](variables.tf). Alias records point the base domain and its subdomains at it.
 
 Each deployable that serves a host has a file of its own, such as [public_website.tf](public_website.tf), with its ECS service, its task definition's shape, its listener rule and target group, its security group, its task execution role, and its log group. The [deploy workflow](../../.github/workflows/deploy.yml) rolls out each commit's image by registering a revision of the task definition, so the service ignores later changes to it here.
 

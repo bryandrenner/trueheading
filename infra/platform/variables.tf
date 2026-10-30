@@ -30,6 +30,18 @@ variable "environment" {
   }
 }
 
+variable "rate_limit_per_ip" {
+  description = "The most requests that one IP address may make to any of the environment's hosts in any 5 minutes. Past it, the address's requests get a 429 until its rate drops. Generous by default, since people behind one NAT, such as on a mobile carrier's network, share an address, and each page view requests its assets in a burst."
+  type        = number
+  default     = 3000
+
+  validation {
+    # WAF's bounds for a rate-based rule's limit.
+    condition     = var.rate_limit_per_ip == floor(var.rate_limit_per_ip) && var.rate_limit_per_ip >= 10 && var.rate_limit_per_ip <= 2000000000
+    error_message = "The rate limit per IP must be a whole number from 10 to 2,000,000,000."
+  }
+}
+
 variable "region" {
   description = "The AWS region that holds the environment, such as `us-east-1`."
   type        = string

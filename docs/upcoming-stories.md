@@ -66,7 +66,7 @@ Besides its own acceptance scenarios, each story:
 | 10  | ✅ Done: [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                              | Operators                          | 9          |
 | 11  | ✅ Done: [Stand up the dev environment](#11-stand-up-the-dev-environment)                                              | Operators                          | 10         |
 | 12  | ✅ Done: [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                | Visitors, operators                | 8, 11      |
-| 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                                   | Operators                          | 11         |
+| 13  | ✅ Done: [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                          | Operators                          | 11         |
 | 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                                 | Contributing developers            | 6          |
 | 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                            | Contributing developers            | 14         |
 | 16  | [Test across hosts](#16-test-across-hosts)                                                                             | Contributing developers            | 14         |
@@ -141,19 +141,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 13. Rate-limit each IP at the edge
 
-As an operator, I want AWS WAF to limit requests per IP at the load balancer, so that a single source can't flood `dev` before any in-process limiter exists.
-
-Acceptance:
-
-- A web ACL with a per-IP rate-based rule is attached to the ALB, so it covers every host behind it.
-- Given one IP exceeding the limit, then its requests get a `429` until its rate drops, while other IPs are unaffected.
-- The limit is an OpenTofu variable, generous by default.
-- Verified once against `dev` with a temporarily lowered limit, and the steps are documented.
-
-Notes:
-
-- `[mvp-non-deferrable]` in the vision (see [Abuse protection](product-vision.md#abuse-protection)). Until the Grafana stack exists, blocked requests show in WAF's own metrics.
-- The web ACL goes in `infra/platform`, beside the ALB.
+✅ Done: [`infra/platform`](../infra/platform)'s WAF web ACL, on the load balancer, answers an IP address with a `429` while it's over `rate_limit_per_ip` requests in 5 minutes, 3,000 by default, across every host. Blocked requests show in WAF's own metrics. [`docs/infrastructure.md`](infrastructure.md#checking-the-per-ip-rate-limit) walks through checking it against `dev` with a lowered limit.
 
 ## API and service defaults
 
