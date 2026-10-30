@@ -25,7 +25,7 @@ How an operator prepares an environment's AWS account so that OpenTofu and CI ca
 The OpenTofu configuration in [infra/bootstrap/](../infra/bootstrap) creates, in the environment's account:
 
 - **The state bucket,** `b2c-starter-repo-<environment>-opentofu-state-<account ID>`, which holds the OpenTofu state of the environment's configurations, including the bootstrap's own. OpenTofu locks each state with a lock object in the bucket, and encrypts it client-side with a passphrase, so the bucket only holds ciphertext.
-- **The deploy role,** `b2c-starter-repo-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It starts with no permissions, and gains those that each deployment step needs, as later changes add them.
+- **The deploy role,** `b2c-starter-repo-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf).
 
 Some things are created by hand instead:
 
@@ -35,7 +35,7 @@ Some things are created by hand instead:
 ## When to run it
 
 - Once, when an environment is created.
-- Whenever the deploy role's permissions change. CI can't change its own permissions, so an operator applies them (see [Changing the bootstrap later](#changing-the-bootstrap-later)).
+- Whenever the deploy role's permissions change. CI can't change its own permissions, so an operator applies them (see [Changing the bootstrap later](#changing-the-bootstrap-later)). Apply them before the change that needs them is merged, or the deploy workflow fails with `AccessDenied` until they're applied.
 - To rebuild an environment from nothing.
 
 ## Before you start

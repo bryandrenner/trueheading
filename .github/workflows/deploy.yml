@@ -1,0 +1,80 @@
+# Rolls out each commit on `main` to `dev`, once its checks pass. Keep build
+# logic in npm scripts and Nx targets, so this workflow ports to other CI
+# services. Pin every action by commit SHA, since tags can be moved.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Rolls out `main` again, such as after its platform is torn down and
+  # brought back, which empties the registries (see docs/infrastructure.md).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One rollout at a time, in the order the commits landed. CI runs on `main`
+# one at a time too, so its results arrive in that order. A newer commit's
+# rollout supersedes an older one still waiting, since it includes it.
+concurrency:
+  group: ${{ github.workflow }}-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    # A run of CI for a pull request, even from a branch named `main`, never
+    # deploys. The deploy role trusts only runs for `main`.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # Signs in to AWS through GitHub's OIDC provider.
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit whose checks passed, rather than `main`'s latest.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Nx's .NET plugin needs the SDK to build the project graph, even though
+      # no .NET project is deployed yet.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          # The bootstrap's `deploy_role_arn` output (see docs/bootstrap.md).
+          role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-repo-dev-deploy
+          aws-region: us-east-1
+
+      # Builds, tests, scans, and pushes the image, then rolls it out, and
+      # waits until the service is stable.
+      - name: Roll out the public website
+        run: npx nx roll-out public-website --environment=dev
+
+      - name: Smoke-test the public website
+        run: npx nx smoke-test public-website
+        env:
+          DEPLOYED_URL: https://b2cstarter.drenner.tech

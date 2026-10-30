@@ -42,6 +42,20 @@
       "console": "integratedTerminal"
     },
     {
+      // Requests the homepage deployed to dev. To test another deployment,
+      // change DEPLOYED_URL.
+      "name": "public-website: smoke tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--project", "smoke"],
+      "cwd": "${workspaceFolder}/apps/public-website",
+      "env": { "DEPLOYED_URL": "https://b2cstarter.drenner.tech" },
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
       // Runs the test file open in the editor. To debug the test at the
       // cursor, use the Vitest extension's gutter icons instead. An image
       // test needs the image built first, by `npx nx image public-website`.

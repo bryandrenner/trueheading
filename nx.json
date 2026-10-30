@@ -19,6 +19,16 @@
     "lint": {
       "cache": true
     },
+    "push-image": {
+      "command": "tools/deploy/push-image.sh {projectName}",
+      "dependsOn": ["test-image", "scan-image"],
+      "cache": false
+    },
+    "roll-out": {
+      "command": "tools/deploy/roll-out.sh {projectName} {args.environment}",
+      "dependsOn": ["push-image"],
+      "cache": false
+    },
     "test": {
       "cache": true
     },

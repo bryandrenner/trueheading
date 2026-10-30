@@ -67,6 +67,68 @@ run "trusts_the_accounts_existing_github_oidc_provider" {
   }
 }
 
+run "scopes_the_deploy_roles_permissions_to_the_environment" {
+  command = plan
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.deploy.statement :
+      statement.resources if statement.resources != toset(["*"])
+      ])) == toset([
+      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-*",
+      "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-repo-dev-*:*",
+      "arn:aws:ecs:us-east-1:123456789012:service/b2c-starter-repo-dev/*",
+      "arn:aws:iam::123456789012:role/b2c-starter-repo-dev-*-task-execution",
+    ])
+    error_message = "The deploy role should reach only the product's registries, and the environment's task definitions, services, and task execution roles."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.deploy.statement :
+      statement.actions if statement.resources == toset(["*"])
+      ])) == toset([
+      "ecr:GetAuthorizationToken",
+      "ecs:DescribeTaskDefinition",
+      "ecs:RegisterTaskDefinition",
+    ])
+    error_message = "Only the actions that can't be scoped to a resource should apply to every resource."
+  }
+}
+
+run "lets_the_deploy_role_pass_task_execution_roles_only_to_ecs_tasks" {
+  command = plan
+
+  assert {
+    condition = toset([
+      for action in flatten([for statement in data.aws_iam_policy_document.deploy.statement : statement.actions]) :
+      action if startswith(action, "iam:")
+    ]) == toset(["iam:PassRole"])
+    error_message = "The deploy role should have no IAM permission but passing roles."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.deploy.statement :
+      anytrue([
+        for condition in statement.condition :
+        condition.variable == "iam:PassedToService" && toset(condition.values) == toset(["ecs-tasks.amazonaws.com"])
+      ])
+      if contains(statement.actions, "iam:PassRole")
+    ])
+    error_message = "The deploy role should pass roles only to ECS tasks."
+  }
+}
+
+run "holds_the_deploy_role_to_its_declared_policy" {
+  command = plan
+
+  assert {
+    condition     = aws_iam_role_policies_exclusive.deploy.policy_names == toset(["deploy"])
+    error_message = "The deploy role should have only the policy declared here."
+  }
+}
+
 run "rejects_a_malformed_account_id" {
   command = plan
 

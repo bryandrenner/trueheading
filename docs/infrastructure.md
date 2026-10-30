@@ -20,8 +20,9 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 - [Standing up the network and platform](#standing-up-the-network-and-platform)
   - [1. Apply the network](#1-apply-the-network)
   - [2. Apply the platform](#2-apply-the-platform)
-  - [3. Confirm that the load balancer answers](#3-confirm-that-the-load-balancer-answers)
-  - [4. Confirm that a second apply changes nothing](#4-confirm-that-a-second-apply-changes-nothing)
+  - [3. Roll out the deployables](#3-roll-out-the-deployables)
+  - [4. Confirm that the load balancer answers](#4-confirm-that-the-load-balancer-answers)
+  - [5. Confirm that a second apply of each changes nothing](#5-confirm-that-a-second-apply-of-each-changes-nothing)
 - [Tearing down](#tearing-down)
 - [Cost](#cost)
 - [Troubleshooting](#troubleshooting)
@@ -30,14 +31,14 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, in its own folder in [infra/](../infra), with its own state. Apply them in this order, and destroy them in the reverse order.
 
-| Order | Configuration                       | What it holds                                                              | Why it's separate                                                                                                                          |
-| ----- | ----------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | [bootstrap](../infra/bootstrap)     | The state bucket, and CI's deploy role                                     | Everything else keeps its state in its bucket. See [bootstrap.md](bootstrap.md).                                                           |
-| 2     | [cost-alerts](../infra/cost-alerts) | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
-| 3     | [dns](../infra/dns)                 | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
-| 4     | [network](../infra/network)         | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
-| 5     | [platform](../infra/platform)       | The ECS cluster, the ECR repositories, the ALB, and the web ACL            | It changes as hosts are added. The ALB is the other large fixed cost.                                                                      |
-| 6     | `database` (story 18)               | The RDS instance                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
+| Order | Configuration                       | What it holds                                                                              | Why it's separate                                                                                                                          |
+| ----- | ----------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | [bootstrap](../infra/bootstrap)     | The state bucket, and CI's deploy role                                                     | Everything else keeps its state in its bucket. See [bootstrap.md](bootstrap.md).                                                           |
+| 2     | [cost-alerts](../infra/cost-alerts) | A nightly reminder while the network or platform is up, and a daily budget                 | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
+| 3     | [dns](../infra/dns)                 | The Route 53 zone for the base domain, and its ACM certificate                             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
+| 4     | [network](../infra/network)         | The VPC, its subnets, and the NAT gateway                                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
+| 5     | [platform](../infra/platform)       | The ECS cluster, the ECR repositories, the ALB, the web ACL, and each deployable's service | It changes as hosts are added. The ALB is the other large fixed cost.                                                                      |
+| 6     | `database` (story 18)               | The RDS instance                                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
 
 The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](upcoming-stories.md#26-run-the-grafana-stack-in-dev).
 
@@ -205,7 +206,9 @@ If the network or platform is up, each confirmed address gets a reminder within 
 
 The network is a VPC across two availability zones, each with a public and a private subnet. The load balancer and the NAT gateway sit in the public subnets, and tasks sit in the private ones, reaching ECR, Secrets Manager, and the rest of the internet through the NAT gateway.
 
-The platform is the ECS cluster, an ECR repository for each deployable, and the load balancer, which every host under the base domain shares. The platform points the base domain, and a wildcard for its subdomains, at the load balancer. The load balancer redirects HTTP to HTTPS, and routes each HTTPS request by its host. Each deployable's rollout adds a rule for its host. A request for any other host gets a `404`.
+The platform is the ECS cluster, an ECR repository for each deployable, the load balancer, which every host under the base domain shares, and each deployable's service. The platform points the base domain, and a wildcard for its subdomains, at the load balancer. The load balancer redirects HTTP to HTTPS, and routes each HTTPS request by its host. Each deployable's service has a rule for its host. A request for any other host gets a `404`.
+
+The platform owns each service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the platform is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-repo-dev-public-website`, for 7 days.
 
 Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its certificate issued.
 
@@ -215,9 +218,20 @@ Apply `network`, as in [Applying a configuration](#applying-a-configuration), wi
 
 ### 2. Apply the platform
 
-Apply `platform` the same way, with `-chdir=infra/platform`. It looks up the VPC and its public subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
+Apply `platform` the same way, with `-chdir=infra/platform`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-### 3. Confirm that the load balancer answers
+### 3. Roll out the deployables
+
+A newly applied platform has empty registries, and its services start on a placeholder image, which no build pushes. So their tasks fail to start, and the public website answers with a `503`, until a rollout. Roll out `main`:
+
+```sh
+gh workflow run deploy.yml --ref main
+gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+The first time, or after a change to [infra/bootstrap/deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf), apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later) first, so that the deploy role has the permissions the rollout needs.
+
+### 4. Confirm that the load balancer answers
 
 The new records can take a minute to resolve. Then HTTP redirects to HTTPS:
 
@@ -233,9 +247,17 @@ A host that no deployable serves gets a `404` over HTTPS, with a certificate tha
 curl --include https://no-such-host.b2cstarter.drenner.tech
 ```
 
-It answers `HTTP/2 404`, with `Not found`. Until the [homepage is published](upcoming-stories.md#12-publish-the-homepage-on-every-merge), so does the base domain itself.
+It answers `HTTP/2 404`, with `Not found`.
 
-### 4. Confirm that a second apply changes nothing
+The base domain serves the homepage:
+
+```sh
+curl --include https://b2cstarter.drenner.tech
+```
+
+It answers `HTTP/2 200`, with the placeholder homepage.
+
+### 5. Confirm that a second apply of each changes nothing
 
 Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing). Each reports `No changes`, and exits with `0`.
 
@@ -243,7 +265,7 @@ Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second
 
 Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above.
 
-To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits.
+To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, `platform` and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying `platform` deletes each ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing the platform back, roll out `main` again, as in [step 3 of standing it up](#3-roll-out-the-deployables).
 
 [infra/environment.sh](../infra/environment.sh) does this in one command, destroying `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
 
@@ -252,10 +274,11 @@ aws sso login --sso-session b2c-starter-repo
 infra/environment.sh down dev
 ```
 
-To bring them back, applying `network`, then `platform`:
+To bring them back, applying `network`, then `platform`, then roll out `main`:
 
 ```sh
 infra/environment.sh up dev
+gh workflow run deploy.yml --ref main
 ```
 
 It uses the `b2c-starter-repo-dev` AWS profile, unless `AWS_PROFILE` names another.
@@ -269,10 +292,11 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **The NAT gateway** costs about $33 a month, plus about $0.045 for each gigabyte it processes. Downloads from S3, such as ECR's image layers, skip it through a free gateway endpoint. See [VPC's pricing](https://aws.amazon.com/vpc/pricing/).
 - **The load balancer** costs about $16 a month, plus a small charge for its capacity units. See [Elastic Load Balancing's pricing](https://aws.amazon.com/elasticloadbalancing/pricing/).
 - **Public IPv4 addresses** cost about $3.60 a month each. `dev` has three: the NAT gateway's, and the load balancer's, one per availability zone.
-- **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/).
+- **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's one task, with 0.25 vCPU and 0.5 GB of memory on x86-64, costs about $9 a month.
+- **CloudWatch Logs** charges about $0.50 for each gigabyte of the tasks' output, which it keeps for 7 days. At `dev`'s traffic, that's a few cents a month. See [CloudWatch's pricing](https://aws.amazon.com/cloudwatch/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
-So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of it in `network` and `platform`. That's about $2 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
+So `dev`'s fixed cost is about $70 a month, almost all of it in `network` and `platform`. That's about $2.30 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
 
 ## Troubleshooting
 
@@ -294,4 +318,13 @@ So `dev`'s fixed cost, before any task runs, is about $60 a month, almost all of
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
 - **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-repo-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
+- **The deploy workflow fails with `AccessDenied`:** the deploy role lacks a permission that the rollout needs. Apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later), which holds the role's permissions, then run the workflow again.
+- **The deploy workflow fails, saying the rollout failed, or the service rolled back:** the new tasks failed to start, or failed the load balancer's health check, so ECS rolled back to the previous version, which kept serving. The workflow's log shows the service's latest events, which say which. A task's own output is in its CloudWatch log group, such as `/ecs/b2c-starter-repo-dev-public-website`:
+
+  ```sh
+  aws logs tail /ecs/b2c-starter-repo-dev-public-website --since 1h
+  ```
+
+- **The deploy workflow fails, saying there's no service:** the platform isn't applied, or was torn down. Bring it back, as in [Tearing down](#tearing-down).
+- **The public website answers with a `503`:** its service has no healthy task, such as after the platform is applied, before a rollout. Roll out `main`, as in [step 3 of standing up the platform](#3-roll-out-the-deployables).
 - **A plan of `dns` would replace the zone:** a replaced zone gets new name servers, which breaks the delegation until [step 2](#2-delegate-the-base-domain-from-the-parent-domain) is redone. Don't apply it unless you mean to redo it.

@@ -65,7 +65,7 @@ Besides its own acceptance scenarios, each story:
 | 9   | ✅ Done: [Bootstrap the infrastructure](#9-bootstrap-the-infrastructure)                                               | Operators                          | —          |
 | 10  | ✅ Done: [Delegate the base domain to Route 53](#10-delegate-the-base-domain-to-route-53)                              | Operators                          | 9          |
 | 11  | ✅ Done: [Stand up the dev environment](#11-stand-up-the-dev-environment)                                              | Operators                          | 10         |
-| 12  | [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                         | Visitors, operators                | 8, 11      |
+| 12  | ✅ Done: [Publish the homepage on every merge](#12-publish-the-homepage-on-every-merge)                                | Visitors, operators                | 8, 11      |
 | 13  | [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                                   | Operators                          | 11         |
 | 14  | [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                                 | Contributing developers            | 6          |
 | 15  | [Publish the API's contract](#15-publish-the-apis-contract)                                                            | Contributing developers            | 14         |
@@ -125,7 +125,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 9. Bootstrap the infrastructure
 
-✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, with no permissions yet, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `npm run ci` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
+✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `npm run ci` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
 
 ### 10. Delegate the base domain to Route 53
 
@@ -137,21 +137,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 12. Publish the homepage on every merge
 
-As a visitor, I want to see the placeholder homepage at `https://b2cstarter.drenner.tech`. As an operator, I want each merge to reach `dev` with no manual steps.
-
-Acceptance:
-
-- When a commit lands on `main` and its checks pass, then a deploy workflow builds the homepage image, pushes it to ECR tagged with the commit's full SHA, registers a task definition, updates the ECS service, and waits until the service is stable.
-- Then `https://b2cstarter.drenner.tech` serves the placeholder homepage.
-- After the rollout, a smoke check requests the homepage, and fails the workflow unless the page comes back.
-- When a rollout doesn't stabilize, then ECS rolls back to the previous version, which keeps serving, and the workflow fails.
-- When the workflow runs again for the same commit, then nothing changes.
-- Each step is an Nx target using the AWS CLI, authenticated through the OIDC role.
-
-Notes:
-
-- This is the epic's "visible early" milestone.
-- The smoke check is a plain HTTP request until the [web client is published](#25-publish-the-web-client), when the Playwright test replaces it.
+✅ Done: the [deploy workflow](../.github/workflows/deploy.yml) runs when CI passes on `main`, or by hand. It runs the `push-image`, `roll-out`, and `smoke-test` Nx targets, which build, test, scan, and push the image, roll it out with the AWS CLI, and request the homepage. [`infra/platform`](../infra/platform) owns the public website's service and its task definition's shape, and a rollout registers a revision with only the image changed. ECS's circuit breaker rolls back a failing rollout, and a rerun for the same commit changes nothing. [`infra/bootstrap`](../infra/bootstrap) grants the deploy role only what those steps need. Tasks log to CloudWatch for 7 days, until the Grafana stack arrives.
 
 ### 13. Rate-limit each IP at the edge
 

@@ -1,7 +1,7 @@
 # The one load balancer in front of every host under the base domain. It routes
 # each request by its host (see Hostnames in the technical spec). Each
-# deployable's story adds a rule for its host. A request for any other host
-# gets a 404.
+# deployable's service has a rule for its host, beside it, such as in
+# public_website.tf. A request for any other host gets a 404.
 
 resource "aws_lb" "main" {
   load_balancer_type = "application"
@@ -53,9 +53,9 @@ resource "aws_lb_listener" "https" {
   }
 }
 
-# Lets anyone reach the listeners. It has no egress rules yet, since nothing
-# is behind the load balancer. Each deployable's story lets it reach that
-# deployable's tasks.
+# Lets anyone reach the listeners. Each deployable's egress rule, beside its
+# service, lets the load balancer reach that deployable's tasks, and nothing
+# else.
 resource "aws_security_group" "load_balancer" {
   # EC2 rejects an apostrophe, among other characters, in a security group's
   # description, and replaces the group to change it.

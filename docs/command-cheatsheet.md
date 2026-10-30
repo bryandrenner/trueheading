@@ -102,15 +102,18 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 
 ### Images and scans
 
-| Command                                                              | What it does                                                                      |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `npx nx image public-website`                                        | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included |
-| `npx nx test-image public-website`                                   | Builds, runs, and tests the image with Vitest                                     |
-| `npx nx scan-image public-website`                                   | Builds the image and scans its packages with OSV-Scanner                          |
-| `npx nx scan-secrets workspace`                                      | gitleaks over every commit (not uncommitted changes)                              |
-| `npx nx scan-dependencies workspace`                                 | OSV-Scanner over every tracked lockfile                                           |
-| `podman images --filter reference='b2c-starter-repo-*'` **(likely)** | Lists built images                                                                |
-| `podman image prune` **(likely)**                                    | Frees disk from old untagged images                                               |
+| Command                                                                         | What it does                                                                      |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npx nx image public-website`                                                   | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included |
+| `npx nx test-image public-website`                                              | Builds, runs, and tests the image with Vitest                                     |
+| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                          |
+| `npx nx push-image public-website`                                              | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials          |
+| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable              |
+| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                       |
+| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                              |
+| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                           |
+| `podman images --filter reference='b2c-starter-repo-*'` **(likely)**            | Lists built images                                                                |
+| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                               |
 
 ### Format
 
@@ -181,7 +184,8 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 | Command                                        | What it does                                                                   |
 | ---------------------------------------------- | ------------------------------------------------------------------------------ |
 | `infra/environment.sh down dev`                | Destroys `platform`, then `network` (about $2 a day). Asks before each destroy |
-| `infra/environment.sh up dev`                  | Applies `network`, then `platform`                                             |
+| `infra/environment.sh up dev`                  | Applies `network`, then `platform`; then roll out `main`, as below             |
+| `gh workflow run deploy.yml --ref main`        | Rolls out `main` to `dev`, such as after `environment.sh up`                   |
 | `aws sso login --sso-session b2c-starter-repo` | Signs in; needed before `environment.sh` once a session expires                |
 
 ### Any configuration (`dns` as the example)
@@ -245,7 +249,7 @@ The `-replace` line resends an expired subscription confirmation; its quoting is
 From docs/account-split-plan.md, in order:
 
 ```sh
-gh workflow disable <the deploy workflow>
+gh workflow disable deploy.yml
 # destroy every configuration except bootstrap, in reverse order, then:
 printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
@@ -258,7 +262,7 @@ aws configure sso   # same profile name, new account
 
 ## Git and GitHub
 
-CI runs `npm run ci` as the **Verify** check on every pull request and every commit to `main`; a ruleset can require it before merging.
+CI runs `npm run ci` as the **Verify** check on every pull request and every commit to `main`; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
 
 | Command                                      | What it does                                                                                              |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -270,6 +274,7 @@ CI runs `npm run ci` as the **Verify** check on every pull request and every com
 | `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                                      |
 | `gh pr checks --watch` **(likely)**          | Watches the **Verify** check on the current PR                                                            |
 | `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                                                      |
+| `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                                            |
 | `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                                                  |
 
 ## Troubleshooting

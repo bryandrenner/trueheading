@@ -45,10 +45,11 @@ These keep `dev`'s footprint in the management account easy to find and remove, 
 
 Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
 
-| What                                                          | Created by                                                                                                                                           | How to undo                                                                                                                                           |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                      | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                             |
-| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization. | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive` |
+| What                                                          | Created by                                                                                                                                                                                                                       | How to undo                                                                                                                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                                                                                                  | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                                         |
+| Task definition revisions, registered by each rollout         | The deploy workflow, from story 12. Each family's revisions outlive `tofu destroy`, which deregisters only the revision that OpenTofu registered. They're tagged `Project` `b2c-starter-repo` and `ManagedBy` `deploy-workflow`. | Deregister, then delete, each revision in the `b2c-starter-repo-dev-*` families, with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`. |
+| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization.                                                                             | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive`             |
 
 Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
 
@@ -60,7 +61,7 @@ Once the quota allows another account:
 2. **Pause deploys,** so that no workflow run deploys to the old account or a half-built new one:
 
    ```sh
-   gh workflow disable <the deploy workflow>
+   gh workflow disable deploy.yml
    ```
 
 3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `b2c-starter-repo-dev` profile still point to it.
@@ -88,8 +89,8 @@ Once the quota allows another account:
 8. **Rebuild `dev`.**
    1. Apply each environment configuration again, in [order](infrastructure.md#the-configurations).
    2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, and wait for the certificate, as in [Setting up DNS for the first time](infrastructure.md#setting-up-dns-for-the-first-time), steps 2 to 4. The configurations after `dns` fail to plan until the certificate is issued.
-   3. Update the deploy role's ARN wherever the deploy workflow reads it, since it includes the account ID.
-   4. Re-enable deploys with `gh workflow enable`, and run the deploy workflow for `main`'s latest commit. The new registries are empty, so it builds and pushes every image.
+   3. Update the deploy role's ARN in [the deploy workflow](../.github/workflows/deploy.yml), since it includes the account ID.
+   4. Re-enable deploys with `gh workflow enable deploy.yml`, and roll out `main`'s latest commit with `gh workflow run deploy.yml --ref main`. The new registries are empty, so it builds and pushes every image.
 9. **Verify:** each deployed host loads under the base domain, and a second `plan` of each configuration reports `No changes`.
 10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](bootstrap.md), the [technical spec](technical-spec.md), the "Every story" section of [upcoming-stories.md](upcoming-stories.md), and [AGENTS.md](../AGENTS.md). Then delete this document.
 

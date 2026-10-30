@@ -44,6 +44,9 @@ main() {
     for layer in "${hourly_charged_layers[@]}"; do
       run_tofu "$secrets_file" "$environment" "$layer" apply
     done
+    # The platform's registries come back empty, and its services start on a
+    # placeholder image, so nothing is served until a rollout.
+    echo "==> To serve the deployables again, roll out main: gh workflow run deploy.yml --ref main"
   else
     for ((index = ${#hourly_charged_layers[@]} - 1; index >= 0; index--)); do
       run_tofu "$secrets_file" "$environment" "${hourly_charged_layers[index]}" destroy

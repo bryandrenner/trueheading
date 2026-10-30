@@ -10,7 +10,7 @@ export default getViteConfig({
         test: {
           name: 'unit',
           include: ['test/**/*.test.ts'],
-          exclude: ['test/**/*.image.test.ts'],
+          exclude: ['test/**/*.image.test.ts', 'test/**/*.smoke.test.ts'],
         },
       },
       {
@@ -20,6 +20,14 @@ export default getViteConfig({
           name: 'image',
           include: ['test/**/*.image.test.ts'],
           hookTimeout: 60_000,
+        },
+      },
+      {
+        // Requests the deployed homepage, at `DEPLOYED_URL`, after each rollout.
+        extends: true,
+        test: {
+          name: 'smoke',
+          include: ['test/**/*.smoke.test.ts'],
         },
       },
     ],

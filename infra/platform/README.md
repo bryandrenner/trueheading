@@ -2,6 +2,8 @@
 
 The environment's ECS cluster on Fargate, an ECR repository for each deployable, and the load balancer that every host under the base domain shares. The load balancer redirects HTTP to HTTPS, serves the [dns](../dns) configuration's certificate, and answers any host without a rule of its own with a `404`. Alias records point the base domain and its subdomains at it.
 
-To add a deployable, add its Nx project's name to `deployables` in [locals.tf](locals.tf).
+Each deployable that serves a host has a file of its own, such as [public_website.tf](public_website.tf), with its ECS service, its task definition's shape, its listener rule and target group, its security group, its task execution role, and its log group. The [deploy workflow](../../.github/workflows/deploy.yml) rolls out each commit's image by registering a revision of the task definition, so the service ignores later changes to it here.
+
+To add a deployable, add its Nx project's name to `deployables` in [locals.tf](locals.tf). The deploy workflow finds its resources by name, so name them as `public_website.tf` does. Its task execution role's name must end in `-task-execution`, the only roles the deploy role may pass to ECS.
 
 An operator applies it from their workstation, after [network](../network), with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.

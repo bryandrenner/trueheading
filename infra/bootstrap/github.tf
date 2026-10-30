@@ -37,10 +37,9 @@ data "aws_iam_policy_document" "deploy_trust" {
   }
 }
 
-# The role that the deploy workflow assumes. It starts with no permissions, and
-# gains only those that each deployment step needs, as stories add them. It
-# can't change its own permissions, so an operator applies the bootstrap
-# whenever they change.
+# The role that the deploy workflow assumes. It has only the permissions that
+# each deployment step needs, in deploy_permissions.tf. It can't change its own
+# permissions, so an operator applies the bootstrap whenever they change.
 resource "aws_iam_role" "deploy" {
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
   description          = "Assumed by GitHub Actions to deploy to the ${var.environment} environment."
@@ -48,10 +47,10 @@ resource "aws_iam_role" "deploy" {
   name                 = "${local.name_prefix}-deploy"
 }
 
-# Holds the deploy role to exactly the permissions declared here, none yet, and
-# removes any that someone adds outside OpenTofu.
+# Holds the deploy role to exactly the permissions declared here, and removes
+# any that someone adds outside OpenTofu.
 resource "aws_iam_role_policies_exclusive" "deploy" {
-  policy_names = []
+  policy_names = [aws_iam_role_policy.deploy.name]
   role_name    = aws_iam_role.deploy.name
 }
 
