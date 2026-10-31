@@ -24,7 +24,7 @@ A workstation needs Node, Podman, the .NET SDK and a trusted dev certificate; op
 | `brew install opentofu`                                                                   | Needed by the commit hook's `tofu fmt` if you change `infra/`                        |
 | `brew install awscli opentofu sops`                                                       | Operator tooling for applying infrastructure                                         |
 | `brew install sops age`                                                                   | SOPS plus age, for the keychain-backed key setup                                     |
-| `aws configure sso`                                                                       | Creates the `b2c-starter-repo-dev` profile; SSO session name `b2c-starter-repo`      |
+| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                |
 | `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                 |
 
 ### Secrets with SOPS and age (macOS)
@@ -36,7 +36,7 @@ export SOPS_AGE_KEY_CMD='sh -c "security find-generic-password -a \"$USER\" -s s
 
 AGE_IDENTITY=$(age-keygen | grep '^AGE-SECRET-KEY-')
 RECIPIENT=$(printf '%s' "$AGE_IDENTITY" | age-keygen -y)
-KEYCHAIN=b2c-starter-repo.$RECIPIENT.keychain-db
+KEYCHAIN=b2c-starter.$RECIPIENT.keychain-db
 security create-keychain $KEYCHAIN
 security add-generic-password -a "$USER" -s sops-age-identity -T /usr/bin/security -w "$AGE_IDENTITY" $KEYCHAIN
 unset AGE_IDENTITY
@@ -45,23 +45,23 @@ security set-keychain-settings -lut 600 $KEYCHAIN   # optional: relock after 10 
 
 Then map the repo's path to the recipient in `~/.sops.yaml` under `creation_rules`.
 
-| Command                                                                          | What it does                                                       |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `security unlock-keychain b2c-starter-repo.<recipient>.keychain-db` **(likely)** | Unlocks the keychain once per login so SOPS can decrypt unattended |
-| `sops edit secrets/dev.enc.yaml`                                                 | Creates or changes an environment's secrets file                   |
-| `sops exec-env secrets/dev.enc.yaml '<command>'`                                 | Runs a command with the file's keys as environment variables       |
-| `openssl rand -base64 32`                                                        | Generates the state passphrase, `TF_VAR_state_passphrase`          |
+| Command                                                                     | What it does                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `security unlock-keychain b2c-starter.<recipient>.keychain-db` **(likely)** | Unlocks the keychain once per login so SOPS can decrypt unattended |
+| `sops edit secrets/dev.enc.yaml`                                            | Creates or changes an environment's secrets file                   |
+| `sops exec-env secrets/dev.enc.yaml '<command>'`                            | Runs a command with the file's keys as environment variables       |
+| `openssl rand -base64 32`                                                   | Generates the state passphrase, `TF_VAR_state_passphrase`          |
 
 ### After switching to a different commit
 
-| Command                                        | What it does                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| `nvm use`                                      | Selects the Node version in `.nvmrc`                              |
-| `podman machine start`                         | Starts the Podman VM if it's stopped (macOS)                      |
-| `npm install`                                  | Restores npm dependencies and installs the Husky commit hook      |
-| `dotnet tool restore`                          | Restores .NET tools such as CSharpier, which the commit hook runs |
-| `aws sso login --sso-session b2c-starter-repo` | Signs in again when your AWS session has expired                  |
-| `export AWS_PROFILE=b2c-starter-repo-dev`      | Points AWS CLI and OpenTofu commands at `dev`                     |
+| Command                                   | What it does                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `nvm use`                                 | Selects the Node version in `.nvmrc`                              |
+| `podman machine start`                    | Starts the Podman VM if it's stopped (macOS)                      |
+| `npm install`                             | Restores npm dependencies and installs the Husky commit hook      |
+| `dotnet tool restore`                     | Restores .NET tools such as CSharpier, which the commit hook runs |
+| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                  |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                     |
 
 ## Everyday development
 
@@ -69,14 +69,14 @@ Run `npm test` often and `npm run ci` before pushing; both go through Nx and rep
 
 ### Run
 
-| Command                                                                                     | What it does                                                                                      |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm start`                                                                                 | Builds and starts the Aspire AppHost and every host; opens the dashboard. Ctrl+C stops it         |
-| `npx nx dev public-website`                                                                 | Astro's dev server alone, without the AppHost                                                     |
-| `npm run dev --workspace apps/public-website` **(likely)**                                  | The same server without Nx, as the VS Code `public-website` config runs it                        |
-| `npx astro dev stop`                                                                        | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead |
-| `npx nx build public-website`                                                               | Builds the static site into `apps/public-website/dist/`                                           |
-| `podman run --rm --publish 8080:8080 b2c-starter-repo-public-website:$(git rev-parse HEAD)` | Runs the built image at `http://localhost:8080`                                                   |
+| Command                                                                                | What it does                                                                                      |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm start`                                                                            | Builds and starts the Aspire AppHost and every host; opens the dashboard. Ctrl+C stops it         |
+| `npx nx dev public-website`                                                            | Astro's dev server alone, without the AppHost                                                     |
+| `npm run dev --workspace apps/public-website` **(likely)**                             | The same server without Nx, as the VS Code `public-website` config runs it                        |
+| `npx astro dev stop`                                                                   | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead |
+| `npx nx build public-website`                                                          | Builds the static site into `apps/public-website/dist/`                                           |
+| `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)` | Runs the built image at `http://localhost:8080`                                                   |
 
 In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `public-website`, `public-website: tests`, `public-website: image tests`, `public-website: tests in current file`.
 
@@ -115,7 +115,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until it's healthy          |
 | `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
 | `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |
-| `podman images --filter reference='b2c-starter-repo-*'` **(likely)**            | Lists built images                                                                   |
+| `podman images --filter reference='b2c-starter-*'` **(likely)**                 | Lists built images                                                                   |
 | `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                                  |
 
 ### Format
@@ -145,13 +145,13 @@ To add a NuGet package, set its version in `Directory.Packages.props`, reference
 
 ## Bootstrap
 
-The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. Every `tofu` command below runs through `sops exec-env secrets/dev.enc.yaml '…'` with `AWS_PROFILE=b2c-starter-repo-dev`. Full steps: docs/bootstrap.md.
+The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. Every `tofu` command below runs through `sops exec-env secrets/dev.enc.yaml '…'` with `AWS_PROFILE=b2c-starter-dev`. Full steps: docs/bootstrap.md.
 
 ### Check the account
 
 | Command                                                                                                                        | What it does                                      |
 | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `aws sts get-caller-identity --profile b2c-starter-repo-dev`                                                                   | Confirms which account the profile reaches        |
+| `aws sts get-caller-identity --profile b2c-starter-dev`                                                                        | Confirms which account the profile reaches        |
 | `aws iam list-open-id-connect-providers`                                                                                       | Looks for GitHub's OIDC provider                  |
 | `aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com` | Creates it if missing                             |
 | `aws iam get-open-id-connect-provider --open-id-connect-provider-arn <arn>`                                                    | Checks its client IDs include `sts.amazonaws.com` |
@@ -166,7 +166,7 @@ sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=
 
 rm infra/bootstrap/backend_override.tf
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
-aws s3 ls s3://b2c-starter-repo-dev-opentofu-state-<account ID>/
+aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
 rm infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
@@ -184,12 +184,12 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Daily operator commands
 
-| Command                                        | What it does                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| `infra/environment.sh down dev`                | Destroys `platform`, then `network` (about $2 a day). Asks before each destroy |
-| `infra/environment.sh up dev`                  | Applies `network`, then `platform`; then roll out `main`, as below             |
-| `gh workflow run deploy.yml --ref main`        | Rolls out `main` to `dev`, such as after `environment.sh up`                   |
-| `aws sso login --sso-session b2c-starter-repo` | Signs in; needed before `environment.sh` once a session expires                |
+| Command                                   | What it does                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `infra/environment.sh down dev`           | Destroys `platform`, then `network` (about $2 a day). Asks before each destroy |
+| `infra/environment.sh up dev`             | Applies `network`, then `platform`; then roll out `main`, as below             |
+| `gh workflow run deploy.yml --ref main`   | Rolls out `main` to `dev`, such as after `environment.sh up`                   |
+| `aws sso login --sso-session b2c-starter` | Signs in; needed before `environment.sh` once a session expires                |
 
 ### Any configuration (`dns` as the example)
 
@@ -254,7 +254,7 @@ From docs/infrastructure.md, in order:
 ```sh
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
 for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done   # 200s, then 429s
-aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-repo-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-repo-dev'].Id" --output text)"
+aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-dev'].Id" --output text)"
 # from CloudShell: curl --include https://b2cstarter.drenner.tech gets a 200; wait about 6 minutes, then yours does too
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
 ```
@@ -298,11 +298,11 @@ Most failures trace to an expired AWS session, a missing `-var-file`, a missing 
 
 | Symptom                                                                       | Command                                                                |
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter-repo`                         |
+| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                              |
 | `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                  |
 | OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                         |
 | Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env secrets/dev.enc.yaml '…'`                 |
-| SOPS can't decrypt **(likely)**                                               | `security unlock-keychain b2c-starter-repo.<recipient>.keychain-db`    |
+| SOPS can't decrypt **(likely)**                                               | `security unlock-keychain b2c-starter.<recipient>.keychain-db`         |
 | An `npm run ci` check dies with no error                                      | `podman machine set --memory 4096` (with the machine stopped)          |
 | Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                     |
 | A cached Nx result looks stale                                                | `npx nx reset`                                                         |

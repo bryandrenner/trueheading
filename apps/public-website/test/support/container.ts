@@ -16,11 +16,11 @@ export interface RunningContainer {
 
 /**
  * The local image that `nx image <project>` builds: named for the project
- * with the `b2c-starter-repo-` prefix, and tagged with `HEAD`'s full SHA.
+ * with the `b2c-starter-` prefix, and tagged with `HEAD`'s full SHA.
  */
 export async function localImage(project: string): Promise<string> {
   const { stdout } = await exec('git', ['rev-parse', 'HEAD'])
-  return `b2c-starter-repo-${project}:${stdout.trim()}`
+  return `b2c-starter-${project}:${stdout.trim()}`
 }
 
 /**

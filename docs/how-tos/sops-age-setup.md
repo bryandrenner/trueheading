@@ -47,7 +47,7 @@ export SOPS_AGE_KEY_CMD='sh -c "security find-generic-password -a \"$USER\" -s s
 ```sh
 AGE_IDENTITY=$(age-keygen | grep '^AGE-SECRET-KEY-')
 RECIPIENT=$(printf '%s' "$AGE_IDENTITY" | age-keygen -y)
-KEYCHAIN=b2c-starter-repo.$RECIPIENT.keychain-db
+KEYCHAIN=b2c-starter.$RECIPIENT.keychain-db
 security create-keychain $KEYCHAIN
 security add-generic-password -a "$USER" -s sops-age-identity -T /usr/bin/security -w "$AGE_IDENTITY" $KEYCHAIN
 

@@ -31,7 +31,7 @@ main() {
   fi
 
   local -r commit=$(git rev-parse HEAD)
-  local -r repository="b2c-starter-repo-${deployable}"
+  local -r repository="b2c-starter-${deployable}"
   local -r local_image="${repository}:${commit}"
 
   local architecture

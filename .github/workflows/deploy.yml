@@ -65,7 +65,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           # The bootstrap's `deploy_role_arn` output (see docs/bootstrap.md).
-          role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-repo-dev-deploy
+          role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-dev-deploy
           aws-region: us-east-1
 
       # Each builds, tests, scans, and pushes the image, then rolls it out,

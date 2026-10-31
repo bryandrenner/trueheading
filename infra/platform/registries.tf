@@ -5,7 +5,7 @@
 resource "aws_ecr_repository" "deployable" {
   for_each = local.deployables
 
-  name = "b2c-starter-repo-${each.key}"
+  name = "b2c-starter-${each.key}"
 
   # Every image can be rebuilt from its commit, so tearing down the platform
   # shouldn't wait for someone to empty each registry.

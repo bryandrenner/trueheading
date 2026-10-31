@@ -64,7 +64,7 @@ locals {
         Resource = "arn:aws:states:::sns:publish"
         Arguments = {
           TopicArn = aws_sns_topic.teardown_reminder.arn
-          Subject  = "b2c-starter-repo: ${var.environment} is still up"
+          Subject  = "b2c-starter: ${var.environment} is still up"
           Message  = "{% 'The ${var.environment} environment is still up, and charged by the hour. NAT gateways: ' & $natGatewayCount & '. Load balancers: ' & $loadBalancerCount & '.\\n\\nIf no one is using it, tear down its platform and network, as docs/infrastructure.md describes under Tearing down.' %}"
         }
         End = true
@@ -75,7 +75,7 @@ locals {
         Resource = "arn:aws:states:::sns:publish"
         Arguments = {
           TopicArn = aws_sns_topic.teardown_reminder.arn
-          Subject  = "b2c-starter-repo: couldn't check whether ${var.environment} is up"
+          Subject  = "b2c-starter: couldn't check whether ${var.environment} is up"
           Message  = "{% 'The nightly check of the ${var.environment} environment failed, so it may still be up. ' & $failure.Error & ': ' & $failure.Cause %}"
         }
         Next = "Failed"

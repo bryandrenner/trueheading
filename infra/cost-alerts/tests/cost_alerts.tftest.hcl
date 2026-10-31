@@ -15,19 +15,19 @@ mock_provider "aws" {
   # The state machine and the schedule reject a role whose ARN isn't valid.
   mock_resource "aws_iam_role" {
     defaults = {
-      arn = "arn:aws:iam::123456789012:role/b2c-starter-repo-dev-teardown-reminder"
+      arn = "arn:aws:iam::123456789012:role/b2c-starter-dev-teardown-reminder"
     }
   }
 
   mock_resource "aws_sfn_state_machine" {
     defaults = {
-      arn = "arn:aws:states:us-east-1:123456789012:stateMachine:b2c-starter-repo-dev-teardown-reminder"
+      arn = "arn:aws:states:us-east-1:123456789012:stateMachine:b2c-starter-dev-teardown-reminder"
     }
   }
 
   mock_resource "aws_sns_topic" {
     defaults = {
-      arn = "arn:aws:sns:us-east-1:123456789012:b2c-starter-repo-dev-teardown-reminder"
+      arn = "arn:aws:sns:us-east-1:123456789012:b2c-starter-dev-teardown-reminder"
     }
   }
 }
@@ -61,7 +61,7 @@ run "starts_the_check_on_schedule" {
   command = apply
 
   assert {
-    condition     = aws_scheduler_schedule.teardown_reminder.target[0].arn == "arn:aws:states:us-east-1:123456789012:stateMachine:b2c-starter-repo-dev-teardown-reminder"
+    condition     = aws_scheduler_schedule.teardown_reminder.target[0].arn == "arn:aws:states:us-east-1:123456789012:stateMachine:b2c-starter-dev-teardown-reminder"
     error_message = "The schedule should start the state machine that checks the environment."
   }
 }
@@ -72,13 +72,13 @@ run "looks_for_the_network_and_platform_by_name" {
   assert {
     condition = contains(
       jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindNatGateway.Arguments.Filter,
-      { Name = "tag:Name", Values = ["b2c-starter-repo-dev"] },
+      { Name = "tag:Name", Values = ["b2c-starter-dev"] },
     )
     error_message = "The check should look for the NAT gateway by the name that the network configuration gives it."
   }
 
   assert {
-    condition     = strcontains(jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindLoadBalancer.Assign.loadBalancerCount, "LoadBalancerName = 'b2c-starter-repo-dev'")
+    condition     = strcontains(jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindLoadBalancer.Assign.loadBalancerCount, "LoadBalancerName = 'b2c-starter-dev'")
     error_message = "The check should count only the load balancer with the name that the platform configuration gives it."
   }
 }
@@ -87,7 +87,7 @@ run "emails_the_reminder_through_the_topic" {
   command = apply
 
   assert {
-    condition     = jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.Remind.Arguments.TopicArn == "arn:aws:sns:us-east-1:123456789012:b2c-starter-repo-dev-teardown-reminder"
+    condition     = jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.Remind.Arguments.TopicArn == "arn:aws:sns:us-east-1:123456789012:b2c-starter-dev-teardown-reminder"
     error_message = "The reminder should be published to the topic that emails the alert addresses."
   }
 
@@ -146,7 +146,7 @@ run "budgets_the_projects_daily_cost" {
   }
 
   assert {
-    condition     = one(aws_budgets_budget.daily.cost_filter).name == "TagKeyValue" && one(aws_budgets_budget.daily.cost_filter).values == tolist(["user:Project$b2c-starter-repo"])
+    condition     = one(aws_budgets_budget.daily.cost_filter).name == "TagKeyValue" && one(aws_budgets_budget.daily.cost_filter).values == tolist(["user:Project$b2c-starter"])
     error_message = "The budget should count only the project's resources, by their `Project` tag."
   }
 

@@ -28,7 +28,7 @@ data "aws_iam_policy_document" "deploy" {
       "ecr:UploadLayerPart",
     ]
     effect    = "Allow"
-    resources = ["arn:aws:ecr:${var.region}:${var.aws_account_id}:repository/b2c-starter-repo-*"]
+    resources = ["arn:aws:ecr:${var.region}:${var.aws_account_id}:repository/b2c-starter-*"]
   }
 
   statement {

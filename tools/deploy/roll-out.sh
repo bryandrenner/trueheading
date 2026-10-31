@@ -54,13 +54,13 @@ main() {
   cd "$(dirname "$0")/../.."
 
   # Named as infra/platform names them.
-  local -r cluster="b2c-starter-repo-${environment}"
+  local -r cluster="b2c-starter-${environment}"
   local -r service="${cluster}-${deployable}"
   local -r family=$service
 
   local -r commit=$(git rev-parse HEAD)
   local repository_uri
-  repository_uri=$(aws ecr describe-repositories --repository-names "b2c-starter-repo-${deployable}" --query 'repositories[0].repositoryUri' --output text)
+  repository_uri=$(aws ecr describe-repositories --repository-names "b2c-starter-${deployable}" --query 'repositories[0].repositoryUri' --output text)
   local -r image="${repository_uri}:${commit}"
 
   local current_arn
@@ -84,7 +84,7 @@ main() {
     echo "==> Registering a task definition for ${image}"
     target_arn=$(aws ecs register-task-definition \
       --cli-input-json "$wanted" \
-      --tags "key=Project,value=b2c-starter-repo" "key=Environment,value=${environment}" "key=ManagedBy,value=deploy-workflow" \
+      --tags "key=Project,value=b2c-starter" "key=Environment,value=${environment}" "key=ManagedBy,value=deploy-workflow" \
       --query 'taskDefinition.taskDefinitionArn' --output text)
 
     echo "==> Rolling out ${target_arn} to ${service}"

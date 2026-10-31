@@ -20,7 +20,7 @@
   -->
   <PropertyGroup>
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled@sha256:c89a6a61f494f20a5ae302990e814627a8d91b332fd4a8e7c1707c2d4da9555d</ContainerBaseImage>
-    <ContainerRepository>b2c-starter-repo-api</ContainerRepository>
+    <ContainerRepository>b2c-starter-api</ContainerRepository>
     <InvariantGlobalization>true</InvariantGlobalization>
     <LocalRegistry>Podman</LocalRegistry>
   </PropertyGroup>

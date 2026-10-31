@@ -8,7 +8,7 @@ provider "aws" {
     tags = {
       Environment = var.environment
       ManagedBy   = "opentofu"
-      Project     = "b2c-starter-repo"
+      Project     = "b2c-starter"
       Stack       = "bootstrap"
     }
   }

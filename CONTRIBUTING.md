@@ -150,22 +150,22 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                             | What it is                                                                                                                                                                                                                                                     |
-| ------------------ | ---------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API**            | `api`            | `b2c-starter-repo-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health` and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer. |
-| **Public website** | `public-website` | `b2c-starter-repo-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                    |
+| Deployable         | Nx project       | Image                        | What it is                                                                                                                                                                                                                                                     |
+| ------------------ | ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API**            | `api`            | `b2c-starter-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health` and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer. |
+| **Public website** | `public-website` | `b2c-starter-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                    |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
 
 ## Instances
 
-| Environment | Base URI                                                           | AWS account                                                                                | AWS CLI profile        |
-| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ---------------------- |
-| `dev`       | [https://b2cstarter.drenner.tech](https://b2cstarter.drenner.tech) | The management account, for now (see the [account split plan](docs/account-split-plan.md)) | `b2c-starter-repo-dev` |
+| Environment | Base URI                                                           | AWS account                                                                                | AWS CLI profile   |
+| ----------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------- |
+| `dev`       | [https://b2cstarter.drenner.tech](https://b2cstarter.drenner.tech) | The management account, for now (see the [account split plan](docs/account-split-plan.md)) | `b2c-starter-dev` |
 
 Every host is served under the environment's base URI, the public website at the base URI itself, and each other host at a subdomain (see [Hostnames](docs/technical-spec.md#conventions-at-one-way-doors)). A host with no service yet answers with a `404`.
 
-The API has no host yet, until [personal API keys](docs/upcoming-epics.md#personal-api-keys) arrive. In each environment, it's reachable only from inside the VPC, through the internal load balancer, at the platform's `internal_load_balancer_dns_name` output, where the web client's BFF will call it. So `https://api.b2cstarter.drenner.tech` answers with a `404`. Its logs are in CloudWatch, in `/ecs/b2c-starter-repo-dev-api`.
+The API has no host yet, until [personal API keys](docs/upcoming-epics.md#personal-api-keys) arrive. In each environment, it's reachable only from inside the VPC, through the internal load balancer, at the platform's `internal_load_balancer_dns_name` output, where the web client's BFF will call it. So `https://api.b2cstarter.drenner.tech` answers with a `404`. Its logs are in CloudWatch, in `/ecs/b2c-starter-dev-api`.
 
 Each commit on `main` is rolled out to `dev` once its checks pass, by the [deploy workflow](#continuous-integration). Its infrastructure isn't: an operator applies it from their workstation, one OpenTofu configuration at a time, in order, as [docs/infrastructure.md](docs/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
@@ -395,8 +395,8 @@ These are performed as a part of `npm run ci`, and need Podman running.
 To run an image yourself, and browse to `http://localhost:8080`:
 
 ```sh
-podman run --rm --publish 8080:8080 b2c-starter-repo-public-website:$(git rev-parse HEAD)
-podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-repo-api:$(git rev-parse HEAD)
+podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)
+podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-api:$(git rev-parse HEAD)
 ```
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`. Its image runs as Production, so it sends HSTS, and has no shell, so `podman exec` can't open one in it.
@@ -416,7 +416,7 @@ npx nx push-image api
 npx nx roll-out api --environment=dev
 ```
 
-The deploy workflow runs these, so you needn't, except to troubleshoot it. Each needs AWS credentials for the environment, such as `AWS_PROFILE=b2c-starter-repo-dev`, and the first two need Podman running.
+The deploy workflow runs these, so you needn't, except to troubleshoot it. Each needs AWS credentials for the environment, such as `AWS_PROFILE=b2c-starter-dev`, and the first two need Podman running.
 
 - `push-image` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
 - `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing. It needs [jq](https://jqlang.org/).

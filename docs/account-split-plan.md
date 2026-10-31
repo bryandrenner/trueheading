@@ -16,7 +16,7 @@ This document is for operators. It records what's temporary, the rules that keep
 The configuration still treats `dev` as an environment with its own account. Only these things point at the management account:
 
 - `aws_account_id` in [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars).
-- Your IAM Identity Center assignment of `AdministratorAccess` on the management account, and the `b2c-starter-repo-dev` AWS CLI profile that uses it.
+- Your IAM Identity Center assignment of `AdministratorAccess` on the management account, and the `b2c-starter-dev` AWS CLI profile that uses it.
 - The bootstrap's resources: the state bucket and the deploy role.
 - GitHub's OIDC provider, created by hand (see the [footprint log](#footprint-log)).
 - Everything that later stories add to `dev`, such as its Route 53 zone, certificate, network, cluster, registries, load balancer, web ACL, database, and Grafana stack.
@@ -29,27 +29,27 @@ Follow [docs/bootstrap.md](bootstrap.md), with these differences:
 
 1. **Skip step 1.** There's no new account. The management account's ID stands in for it.
 2. **In step 2,** assign your user and the `AdministratorAccess` permission set to the management account.
-3. **In step 3,** choose the management account. Still name the profile `b2c-starter-repo-dev`.
+3. **In step 3,** choose the management account. Still name the profile `b2c-starter-dev`.
 4. **In step 4,** if you create GitHub's OIDC provider, add it to the [footprint log](#footprint-log).
 
 ## Rules until the split
 
 These keep `dev`'s footprint in the management account easy to find and remove, and keep it from affecting what else lives there.
 
-- **Every resource is defined in OpenTofu,** and every configuration's AWS provider sets `default_tags` with `Project = "b2c-starter-repo"` and `Environment = "dev"`, as [the bootstrap's](../infra/bootstrap/providers.tf) does.
+- **Every resource is defined in OpenTofu,** and every configuration's AWS provider sets `default_tags` with `Project = "b2c-starter"` and `Environment = "dev"`, as [the bootstrap's](../infra/bootstrap/providers.tf) does.
 - **Change no account-wide settings,** such as S3's account-level public access block, EBS encryption by default, ECS account settings, ECR's registry settings, GuardDuty, Security Hub, or the IAM password policy. If a story can't avoid one, record it in the footprint log.
-- **Keep the deploy role's permissions scoped to `dev`'s own resources,** such as by the `b2c-starter-repo-dev` name prefix. Never grant it Organizations, Identity Center, or wildcard IAM actions. Service control policies don't restrict the management account, so nothing else would limit them.
+- **Keep the deploy role's permissions scoped to `dev`'s own resources,** such as by the `b2c-starter-dev` name prefix. Never grant it Organizations, Identity Center, or wildcard IAM actions. Service control policies don't restrict the management account, so nothing else would limit them.
 - **Keep nothing in `dev` worth keeping.** The split rebuilds it from nothing.
 
 ## Footprint log
 
 Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
 
-| What                                                          | Created by                                                                                                                                                                                                                       | How to undo                                                                                                                                                       |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                                                                                                  | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                                         |
-| Task definition revisions, registered by each rollout         | The deploy workflow, from story 12. Each family's revisions outlive `tofu destroy`, which deregisters only the revision that OpenTofu registered. They're tagged `Project` `b2c-starter-repo` and `ManagedBy` `deploy-workflow`. | Deregister, then delete, each revision in the `b2c-starter-repo-dev-*` families, with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`. |
-| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization.                                                                             | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive`             |
+| What                                                          | Created by                                                                                                                                                                                                                  | How to undo                                                                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                                                                                             | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                                    |
+| Task definition revisions, registered by each rollout         | The deploy workflow, from story 12. Each family's revisions outlive `tofu destroy`, which deregisters only the revision that OpenTofu registered. They're tagged `Project` `b2c-starter` and `ManagedBy` `deploy-workflow`. | Deregister, then delete, each revision in the `b2c-starter-dev-*` families, with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`. |
+| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization.                                                                        | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive`        |
 
 Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
 
@@ -64,7 +64,7 @@ Once the quota allows another account:
    gh workflow disable deploy.yml
    ```
 
-3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `b2c-starter-repo-dev` profile still point to it.
+3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `b2c-starter-dev` profile still point to it.
    1. Destroy each environment configuration other than the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `tofu destroy -var-file=dev.tfvars`.
    2. Bring the bootstrap's state back to your workstation, since its bucket is about to be deleted:
 
@@ -82,9 +82,9 @@ Once the quota allows another account:
       rm -r infra/bootstrap/.terraform
       ```
 
-4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter-repo` in any region. Check IAM by hand for roles and policies named `b2c-starter-repo-dev-*`, and watch Cost Explorer for charges over the following days.
-5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-repo-dev`.
-6. **Point the `b2c-starter-repo-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-repo-dev`.
+4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter` in any region. Check IAM by hand for roles and policies named `b2c-starter-dev-*`, and watch Cost Explorer for charges over the following days.
+5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-dev`.
+6. **Point the `b2c-starter-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-dev`.
 7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.
 8. **Rebuild `dev`.**
    1. Apply each environment configuration again, in [order](infrastructure.md#the-configurations).

@@ -16,7 +16,7 @@ terraform {
   # The bucket that the bootstrap creates, named as infra/bootstrap/locals.tf
   # names it.
   backend "s3" {
-    bucket       = "b2c-starter-repo-${var.environment}-opentofu-state-${var.aws_account_id}"
+    bucket       = "b2c-starter-${var.environment}-opentofu-state-${var.aws_account_id}"
     key          = "platform.tfstate"
     region       = var.region
     use_lockfile = true

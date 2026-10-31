@@ -24,8 +24,8 @@ How an operator prepares an environment's AWS account so that OpenTofu and CI ca
 
 The OpenTofu configuration in [infra/bootstrap/](../infra/bootstrap) creates, in the environment's account:
 
-- **The state bucket,** `b2c-starter-repo-<environment>-opentofu-state-<account ID>`, which holds the OpenTofu state of the environment's configurations, including the bootstrap's own. OpenTofu locks each state with a lock object in the bucket, and encrypts it client-side with a passphrase, so the bucket only holds ciphertext.
-- **The deploy role,** `b2c-starter-repo-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf).
+- **The state bucket,** `b2c-starter-<environment>-opentofu-state-<account ID>`, which holds the OpenTofu state of the environment's configurations, including the bootstrap's own. OpenTofu locks each state with a lock object in the bucket, and encrypts it client-side with a passphrase, so the bucket only holds ciphertext.
+- **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf).
 
 Some things are created by hand instead:
 
@@ -61,8 +61,8 @@ Each environment has its own AWS account, so it can't affect any other account's
 1. Sign in to the [AWS console](https://console.aws.amazon.com/) as an administrator of the account that will manage your organization. If it already belongs to an organization, sign in to that organization's management account.
 2. Open **AWS Organizations**. If it offers **Create an organization**, choose it. The account you're signed in to becomes the organization's management account.
 3. Choose **Add an AWS account**, then **Create an AWS account**:
-   - **AWS account name:** `b2c-starter-repo-dev`
-   - **Email address of the account's owner:** an address that no other AWS account uses. If your mail provider supports subaddressing, one such as `you+b2c-starter-repo-dev@example.com` works.
+   - **AWS account name:** `b2c-starter-dev`
+   - **Email address of the account's owner:** an address that no other AWS account uses. If your mail provider supports subaddressing, one such as `you+b2c-starter-dev@example.com` works.
    - **IAM role name:** leave the default, `OrganizationAccountAccessRole`.
 4. Choose **Create AWS account**. Creation takes a minute or two. When it's done, note the new account's 12-digit ID, from the list of accounts.
 
@@ -76,7 +76,7 @@ IAM Identity Center signs you in to the environment's account with short-lived c
 2. In **Settings** > **Authentication**, under **Multi-factor authentication**, choose **Configure**, and require MFA **Every time they sign in**.
 3. In **Users**, choose **Add user**, and create a user for yourself, with your own email address. Accept the invitation email, set a password, and register an MFA device.
 4. In **Multi-account permissions** > **Permission sets**, choose **Create permission set**, then **Predefined permission set** and **AdministratorAccess**. Set a **Session duration**, such as 4 hours, and create it.
-5. In **Multi-account permissions** > **AWS accounts**, select `b2c-starter-repo-dev`, then **Assign users or groups**. Choose your user, then the `AdministratorAccess` permission set, and submit.
+5. In **Multi-account permissions** > **AWS accounts**, select `b2c-starter-dev`, then **Assign users or groups**. Choose your user, then the `AdministratorAccess` permission set, and submit.
 6. In **Settings**, note the **AWS access portal URL**, such as `https://d-1234567890.awsapps.com/start`.
 
 ## 3. Sign in from the AWS CLI
@@ -88,30 +88,30 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    ```
 
    Answer its prompts:
-   - **SSO session name:** `b2c-starter-repo`
+   - **SSO session name:** `b2c-starter`
    - **SSO start URL:** the AWS access portal URL, from step 2
    - **SSO region:** Identity Center's home region, such as `us-east-1`
    - **SSO registration scopes:** leave the default
 
-   It opens your browser to sign in. Then choose the `b2c-starter-repo-dev` account and the `AdministratorAccess` role, and answer the remaining prompts:
+   It opens your browser to sign in. Then choose the `b2c-starter-dev` account and the `AdministratorAccess` role, and answer the remaining prompts:
    - **Default client Region:** the environment's region, such as `us-east-1`
    - **CLI default output format:** `json`
-   - **Profile name:** `b2c-starter-repo-dev`
+   - **Profile name:** `b2c-starter-dev`
 
 2. Confirm that the profile reaches the new account:
 
    ```sh
-   aws sts get-caller-identity --profile b2c-starter-repo-dev
+   aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
    Its `Account` should be the new account's ID.
 
-When your session expires, sign in again with `aws sso login --sso-session b2c-starter-repo`.
+When your session expires, sign in again with `aws sso login --sso-session b2c-starter`.
 
 The remaining steps assume this profile, so set it in your shell:
 
 ```sh
-export AWS_PROFILE=b2c-starter-repo-dev
+export AWS_PROFILE=b2c-starter-dev
 ```
 
 ## 4. Add GitHub's OIDC provider, if the account lacks it
@@ -217,7 +217,7 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 2. Confirm that the bucket holds the state:
 
    ```sh
-   aws s3 ls s3://b2c-starter-repo-dev-opentofu-state-<account ID>/
+   aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
    ```
 
    It lists `bootstrap.tfstate`.
@@ -241,15 +241,15 @@ It reports `No changes`, and exits with `0`. Exit code `2` means the plan has ch
 After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an operator applies it:
 
 ```sh
-aws sso login --sso-session b2c-starter-repo
-export AWS_PROFILE=b2c-starter-repo-dev
+aws sso login --sso-session b2c-starter
+export AWS_PROFILE=b2c-starter-dev
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
 ```
 
 ## Troubleshooting
 
-- **`AccessDenied` or `ExpiredToken`:** your Identity Center session has expired. Sign in again with `aws sso login --sso-session b2c-starter-repo`.
+- **`AccessDenied` or `ExpiredToken`:** your Identity Center session has expired. Sign in again with `aws sso login --sso-session b2c-starter`.
 - **An error reading the IAM OIDC provider, such as none found:** the account lacks GitHub's OIDC provider. Add it (see step 4).
 - **`account ID not allowed`:** `AWS_PROFILE` names a different account than `aws_account_id` in the `.tfvars` file. Check `aws sts get-caller-identity`.
 - **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `sops exec-env`, with the environment's secrets file.

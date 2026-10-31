@@ -39,46 +39,46 @@ mock_provider "aws" {
 
   mock_resource "aws_lb" {
     defaults = {
-      arn      = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/b2c-starter-repo-dev/0123456789abcdef"
-      dns_name = "b2c-starter-repo-dev-123456789.us-east-1.elb.amazonaws.com"
+      arn      = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/b2c-starter-dev/0123456789abcdef"
+      dns_name = "b2c-starter-dev-123456789.us-east-1.elb.amazonaws.com"
       zone_id  = "Z35SXDOTRQ7X7K"
     }
   }
 
   mock_resource "aws_cloudwatch_log_group" {
     defaults = {
-      arn = "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-repo-dev-public-website"
+      arn = "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-dev-public-website"
     }
   }
 
   mock_resource "aws_ecr_repository" {
     defaults = {
-      arn            = "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-public-website"
-      repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-repo-public-website"
+      arn            = "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-public-website"
+      repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-public-website"
     }
   }
 
   mock_resource "aws_ecs_cluster" {
     defaults = {
-      arn = "arn:aws:ecs:us-east-1:123456789012:cluster/b2c-starter-repo-dev"
+      arn = "arn:aws:ecs:us-east-1:123456789012:cluster/b2c-starter-dev"
     }
   }
 
   mock_resource "aws_ecs_task_definition" {
     defaults = {
-      arn = "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-repo-dev-public-website:1"
+      arn = "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-public-website:1"
     }
   }
 
   mock_resource "aws_iam_role" {
     defaults = {
-      arn = "arn:aws:iam::123456789012:role/b2c-starter-repo-dev-public-website-task-execution"
+      arn = "arn:aws:iam::123456789012:role/b2c-starter-dev-public-website-task-execution"
     }
   }
 
   mock_resource "aws_lb_listener" {
     defaults = {
-      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/b2c-starter-repo-dev/0123456789abcdef/0123456789abcdef"
+      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/b2c-starter-dev/0123456789abcdef/0123456789abcdef"
     }
   }
 
@@ -96,7 +96,7 @@ mock_provider "aws" {
 
   mock_resource "aws_wafv2_web_acl" {
     defaults = {
-      arn = "arn:aws:wafv2:us-east-1:123456789012:regional/webacl/b2c-starter-repo-dev/00000000-0000-0000-0000-000000000000"
+      arn = "arn:aws:wafv2:us-east-1:123456789012:regional/webacl/b2c-starter-dev/00000000-0000-0000-0000-000000000000"
     }
   }
 }
@@ -137,8 +137,8 @@ override_resource {
 override_resource {
   target = aws_ecr_repository.deployable["api"]
   values = {
-    arn            = "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-api"
-    repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-repo-api"
+    arn            = "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-api"
+    repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-api"
   }
 }
 
@@ -163,7 +163,7 @@ run "looks_up_the_network_by_name" {
   command = plan
 
   assert {
-    condition     = data.aws_vpc.main.tags.Name == "b2c-starter-repo-dev"
+    condition     = data.aws_vpc.main.tags.Name == "b2c-starter-dev"
     error_message = "The VPC should be looked up by the name that the network configuration gives it."
   }
 
@@ -177,7 +177,7 @@ run "runs_the_cluster_on_fargate" {
   command = plan
 
   assert {
-    condition     = aws_ecs_cluster.main.name == "b2c-starter-repo-dev"
+    condition     = aws_ecs_cluster.main.name == "b2c-starter-dev"
     error_message = "The cluster should be named for the environment."
   }
 
@@ -196,7 +196,7 @@ run "gives_each_deployable_a_registry_with_immutable_tags" {
   command = plan
 
   assert {
-    condition     = toset([for repository in aws_ecr_repository.deployable : repository.name]) == toset(["b2c-starter-repo-api", "b2c-starter-repo-public-website"])
+    condition     = toset([for repository in aws_ecr_repository.deployable : repository.name]) == toset(["b2c-starter-api", "b2c-starter-public-website"])
     error_message = "Each deployable should have a registry named for its image."
   }
 
@@ -210,7 +210,7 @@ run "puts_the_load_balancer_on_the_internet" {
   command = plan
 
   assert {
-    condition     = aws_lb.main.name == "b2c-starter-repo-dev" && aws_lb.main.load_balancer_type == "application"
+    condition     = aws_lb.main.name == "b2c-starter-dev" && aws_lb.main.load_balancer_type == "application"
     error_message = "The environment should have an application load balancer, named for it."
   }
 
@@ -397,7 +397,7 @@ run "points_the_base_domain_and_its_subdomains_at_the_load_balancer" {
       for record in aws_route53_record.load_balancer :
       record.zone_id == "Z0123456789ABCDEFGHIJ"
       && record.type == "A"
-      && one(record.alias).name == "b2c-starter-repo-dev-123456789.us-east-1.elb.amazonaws.com"
+      && one(record.alias).name == "b2c-starter-dev-123456789.us-east-1.elb.amazonaws.com"
       && one(record.alias).zone_id == "Z35SXDOTRQ7X7K"
     ])
     error_message = "Each record should alias the load balancer, in the base domain's zone."
@@ -455,7 +455,7 @@ run "runs_the_public_website_in_the_private_subnets" {
 
   assert {
     condition = (
-      aws_ecs_service.public_website.name == "b2c-starter-repo-dev-public-website"
+      aws_ecs_service.public_website.name == "b2c-starter-dev-public-website"
       && aws_ecs_service.public_website.cluster == aws_ecs_cluster.main.arn
     )
     error_message = "The service should be named for the environment and the deployable, as the deploy workflow expects."
@@ -502,7 +502,7 @@ run "shapes_the_public_websites_task_for_the_deploy_workflow" {
 
   assert {
     condition = (
-      aws_ecs_task_definition.public_website.family == "b2c-starter-repo-dev-public-website"
+      aws_ecs_task_definition.public_website.family == "b2c-starter-dev-public-website"
       && aws_ecs_task_definition.public_website.requires_compatibilities == toset(["FARGATE"])
       && aws_ecs_task_definition.public_website.network_mode == "awsvpc"
     )
@@ -517,14 +517,14 @@ run "shapes_the_public_websites_task_for_the_deploy_workflow" {
   assert {
     condition = (
       one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).name == "public-website"
-      && one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).image == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-repo-public-website:not-yet-deployed"
+      && one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).image == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-public-website:not-yet-deployed"
     )
     error_message = "The container should be named for the deployable, with a placeholder image from its registry, which each rollout replaces."
   }
 
   assert {
     condition = (
-      one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).logConfiguration.options.awslogs-group == "/ecs/b2c-starter-repo-dev-public-website"
+      one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).logConfiguration.options.awslogs-group == "/ecs/b2c-starter-dev-public-website"
       && aws_cloudwatch_log_group.public_website.retention_in_days > 0
     )
     error_message = "The tasks' output should go to a log group that expires it."
@@ -535,7 +535,7 @@ run "lets_ecs_pull_the_image_and_write_logs_and_nothing_more" {
   command = apply
 
   assert {
-    condition     = aws_iam_role.public_website_task_execution.name == "b2c-starter-repo-dev-public-website-task-execution"
+    condition     = aws_iam_role.public_website_task_execution.name == "b2c-starter-dev-public-website-task-execution"
     error_message = "The task execution role should end in `-task-execution`, which the deploy role may pass to ECS."
   }
 
@@ -552,8 +552,8 @@ run "lets_ecs_pull_the_image_and_write_logs_and_nothing_more" {
       for statement in data.aws_iam_policy_document.public_website_task_execution.statement :
       statement.resources if statement.resources != toset(["*"])
       ])) == toset([
-      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-public-website",
-      "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-repo-dev-public-website:*",
+      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-public-website",
+      "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-dev-public-website:*",
     ])
     error_message = "The task execution role should reach only the public website's registry and log group."
   }
@@ -710,7 +710,7 @@ run "runs_the_api_in_the_private_subnets" {
 
   assert {
     condition = (
-      aws_ecs_service.api.name == "b2c-starter-repo-dev-api"
+      aws_ecs_service.api.name == "b2c-starter-dev-api"
       && aws_ecs_service.api.cluster == aws_ecs_cluster.main.arn
     )
     error_message = "The service should be named for the environment and the deployable, as the deploy workflow expects."
@@ -744,7 +744,7 @@ run "shapes_the_apis_task_for_the_deploy_workflow" {
 
   assert {
     condition = (
-      aws_ecs_task_definition.api.family == "b2c-starter-repo-dev-api"
+      aws_ecs_task_definition.api.family == "b2c-starter-dev-api"
       && aws_ecs_task_definition.api.requires_compatibilities == toset(["FARGATE"])
       && aws_ecs_task_definition.api.network_mode == "awsvpc"
       && one(aws_ecs_task_definition.api.runtime_platform).cpu_architecture == "X86_64"
@@ -755,7 +755,7 @@ run "shapes_the_apis_task_for_the_deploy_workflow" {
   assert {
     condition = (
       one(jsondecode(aws_ecs_task_definition.api.container_definitions)).name == "api"
-      && one(jsondecode(aws_ecs_task_definition.api.container_definitions)).image == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-repo-api:not-yet-deployed"
+      && one(jsondecode(aws_ecs_task_definition.api.container_definitions)).image == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-api:not-yet-deployed"
     )
     error_message = "The container should be named for the deployable, with a placeholder image from its registry, which each rollout replaces."
   }
@@ -769,7 +769,7 @@ run "shapes_the_apis_task_for_the_deploy_workflow" {
   }
 
   assert {
-    condition     = one(jsondecode(aws_ecs_task_definition.api.container_definitions)).logConfiguration.options.awslogs-group == "/ecs/b2c-starter-repo-dev-api"
+    condition     = one(jsondecode(aws_ecs_task_definition.api.container_definitions)).logConfiguration.options.awslogs-group == "/ecs/b2c-starter-dev-api"
     error_message = "The tasks' output should go to the API's log group."
   }
 }
@@ -778,7 +778,7 @@ run "lets_ecs_start_the_api_and_nothing_more" {
   command = apply
 
   assert {
-    condition     = aws_iam_role.api_task_execution.name == "b2c-starter-repo-dev-api-task-execution"
+    condition     = aws_iam_role.api_task_execution.name == "b2c-starter-dev-api-task-execution"
     error_message = "The task execution role should end in `-task-execution`, which the deploy role may pass to ECS."
   }
 
@@ -787,7 +787,7 @@ run "lets_ecs_start_the_api_and_nothing_more" {
       for statement in data.aws_iam_policy_document.api_task_execution.statement :
       statement.resources if statement.resources != toset(["*"])
       ])) == toset([
-      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-api",
+      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-api",
       "${aws_cloudwatch_log_group.api.arn}:*",
     ])
     error_message = "The task execution role should reach only the API's registry and log group."

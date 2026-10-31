@@ -62,8 +62,8 @@ The layers that later stories add are named here so that each story knows where 
 Apply a configuration the first time, and again after a change to it lands on `main`. From the repository's root, using `dns` as the example:
 
 ```sh
-aws sso login --sso-session b2c-starter-repo
-export AWS_PROFILE=b2c-starter-repo-dev
+aws sso login --sso-session b2c-starter
+export AWS_PROFILE=b2c-starter-dev
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
 ```
@@ -184,7 +184,7 @@ The budget's alerts need no confirmation.
 
 ### 4. Turn on the `Project` cost allocation tag
 
-The budget counts only resources tagged `Project` `b2c-starter-repo`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
+The budget counts only resources tagged `Project` `b2c-starter`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
 
 A tag can only be turned on once it appears in billing data, up to 24 hours after a resource with it is first charged. Check:
 
@@ -218,7 +218,7 @@ The platform is the ECS cluster, an ECR repository for each deployable, the load
 
 The platform also has an internal load balancer, reachable only from inside the VPC, through which the environment's own hosts, such as the web client's BFF, call the API. It listens for plain HTTP, since its traffic never leaves the VPC, and forwards every request to the API. Each API task takes requests only once it passes the load balancer's health check, on `/health`, so a rollout completes only once the API reports healthy. It's a load balancer of its own, rather than a listener on the public one, since a task calling the public one would reach it through the NAT gateway, from an address that the public one's security group can't tell apart from the internet's.
 
-The platform owns each service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the platform is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-repo-dev-public-website`, for 7 days.
+The platform owns each service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the platform is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
 Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its certificate issued.
 
@@ -272,7 +272,7 @@ It answers `HTTP/2 200`, with the placeholder homepage.
 The API's target group has one healthy target, its task, which the internal load balancer reaches from inside the VPC:
 
 ```sh
-target_group=$(aws ecs describe-services --cluster b2c-starter-repo-dev --services b2c-starter-repo-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'
 ```
 
@@ -327,8 +327,8 @@ curl --include https://b2cstarter.drenner.tech
 It answers `HTTP/2 429`, with `Too many requests`. WAF lists the addresses it's blocking:
 
 ```sh
-aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-repo-dev --rule-name rate-limit-per-ip \
-  --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-repo-dev'].Id" --output text)"
+aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-dev --rule-name rate-limit-per-ip \
+  --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-dev'].Id" --output text)"
 ```
 
 Your public address is under `ManagedKeysIPV4`, such as `203.0.113.7/32`. `curl https://checkip.amazonaws.com` shows your address.
@@ -355,11 +355,11 @@ It answers `HTTP/2 200` again, and the list from [step 2](#2-exceed-it-from-your
 
 ### 5. Find the blocked requests in WAF's metrics
 
-Until the Grafana stack exists, blocked requests show only in WAF's own CloudWatch metrics. In the console, open **WAF & Shield** > **Web ACLs**, choose the `US East (N. Virginia)` region, then `b2c-starter-repo-dev`. **Traffic overview** charts the rule's blocked requests, and **Sampled requests** lists some of them. Or, on macOS, sum the last hour's blocked requests:
+Until the Grafana stack exists, blocked requests show only in WAF's own CloudWatch metrics. In the console, open **WAF & Shield** > **Web ACLs**, choose the `US East (N. Virginia)` region, then `b2c-starter-dev`. **Traffic overview** charts the rule's blocked requests, and **Sampled requests** lists some of them. Or, on macOS, sum the last hour's blocked requests:
 
 ```sh
 aws cloudwatch get-metric-statistics --namespace AWS/WAFV2 --metric-name BlockedRequests --statistics Sum --period 3600 \
-  --dimensions Name=WebACL,Value=b2c-starter-repo-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-repo-dev-rate-limit-per-ip \
+  --dimensions Name=WebACL,Value=b2c-starter-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-dev-rate-limit-per-ip \
   --start-time "$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
@@ -378,7 +378,7 @@ To cut `dev`'s cost while no one's using it, destroy only the layers charged by 
 [infra/environment.sh](../infra/environment.sh) does this in one command, destroying `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
-aws sso login --sso-session b2c-starter-repo
+aws sso login --sso-session b2c-starter
 infra/environment.sh down dev
 ```
 
@@ -389,7 +389,7 @@ infra/environment.sh up dev
 gh workflow run deploy.yml --ref main
 ```
 
-It uses the `b2c-starter-repo-dev` AWS profile, unless `AWS_PROFILE` names another.
+It uses the `b2c-starter-dev` AWS profile, unless `AWS_PROFILE` names another.
 
 If you do destroy `dns`, remove the base domain's NS records from the parent domain too. Applying it again creates a zone with new name servers, which needs [step 2](#2-delegate-the-base-domain-from-the-parent-domain) again.
 
@@ -426,12 +426,12 @@ So `dev`'s fixed cost is about $101 a month, almost all of it in `network` and `
 
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
-- **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-repo-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
+- **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
 - **The deploy workflow fails with `AccessDenied`:** the deploy role lacks a permission that the rollout needs. Apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later), which holds the role's permissions, then run the workflow again.
-- **The deploy workflow fails, saying the rollout failed, or the service rolled back:** the new tasks failed to start, or failed the load balancer's health check, so ECS rolled back to the previous version, which kept serving. The workflow's log shows the service's latest events, which say which. A task's own output is in its CloudWatch log group, such as `/ecs/b2c-starter-repo-dev-public-website`, or `/ecs/b2c-starter-repo-dev-api`:
+- **The deploy workflow fails, saying the rollout failed, or the service rolled back:** the new tasks failed to start, or failed the load balancer's health check, so ECS rolled back to the previous version, which kept serving. The workflow's log shows the service's latest events, which say which. A task's own output is in its CloudWatch log group, such as `/ecs/b2c-starter-dev-public-website`, or `/ecs/b2c-starter-dev-api`:
 
   ```sh
-  aws logs tail /ecs/b2c-starter-repo-dev-public-website --since 1h
+  aws logs tail /ecs/b2c-starter-dev-public-website --since 1h
   ```
 
 - **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../CONTRIBUTING.md#uncommon-tasks)).

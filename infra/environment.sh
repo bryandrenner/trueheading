@@ -35,9 +35,9 @@ main() {
     fail "There's no ${secrets_file}. See Secrets in CONTRIBUTING.md."
   fi
 
-  export AWS_PROFILE="${AWS_PROFILE:-b2c-starter-repo-${environment}}"
+  export AWS_PROFILE="${AWS_PROFILE:-b2c-starter-${environment}}"
   if ! aws sts get-caller-identity >/dev/null; then
-    fail "Can't reach AWS as ${AWS_PROFILE}. Sign in with: aws sso login --sso-session b2c-starter-repo"
+    fail "Can't reach AWS as ${AWS_PROFILE}. Sign in with: aws sso login --sso-session b2c-starter"
   fi
 
   if [[ $direction == up ]]; then

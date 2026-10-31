@@ -15,7 +15,7 @@ resource "aws_budgets_budget" "daily" {
 
   cost_filter {
     name   = "TagKeyValue"
-    values = ["user:Project$b2c-starter-repo"]
+    values = ["user:Project$b2c-starter"]
   }
 
   # Counts what the resources use, even where credits pay for it, since spent

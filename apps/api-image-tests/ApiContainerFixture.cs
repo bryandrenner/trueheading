@@ -97,7 +97,7 @@ public sealed class ApiContainerFixture : IAsyncLifetime
         var commit = (
             await ExternalCommand.OutputOfAsync("git", ["rev-parse", "HEAD"], cancellationToken)
         ).Trim();
-        var image = $"b2c-starter-repo-api:{commit}";
+        var image = $"b2c-starter-api:{commit}";
 
         var exists = await ExternalCommand.RunAsync(
             "podman",

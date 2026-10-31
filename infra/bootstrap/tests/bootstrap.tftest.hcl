@@ -30,7 +30,7 @@ run "names_the_state_bucket_for_the_environment_and_account" {
   command = plan
 
   assert {
-    condition     = aws_s3_bucket.state.bucket == "b2c-starter-repo-dev-opentofu-state-123456789012"
+    condition     = aws_s3_bucket.state.bucket == "b2c-starter-dev-opentofu-state-123456789012"
     error_message = "The state bucket's name should hold the environment and the account ID."
   }
 }
@@ -75,10 +75,10 @@ run "scopes_the_deploy_roles_permissions_to_the_environment" {
       for statement in data.aws_iam_policy_document.deploy.statement :
       statement.resources if statement.resources != toset(["*"])
       ])) == toset([
-      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-repo-*",
-      "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-repo-dev-*:*",
-      "arn:aws:ecs:us-east-1:123456789012:service/b2c-starter-repo-dev/*",
-      "arn:aws:iam::123456789012:role/b2c-starter-repo-dev-*-task-execution",
+      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-*",
+      "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-*:*",
+      "arn:aws:ecs:us-east-1:123456789012:service/b2c-starter-dev/*",
+      "arn:aws:iam::123456789012:role/b2c-starter-dev-*-task-execution",
     ])
     error_message = "The deploy role should reach only the product's registries, and the environment's task definitions, services, and task execution roles."
   }

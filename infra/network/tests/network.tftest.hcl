@@ -47,7 +47,7 @@ run "names_the_vpc_for_the_environment" {
   command = plan
 
   assert {
-    condition     = aws_vpc.main.tags.Name == "b2c-starter-repo-dev"
+    condition     = aws_vpc.main.tags.Name == "b2c-starter-dev"
     error_message = "The VPC should be named for the environment, so the other configurations can look it up."
   }
 
