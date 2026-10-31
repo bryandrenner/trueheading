@@ -6,6 +6,23 @@
       "command": "tools/check-generated-files.sh apps/api/openapi",
       "dependsOn": ["build"],
       "cache": false
-    }
+    },
+    "image": {
+      "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["restore"],
+      "cache": false
+    },
+    "push-image": {
+      "dependsOn": [
+        {
+          "projects": ["api-image-tests"],
+          "target": "test-image"
+        },
+        "scan-image"
+      ]
+    },
+    "roll-out": {},
+    "scan-image": {}
   }
 }

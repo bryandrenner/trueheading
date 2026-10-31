@@ -2,6 +2,12 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "api: image",
+      "type": "shell",
+      "command": "npx nx image api",
+      "problemMatcher": []
+    },
+    {
       "label": "public-website: image",
       "type": "shell",
       "command": "npx nx image public-website",

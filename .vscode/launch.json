@@ -24,6 +24,15 @@
       "projectPath": "${workspaceFolder}/apps/api-tests/B2cStarterRepo.Api.Tests.csproj"
     },
     {
+      // Builds the image first, with Podman. To debug the test at the cursor,
+      // use C# Dev Kit's gutter icons, after `npx nx image api`.
+      "name": "api: image tests",
+      "type": "dotnet",
+      "request": "launch",
+      "preLaunchTask": "api: image",
+      "projectPath": "${workspaceFolder}/apps/api-image-tests/B2cStarterRepo.Api.Image.Tests.csproj"
+    },
+    {
       // Starts the AppHost, and every host it runs, as `npx nx test-hosts
       // app-host-tests` does. To debug a host's own code, attach to its
       // process, too.

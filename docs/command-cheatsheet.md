@@ -102,18 +102,21 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 
 ### Images and scans
 
-| Command                                                                         | What it does                                                                      |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `npx nx image public-website`                                                   | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included |
-| `npx nx test-image public-website`                                              | Builds, runs, and tests the image with Vitest                                     |
-| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                          |
-| `npx nx push-image public-website`                                              | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials          |
-| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable              |
-| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                       |
-| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                              |
-| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                           |
-| `podman images --filter reference='b2c-starter-repo-*'` **(likely)**            | Lists built images                                                                |
-| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                               |
+| Command                                                                         | What it does                                                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npx nx image public-website`                                                   | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
+| `npx nx test-image public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
+| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                             |
+| `npx nx push-image public-website`                                              | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials             |
+| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
+| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                          |
+| `npx nx image api`                                                              | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
+| `npx nx test-image api-image-tests`                                             | Builds, runs, and tests the API's image                                              |
+| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until it's healthy          |
+| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
+| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |
+| `podman images --filter reference='b2c-starter-repo-*'` **(likely)**            | Lists built images                                                                   |
+| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                                  |
 
 ### Format
 

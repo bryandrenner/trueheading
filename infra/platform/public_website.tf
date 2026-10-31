@@ -16,25 +16,6 @@ locals {
   }
 }
 
-# Lets ECS assume a task execution role, only for this account's tasks.
-data "aws_iam_policy_document" "ecs_tasks_trust" {
-  statement {
-    actions = ["sts:AssumeRole"]
-    effect  = "Allow"
-
-    principals {
-      identifiers = ["ecs-tasks.amazonaws.com"]
-      type        = "Service"
-    }
-
-    condition {
-      test     = "StringEquals"
-      values   = [var.aws_account_id]
-      variable = "aws:SourceAccount"
-    }
-  }
-}
-
 # What ECS needs to start the tasks: to pull the image, and to send the tasks'
 # output to their log group. The tasks themselves get no role, since nginx
 # calls no AWS APIs.

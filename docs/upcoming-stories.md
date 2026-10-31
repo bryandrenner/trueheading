@@ -70,7 +70,7 @@ Besides its own acceptance scenarios, each story:
 | 14  | ✅ Done: [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                        | Contributing developers            | 6          |
 | 15  | ✅ Done: [Publish the API's contract](#15-publish-the-apis-contract)                                                   | Contributing developers            | 14         |
 | 16  | ✅ Done: [Test across hosts](#16-test-across-hosts)                                                                    | Contributing developers            | 14         |
-| 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                                 | Operators                          | 12, 14     |
+| 17  | ✅ Done: [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                        | Operators                          | 12, 14     |
 | 18  | [Provision the dev database](#18-provision-the-dev-database)                                                           | Operators                          | 11         |
 | 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                                   | Contributing developers, operators | 17, 18     |
 | 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                                    | Operators                          | 19         |
@@ -159,20 +159,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 17. Roll out the API to dev
 
-As an operator, I want each merge to roll out the API to `dev`, so that every deployable on `main` reaches `dev` the same way, before the web client depends on one.
-
-Acceptance:
-
-- The API image is built by .NET SDK container publishing, on the chiseled `aspnet` image, and runs as non-root.
-- When a commit lands on `main`, then the deploy workflow rolls out the API with the same steps and rollback as the homepage.
-- The API isn't reachable from the internet. It is reachable from inside `dev`, where the BFF will call it.
-- The rollout waits until the API reports healthy.
-
-Notes:
-
-- The public `api.` host arrives with [personal API keys](upcoming-epics.md#personal-api-keys).
-- Chiseled images have no shell, so an ECS container health check can't run `curl`. How the rollout learns the API is healthy depends on how the BFF reaches it (see [Open questions](#open-questions)).
-- The task definition must set `OTEL_SERVICE_NAME`, or the API refuses to start. The API sends HSTS outside Development, so leave `ASPNETCORE_ENVIRONMENT` unset or set it to anything but `Development`.
+✅ Done: the API's `image` target publishes it with the .NET SDK, on the chiseled `aspnet` image, pinned by digest, in invariant globalization mode, and running as non-root. [`apps/api-image-tests`](../apps/api-image-tests) runs it with Podman, in its `test-image` target. The deploy workflow rolls it out as it does the homepage. [`infra/platform`](../infra/platform) serves it through an internal ALB, in the private subnets, reachable only from inside the VPC, whose target group checks `/health`, so each rollout waits until the API reports healthy. It has no smoke test, since nothing outside the VPC can reach it. The `scan-image` target moved to Nx's `targetDefaults`.
 
 ## Database
 
@@ -292,6 +279,7 @@ Acceptance:
 
 Notes:
 
+- The BFF calls the API through the internal load balancer, at the platform's `internal_load_balancer_dns_name` output. Narrow the internal load balancer's ingress from the whole VPC to the web client's security group.
 - The homepage image is built once for every environment, so the link's host can't be baked into the build. nginx can fill it in at startup from an environment variable, using its templates feature.
 
 ## Observability
@@ -370,6 +358,5 @@ Acceptance:
 
 ## Open questions
 
-- `[question]` **How the BFF reaches the API in `dev`** (story 17). ECS Service Connect adds no load balancer, but the rollout needs another way to see the API's health, since a chiseled image can't run a `curl` health check. A private ALB target group gives a real `/health` check, at the cost of more routing. Recommended: Service Connect, with the rollout gated by the post-deploy smoke test.
 - `[question]` **The API's database role** (story 20). Row-level security doesn't apply to a table's owner, so the API should connect as a separate, less privileged role than the migrator. It's cheapest to set up before the next epic adds tenancy. Recommended: the migrator creates the role idempotently, with its password in Secrets Manager. RDS IAM authentication would avoid the password, but ties the API to AWS.
 - `[question]` **Renaming after duplicating**, carried over from the [epic's open questions](upcoming-epics.md#open-questions). Not blocking.

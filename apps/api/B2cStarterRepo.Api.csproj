@@ -9,6 +9,21 @@
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/openapi</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name api</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
+  <!--
+    The image, which `nx image api` publishes to Podman, tagged with the
+    commit's SHA. The base image is chiseled, so it has no shell or package
+    manager, and runs as the non-root `app` user. It's pinned by tag and
+    digest, so update both together. Chiseled images have no ICU, so the API
+    runs in invariant globalization mode, locally too, so that it behaves the
+    same everywhere. A host that needs culture data instead uses the
+    `noble-chiseled-extra` image, and drops `InvariantGlobalization`.
+  -->
+  <PropertyGroup>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled@sha256:c89a6a61f494f20a5ae302990e814627a8d91b332fd4a8e7c1707c2d4da9555d</ContainerBaseImage>
+    <ContainerRepository>b2c-starter-repo-api</ContainerRepository>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <LocalRegistry>Podman</LocalRegistry>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />

@@ -50,8 +50,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # Nx's .NET plugin needs the SDK to build the project graph, even though
-      # no .NET project is deployed yet.
+      # Publishes the API's image, and builds Nx's project graph.
       - name: Set up .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
@@ -69,8 +68,15 @@ jobs:
           role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-repo-dev-deploy
           aws-region: us-east-1
 
-      # Builds, tests, scans, and pushes the image, then rolls it out, and
-      # waits until the service is stable.
+      # Each builds, tests, scans, and pushes the image, then rolls it out,
+      # and waits until the service is stable.
+      #
+      # The API has no smoke test, since it's reachable only from inside the
+      # VPC. Its rollout completes only once its tasks pass the internal load
+      # balancer's health check, on `/health`.
+      - name: Roll out the API
+        run: npx nx roll-out api --environment=dev
+
       - name: Roll out the public website
         run: npx nx roll-out public-website --environment=dev
 

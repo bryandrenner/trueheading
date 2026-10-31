@@ -22,11 +22,7 @@
     },
     "push-image": {},
     "roll-out": {},
-    "scan-image": {
-      "command": "rm -f {projectRoot}/.local/image.tar && mkdir -p {projectRoot}/.local && podman save --format docker-archive --output {projectRoot}/.local/image.tar b2c-starter-repo-{projectName}:$(git rev-parse HEAD) && podman run --rm --volume \"$PWD:/repo:ro\" ghcr.io/google/osv-scanner:v2.7.0@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0 scan image --config /repo/osv-scanner.toml --archive /repo/{projectRoot}/.local/image.tar",
-      "dependsOn": ["image"],
-      "cache": false
-    },
+    "scan-image": {},
     "smoke-test": {
       "command": "vitest run --project smoke",
       "options": { "cwd": "{projectRoot}" },
