@@ -8,3 +8,8 @@
 # id = "GHSA-xxxx-xxxx-xxxx"
 # ignoreUntil = 2027-01-31
 # reason = "Why the vulnerability doesn't affect this repository."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2026-11-07
+reason = "minimatch is only a dev dependency, of Nx, ESLint, and typescript-eslint, which run on workstations and CI against the repository's own files, and ship in no image. The fix is in minimatch 11, which they don't accept yet. Review again once they do."
