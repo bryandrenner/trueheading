@@ -1,4 +1,4 @@
-# b2c-starter-repo command cheatsheet
+# b2c-starter command cheatsheet
 
 Oct 29, 2026 · @William Bryan Drenner
 

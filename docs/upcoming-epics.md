@@ -1,6 +1,6 @@
 # Upcoming epics
 
-A roadmap-like sequence of the epics that build the B2C Starter Repository's MVP, drawn from the [product vision](product-vision.md) and the [technical spec](technical-spec.md). The immediate epic is planned in detail. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
+A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product-vision.md) and the [technical spec](technical-spec.md). The immediate epic is planned in detail. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
 
 - [How to read this document](#how-to-read-this-document)
 - [The sequence](#the-sequence)

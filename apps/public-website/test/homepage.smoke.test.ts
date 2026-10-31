@@ -15,6 +15,6 @@ describe('deployed homepage', () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toMatch(/^text\/html/)
-    expect(await response.text()).toContain('<h1>B2C Starter Repository</h1>')
+    expect(await response.text()).toContain('<h1>B2C Starter</h1>')
   })
 })

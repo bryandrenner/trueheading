@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "B2C Starter Repository API",
+    "title": "B2C Starter API",
     "description": "Unstable: any operation may change without notice.",
     "version": "1.0.0"
   },

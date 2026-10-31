@@ -32,7 +32,7 @@ public static class ApiDocuments
                 options.AddDocumentTransformer(
                     (document, _, _) =>
                     {
-                        document.Info.Title = "B2C Starter Repository API";
+                        document.Info.Title = "B2C Starter API";
                         document.Info.Description =
                             "Unstable: any operation may change without notice.";
                         return Task.CompletedTask;
@@ -49,7 +49,7 @@ public static class ApiDocuments
                 options.AddDocumentTransformer(
                     (document, _, _) =>
                     {
-                        document.Info.Title = "B2C Starter Repository internal API";
+                        document.Info.Title = "B2C Starter internal API";
                         document.Info.Description =
                             "For the product's own clients only. Not a stable contract.";
                         return Task.CompletedTask;

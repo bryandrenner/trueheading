@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "B2C Starter Repository internal API",
+    "title": "B2C Starter internal API",
     "description": "For the product's own clients only. Not a stable contract.",
     "version": "1.0.0"
   },

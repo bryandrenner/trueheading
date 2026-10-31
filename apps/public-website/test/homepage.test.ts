@@ -17,7 +17,7 @@ describe('homepage', () => {
   })
 
   it('is titled with the product name', () => {
-    expect(document.title).toBe('B2C Starter Repository')
+    expect(document.title).toBe('B2C Starter')
   })
 
   it('has one main landmark', () => {
@@ -28,7 +28,7 @@ describe('homepage', () => {
     const headings = document.querySelectorAll('h1')
 
     expect(headings).toHaveLength(1)
-    expect(headings[0]?.textContent).toBe('B2C Starter Repository')
+    expect(headings[0]?.textContent).toBe('B2C Starter')
     expect(headings[0]?.closest('main')).not.toBeNull()
   })
 })
