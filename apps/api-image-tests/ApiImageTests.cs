@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace B2cStarterRepo.Api.Image.Tests;
+namespace B2cStarter.Api.Image.Tests;
 
 /// <summary>
 /// The API's image, run as the platform runs it. Behavior that doesn't depend

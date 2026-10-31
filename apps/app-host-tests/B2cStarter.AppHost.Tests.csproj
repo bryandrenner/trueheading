@@ -3,13 +3,15 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />
+    <ProjectReference Include="../app-host/B2cStarter.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="Aspire.Hosting" />
+    <Using Include="Aspire.Hosting.Testing" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

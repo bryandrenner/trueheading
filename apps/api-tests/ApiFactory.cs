@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace B2cStarterRepo.Api.Tests;
+namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// Hosts the API in memory, with the settings that Aspire would give it. A

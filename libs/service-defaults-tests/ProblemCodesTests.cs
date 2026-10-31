@@ -1,4 +1,4 @@
-namespace B2cStarterRepo.ServiceDefaults.Tests;
+namespace B2cStarter.ServiceDefaults.Tests;
 
 public sealed class ProblemCodesTests
 {

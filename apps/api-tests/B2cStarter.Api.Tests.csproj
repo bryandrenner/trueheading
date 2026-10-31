@@ -9,7 +9,7 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../api/B2cStarterRepo.Api.csproj" />
+    <ProjectReference Include="../api/B2cStarter.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

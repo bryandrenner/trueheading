@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace B2cStarterRepo.Api.Tests;
+namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// The placeholder internal greeting: its logic, called directly, and its

@@ -483,7 +483,7 @@
           "xunit.v3.runner.common": "[4.0.2]"
         }
       },
-      "b2cstarterrepo.servicedefaults": {
+      "b2cstarter.servicedefaults": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.11.0, )",

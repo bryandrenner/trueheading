@@ -127,7 +127,7 @@
           "Polly.Core": "8.4.2"
         }
       },
-      "b2cstarterrepo.servicedefaults": {
+      "b2cstarter.servicedefaults": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.11.0, )",

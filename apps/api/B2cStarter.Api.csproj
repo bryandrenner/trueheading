@@ -29,6 +29,6 @@
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../libs/service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

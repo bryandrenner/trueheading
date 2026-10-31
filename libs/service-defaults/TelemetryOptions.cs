@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Configuration;
 
-namespace B2cStarterRepo.ServiceDefaults;
+namespace B2cStarter.ServiceDefaults;
 
 /// <summary>
 /// Settings that OpenTelemetry reads by its own standard names, from the

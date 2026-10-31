@@ -15,6 +15,6 @@
     <PackageReference Include="Aspire.Hosting.JavaScript" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../api/B2cStarterRepo.Api.csproj" />
+    <ProjectReference Include="../api/B2cStarter.Api.csproj" />
   </ItemGroup>
 </Project>

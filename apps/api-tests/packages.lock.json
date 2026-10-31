@@ -615,14 +615,14 @@
           "xunit.v3.runner.common": "[4.0.2]"
         }
       },
-      "b2cstarterrepo.api": {
+      "b2cstarter.api": {
         "type": "Project",
         "dependencies": {
-          "B2cStarterRepo.ServiceDefaults": "[1.0.0, )",
+          "B2cStarter.ServiceDefaults": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )"
         }
       },
-      "b2cstarterrepo.servicedefaults": {
+      "b2cstarter.servicedefaults": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.11.0, )",

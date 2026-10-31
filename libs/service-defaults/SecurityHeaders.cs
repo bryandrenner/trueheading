@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Net.Http.Headers;
 
-namespace B2cStarterRepo.ServiceDefaults;
+namespace B2cStarter.ServiceDefaults;
 
 /// <summary>
 /// Restrictive response headers, for a host that serves data rather than

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace B2cStarterRepo.Api.Image.Tests;
+namespace B2cStarter.Api.Image.Tests;
 
 /// <summary>Runs a program, such as <c>podman</c>, to completion.</summary>
 internal static class ExternalCommand

@@ -3,7 +3,7 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace B2cStarterRepo.ServiceDefaults;
+namespace B2cStarter.ServiceDefaults;
 
 public static class OptionsExtensions
 {

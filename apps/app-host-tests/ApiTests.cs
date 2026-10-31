@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace B2cStarterRepo.AppHost.Tests;
+namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
 /// The API, as the AppHost runs it beside the other hosts.

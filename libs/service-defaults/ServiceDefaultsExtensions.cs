@@ -10,7 +10,7 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace B2cStarterRepo.ServiceDefaults;
+namespace B2cStarter.ServiceDefaults;
 
 /// <summary>
 /// The setup every .NET host shares, so that none sets it up again: telemetry,

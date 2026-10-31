@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace B2cStarterRepo.ServiceDefaults;
+namespace B2cStarter.ServiceDefaults;
 
 /// <summary>
 /// The stable <c>code</c> in every problem details response. Clients branch

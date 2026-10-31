@@ -1,4 +1,4 @@
-namespace B2cStarterRepo.AppHost.Tests;
+namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
 /// Starts the AppHost, and every host it runs, once for a test class, and
@@ -32,7 +32,7 @@ public sealed class AppHostFixture : IAsyncLifetime
     {
         using var timeout = new CancellationTokenSource(StartTimeout);
         var builder =
-            await DistributedApplicationTestingBuilder.CreateAsync<Projects.B2cStarterRepo_AppHost>(
+            await DistributedApplicationTestingBuilder.CreateAsync<Projects.B2cStarter_AppHost>(
                 timeout.Token
             );
         _app = await builder.BuildAsync(timeout.Token);

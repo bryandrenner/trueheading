@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace B2cStarterRepo.Api;
+namespace B2cStarter.Api;
 
 /// <summary>
 /// The server's current time, which the web client shows to prove its path

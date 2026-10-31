@@ -1,5 +1,5 @@
-using B2cStarterRepo.Api;
-using B2cStarterRepo.ServiceDefaults;
+using B2cStarter.Api;
+using B2cStarter.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();

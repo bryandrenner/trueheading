@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
-namespace B2cStarterRepo.Api.Tests;
+namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// What the API gets from the service defaults: health, errors, headers, and

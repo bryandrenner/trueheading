@@ -1,4 +1,4 @@
-namespace B2cStarterRepo.Api;
+namespace B2cStarter.Api;
 
 /// <summary>
 /// The API's two OpenAPI documents. Each operation belongs to exactly one,

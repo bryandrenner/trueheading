@@ -1,4 +1,4 @@
-namespace B2cStarterRepo.Api.Image.Tests;
+namespace B2cStarter.Api.Image.Tests;
 
 /// <summary>
 /// Runs the API's image, as <c>nx image api</c> built it for <c>HEAD</c>, in a
