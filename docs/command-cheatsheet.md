@@ -1,10 +1,10 @@
 # b2c-starter command cheatsheet
 
-Oct 29, 2026 · @William Bryan Drenner
+Oct 31, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
-Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/how-tos/sops-age-setup.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/how-tos/sops-age-setup.md), [infra/environment.sh](https://github.com/bryandrenner/b2c-starter/blob/main/infra/environment.sh), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
+Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [docs/how-tos/sops-age-setup.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/how-tos/sops-age-setup.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [infra/environment.sh](https://github.com/bryandrenner/b2c-starter/blob/main/infra/environment.sh), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
 
 ## Setup
 
@@ -48,7 +48,7 @@ Then map the repo's path to the recipient in `~/.sops.yaml` under `creation_rule
 | Command                                                                     | What it does                                                       |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `security unlock-keychain b2c-starter.<recipient>.keychain-db` **(likely)** | Unlocks the keychain once per login so SOPS can decrypt unattended |
-| `sops edit secrets/dev.enc.yaml`                                            | Creates or changes an environment's secrets file                   |
+| `mkdir -p secrets` then `sops edit secrets/dev.enc.yaml`                    | Creates or changes an environment's secrets file                   |
 | `sops exec-env secrets/dev.enc.yaml '<command>'`                            | Runs a command with the file's keys as environment variables       |
 | `openssl rand -base64 32`                                                   | Generates the state passphrase, `TF_VAR_state_passphrase`          |
 
@@ -69,36 +69,45 @@ Run `npm test` often and `npm run ci` before pushing; both go through Nx and rep
 
 ### Run
 
-| Command                                                                                | What it does                                                                                      |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `npm start`                                                                            | Builds and starts the Aspire AppHost and every host; opens the dashboard. Ctrl+C stops it         |
-| `npx nx dev public-website`                                                            | Astro's dev server alone, without the AppHost                                                     |
-| `npm run dev --workspace apps/public-website` **(likely)**                             | The same server without Nx, as the VS Code `public-website` config runs it                        |
-| `npx astro dev stop`                                                                   | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead |
-| `npx nx build public-website`                                                          | Builds the static site into `apps/public-website/dist/`                                           |
-| `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)` | Runs the built image at `http://localhost:8080`                                                   |
+| Command                                                                                                 | What it does                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `npm start`                                                                                             | Builds and starts the Aspire AppHost and every host; opens the dashboard. Ctrl+C stops it         |
+| `npx nx run api:run`                                                                                    | The API alone, without the AppHost, at `https://localhost:7100`; its telemetry goes nowhere       |
+| `npx nx dev public-website`                                                                             | Astro's dev server alone, without the AppHost                                                     |
+| `npm run dev --workspace apps/public-website` **(likely)**                                              | The same server without Nx, as the VS Code `public-website` config runs it                        |
+| `npx astro dev stop`                                                                                    | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead |
+| `npx nx build public-website`                                                                           | Builds the static site into `apps/public-website/dist/`                                           |
+| `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)`                  | Runs the website's built image at `http://localhost:8080`                                         |
+| `podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-api:$(git rev-parse HEAD)` | Runs the API's built image at `http://localhost:8080`; it won't start without `OTEL_SERVICE_NAME` |
 
-In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `public-website`, `public-website: tests`, `public-website: image tests`, `public-website: tests in current file`.
+In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `api`, `api: tests`, `api: image tests`, `app-host: cross-host tests`, `service-defaults: tests`, `public-website`, `public-website: tests`, `public-website: image tests`, `public-website: smoke tests`, `public-website: tests in current file`. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET.
 
 ### Check and test
 
-| Command                                                     | What it does                                                                                                           |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                                                  | Quick checks: typecheck, lint, build, unit tests; warnings stay warnings                                               |
-| `npm run ci`                                                | All checks, as CI runs them: warnings fail, plus image builds and tests, OpenTofu checks, security scans. Needs Podman |
-| `npx nx typecheck workspace`                                | Type-checks the workspace's TypeScript                                                                                 |
-| `npx nx typecheck public-website` **(likely)**              | Runs `astro check` on the website                                                                                      |
-| `npx nx lint workspace`                                     | Lints with ESLint                                                                                                      |
-| `npx nx lint workspace --configuration ci`                  | Lints with zero warnings allowed                                                                                       |
-| `npx nx run-many -t test`                                   | Every project's unit tests                                                                                             |
-| `npx nx test public-website`                                | One project's unit tests                                                                                               |
-| `npx vitest run test/<file>.test.ts` **(likely)**           | One test file, from `apps/public-website/`                                                                             |
-| `npx vitest --project unit` **(likely)**                    | Unit tests in watch mode, from `apps/public-website/`                                                                  |
-| `npx nx affected -t typecheck lint build test` **(likely)** | Quick checks for only the projects your branch changes                                                                 |
-| `npx nx show projects` **(likely)**                         | Lists the Nx projects, such as `public-website` and `infra-dns`                                                        |
-| `npx nx show project public-website` **(likely)**           | Lists a project's targets                                                                                              |
-| `npx nx reset`                                              | Clears the Nx cache and stops its daemon when a result looks stale                                                     |
-| `npx nx report`                                             | Shows Nx's versions and where its cache is                                                                             |
+| Command                                                     | What it does                                                                                                                                                               |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                                  | Quick checks: typecheck, lint, build, unit and .NET component tests; warnings stay warnings                                                                                |
+| `npm run ci`                                                | All checks, as CI runs them: warnings fail, plus test coverage, cross-host tests, the OpenAPI check, image builds and tests, OpenTofu checks, security scans. Needs Podman |
+| `npx nx typecheck workspace`                                | Type-checks the workspace's TypeScript                                                                                                                                     |
+| `npx nx typecheck public-website` **(likely)**              | Runs `astro check` on the website                                                                                                                                          |
+| `npx nx lint workspace`                                     | Lints with ESLint                                                                                                                                                          |
+| `npx nx lint workspace --configuration ci`                  | Lints with zero warnings allowed                                                                                                                                           |
+| `npx nx run-many -t test`                                   | Every project's unit and component tests                                                                                                                                   |
+| `npx nx test public-website`                                | One project's unit tests                                                                                                                                                   |
+| `npx nx test api-tests`                                     | The API's component tests, which host it in memory                                                                                                                         |
+| `npx nx test service-defaults-tests` **(likely)**           | The service defaults' tests                                                                                                                                                |
+| `npx nx test api-tests -c ci`                               | Also writes a Cobertura coverage report to the project's `TestResults/`                                                                                                    |
+| `npx nx test-hosts app-host-tests`                          | Cross-host tests, which start the AppHost; never cached                                                                                                                    |
+| `npx nx check-openapi api`                                  | Fails if the API's generated OpenAPI documents differ from what git has staged                                                                                             |
+| `npx vitest run test/<file>.test.ts` **(likely)**           | One test file, from `apps/public-website/`                                                                                                                                 |
+| `npx vitest --project unit` **(likely)**                    | Unit tests in watch mode, from `apps/public-website/`                                                                                                                      |
+| `npx nx affected -t typecheck lint build test` **(likely)** | Quick checks for only the projects your branch changes                                                                                                                     |
+| `npx nx show projects` **(likely)**                         | Lists the Nx projects, such as `api`, `public-website`, and `infra-dns`                                                                                                    |
+| `npx nx show project api` **(likely)**                      | Lists a project's targets, including those `@nx/dotnet` infers                                                                                                             |
+| `npx nx reset`                                              | Clears the Nx cache and stops its daemon when a result looks stale                                                                                                         |
+| `npx nx report`                                             | Shows Nx's versions and where its cache is                                                                                                                                 |
+
+Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_internal.json`. Review and commit them with the change that alters them.
 
 ### Images and scans
 
@@ -112,7 +121,9 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                          |
 | `npx nx image api`                                                              | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
 | `npx nx test-image api-image-tests`                                             | Builds, runs, and tests the API's image                                              |
-| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until it's healthy          |
+| `npx nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                       |
+| `npx nx push-image api`                                                         | Builds, tests, scans, and pushes the API's image to ECR; needs AWS credentials       |
+| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes      |
 | `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
 | `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |
 | `podman images --filter reference='b2c-starter-*'` **(likely)**                 | Lists built images                                                                   |
@@ -156,6 +167,7 @@ The bootstrap runs once per environment, when the deploy role's permissions chan
 | `aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com` | Creates it if missing                             |
 | `aws iam get-open-id-connect-provider --open-id-connect-provider-arn <arn>`                                                    | Checks its client IDs include `sts.amazonaws.com` |
 | `aws iam add-client-id-to-open-id-connect-provider --open-id-connect-provider-arn <arn> --client-id sts.amazonaws.com`         | Adds the missing client ID                        |
+| `gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix`                                            | Gets `github_subject_prefix` for `dev.tfvars`     |
 
 ### First apply, then move state into the bucket
 
@@ -184,12 +196,14 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Daily operator commands
 
-| Command                                   | What it does                                                                   |
-| ----------------------------------------- | ------------------------------------------------------------------------------ |
-| `infra/environment.sh down dev`           | Destroys `platform`, then `network` (about $2 a day). Asks before each destroy |
-| `infra/environment.sh up dev`             | Applies `network`, then `platform`; then roll out `main`, as below             |
-| `gh workflow run deploy.yml --ref main`   | Rolls out `main` to `dev`, such as after `environment.sh up`                   |
-| `aws sso login --sso-session b2c-starter` | Signs in; needed before `environment.sh` once a session expires                |
+| Command                                                                                                  | What it does                                                                           |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `infra/environment.sh down dev`                                                                          | Destroys `platform`, then `network` (about $3 a day). Asks before each destroy         |
+| `infra/environment.sh up dev`                                                                            | Applies `network`, then `platform`; then roll out `main`, as below                     |
+| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `environment.sh up` |
+| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                             |
+| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `environment.sh` once a session expires                        |
+| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`     |
 
 ### Any configuration (`dns` as the example)
 
@@ -246,6 +260,18 @@ The `-replace` line resends an expired subscription confirmation; its quoting is
 | ------------------------------------------------------------- | ---------------------------------------- |
 | `curl --head http://b2cstarter.drenner.tech`                  | `301` redirect to HTTPS                  |
 | `curl --include https://no-such-host.b2cstarter.drenner.tech` | `HTTP/2 404`, with a trusted certificate |
+| `curl --include https://b2cstarter.drenner.tech`              | `HTTP/2 200`, with the homepage          |
+
+### Confirm the API is healthy, and private
+
+From docs/infrastructure.md:
+
+```sh
+target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'   # ["healthy"]
+dig +short "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
+curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no public host
+```
 
 ### Check the per-IP rate limit
 
@@ -255,7 +281,9 @@ From docs/infrastructure.md, in order:
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
 for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done   # 200s, then 429s
 aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-dev'].Id" --output text)"
+curl https://checkip.amazonaws.com   # your address, to find in ManagedKeysIPV4
 # from CloudShell: curl --include https://b2cstarter.drenner.tech gets a 200; wait about 6 minutes, then yours does too
+aws cloudwatch get-metric-statistics --namespace AWS/WAFV2 --metric-name BlockedRequests --statistics Sum --period 3600 --dimensions Name=WebACL,Value=b2c-starter-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-dev-rate-limit-per-ip --start-time "$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)"   # the last hour's 429s (macOS date)
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
 ```
 
@@ -272,8 +300,17 @@ sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=d
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
 rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 rm -r infra/bootstrap/.terraform
+# undo each row of the footprint log, such as:
+aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <arn>
+aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive
 aws configure sso   # same profile name, new account
+aws sts get-caller-identity --profile b2c-starter-dev
+# bootstrap the new account, apply every configuration, update the deploy role's ARN in deploy.yml, then:
+gh workflow enable deploy.yml
+gh workflow run deploy.yml --ref main
 ```
+
+Each rollout's task definition revisions outlive `tofu destroy`. Deregister, then delete, those in the `b2c-starter-dev-*` families with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`.
 
 ## Git and GitHub
 
@@ -307,6 +344,15 @@ Most failures trace to an expired AWS session, a missing `-var-file`, a missing 
 | Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                     |
 | A cached Nx result looks stale                                                | `npx nx reset`                                                         |
 | Restore fails in CI on a stale lock file                                      | `npm test` locally, then commit the updated `packages.lock.json` files |
+| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`      |
+| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you     |
+| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                  |
+| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above              |
+| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                       |
+| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`           |
+| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                          |
+| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                |
+| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it    |
 | Browser warns about the Aspire dashboard                                      | `dotnet dev-certs https --trust`                                       |
 | Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                   |
 | A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                  |
