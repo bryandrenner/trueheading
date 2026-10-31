@@ -134,11 +134,11 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 npm run ci
 ```
 
-This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
-<!-- TBD integration/E2E testing -->
+<!-- TBD E2E testing -->
 
 **Clear the Nx cache:**
 
@@ -209,6 +209,7 @@ Conventions:
 - Each API operation is mapped in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, as [Program.cs](apps/api/Program.cs) does. An operation with no group name is in neither document. Handlers return `TypedResults`, so their responses are in the documents too.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
+- A test of a behavior that spans hosts goes in [apps/app-host-tests/](apps/app-host-tests), where it starts the AppHost through [AppHostFixture](apps/app-host-tests/AppHostFixture.cs), as [ApiTests](apps/app-host-tests/ApiTests.cs) does. It calls each host's `http` endpoint, and so does each health check in the AppHost, since the HTTPS development certificate isn't trusted on Linux, such as on CI's runners.
 
 ## Secrets
 
@@ -317,6 +318,16 @@ With `-c ci`, as in `npm run ci`, a .NET test project also writes its coverage, 
 ```sh
 npx nx test api-tests -c ci
 ```
+
+**Run the cross-host tests:**
+
+```sh
+npx nx test-hosts app-host-tests
+```
+
+This is performed as a part of `npm run ci`, but not `npm test`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
+
+Its `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, such as on a CI runner, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
 
 **Run the API alone:**
 

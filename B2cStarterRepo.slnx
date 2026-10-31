@@ -9,6 +9,9 @@
   <Folder Name="/apps/app-host/">
     <Project Path="apps/app-host/B2cStarterRepo.AppHost.csproj" />
   </Folder>
+  <Folder Name="/apps/app-host-tests/">
+    <Project Path="apps/app-host-tests/B2cStarterRepo.AppHost.Tests.csproj" />
+  </Folder>
   <Folder Name="/libs/" />
   <Folder Name="/libs/service-defaults/">
     <Project Path="libs/service-defaults/B2cStarterRepo.ServiceDefaults.csproj" />

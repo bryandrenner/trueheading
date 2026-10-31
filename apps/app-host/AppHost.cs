@@ -1,6 +1,10 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddProject<Projects.B2cStarterRepo_Api>("api").WithHttpHealthCheck("/health");
+// The health check calls the `http` endpoint, since on Linux, such as on a CI
+// runner, the HTTPS development certificate isn't trusted.
+builder
+    .AddProject<Projects.B2cStarterRepo_Api>("api")
+    .WithHttpHealthCheck("/health", endpointName: "http");
 
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.

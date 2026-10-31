@@ -24,6 +24,15 @@
       "projectPath": "${workspaceFolder}/apps/api-tests/B2cStarterRepo.Api.Tests.csproj"
     },
     {
+      // Starts the AppHost, and every host it runs, as `npx nx test-hosts
+      // app-host-tests` does. To debug a host's own code, attach to its
+      // process, too.
+      "name": "app-host: cross-host tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/app-host-tests/B2cStarterRepo.AppHost.Tests.csproj"
+    },
+    {
       "name": "service-defaults: tests",
       "type": "dotnet",
       "request": "launch",

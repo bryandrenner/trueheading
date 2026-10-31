@@ -52,6 +52,7 @@
   "plugins": [
     {
       "plugin": "@nx/dotnet",
+      "exclude": ["apps/app-host-tests/**"],
       "options": {
         "restore": {
           "configurations": {
@@ -84,6 +85,35 @@
               ]
             }
           }
+        }
+      }
+    },
+    {
+      "plugin": "@nx/dotnet",
+      "include": ["apps/app-host-tests/**"],
+      "options": {
+        "restore": {
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "build": {
+          "dependsOn": ["restore", "^build"],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "test": {
+          "targetName": "test-hosts",
+          "cache": false
         }
       }
     }

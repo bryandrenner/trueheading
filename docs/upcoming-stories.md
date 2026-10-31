@@ -69,7 +69,7 @@ Besides its own acceptance scenarios, each story:
 | 13  | ✅ Done: [Rate-limit each IP at the edge](#13-rate-limit-each-ip-at-the-edge)                                          | Operators                          | 11         |
 | 14  | ✅ Done: [Run the API locally on service defaults](#14-run-the-api-locally-on-service-defaults)                        | Contributing developers            | 6          |
 | 15  | ✅ Done: [Publish the API's contract](#15-publish-the-apis-contract)                                                   | Contributing developers            | 14         |
-| 16  | [Test across hosts](#16-test-across-hosts)                                                                             | Contributing developers            | 14         |
+| 16  | ✅ Done: [Test across hosts](#16-test-across-hosts)                                                                    | Contributing developers            | 14         |
 | 17  | [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                                 | Operators                          | 12, 14     |
 | 18  | [Provision the dev database](#18-provision-the-dev-database)                                                           | Operators                          | 11         |
 | 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                                   | Contributing developers, operators | 17, 18     |
@@ -155,16 +155,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 16. Test across hosts
 
-As a contributing developer, I want a working cross-host test, so that I have one to copy when a behavior spans hosts.
-
-Acceptance:
-
-- A test using `Aspire.Hosting.Testing` starts the AppHost, calls the API's `/health`, and passes.
-- It runs in `npm run ci` and in CI, but not in `npm test`.
-
-Notes:
-
-- It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
+✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `test-hosts` target, uncached, runs in `npm run ci` but not `npm test`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
 
 ### 17. Roll out the API to dev
 
