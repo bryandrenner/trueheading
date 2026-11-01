@@ -28,6 +28,12 @@
       "dependsOn": ["build"],
       "cache": false
     },
+    "image-test": {
+      "command": "vitest run --project image",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["image"],
+      "cache": false
+    },
     "push-image": {},
     "roll-out": {},
     "scan-image": {},
@@ -39,12 +45,6 @@
     "test": {
       "command": "vitest run --project unit",
       "options": { "cwd": "{projectRoot}" }
-    },
-    "test-image": {
-      "command": "vitest run --project image",
-      "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["image"],
-      "cache": false
     },
     "typecheck": {
       "command": "astro check",

@@ -47,7 +47,7 @@ unit-test target="": (deps::restore "--quiet")
 # Builds a target's image, then runs and tests it. Without a target, tests them all.
 [no-exit-message]
 image-test target="": (deps::restore "--quiet") (session::up "--quiet")
-    @commands/dev_loop/run_suite.py test-image {{ target }}
+    @commands/dev_loop/run_suite.py image-test {{ target }}
 
 # Tests a target's deployment, at DEPLOYED_URL. Without a target, tests them all.
 [no-exit-message]
@@ -57,7 +57,7 @@ smoke-test target="": (deps::restore "--quiet")
 # Starts the AppHost, and every host it runs, then tests across them.
 [no-exit-message]
 cross-host-test target="": (deps::restore "--quiet")
-    @commands/dev_loop/run_suite.py test-hosts {{ target }}
+    @commands/dev_loop/run_suite.py cross-host-test {{ target }}
 
 # Runs a target's end-to-end tests. Without a target, runs them all.
 [no-exit-message]

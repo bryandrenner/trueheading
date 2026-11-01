@@ -119,7 +119,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 8. Package the homepage as an image
 
-✅ Done: the `image`, `test-image`, and `scan-image` targets build the homepage's image on `nginx-unprivileged`, run it to test its non-root user and security headers, and scan it with OSV-Scanner, in `npm run ci`. The build upgrades Alpine's packages and removes curl, so the scan passes without waiting for nginx to republish its image.
+✅ Done: the `image`, `image-test`, and `scan-image` targets build the homepage's image on `nginx-unprivileged`, run it to test its non-root user and security headers, and scan it with OSV-Scanner, in `npm run ci`. The build upgrades Alpine's packages and removes curl, so the scan passes without waiting for nginx to republish its image.
 
 ## First deployment
 
@@ -155,11 +155,11 @@ Besides its own acceptance scenarios, each story:
 
 ### 16. Test across hosts
 
-✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `test-hosts` target, uncached, runs in `npm run ci` but not `npm test`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
+✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `cross-host-test` target, uncached, runs in `npm run ci` but not `npm test`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
 
 ### 17. Roll out the API to dev
 
-✅ Done: the API's `image` target publishes it with the .NET SDK, on the chiseled `aspnet` image, pinned by digest, in invariant globalization mode, and running as non-root. [`apps/api-image-tests`](../apps/api-image-tests) runs it with Podman, in its `test-image` target. The deploy workflow rolls it out as it does the homepage. [`infra/platform`](../infra/platform) serves it through an internal ALB, in the private subnets, reachable only from inside the VPC, whose target group checks `/health`, so each rollout waits until the API reports healthy. It has no smoke test, since nothing outside the VPC can reach it. The `scan-image` target moved to Nx's `targetDefaults`.
+✅ Done: the API's `image` target publishes it with the .NET SDK, on the chiseled `aspnet` image, pinned by digest, in invariant globalization mode, and running as non-root. [`apps/api-image-tests`](../apps/api-image-tests) runs it with Podman, in its `image-test` target. The deploy workflow rolls it out as it does the homepage. [`infra/platform`](../infra/platform) serves it through an internal ALB, in the private subnets, reachable only from inside the VPC, whose target group checks `/health`, so each rollout waits until the API reports healthy. It has no smoke test, since nothing outside the VPC can reach it. The `scan-image` target moved to Nx's `targetDefaults`.
 
 ## Database
 

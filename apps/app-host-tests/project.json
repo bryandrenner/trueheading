@@ -2,12 +2,12 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "app-host-tests",
   "targets": {
+    "cross-host-test": {
+      "dependsOn": ["build", "dev-cert"]
+    },
     "dev-cert": {
       "command": "dotnet dev-certs https",
       "cache": false
-    },
-    "test-hosts": {
-      "dependsOn": ["build", "dev-cert"]
     }
   }
 }

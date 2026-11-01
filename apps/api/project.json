@@ -27,7 +27,7 @@
       "dependsOn": [
         {
           "projects": ["api-image-tests"],
-          "target": "test-image"
+          "target": "image-test"
         },
         "scan-image"
       ]

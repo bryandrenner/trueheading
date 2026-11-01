@@ -239,8 +239,8 @@ Conventions:
 - A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `B2cStarter.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
-- A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
-- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
+- A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
+- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
 - `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
@@ -355,13 +355,13 @@ This is performed as a part of `npm run ci`.
 
 Each kind of test has a command, which restores dependencies first. Without a target, it runs every suite of that kind. A target is named for what's tested, whichever project holds the tests, so `just test api` runs `api-tests`. A command fails if it finds no such tests, since `nx run-many` would otherwise pass with nothing run.
 
-| Command                         | Runs                                                   | Nx target    |
-| ------------------------------- | ------------------------------------------------------ | ------------ |
-| `just unit-test [target]`       | Unit and component tests                               | `test`       |
-| `just image-test [target]`      | Image tests, starting Podman                           | `test-image` |
-| `just smoke-test [target]`      | Smoke tests, at `DEPLOYED_URL`                         | `smoke-test` |
-| `just cross-host-test [target]` | Cross-host tests                                       | `test-hosts` |
-| `just e2e-test [target]`        | End-to-end tests. Fails until the first of them exists | `e2e-test`   |
+| Command                         | Runs                                                   | Nx target         |
+| ------------------------------- | ------------------------------------------------------ | ----------------- |
+| `just unit-test [target]`       | Unit and component tests                               | `test`            |
+| `just image-test [target]`      | Image tests, starting Podman                           | `image-test`      |
+| `just smoke-test [target]`      | Smoke tests, at `DEPLOYED_URL`                         | `smoke-test`      |
+| `just cross-host-test [target]` | Cross-host tests                                       | `cross-host-test` |
+| `just e2e-test [target]`        | End-to-end tests. Fails until the first of them exists | `e2e-test`        |
 
 `just test` is an alias of `just unit-test`, so bare `just test` runs every fast suite. The sections below say more about each kind.
 
@@ -444,18 +444,18 @@ This is performed as a part of `npm test` and `npm run ci`.
 
 ```sh
 npx nx image public-website
-npx nx test-image public-website
+npx nx image-test public-website
 npx nx scan-image public-website
 
 npx nx image api
-npx nx test-image api-image-tests
+npx nx image-test api-image-tests
 npx nx scan-image api
 ```
 
 These are performed as a part of `npm run ci`, and need Podman running.
 
 - `image` builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's is published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
-- `test-image` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's are in [apps/api-image-tests](apps/api-image-tests). In VS Code, the **public-website: image tests** and **api: image tests** configurations build the image, then debug these tests.
+- `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's are in [apps/api-image-tests](apps/api-image-tests). In VS Code, the **public-website: image tests** and **api: image tests** configurations build the image, then debug these tests.
 - `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it. It's defined once, in `targetDefaults` in [nx.json](nx.json).
 
 To run an image yourself, and browse to `http://localhost:8080`:

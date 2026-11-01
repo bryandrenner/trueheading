@@ -33,7 +33,7 @@
       "projectPath": "${workspaceFolder}/apps/api-image-tests/B2cStarter.Api.Image.Tests.csproj"
     },
     {
-      // Starts the AppHost, and every host it runs, as `npx nx test-hosts
+      // Starts the AppHost, and every host it runs, as `npx nx cross-host-test
       // app-host-tests` does. To debug a host's own code, attach to its
       // process, too.
       "name": "app-host: cross-host tests",
