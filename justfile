@@ -24,18 +24,16 @@ prep: (catchup "--quiet") (repo::wire "--quiet") (session::up "--quiet")
 alias start := run
 alias dev := run
 
-# These pass --output-style=stream, since Nx's terminal UI holds a long-running
-# target's keys, such as Ctrl+R in `dotnet watch`, until you press `i`.
-
-# Starts an app or service, reloading it when files change. Without a target, starts them all, through the AppHost.
+# Starts an app or service, reloading it when files change. Without a target, starts them all, through the AppHost. --no-tui skips Nx's terminal UI, so that keys go straight to it.
+[arg("tui", long="no-tui", value="--no-tui")]
 [no-exit-message]
-run target="": (deps::restore "--quiet")
-    @npx nx {{ if target == "" { "run-many -t start" } else { "run " + target + ":dev" } }} --output-style=stream
+run target="" tui="": (deps::restore "--quiet")
+    @npx nx {{ if target == "" { "run-many -t start" } else { "run " + target + ":dev" } }} {{ tui }}
 
 # Starts an app or service to debug, or says how to debug it in VS Code.
 [no-exit-message]
 debug target: (deps::restore "--quiet")
-    @npx nx run {{ target }}:debug --output-style=stream
+    @npx nx run {{ target }}:debug
 
 alias test := unit-test
 
