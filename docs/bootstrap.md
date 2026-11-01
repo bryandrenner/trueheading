@@ -46,7 +46,7 @@ On your workstation, install:
 - [OpenTofu](https://opentofu.org/docs/intro/install/). See `required_version` in [versions.tf](../infra/bootstrap/versions.tf).
 - [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends.
 
-[`just machine prep`](../CONTRIBUTING.md#one-time-workstation-setup) installs them.
+[`just machine check`](../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
 
 You'll also need administrator access to the AWS account that manages your organization, or that will.
 

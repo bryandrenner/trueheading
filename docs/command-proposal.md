@@ -1,6 +1,6 @@
 # Command Proposal
 
-This proposal defines a small, consistent set of commands for each stage of a contributor's work in a repository, from preparing a workstation to deploying a personal environment. Names favor what a full-stack engineer fluent in npm conventions would expect. The commands are implemented with a command runner such as just, or with plain scripts.
+This proposal defines a small, consistent set of commands for each stage of a contributor's work in a repository, from checking a workstation to deploying a personal environment. Names favor what a full-stack engineer fluent in npm conventions would expect. The commands are implemented with a command runner such as just, or with plain scripts.
 
 ## Contents
 
@@ -11,7 +11,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
   - [Diagnose](#diagnose)
     - [`doctor`](#doctor)
   - [Machine and repository](#machine-and-repository)
-    - [`machine prep`](#machine-prep)
+    - [`machine check`](#machine-check)
     - [`repo wire`](#repo-wire)
     - [`repo unwire`](#repo-unwire)
   - [Dependencies](#dependencies)
@@ -58,7 +58,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **Grammar.** Commands that act on a category of resource are `noun verb` (`db migrate`, `deps fetch`, `env switch`). Frequent dev-loop commands are bare verbs (`run`, `check`). A bare noun runs its default verb.
 - **One meaning per verb.** `run`, `watch`, and `debug` execute a target, whether it's an app, a service, or a test suite. `check` reads and reports. `fix` changes files.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db create` creates the database only if it's missing, and seeds upsert rather than insert.
-- **Self-sufficient.** Each command runs its own prerequisites. A prerequisite that's already satisfied finishes quickly.
+- **Self-sufficient.** Each command runs its own prerequisites. A prerequisite that's already satisfied finishes quickly. The exception is workstation tools, which contributors install themselves: `machine check` stops the command and reports what's missing.
 - **Explicit destruction.** Commands that destroy say so: `drop`, `recreate`, `reset`, `undeploy`, `nuke`.
 - **Few aliases.** An alias exists only when it's what a newcomer would type first and it means the same thing everywhere.
 - **Local scope.** Commands do what's meaningful on a workstation. Shared environments are deployed by CI/CD.
@@ -70,13 +70,13 @@ A **target** is a project in the repository: an app, a service, or a test suite,
 | Command                        | Aliases                        | Default                             | Depends on                              |
 | ------------------------------ | ------------------------------ | ----------------------------------- | --------------------------------------- |
 | `doctor [scope]`               | —                              | All scopes                          | —                                       |
-| `machine prep`                 | —                              | —                                   | —                                       |
+| `machine check [--quiet]`      | —                              | —                                   | —                                       |
 | `repo wire`                    | —                              | —                                   | `deps fetch`                            |
 | `repo unwire`                  | —                              | —                                   | —                                       |
-| `deps fetch`                   | `deps install`, `deps restore` | —                                   | `machine prep`                          |
+| `deps fetch`                   | `deps install`, `deps restore` | —                                   | `machine check`                         |
 | `deps audit`                   | —                              | —                                   | `deps fetch`                            |
 | `deps upgrade`                 | —                              | —                                   | `deps fetch`                            |
-| `session up`                   | `session`                      | Bare `session` runs `up`            | `machine prep`                          |
+| `session up`                   | `session`                      | Bare `session` runs `up`            | `machine check`                         |
 | `session down`                 | —                              | —                                   | —                                       |
 | `db create`                    | —                              | —                                   | `session up`                            |
 | `db drop`                      | —                              | —                                   | `session up`                            |
@@ -109,11 +109,11 @@ Targets that need a database or container also depend on `session up`.
 
 ### `doctor`
 
-Reports whether each layer of the workstation and repository is ready, without changing anything. For each failed check, it names the command that fixes it, and it exits nonzero if any check fails.
+Reports whether each layer of the workstation and repository is ready, without changing anything. For each failed check, it names the command that fixes it, if there is one, and it exits nonzero if any check fails.
 
 | Scope     | Checks                                                                                  |
 | --------- | --------------------------------------------------------------------------------------- |
-| `machine` | Required tools, version managers, and CLIs are installed                                |
+| `machine` | Everything that `machine check` checks                                                  |
 | `repo`    | Dev certificates, local server routes, and local secret files are in place              |
 | `session` | Cloud and registry auth is valid; the container runtime and local databases are running |
 | `deps`    | Installed runtimes and packages match the lockfiles                                     |
@@ -129,11 +129,22 @@ Reports whether each layer of the workstation and repository is ready, without c
 
 ## Machine and repository
 
-### `machine prep`
+### `machine check`
 
-Installs and configures the workstation-wide tools the repository needs, such as a runtime version manager (for example, mise), a container runtime (for example, Podman), and CLIs (for example, gh and the AWS CLI). It installs version managers, not specific runtime versions; those are pinned in the repository and installed by `deps fetch`.
+Reports whether the workstation has the tools the repository needs, without changing anything. There are too many reasonable ways to install each tool for the repository to choose one, so contributors install them however they like. Specific runtime versions are pinned in the repository and installed by `deps fetch`.
 
-- **Similar:** .NET `dotnet tool install -g`, `dotnet workload install` · Node `corepack enable`, nvm, fnm, Volta · Python pyenv, `pipx install`, `uv tool install` · Rust `rustup` · Go `go install` · Other `brew bundle`, Scripts to Rule Them All `script/bootstrap`
+| Finding                                                                                 | Severity | Exit code  |
+| --------------------------------------------------------------------------------------- | -------- | ---------- |
+| A CLI or container runtime (for example, gh, the AWS CLI, or Podman) is unavailable     | Problem  | Nonzero    |
+| The container runtime is misconfigured, such as with too little memory for the workload | Problem  | Nonzero    |
+| No runtime version manager (for example, nvm or mise) was found                         | Warning  | Unaffected |
+
+A missing version manager is only a warning, since a contributor may use one the check doesn't recognize, or manage the runtime some other way. Where a command fixes a finding, the report names it.
+
+With `--quiet`, it prints only warnings and problems, so a healthy workstation prints nothing. Commands that depend on it use this.
+
+- **Usage:** `machine check [--quiet]`
+- **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
 
 ### `repo wire`
 
@@ -158,7 +169,7 @@ Removes the registrations and restored files that `repo wire` created.
 Installs the pinned runtime versions and the packages recorded in the lockfiles, without changing the lockfiles. It finishes quickly when everything installed already matches.
 
 - **Aliases:** `deps install`, `deps restore`
-- **Depends on:** `machine prep`
+- **Depends on:** `machine check`
 - **Similar:** .NET `dotnet restore` · Node `npm ci`, `npm install` · Python `uv sync`, `poetry install`, `pip install -r` · Rust `cargo fetch` · Go `go mod download` · Other `mise install`
 
 ### `deps audit`
@@ -183,7 +194,7 @@ Starts everything that expires or stops at logout: authenticates cloud and regis
 
 - **Aliases:** `session`
 - **Default:** bare `session` runs `session up`
-- **Depends on:** `machine prep`
+- **Depends on:** `machine check`
 - **Similar:** .NET Aspire AppHost · Other `aws sso login`, `az login`, `gcloud auth login`, `podman machine start`, `docker compose up -d`
 
 ### `session down`

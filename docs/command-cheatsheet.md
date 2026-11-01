@@ -8,22 +8,24 @@ Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main
 
 ## Setup
 
-A workstation needs just and Python 3.9 or later, then `just machine prep` installs the rest except Node itself and the trusted dev certificate. It's meant to work on Linux too, but only macOS is tested.
+A workstation needs just, Python 3.9 or later, and the tools in [One-time workstation setup](../CONTRIBUTING.md#one-time-workstation-setup), which `just machine check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
-| Command                                                                    | What it does                                                                                                                                            |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `brew install just`                                                        | Installs just, version 1.31 or later, which runs the `just` commands                                                                                    |
-| `just`                                                                     | Lists the `just` commands                                                                                                                               |
-| `just machine prep`                                                        | Installs whichever of nvm, Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, and jq are missing, and creates Podman's VM with 4 GiB. Safe to rerun |
-| `pyenv install`                                                            | If you use pyenv, installs the Python version in `.python-version`, before `just machine prep`                                                          |
-| `nvm install`                                                              | Installs the Node version in `.nvmrc`, before `nvm use` can select it                                                                                   |
-| `podman machine stop` then `just machine prep` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                  |
-| `dotnet dev-certs https --trust`                                           | Creates and trusts the HTTPS dev cert for Aspire and its hosts                                                                                          |
-| `dotnet dev-certs https --check --trust`                                   | Confirms the cert is trusted                                                                                                                            |
-| `aws configure sso`                                                        | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                   |
-| `gh auth login` **(likely)**                                               | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                    |
+| Command                                                                                   | What it does                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brew install just`                                                                       | Installs just, version 1.31 or later, which runs the `just` commands                                                                                                                                  |
+| `just`                                                                                    | Lists the `just` commands                                                                                                                                                                             |
+| `just machine check`                                                                      | Reports any of Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, or jq that's unavailable, and a Podman VM that's missing or has too little memory, and warns if there's no Node version manager |
+| `just machine check --quiet`                                                              | Prints only warnings and problems, if any                                                                                                                                                             |
+| `pyenv install`                                                                           | If you use pyenv, installs the Python version in `.python-version`, before `just machine check`                                                                                                       |
+| `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before `nvm use` can select it                                                                                                                                 |
+| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                                      |
+| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                                |
+| `dotnet dev-certs https --trust`                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts                                                                                                                                        |
+| `dotnet dev-certs https --check --trust`                                                  | Confirms the cert is trusted                                                                                                                                                                          |
+| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                                 |
+| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                                  |
 
 ### Secrets with SOPS
 

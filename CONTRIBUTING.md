@@ -22,7 +22,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 1. **Install just.**
 
-   [just](https://just.systems/man/en/) runs the commands that prepare your workstation. Install version 1.31 or later, the first with stable modules, with [Homebrew](https://brew.sh):
+   [just](https://just.systems/man/en/) runs the command that checks your workstation. Install version 1.31 or later, the first with stable modules, such as with [Homebrew](https://brew.sh):
 
    ```sh
    brew install just
@@ -30,21 +30,13 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    Homebrew also runs on Linux. To use another package manager, see [just's list of packages](https://just.systems/man/en/packages.html), and check that its version is recent enough, since some distributions' are older. To list the commands, run `just` with no arguments.
 
-2. **Prepare the workstation.**
+2. **Install the tools.**
 
-   ```sh
-   just machine prep
-   ```
-
-   This installs each tool below that's missing, using Homebrew, and leaves the rest alone. It's safe to rerun, such as when a new tool is added here. It doesn't upgrade a tool or check its version, so if a tool you already have is too old, upgrade it yourself. On macOS, it asks for your password to install the .NET SDK.
-
-   It needs Python 3.9 or later, as `python3`. Apple's Command Line Tools, which Homebrew requires on macOS, include it, and so do most current Linux distributions. If you use [pyenv](https://github.com/pyenv/pyenv), [.python-version](.python-version) selects 3.9 in this repository, so install it first, with `pyenv install`. [uv](https://docs.astral.sh/uv/) reads that file too.
-
-   It supports macOS and Linux. On Linux, it needs Homebrew only to install a tool you don't have, so you can install the tools from your distribution's packages first, and it keeps them. On another OS, install the tools yourself.
+   Install each of these however you like, such as with a package manager or the tool's own installer.
 
    | Tool                                                     | What needs it                                                                              | Required version                                                                                       |
    | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-   | [nvm](https://github.com/nvm-sh/nvm)                     | Node. Skipped if you have fnm or mise, which also read `.nvmrc`.                           | Node's is in [.nvmrc](.nvmrc)                                                                          |
+   | [nvm](https://github.com/nvm-sh/nvm)                     | Node. Or use fnm or mise, which also read `.nvmrc`.                                        | Node's is in [.nvmrc](.nvmrc)                                                                          |
    | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images       |                                                                                                        |
    | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                     | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
    | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, and applying infrastructure | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
@@ -53,29 +45,39 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                |                                                                                                        |
    | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                      |                                                                                                        |
 
-   On macOS, Podman runs containers in a virtual machine, which this creates with 4 GiB of memory. `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own.
-
-   If your machine already exists with less memory, this gives it more while it's stopped. If it's running, this warns you and leaves it alone, since stopping it would kill its containers. Stop it, run this again, then start it:
+   On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
 
    ```sh
-   podman machine stop
-   just machine prep
-   podman machine start
+   podman machine init --memory 4096
    ```
 
-   On Linux, Podman runs containers without a virtual machine, so this skips that step.
+   On Linux, Podman runs containers without a virtual machine, so skip that step.
 
-   If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH` first. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
+   If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
-3. **Install Node.**
+3. **Check the workstation.**
 
-   If `just machine prep` just installed nvm, open a new shell first. Then install the version in [.nvmrc](.nvmrc):
+   ```sh
+   just machine check
+   ```
+
+   This reports each tool that's unavailable as a problem. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem.
+
+   If it can't find nvm, fnm, or mise, it prints a warning, which doesn't affect its exit code, so you can use another Node version manager, or none. To print only warnings and problems, add `--quiet`.
+
+   It changes nothing, so it's safe to rerun, such as when a new tool is added here. It doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself.
+
+   It needs Python 3.9 or later, as `python3`. Apple's Command Line Tools include it, and so do most current Linux distributions. If you use [pyenv](https://github.com/pyenv/pyenv), [.python-version](.python-version) selects 3.9 in this repository, so install it first, with `pyenv install`. [uv](https://docs.astral.sh/uv/) reads that file too.
+
+4. **Install Node.**
+
+   If you just installed nvm, open a new shell first. Then install the version in [.nvmrc](.nvmrc):
 
    ```sh
    nvm install
    ```
 
-4. **Trust the HTTPS development certificate.**
+5. **Trust the HTTPS development certificate.**
 
    The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. Create it and trust it once per workstation:
 
@@ -85,9 +87,9 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    On macOS, this asks for your password, to add the certificate to your login keychain. To confirm it worked, run `dotnet dev-certs https --check --trust`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
-5. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
+6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
-6. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
+7. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
 
 ### After switching to a different commit
 
@@ -203,7 +205,7 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | [infra/platform/](infra/platform)                    | The environment's ECS cluster, a registry for each deployable, and the load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it, and the internal load balancer, through which the environment's own hosts call the API. Each deployable's service is in a file of its own, such as [public_website.tf](infra/platform/public_website.tf). Add each new deployable to `deployables` in [locals.tf](infra/platform/locals.tf). |
 | [tools/](tools)                                      | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                                                                                                        |
 | [tools/deploy/](tools/deploy)                        | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                                                                                                      |
-| [commands/](commands)                                | The just commands, with a folder for each group, such as [commands/machine/](commands/machine), which holds `just machine prep`, the Python script behind it, and that script's tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                                                                                                                   |
+| [commands/](commands)                                | The just commands, with a folder for each group, such as [commands/machine/](commands/machine), which holds `just machine check`, the Python script behind it, and that script's tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                                                                                                                  |
 | [docs/](docs)                                        | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                                                                                                            |
 | [BannedSymbols.txt](BannedSymbols.txt)               | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                                                                                                                |
 | [B2cStarter.slnx](B2cStarter.slnx)                   | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -221,7 +223,7 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
-- A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [prep.py](commands/machine/prep.py), which a test keeps in step.
+- A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
@@ -279,11 +281,9 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 
 **Add a workstation tool:**
 
-1. Add it to `TOOLS` in [commands/machine/prep.py](commands/machine/prep.py).
-2. Add its install command to `test_new_machine_gets_every_tool_and_a_podman_machine` in [commands/machine/test_prep.py](commands/machine/test_prep.py).
+1. Add its command to `TOOLS` in [commands/machine/check.py](commands/machine/check.py).
+2. Add its command to `EVERY_TOOL` in [commands/machine/test_check.py](commands/machine/test_check.py).
 3. Add it to the table in [One-time workstation setup](#one-time-workstation-setup).
-
-The script checks that each tool's command exists, rather than using a Brewfile, because `brew bundle` would install a second copy of a tool that came from elsewhere, such as Podman's own installer.
 
 **Upgrade Prettier:**
 

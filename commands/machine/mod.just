@@ -1,3 +1,4 @@
-# Installs and configures the workstation-wide tools the repository needs.
-prep:
-    @./prep.py
+# Reports what this workstation lacks, changing nothing. --quiet prints only that.
+[no-exit-message]
+check *flags:
+    @./check.py {{flags}}
