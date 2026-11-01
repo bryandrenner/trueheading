@@ -11,5 +11,5 @@
   },
   // Gives the commands' tests gutter icons, through the Python extension.
   "python.testing.unittestEnabled": true,
-  "python.testing.unittestArgs": ["--start-directory", "commands/machine"]
+  "python.testing.unittestArgs": ["--start-directory", "commands"]
 }

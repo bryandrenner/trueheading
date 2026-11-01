@@ -3,7 +3,7 @@
   "name": "commands",
   "targets": {
     "test": {
-      "command": "python3 -m unittest discover --start-directory commands/machine",
+      "command": "python3 -m unittest discover --start-directory commands",
       "inputs": ["default", "{workspaceRoot}/.python-version"]
     }
   }

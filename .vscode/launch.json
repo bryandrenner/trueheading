@@ -57,6 +57,14 @@
       "cwd": "${workspaceFolder}"
     },
     {
+      // Attaches to the dev server that `just debug public-website` started.
+      "name": "public-website: attach",
+      "type": "node",
+      "request": "attach",
+      "port": 9229,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
       "name": "public-website: tests",
       "type": "node",
       "request": "launch",
@@ -115,7 +123,7 @@
       "type": "debugpy",
       "request": "launch",
       "module": "unittest",
-      "args": ["discover", "--start-directory", "commands/machine"],
+      "args": ["discover", "--start-directory", "commands"],
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal"
     }

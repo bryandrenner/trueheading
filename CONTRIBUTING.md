@@ -4,6 +4,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 
 - [Quick start](#quick-start)
   - [One-time workstation setup](#one-time-workstation-setup)
+  - [After cloning, and at the start of each day](#after-cloning-and-at-the-start-of-each-day)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
 - [Common tasks](#common-tasks)
 - [Deployables](#deployables)
@@ -22,7 +23,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 1. **Install just.**
 
-   [just](https://just.systems/man/en/) runs the commands that check your workstation and trust its development certificate. Install version 1.47 or later, the first that keeps a private module out of its command list, such as with [Homebrew](https://brew.sh):
+   [just](https://just.systems/man/en/) runs the commands that check your workstation and get the repository ready. Install version 1.47 or later, the first that keeps a private module out of its command list, such as with [Homebrew](https://brew.sh):
 
    ```sh
    brew install just
@@ -91,6 +92,22 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 7. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
 
+### After cloning, and at the start of each day
+
+```sh
+just prep
+```
+
+This runs `just catchup`, `just repo wire`, and `just session up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
+
+`just session up` starts the Podman machine (macOS only). If you have the `b2c-starter-dev` AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and your session has expired, it also signs you in, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+
+A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands, set `AWS_PROFILE` yourself:
+
+```sh
+export AWS_PROFILE=b2c-starter-dev
+```
+
 ### After switching to a different commit
 
 1. **Confirm the correct Node version is active.**
@@ -101,32 +118,29 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    nvm use
    ```
 
-2. **Start the Podman machine,** if it isn't running (macOS only).
+2. **Restore dependencies.**
 
    ```sh
-   podman machine start
+   just catchup
    ```
 
-3. **Restore dependencies.**
+   This runs `just deps restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
 
-   ```sh
-   npm install
-   dotnet tool restore
-   ```
-
-   `dotnet tool restore` installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs. NuGet packages are restored by the build.
+   It stops first if the active Node is incompatible with `engines` in [package.json](package.json), before installing anything, so select the version in [.nvmrc](.nvmrc). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
 
 ## Common tasks
 
 **Start the local system:**
 
 ```sh
-npm start
+just run
 ```
 
-This builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables). It prints the Aspire dashboard's URL, including a login token, and opens it in the browser. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything.
+This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same, and `npm start` does too, but without reloading.
 
-To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging.
+`dotnet watch` may print `Failed to read '...staticwebassets.development.json'`. It doesn't affect hot reload, and nothing in this repository sets that path.
+
+To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging. `just debug app-host` says the same, since a shell can't attach a .NET debugger without another tool.
 
 Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `npx nx report` shows where the cache is.
 
@@ -211,7 +225,7 @@ Tear down `dev`'s network and platform when no one's using it, since they're cha
 | [B2cStarter.slnx](B2cStarter.slnx)                   | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | [Directory.Build.props](Directory.Build.props)       | Compiler strictness and build settings for every .NET project.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [Directory.Packages.props](Directory.Packages.props) | Every NuGet package's version, through Central Package Management.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| [justfile](justfile)                                 | The just commands' entry point. It names each module in [commands/](commands).                                                                                                                                                                                                                                                                                                                                                                                                          |
+| [justfile](justfile)                                 | The just commands' entry point. It names each module in [commands/](commands), and holds the commands that span them, such as `just prep`.                                                                                                                                                                                                                                                                                                                                              |
 | [nx.json](nx.json)                                   | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                                                                                                                                                                                                                                                                                                                                             |
 | [project.json](project.json)                         | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                                                                                                                                                                                                                                                                                                                                               |
 
@@ -223,7 +237,8 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
-- A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
+- A new host, or test suite, goes in the tables in [dev_loop.py](commands/dev_loop/dev_loop.py), so that `just run` or its kind's test command can name it. A new kind of test also needs a recipe in the [justfile](justfile).
+- A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
@@ -331,12 +346,25 @@ npx nx lint workspace --configuration ci
 
 This is performed as a part of `npm run ci`.
 
+**Run a kind of test:**
+
+Each kind of test has a command, which restores dependencies first. Without a target, it runs every suite of that kind. A target is named for what's tested, whichever project holds the tests, so `just test api` runs `api-tests`.
+
+| Command                    | Runs                           | Targets                                                 |
+| -------------------------- | ------------------------------ | ------------------------------------------------------- |
+| `just unit-test [target]`  | Unit and component tests       | `api`, `commands`, `public-website`, `service-defaults` |
+| `just image-test [target]` | Image tests, starting Podman   | `api`, `public-website`                                 |
+| `just smoke-test [target]` | Smoke tests, at `DEPLOYED_URL` | `public-website`                                        |
+| `just cross-host-test`     | Cross-host tests               | `app-host`                                              |
+
+`just test` is an alias of `just unit-test`, so bare `just test` runs every fast suite. The sections below say more about each kind. There's no `just e2e-test` until the first end-to-end tests exist.
+
 **Run the unit and component tests:**
 
 ```sh
-npx nx run-many -t test
-npx nx test public-website
-npx nx test api-tests
+just test
+just test public-website
+just test api
 ```
 
 These are performed as a part of `npm test` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
@@ -350,7 +378,7 @@ npx nx test api-tests -c ci
 **Run the tests of the just commands' scripts:**
 
 ```sh
-npx nx test commands
+just test commands
 ```
 
 This is performed as a part of `npm test` and `npm run ci`, and needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Python extension.
@@ -358,7 +386,7 @@ This is performed as a part of `npm test` and `npm run ci`, and needs `python3`,
 **Run the cross-host tests:**
 
 ```sh
-npx nx test-hosts app-host-tests
+just cross-host-test
 ```
 
 This is performed as a part of `npm run ci`, but not `npm test`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
@@ -368,10 +396,10 @@ Its `dev-cert` target, which it runs first, creates the HTTPS development certif
 **Run the API alone:**
 
 ```sh
-npx nx run api:run
+just run api
 ```
 
-This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
+This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile, in [launchSettings.json](apps/api/Properties/launchSettings.json).
 
@@ -390,10 +418,10 @@ The documents are generated by [Microsoft.Extensions.ApiDescription.Server](http
 **Run the public website alone:**
 
 ```sh
-npx nx dev public-website
+just run public-website
 ```
 
-This starts Astro's dev server, without the AppHost, and prints its URL. To debug the pages' server-side code, run the **public-website** configuration in VS Code's **Run and Debug** view.
+This starts Astro's dev server, without the AppHost, and prints its URL. To debug the pages' server-side code, run the **public-website** configuration in VS Code's **Run and Debug** view. Or, from a shell, run `just debug public-website`, then attach with the **public-website: attach** configuration, or any Node inspector client, on port 9229.
 
 To build the static site into `apps/public-website/dist/`:
 
@@ -404,7 +432,7 @@ npx nx build public-website
 This is performed as a part of `npm test` and `npm run ci`.
 
 > [!NOTE]
-> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script and Nx target pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
+> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, its Nx target, and `just debug public-website` pass it, so that they keep control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
 
 **Build, test, and scan a deployable's image:**
 

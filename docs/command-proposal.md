@@ -14,7 +14,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
     - [`machine check`](#machine-check)
     - [`repo wire`](#repo-wire)
   - [Dependencies](#dependencies)
-    - [`deps fetch`](#deps-fetch)
+    - [`deps restore`](#deps-restore)
     - [`deps audit`](#deps-audit)
     - [`deps upgrade`](#deps-upgrade)
   - [Session](#session)
@@ -33,9 +33,9 @@ This proposal defines a small, consistent set of commands for each stage of a co
     - [`prep`](#prep)
   - [Dev loop](#dev-loop)
     - [`run`](#run)
-    - [`watch`](#watch)
     - [`debug`](#debug)
-    - [`test`](#test)
+    - [`unit-test`](#unit-test)
+    - [`image-test`, `smoke-test`, `cross-host-test`, `e2e-test`](#image-test-smoke-test-cross-host-test-e2e-test)
     - [`check`](#check)
     - [`fix`](#fix)
     - [`verify`](#verify)
@@ -54,8 +54,8 @@ This proposal defines a small, consistent set of commands for each stage of a co
 
 ## Design principles
 
-- **Grammar.** Commands that act on a category of resource are `noun verb` (`db migrate`, `deps fetch`, `env switch`). Frequent dev-loop commands are bare verbs (`run`, `check`). A bare noun runs its default verb.
-- **One meaning per verb.** `run`, `watch`, and `debug` execute a target, whether it's an app, a service, or a test suite. `check` reads and reports. `fix` changes files.
+- **Grammar.** Commands that act on a category of resource are `noun verb` (`db migrate`, `deps restore`, `env switch`). Frequent dev-loop commands are bare verbs (`run`, `check`). A bare noun runs its default verb.
+- **One meaning per verb.** `run` and `debug` start an app or service, and never run tests. Each `*-test` command runs one kind of test. `check` reads and reports. `fix` changes files.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db create` creates the database only if it's missing, and seeds upsert rather than insert.
 - **Self-sufficient.** Each command runs its own prerequisites. A prerequisite that's already satisfied finishes quickly. The exception is workstation tools, which contributors install themselves: `machine check` stops the command and reports what's missing.
 - **Quiet prerequisites.** Most commands that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing. Commands run their prerequisites this way.
@@ -63,44 +63,47 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **Few aliases.** An alias exists only when it's what a newcomer would type first and it means the same thing everywhere.
 - **Local scope.** Commands do what's meaningful on a workstation. Shared environments are deployed by CI/CD.
 
-A **target** is a project in the repository: an app, a service, or a test suite, such as `web-ui`, `web-ui-tests`, or `web-ui-e2e`. Each test suite is classified as **fast** (such as unit tests) or **slow** (such as integration and end-to-end tests).
+A **target** names what a command acts on, such as `web-ui`, whichever project holds its code or its tests. So `unit-test web-ui` works whether the tests are in `web-ui` or `web-ui-tests`. Unit tests are **fast**. Every other kind, such as image and end-to-end tests, is **slow**.
 
 ## Command summary
 
-| Command                        | Aliases                        | Default                             | Depends on                           |
-| ------------------------------ | ------------------------------ | ----------------------------------- | ------------------------------------ |
-| `doctor [scope]`               | —                              | All scopes                          | —                                    |
-| `machine check`                | —                              | —                                   | —                                    |
-| `repo wire`                    | —                              | —                                   | `machine check`                      |
-| `deps fetch`                   | `deps install`, `deps restore` | —                                   | `machine check`                      |
-| `deps audit`                   | —                              | —                                   | `deps fetch`                         |
-| `deps upgrade`                 | —                              | —                                   | `deps fetch`                         |
-| `session up`                   | `session`                      | Bare `session` runs `up`            | `machine check`                      |
-| `session down`                 | —                              | —                                   | —                                    |
-| `db create`                    | —                              | —                                   | `session up`                         |
-| `db drop`                      | —                              | —                                   | `session up`                         |
-| `db recreate`                  | —                              | —                                   | `db drop`, `db create`               |
-| `db migrate`                   | `migrate`                      | —                                   | `db create`, `deps fetch`            |
-| `db seed`                      | `seed`                         | —                                   | `db migrate`                         |
-| `db prep`                      | —                              | —                                   | `db seed`                            |
-| `db reset`                     | —                              | —                                   | `db recreate`, `db prep`             |
-| `catchup`                      | —                              | —                                   | `deps fetch`, `db prep`              |
-| `prep`                         | —                              | —                                   | `repo wire`, `session up`, `catchup` |
-| `run [target]`                 | `start`                        | All apps and services               | `deps fetch`                         |
-| `watch [target]`               | `dev`                          | All apps and services               | `deps fetch`                         |
-| `debug <target>`               | —                              | Target required                     | `deps fetch`                         |
-| `test [target] [--all]`        | —                              | All fast suites                     | `deps fetch`                         |
-| `check [scope]`                | `lint`                         | Syntax, types, and static analysis  | `deps fetch`                         |
-| `fix`                          | `format`                       | —                                   | `deps fetch`                         |
-| `verify`                       | —                              | —                                   | `check`, `test`                      |
-| `build [target]`               | `compile`                      | All projects                        | `deps fetch`                         |
-| `package [target]`             | `pack`, `bundle`               | All packageable projects            | `build`                              |
-| `env show`                     | `env`, `stack`, `stack show`   | Bare `env` runs `show`              | —                                    |
-| `env switch <name> [--create]` | `stack switch`                 | —                                   | —                                    |
-| `deploy [target]`              | —                              | `env`, then all deployable projects | `session up`, `package`              |
-| `undeploy <target>`            | `teardown`                     | Target required                     | `session up`                         |
-| `clean [flags]`                | —                              | `--build-output`                    | —                                    |
-| `nuke`                         | —                              | —                                   | `clean --all`, `db drop`             |
+| Command                        | Aliases                      | Default                             | Depends on                           |
+| ------------------------------ | ---------------------------- | ----------------------------------- | ------------------------------------ |
+| `doctor [scope]`               | —                            | All scopes                          | —                                    |
+| `machine check`                | —                            | —                                   | —                                    |
+| `repo wire`                    | —                            | —                                   | `machine check`                      |
+| `deps restore`                 | `deps`, `deps install`       | Bare `deps` runs `restore`          | `machine check`                      |
+| `deps audit`                   | —                            | —                                   | `deps restore`                       |
+| `deps upgrade`                 | —                            | —                                   | `deps restore`                       |
+| `session up`                   | `session`                    | Bare `session` runs `up`            | `machine check`                      |
+| `session down`                 | —                            | —                                   | —                                    |
+| `db create`                    | —                            | —                                   | `session up`                         |
+| `db drop`                      | —                            | —                                   | `session up`                         |
+| `db recreate`                  | —                            | —                                   | `db drop`, `db create`               |
+| `db migrate`                   | `migrate`                    | —                                   | `db create`, `deps restore`          |
+| `db seed`                      | `seed`                       | —                                   | `db migrate`                         |
+| `db prep`                      | —                            | —                                   | `db seed`                            |
+| `db reset`                     | —                            | —                                   | `db recreate`, `db prep`             |
+| `catchup`                      | —                            | —                                   | `deps restore`, `db prep`            |
+| `prep`                         | —                            | —                                   | `catchup`, `repo wire`, `session up` |
+| `run [target]`                 | `start`, `dev`               | All apps and services               | `deps restore`                       |
+| `debug <target>`               | —                            | Target required                     | `deps restore`                       |
+| `unit-test [target]`           | `test`                       | All fast suites                     | `deps restore`                       |
+| `image-test [target]`          | —                            | All image suites                    | `deps restore`, `session up`         |
+| `smoke-test [target]`          | —                            | All smoke suites                    | `deps restore`                       |
+| `cross-host-test [target]`     | —                            | All cross-host suites               | `deps restore`                       |
+| `e2e-test [target]`            | —                            | All end-to-end suites               | `deps restore`                       |
+| `check [scope]`                | `lint`                       | Syntax, types, and static analysis  | `deps restore`                       |
+| `fix`                          | `format`                     | —                                   | `deps restore`                       |
+| `verify`                       | —                            | —                                   | `check`, `test`                      |
+| `build [target]`               | `compile`                    | All projects                        | `deps restore`                       |
+| `package [target]`             | `pack`, `bundle`             | All packageable projects            | `build`                              |
+| `env show`                     | `env`, `stack`, `stack show` | Bare `env` runs `show`              | —                                    |
+| `env switch <name> [--create]` | `stack switch`               | —                                   | —                                    |
+| `deploy [target]`              | —                            | `env`, then all deployable projects | `session up`, `package`              |
+| `undeploy <target>`            | `teardown`                   | Target required                     | `session up`                         |
+| `clean [flags]`                | —                            | `--build-output`                    | —                                    |
+| `nuke`                         | —                            | —                                   | `clean --all`, `db drop`             |
 
 Targets that need a database or container also depend on `session up`. The table omits `--quiet`, which [Design principles](#design-principles) describes.
 
@@ -130,7 +133,7 @@ Reports whether each layer of the workstation and repository is ready, without c
 
 ### `machine check`
 
-Reports whether the workstation has the tools the repository needs, without changing anything. There are too many reasonable ways to install each tool for the repository to choose one, so contributors install them however they like. Specific runtime versions are pinned in the repository and installed by `deps fetch`.
+Reports whether the workstation has the tools the repository needs, without changing anything. There are too many reasonable ways to install each tool for the repository to choose one, so contributors install them however they like. Specific runtime versions are pinned in the repository and checked by `deps restore`.
 
 | Finding                                                                                 | Severity | Exit code  |
 | --------------------------------------------------------------------------------------- | -------- | ---------- |
@@ -156,15 +159,19 @@ With `--quiet`, it prints nothing if everything is already wired. It still expla
 - **Similar:** .NET `dotnet dev-certs https --trust`, `dotnet user-secrets` · Node `mkcert -install` · Other `direnv allow`, `mise trust`
 
 > [!IMPORTANT]
-> If package installs need registry credentials stored in a static `.npmrc`, those credentials belong in `repo wire`, and `repo wire` must run before `deps fetch`. Credentials that expire belong in `session up`.
+> If package installs need registry credentials stored in a static `.npmrc`, those credentials belong in `repo wire`, and `repo wire` must run before `deps restore`. Credentials that expire belong in `session up`.
 
 ## Dependencies
 
-### `deps fetch`
+### `deps restore`
 
-Installs the pinned runtime versions and the packages recorded in the lockfiles, without changing the lockfiles. It finishes quickly when everything installed already matches.
+Installs the packages recorded in the lockfiles. It finishes quickly when everything installed already matches. It changes a lockfile only when a project file no longer matches it, and CI fails on a stale lockfile.
 
-- **Aliases:** `deps install`, `deps restore`
+It fails early if an incompatible runtime is active, before installing anything. A command can't change the runtime of the shell that ran it, so it doesn't select one: installing a version would still leave the contributor's own commands on the wrong one. In this repository, npm does this check, because `.npmrc` sets `engine-strict`.
+
+- **Usage:** `deps restore [--quiet]`
+- **Aliases:** `deps`, `deps install`
+- **Default:** bare `deps` runs `deps restore`
 - **Depends on:** `machine check`
 - **Similar:** .NET `dotnet restore` · Node `npm ci`, `npm install` · Python `uv sync`, `poetry install`, `pip install -r` · Rust `cargo fetch` · Go `go mod download` · Other `mise install`
 
@@ -172,14 +179,14 @@ Installs the pinned runtime versions and the packages recorded in the lockfiles,
 
 Reports security advisories and outdated dependencies, without changing anything.
 
-- **Depends on:** `deps fetch`
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet list package --vulnerable`, `dotnet list package --outdated` · Node `npm audit`, `npm outdated` · Python `pip-audit`, `pip list --outdated` · Rust `cargo audit`, `cargo outdated` · Go `govulncheck`, `go list -u -m all`
 
 ### `deps upgrade`
 
 Upgrades dependencies and updates the lockfiles.
 
-- **Depends on:** `deps fetch`
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet outdated --upgrade` · Node `npm update`, `npm-check-updates`, `nx migrate` · Python `uv lock --upgrade`, `poetry update` · Rust `cargo update`, `cargo upgrade` · Go `go get -u ./...`
 
 ## Session
@@ -188,6 +195,9 @@ Upgrades dependencies and updates the lockfiles.
 
 Starts everything that expires or stops at logout: authenticates cloud and registry CLIs, starts the container runtime, and starts local databases.
 
+In this repository, it starts the Podman machine, and signs in to AWS, if the contributor has the profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them.
+
+- **Usage:** `session up [--quiet]`
 - **Aliases:** `session`
 - **Default:** bare `session` runs `session up`
 - **Depends on:** `machine check`
@@ -227,7 +237,7 @@ Drops the local database and creates an empty one.
 Applies pending schema migrations, keeping existing data.
 
 - **Aliases:** `migrate`
-- **Depends on:** `db create`, and `deps fetch` because migration tools are usually dev dependencies
+- **Depends on:** `db create`, and `deps restore` because migration tools are usually dev dependencies
 - **Similar:** .NET `dotnet ef database update` · Node `prisma migrate deploy`, `knex migrate:latest`, `drizzle-kit migrate` · Python `alembic upgrade head`, Django `migrate` · Rust `sqlx migrate run`, `diesel migration run` · Go `migrate up`, `goose up`
 
 ### `db seed`
@@ -256,60 +266,70 @@ Rebuilds the database from scratch: recreates it, then migrates and seeds.
 
 ### `catchup`
 
-Brings dependencies and the database up to date after pulling or switching branches.
+Brings dependencies and the database up to date after pulling or switching branches. Until `db prep` exists, it only runs `deps restore`.
 
-- **Depends on:** `deps fetch`, `db prep`
+`deps restore` stays listed before `db prep`. `db prep` depends on `session up`, so listing it first would ask the contributor to sign in before an incompatible runtime stops the command.
+
+- **Usage:** `catchup [--quiet]`
+- **Depends on:** `deps restore`, `db prep`
 - **Similar:** Scripts to Rule Them All `script/update` · Python `uv sync` (dependencies only)
 
 ### `prep`
 
-The one command to run after cloning and at the start of each day. It wires the repository, starts the session, and catches up.
+The one command to run after cloning and at the start of each day. It catches up, wires the repository, and starts the session. Catching up comes first so that an incompatible runtime stops it before anything asks the contributor to sign in.
 
-- **Depends on:** `repo wire`, `session up`, `catchup`
+- **Depends on:** `catchup`, `repo wire`, `session up`
 - **Similar:** Scripts to Rule Them All `script/setup` · Rails `bin/setup` · Other `make setup`, `bootstrap`, `init`
 
 ## Dev loop
 
 ### `run`
 
-Executes a target once in normal mode. Apps and services start; test suites run to completion.
+Starts an app or service, and reruns or hot-reloads it when files change, if the target supports that. There's no separate command to run a target without watching it.
+
+In this repository, every target supports it. Bare `run` starts the Aspire AppHost, which starts every other app and service.
 
 - **Usage:** `run [target]`
-- **Aliases:** `start`
+- **Aliases:** `start`, `dev`
 - **Default:** all apps and services
-- **Depends on:** `deps fetch`
-- **Similar:** .NET `dotnet run`, `dotnet test` · Node `npm start`, `vitest run`, `nx run` · Python `python -m`, `uvicorn`, `pytest` · Rust `cargo run`, `cargo test` · Go `go run`, `go test`
-
-### `watch`
-
-Executes a target and reruns or hot-reloads it when files change.
-
-- **Usage:** `watch [target]`
-- **Aliases:** `dev`
-- **Default:** all apps and services
-- **Depends on:** `deps fetch`
-- **Similar:** .NET `dotnet watch` · Node `npm run dev`, `nx serve`, `vitest` · Python `uvicorn --reload`, `flask run --debug`, `ptw` · Rust `bacon`, `cargo watch` · Go `air`
+- **Depends on:** `deps restore`
+- **Similar:** .NET `dotnet watch` · Node `npm run dev`, `nx serve` · Python `uvicorn --reload`, `flask run --debug` · Rust `bacon`, `cargo watch` · Go `air`
 
 ### `debug`
 
-Executes a target with a debugger attached, or waiting for one to attach.
+Starts an app or service with a debugger attached, or ready for one to attach. If it can't do that from a shell, it exits nonzero and says how to debug the target.
+
+In this repository, `public-website` starts with the Node inspector on port 9229. `api` and `app-host` name their VS Code configuration, since a shell can't attach a .NET debugger without another tool. To debug tests, use the editor's gutter icons, or its Run and Debug configurations.
 
 - **Usage:** `debug <target>`
 - **Default:** none; a target is required
-- **Depends on:** `deps fetch`
-- **Similar:** .NET `VSTEST_HOST_DEBUG=1 dotnet test` · Node `node --inspect-brk`, `vitest --inspect-brk` · Python `python -m debugpy`, `pytest --pdb` · Rust `rust-lldb`, `rust-gdb` · Go `dlv debug`, `dlv test`
+- **Depends on:** `deps restore`
+- **Similar:** Node `node --inspect` · Python `python -m debugpy` · Rust `rust-lldb`, `rust-gdb` · Go `dlv debug`
 
-### `test`
+### `unit-test`
 
-Runs the fast test suites that belong to a target, so an app can be tested by its own name. With `--all`, it also runs the target's slow suites.
+Runs a target's unit tests, so an app can be tested by its own name. In this repository, this includes .NET component tests, which host the app in memory, since they're as fast.
 
-- **Usage:** `test [target] [--all]`
+- **Usage:** `unit-test [target]`
+- **Aliases:** `test`
 - **Default:** all fast suites in the repository
-- **Depends on:** `deps fetch`, plus `session up` for suites that need it
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet test` · Node `npm test`, `nx test` · Python `pytest` · Rust `cargo test`, `cargo nextest` · Go `go test ./...`
 
-> [!TIP]
-> To run one test suite by its own name, or in watch or debug mode, use `run`, `watch`, or `debug` with the suite as the target, such as `watch web-ui-tests`.
+### `image-test`, `smoke-test`, `cross-host-test`, `e2e-test`
+
+Each runs a target's tests of that kind, and fails if the target has none. Without a target, each runs every suite of its kind.
+
+| Command           | Tests                                                  | Also needs   |
+| ----------------- | ------------------------------------------------------ | ------------ |
+| `image-test`      | A deployable's image, in a container                   | `session up` |
+| `smoke-test`      | A deployment, at `DEPLOYED_URL`                        | —            |
+| `cross-host-test` | Hosts together, as the AppHost runs them               | —            |
+| `e2e-test`        | User journeys, in a browser. Added with its first test | —            |
+
+- **Usage:** `<kind>-test [target]`
+- **Depends on:** `deps restore`, plus `session up` for suites that need it
+- **Similar:** .NET `dotnet test --filter` · Node `nx e2e`, `playwright test` · Other `cargo test --test`
 
 ### `check`
 
@@ -324,7 +344,7 @@ Reports problems without changing files: syntax errors, type errors, and violati
 - **Usage:** `check [syntax|types|lint]`
 - **Aliases:** `lint`
 - **Default:** all scopes
-- **Depends on:** `deps fetch`
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet build`, Roslyn analyzers · Node `tsc --noEmit`, `eslint`, `biome lint` · Python `python -m py_compile`, `mypy`, `pyright`, `ruff check` · Rust `cargo check`, `cargo clippy` · Go `go build ./...`, `go vet`, `golangci-lint`
 
 > [!NOTE]
@@ -335,7 +355,7 @@ Reports problems without changing files: syntax errors, type errors, and violati
 Formats files and applies safe automatic fixes.
 
 - **Aliases:** `format`
-- **Depends on:** `deps fetch`
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet format` · Node `prettier --write`, `eslint --fix`, `biome check --write` · Python `ruff format`, `ruff check --fix` · Rust `cargo fmt`, `cargo clippy --fix` · Go `go fmt`, `goimports -w`
 
 ### `verify`
@@ -354,7 +374,7 @@ Compiles or transpiles projects.
 - **Usage:** `build [target]`
 - **Aliases:** `compile`
 - **Default:** all projects
-- **Depends on:** `deps fetch`
+- **Depends on:** `deps restore`
 - **Similar:** .NET `dotnet build` · Node `npm run build`, `tsc`, `nx build` · Rust `cargo build` · Go `go build`
 
 ### `package`
@@ -434,7 +454,7 @@ Deletes generated files. Flags can be combined.
 
 ### `nuke`
 
-Returns the repository to nearly a fresh clone: deletes all generated files, drops the local database, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages `clean --all` deleted. `deps fetch` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo wire` set up, and the deployed environment are untouched.
+Returns the repository to nearly a fresh clone: deletes all generated files, drops the local database, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages `clean --all` deleted. `deps restore` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo wire` set up, and the deployed environment are untouched.
 
 - **Depends on:** `clean --all`, `db drop`
 - **Similar:** GNU `make distclean` · Git `git clean -fdx`, which also deletes untracked files
@@ -443,6 +463,6 @@ Returns the repository to nearly a fresh clone: deletes all generated files, dro
 
 **just.** Use modules for noun groups, so `db migrate` runs as `just db migrate`. This requires just 1.47 or later. Use `alias` for aliases, and recipe dependencies for prerequisites, which just runs at most once per invocation. Parse flags such as `clean -b -c` in a script the recipe calls.
 
-A recipe can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a `[private]` submodule. just treats each declaration as a separate recipe, so "at most once" doesn't hold across them: if `repo wire` and `deps fetch` both depend on `machine check`, a command that depends on both runs it twice. Keep prerequisites that are shared this way quick.
+A recipe can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a `[private]` submodule. just treats each declaration as a separate recipe, so "at most once" doesn't hold across them: if `repo wire` and `deps restore` both depend on `machine check`, a command that depends on both runs it twice. Keep prerequisites that are shared this way quick.
 
 **npm scripts.** The commands aren't exposed as package.json scripts. Running them through npm adds `npm run` and its output noise, and mixes them with the scripts npm runs automatically during its lifecycle, such as `install` and `prepare`. Keep package.json scripts limited to what npm's own lifecycle needs.

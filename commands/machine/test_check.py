@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import check
+from machine import check
 
 # Spelled out, rather than read from check.TOOLS, so that dropping a tool fails.
 EVERY_TOOL = ("podman", "dotnet", "tofu", "aws", "sops", "gh", "jq")
