@@ -24,34 +24,42 @@ prep: (catchup "--quiet") (repo::wire "--quiet") (session::up "--quiet")
 alias start := run
 alias dev := run
 
-# Starts an app or service, reloading it when files change. Without a target, starts them all.
+# These pass --output-style=stream, since Nx's terminal UI holds a long-running
+# target's keys, such as Ctrl+R in `dotnet watch`, until you press `i`.
+
+# Starts an app or service, reloading it when files change. Without a target, starts them all, through the AppHost.
 [no-exit-message]
 run target="": (deps::restore "--quiet")
-    @commands/dev_loop/dev_loop.py run {{ target }}
+    @npx nx {{ if target == "" { "run-many -t start" } else { "run " + target + ":dev" } }} --output-style=stream
 
-# Starts an app or service to debug: public-website here, or api and app-host in VS Code.
+# Starts an app or service to debug, or says how to debug it in VS Code.
 [no-exit-message]
 debug target: (deps::restore "--quiet")
-    @commands/dev_loop/dev_loop.py debug {{ target }}
+    @npx nx run {{ target }}:debug --output-style=stream
 
 alias test := unit-test
 
 # Runs a target's fast tests. Without a target, runs them all.
 [no-exit-message]
 unit-test target="": (deps::restore "--quiet")
-    @commands/dev_loop/dev_loop.py unit-test {{ target }}
+    @commands/dev_loop/run_suite.py test {{ target }}
 
 # Builds a target's image, then runs and tests it. Without a target, tests them all.
 [no-exit-message]
 image-test target="": (deps::restore "--quiet") (session::up "--quiet")
-    @commands/dev_loop/dev_loop.py image-test {{ target }}
+    @commands/dev_loop/run_suite.py test-image {{ target }}
 
 # Tests a target's deployment, at DEPLOYED_URL. Without a target, tests them all.
 [no-exit-message]
 smoke-test target="": (deps::restore "--quiet")
-    @commands/dev_loop/dev_loop.py smoke-test {{ target }}
+    @commands/dev_loop/run_suite.py smoke-test {{ target }}
 
 # Starts the AppHost, and every host it runs, then tests across them.
 [no-exit-message]
 cross-host-test target="": (deps::restore "--quiet")
-    @commands/dev_loop/dev_loop.py cross-host-test {{ target }}
+    @commands/dev_loop/run_suite.py test-hosts {{ target }}
+
+# Runs a target's end-to-end tests. Without a target, runs them all.
+[no-exit-message]
+e2e-test target="": (deps::restore "--quiet")
+    @commands/dev_loop/run_suite.py e2e-test {{ target }}

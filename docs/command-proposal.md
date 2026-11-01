@@ -287,7 +287,7 @@ The one command to run after cloning and at the start of each day. It catches up
 
 Starts an app or service, and reruns or hot-reloads it when files change, if the target supports that. There's no separate command to run a target without watching it.
 
-In this repository, every target supports it, and each runs through Nx. Bare `run` runs `nx run-many -t start`. Only the Aspire AppHost has that target, and it starts every other app and service, so Nx builds what's needed and Aspire supervises what's running.
+In this repository, every target supports it, and each runs through Nx. `run <target>` runs the target's `dev` Nx target, so a new host needs no registration. Bare `run` runs `nx run-many -t start`. Only the Aspire AppHost has that target, and it starts every other app and service, so Nx builds what's needed and Aspire supervises what's running.
 
 - **Usage:** `run [target]`
 - **Aliases:** `start`, `dev`
@@ -299,7 +299,7 @@ In this repository, every target supports it, and each runs through Nx. Bare `ru
 
 Starts an app or service with a debugger attached, or ready for one to attach. If it can't do that from a shell, it exits nonzero and says how to debug the target.
 
-In this repository, `public-website` starts with the Node inspector on port 9229. `api` and `app-host` name their VS Code configuration, since a shell can't attach a .NET debugger without another tool. To debug tests, use the editor's gutter icons, or its Run and Debug configurations.
+In this repository, `debug <target>` runs the target's `debug` Nx target. `public-website` starts with the Node inspector on port 9229. `api` and `app-host` name their VS Code configuration, since a shell can't attach a .NET debugger without another tool. To debug tests, use the editor's gutter icons, or its Run and Debug configurations.
 
 - **Usage:** `debug <target>`
 - **Default:** none; a target is required
@@ -318,14 +318,14 @@ Runs a target's unit tests, so an app can be tested by its own name. In this rep
 
 ### `image-test`, `smoke-test`, `cross-host-test`, `e2e-test`
 
-Each runs a target's tests of that kind, and fails if the target has none. Without a target, each runs every suite of its kind.
+Each runs a target's tests of that kind, and fails if the target has none. Without a target, each runs every suite of its kind. In this repository, it finds a target's tests by project name, in `X`, `X-tests`, `X-image-tests`, or `X-e2e-tests`, so a new suite needs no registration.
 
-| Command           | Tests                                                  | Also needs   |
-| ----------------- | ------------------------------------------------------ | ------------ |
-| `image-test`      | A deployable's image, in a container                   | `session up` |
-| `smoke-test`      | A deployment, at `DEPLOYED_URL`                        | —            |
-| `cross-host-test` | Hosts together, as the AppHost runs them               | —            |
-| `e2e-test`        | User journeys, in a browser. Added with its first test | —            |
+| Command           | Tests                                                          | Also needs   |
+| ----------------- | -------------------------------------------------------------- | ------------ |
+| `image-test`      | A deployable's image, in a container                           | `session up` |
+| `smoke-test`      | A deployment, at `DEPLOYED_URL`                                | —            |
+| `cross-host-test` | Hosts together, as the AppHost runs them                       | —            |
+| `e2e-test`        | User journeys, in a browser. Fails until its first test exists | —            |
 
 - **Usage:** `<kind>-test [target]`
 - **Depends on:** `deps restore`, plus `session up` for suites that need it

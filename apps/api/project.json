@@ -7,6 +7,16 @@
       "dependsOn": ["build"],
       "cache": false
     },
+    "debug": {},
+    "dev": {
+      "command": "dotnet watch",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
+      },
+      "dependsOn": ["restore"],
+      "continuous": true
+    },
     "image": {
       "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
@@ -23,11 +33,6 @@
       ]
     },
     "roll-out": {},
-    "scan-image": {},
-    "watch": {
-      "options": {
-        "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
-      }
-    }
+    "scan-image": {}
   }
 }

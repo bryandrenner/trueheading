@@ -138,7 +138,7 @@ just run
 
 This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same, and `npm start` does too, except that it doesn't restore dependencies first.
 
-Nx and Aspire have separate jobs here. `just run` and `npm start` run `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice.
+Nx and Aspire have separate jobs here. `just run` and `npm start` run `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice. So bare `just run` is how to start the AppHost; `just run <host>` runs that host's `dev` target instead.
 
 Long-running commands pass `--output-style=stream`. Without it, Nx's terminal UI holds your keys, such as Ctrl+R to restart in `dotnet watch`, until you press `i`.
 
@@ -241,7 +241,8 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
-- A new host, or test suite, goes in the tables in [dev_loop.py](commands/dev_loop/dev_loop.py), so that `just run` or its kind's test command can name it. Each entry names an Nx target, so what the command does stays in Nx. A host's target to start it alone is named anything but `start`, such as `watch` or `dev`. A new kind of test also needs a recipe in the [justfile](justfile).
+- `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
+- The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
@@ -352,16 +353,17 @@ This is performed as a part of `npm run ci`.
 
 **Run a kind of test:**
 
-Each kind of test has a command, which restores dependencies first. Without a target, it runs every suite of that kind. A target is named for what's tested, whichever project holds the tests, so `just test api` runs `api-tests`.
+Each kind of test has a command, which restores dependencies first. Without a target, it runs every suite of that kind. A target is named for what's tested, whichever project holds the tests, so `just test api` runs `api-tests`. A command fails if it finds no such tests, since `nx run-many` would otherwise pass with nothing run.
 
-| Command                    | Runs                           | Targets                                                 |
-| -------------------------- | ------------------------------ | ------------------------------------------------------- |
-| `just unit-test [target]`  | Unit and component tests       | `api`, `commands`, `public-website`, `service-defaults` |
-| `just image-test [target]` | Image tests, starting Podman   | `api`, `public-website`                                 |
-| `just smoke-test [target]` | Smoke tests, at `DEPLOYED_URL` | `public-website`                                        |
-| `just cross-host-test`     | Cross-host tests               | `app-host`                                              |
+| Command                         | Runs                                                   | Nx target    |
+| ------------------------------- | ------------------------------------------------------ | ------------ |
+| `just unit-test [target]`       | Unit and component tests                               | `test`       |
+| `just image-test [target]`      | Image tests, starting Podman                           | `test-image` |
+| `just smoke-test [target]`      | Smoke tests, at `DEPLOYED_URL`                         | `smoke-test` |
+| `just cross-host-test [target]` | Cross-host tests                                       | `test-hosts` |
+| `just e2e-test [target]`        | End-to-end tests. Fails until the first of them exists | `e2e-test`   |
 
-`just test` is an alias of `just unit-test`, so bare `just test` runs every fast suite. The sections below say more about each kind. There's no `just e2e-test` until the first end-to-end tests exist.
+`just test` is an alias of `just unit-test`, so bare `just test` runs every fast suite. The sections below say more about each kind.
 
 **Run the unit and component tests:**
 
