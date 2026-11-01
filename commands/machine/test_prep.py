@@ -101,7 +101,6 @@ class PrepareOnMacosTests(SilencedOutput):
                 ("brew", "install", "opentofu"),
                 ("brew", "install", "awscli"),
                 ("brew", "install", "sops"),
-                ("brew", "install", "age"),
                 ("brew", "install", "gh"),
                 ("brew", "install", "jq"),
                 ("podman", "machine", "init", "--memory", "4096"),
@@ -137,7 +136,7 @@ class PrepareOnMacosTests(SilencedOutput):
 
     def test_only_missing_tools_are_installed(self) -> None:
         workstation = FakeWorkstation(
-            commands=("brew", "podman", "dotnet", "tofu", "aws", "age", "gh", "jq"),
+            commands=("brew", "podman", "dotnet", "tofu", "aws", "gh", "jq"),
             machine=podman_machine(),
         )
 
@@ -201,7 +200,6 @@ class PrepareOnLinuxTests(SilencedOutput):
                 ("brew", "install", "opentofu"),
                 ("brew", "install", "awscli"),
                 ("brew", "install", "sops"),
-                ("brew", "install", "age"),
                 ("brew", "install", "gh"),
                 ("brew", "install", "jq"),
             ],
@@ -230,7 +228,7 @@ class PrepareRefusalTests(SilencedOutput):
         workstation = FakeWorkstation(commands=("podman", "dotnet"), nvm=False)
 
         with self.assertRaisesRegex(
-            prep.PrepFailure, "yourself: tofu, aws, sops, age, gh, jq"
+            prep.PrepFailure, "yourself: tofu, aws, sops, gh, jq"
         ):
             prep.prepare(workstation)
 

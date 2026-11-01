@@ -57,7 +57,6 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "tofu": ("opentofu",),
     "aws": ("awscli",),
     "sops": ("sops",),
-    "age": ("age",),
     "gh": ("gh",),
     "jq": ("jq",),
 }

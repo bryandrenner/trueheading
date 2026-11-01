@@ -1,4 +1,6 @@
-# Sops-age setup
+# Example: Sops with age
+
+This is one possible Sops configuration, not a requirement. The repository doesn't depend on how or where Sops encrypts and decrypts, so [configure it however you like](../../CONTRIBUTING.md#secrets).
 
 Problem: Store your age identity where:
 
@@ -28,10 +30,11 @@ While the keychain is unlocked, any process running as you can read the item by 
 
 #### Prerequisites
 
-Install Sops and age, with [`just machine prep`](../../CONTRIBUTING.md#one-time-workstation-setup):
+Install Sops, with [`just machine prep`](../../CONTRIBUTING.md#one-time-workstation-setup), and age, which it doesn't install:
 
 ```sh
 just machine prep
+brew install age
 ```
 
 #### Step 1: Configure Sops to look up age identities in keychains

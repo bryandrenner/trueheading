@@ -4,7 +4,7 @@ Nov 1, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
-Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [docs/how-tos/sops-age-setup.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/how-tos/sops-age-setup.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [infra/environment.sh](https://github.com/bryandrenner/b2c-starter/blob/main/infra/environment.sh), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
+Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [infra/environment.sh](https://github.com/bryandrenner/b2c-starter/blob/main/infra/environment.sh), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
 
 ## Setup
 
@@ -12,43 +12,28 @@ A workstation needs just and Python 3.9 or later, then `just machine prep` insta
 
 ### Once per workstation
 
-| Command                                                                    | What it does                                                                                                                                                 |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `brew install just`                                                        | Installs just, version 1.31 or later, which runs the `just` commands                                                                                         |
-| `just`                                                                     | Lists the `just` commands                                                                                                                                    |
-| `just machine prep`                                                        | Installs whichever of nvm, Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, age, gh, and jq are missing, and creates Podman's VM with 4 GiB. Safe to rerun |
-| `pyenv install`                                                            | If you use pyenv, installs the Python version in `.python-version`, before `just machine prep`                                                               |
-| `nvm install`                                                              | Installs the Node version in `.nvmrc`, before `nvm use` can select it                                                                                        |
-| `podman machine stop` then `just machine prep` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                       |
-| `dotnet dev-certs https --trust`                                           | Creates and trusts the HTTPS dev cert for Aspire and its hosts                                                                                               |
-| `dotnet dev-certs https --check --trust`                                   | Confirms the cert is trusted                                                                                                                                 |
-| `aws configure sso`                                                        | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                        |
-| `gh auth login` **(likely)**                                               | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                         |
+| Command                                                                    | What it does                                                                                                                                            |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brew install just`                                                        | Installs just, version 1.31 or later, which runs the `just` commands                                                                                    |
+| `just`                                                                     | Lists the `just` commands                                                                                                                               |
+| `just machine prep`                                                        | Installs whichever of nvm, Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, and jq are missing, and creates Podman's VM with 4 GiB. Safe to rerun |
+| `pyenv install`                                                            | If you use pyenv, installs the Python version in `.python-version`, before `just machine prep`                                                          |
+| `nvm install`                                                              | Installs the Node version in `.nvmrc`, before `nvm use` can select it                                                                                   |
+| `podman machine stop` then `just machine prep` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                  |
+| `dotnet dev-certs https --trust`                                           | Creates and trusts the HTTPS dev cert for Aspire and its hosts                                                                                          |
+| `dotnet dev-certs https --check --trust`                                   | Confirms the cert is trusted                                                                                                                            |
+| `aws configure sso`                                                        | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                   |
+| `gh auth login` **(likely)**                                               | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                    |
 
-### Secrets with SOPS and age (macOS)
+### Secrets with SOPS
 
-From docs/how-tos/sops-age-setup.md. Put the first line in `~/.zshrc`, then create the identity and its keychain once.
+How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
-```sh
-export SOPS_AGE_KEY_CMD='sh -c "security find-generic-password -a \"$USER\" -s sops-age-identity -w $HOME/Library/Keychains/*$SOPS_AGE_RECIPIENT.keychain-db"'
-
-AGE_IDENTITY=$(age-keygen | grep '^AGE-SECRET-KEY-')
-RECIPIENT=$(printf '%s' "$AGE_IDENTITY" | age-keygen -y)
-KEYCHAIN=b2c-starter.$RECIPIENT.keychain-db
-security create-keychain $KEYCHAIN
-security add-generic-password -a "$USER" -s sops-age-identity -T /usr/bin/security -w "$AGE_IDENTITY" $KEYCHAIN
-unset AGE_IDENTITY
-security set-keychain-settings -lut 600 $KEYCHAIN   # optional: relock after 10 minutes
-```
-
-Then map the repo's path to the recipient in `~/.sops.yaml` under `creation_rules`.
-
-| Command                                                                     | What it does                                                       |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `security unlock-keychain b2c-starter.<recipient>.keychain-db` **(likely)** | Unlocks the keychain once per login so SOPS can decrypt unattended |
-| `mkdir -p secrets` then `sops edit secrets/dev.enc.yaml`                    | Creates or changes an environment's secrets file                   |
-| `sops exec-env secrets/dev.enc.yaml '<command>'`                            | Runs a command with the file's keys as environment variables       |
-| `openssl rand -base64 32`                                                   | Generates the state passphrase, `TF_VAR_state_passphrase`          |
+| Command                                                  | What it does                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------ |
+| `mkdir -p secrets` then `sops edit secrets/dev.enc.yaml` | Creates or changes an environment's secrets file             |
+| `sops exec-env secrets/dev.enc.yaml '<command>'`         | Runs a command with the file's keys as environment variables |
+| `openssl rand -base64 32`                                | Generates the state passphrase, `TF_VAR_state_passphrase`    |
 
 ### After switching to a different commit
 
@@ -338,7 +323,6 @@ Most failures trace to an expired AWS session, a missing `-var-file`, a missing 
 | `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                  |
 | OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                         |
 | Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env secrets/dev.enc.yaml '…'`                 |
-| SOPS can't decrypt **(likely)**                                               | `security unlock-keychain b2c-starter.<recipient>.keychain-db`         |
 | An `npm run ci` check dies with no error                                      | `podman machine set --memory 4096` (with the machine stopped)          |
 | Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                     |
 | A cached Nx result looks stale                                                | `npx nx reset`                                                         |
