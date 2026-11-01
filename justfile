@@ -3,6 +3,7 @@
 # recipe in commands/machine/mod.just. See CONTRIBUTING.md.
 
 mod machine 'commands/machine'
+mod repo 'commands/repo'
 
 # Lists the commands.
 [private]

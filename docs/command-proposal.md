@@ -13,7 +13,6 @@ This proposal defines a small, consistent set of commands for each stage of a co
   - [Machine and repository](#machine-and-repository)
     - [`machine check`](#machine-check)
     - [`repo wire`](#repo-wire)
-    - [`repo unwire`](#repo-unwire)
   - [Dependencies](#dependencies)
     - [`deps fetch`](#deps-fetch)
     - [`deps audit`](#deps-audit)
@@ -59,6 +58,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **One meaning per verb.** `run`, `watch`, and `debug` execute a target, whether it's an app, a service, or a test suite. `check` reads and reports. `fix` changes files.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db create` creates the database only if it's missing, and seeds upsert rather than insert.
 - **Self-sufficient.** Each command runs its own prerequisites. A prerequisite that's already satisfied finishes quickly. The exception is workstation tools, which contributors install themselves: `machine check` stops the command and reports what's missing.
+- **Quiet prerequisites.** Most commands that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing. Commands run their prerequisites this way.
 - **Explicit destruction.** Commands that destroy say so: `drop`, `recreate`, `reset`, `undeploy`, `nuke`.
 - **Few aliases.** An alias exists only when it's what a newcomer would type first and it means the same thing everywhere.
 - **Local scope.** Commands do what's meaningful on a workstation. Shared environments are deployed by CI/CD.
@@ -67,43 +67,42 @@ A **target** is a project in the repository: an app, a service, or a test suite,
 
 ## Command summary
 
-| Command                        | Aliases                        | Default                             | Depends on                              |
-| ------------------------------ | ------------------------------ | ----------------------------------- | --------------------------------------- |
-| `doctor [scope]`               | —                              | All scopes                          | —                                       |
-| `machine check [--quiet]`      | —                              | —                                   | —                                       |
-| `repo wire`                    | —                              | —                                   | `deps fetch`                            |
-| `repo unwire`                  | —                              | —                                   | —                                       |
-| `deps fetch`                   | `deps install`, `deps restore` | —                                   | `machine check`                         |
-| `deps audit`                   | —                              | —                                   | `deps fetch`                            |
-| `deps upgrade`                 | —                              | —                                   | `deps fetch`                            |
-| `session up`                   | `session`                      | Bare `session` runs `up`            | `machine check`                         |
-| `session down`                 | —                              | —                                   | —                                       |
-| `db create`                    | —                              | —                                   | `session up`                            |
-| `db drop`                      | —                              | —                                   | `session up`                            |
-| `db recreate`                  | —                              | —                                   | `db drop`, `db create`                  |
-| `db migrate`                   | `migrate`                      | —                                   | `db create`, `deps fetch`               |
-| `db seed`                      | `seed`                         | —                                   | `db migrate`                            |
-| `db prep`                      | —                              | —                                   | `db seed`                               |
-| `db reset`                     | —                              | —                                   | `db recreate`, `db prep`                |
-| `catchup`                      | —                              | —                                   | `deps fetch`, `db prep`                 |
-| `prep`                         | —                              | —                                   | `repo wire`, `session up`, `catchup`    |
-| `run [target]`                 | `start`                        | All apps and services               | `deps fetch`                            |
-| `watch [target]`               | `dev`                          | All apps and services               | `deps fetch`                            |
-| `debug <target>`               | —                              | Target required                     | `deps fetch`                            |
-| `test [target] [--all]`        | —                              | All fast suites                     | `deps fetch`                            |
-| `check [scope]`                | `lint`                         | Syntax, types, and static analysis  | `deps fetch`                            |
-| `fix`                          | `format`                       | —                                   | `deps fetch`                            |
-| `verify`                       | —                              | —                                   | `check`, `test`                         |
-| `build [target]`               | `compile`                      | All projects                        | `deps fetch`                            |
-| `package [target]`             | `pack`, `bundle`               | All packageable projects            | `build`                                 |
-| `env show`                     | `env`, `stack`, `stack show`   | Bare `env` runs `show`              | —                                       |
-| `env switch <name> [--create]` | `stack switch`                 | —                                   | —                                       |
-| `deploy [target]`              | —                              | `env`, then all deployable projects | `session up`, `package`                 |
-| `undeploy <target>`            | `teardown`                     | Target required                     | `session up`                            |
-| `clean [flags]`                | —                              | `--build-output`                    | —                                       |
-| `nuke`                         | —                              | —                                   | `clean --all`, `db drop`, `repo unwire` |
+| Command                        | Aliases                        | Default                             | Depends on                           |
+| ------------------------------ | ------------------------------ | ----------------------------------- | ------------------------------------ |
+| `doctor [scope]`               | —                              | All scopes                          | —                                    |
+| `machine check`                | —                              | —                                   | —                                    |
+| `repo wire`                    | —                              | —                                   | `machine check`                      |
+| `deps fetch`                   | `deps install`, `deps restore` | —                                   | `machine check`                      |
+| `deps audit`                   | —                              | —                                   | `deps fetch`                         |
+| `deps upgrade`                 | —                              | —                                   | `deps fetch`                         |
+| `session up`                   | `session`                      | Bare `session` runs `up`            | `machine check`                      |
+| `session down`                 | —                              | —                                   | —                                    |
+| `db create`                    | —                              | —                                   | `session up`                         |
+| `db drop`                      | —                              | —                                   | `session up`                         |
+| `db recreate`                  | —                              | —                                   | `db drop`, `db create`               |
+| `db migrate`                   | `migrate`                      | —                                   | `db create`, `deps fetch`            |
+| `db seed`                      | `seed`                         | —                                   | `db migrate`                         |
+| `db prep`                      | —                              | —                                   | `db seed`                            |
+| `db reset`                     | —                              | —                                   | `db recreate`, `db prep`             |
+| `catchup`                      | —                              | —                                   | `deps fetch`, `db prep`              |
+| `prep`                         | —                              | —                                   | `repo wire`, `session up`, `catchup` |
+| `run [target]`                 | `start`                        | All apps and services               | `deps fetch`                         |
+| `watch [target]`               | `dev`                          | All apps and services               | `deps fetch`                         |
+| `debug <target>`               | —                              | Target required                     | `deps fetch`                         |
+| `test [target] [--all]`        | —                              | All fast suites                     | `deps fetch`                         |
+| `check [scope]`                | `lint`                         | Syntax, types, and static analysis  | `deps fetch`                         |
+| `fix`                          | `format`                       | —                                   | `deps fetch`                         |
+| `verify`                       | —                              | —                                   | `check`, `test`                      |
+| `build [target]`               | `compile`                      | All projects                        | `deps fetch`                         |
+| `package [target]`             | `pack`, `bundle`               | All packageable projects            | `build`                              |
+| `env show`                     | `env`, `stack`, `stack show`   | Bare `env` runs `show`              | —                                    |
+| `env switch <name> [--create]` | `stack switch`                 | —                                   | —                                    |
+| `deploy [target]`              | —                              | `env`, then all deployable projects | `session up`, `package`              |
+| `undeploy <target>`            | `teardown`                     | Target required                     | `session up`                         |
+| `clean [flags]`                | —                              | `--build-output`                    | —                                    |
+| `nuke`                         | —                              | —                                   | `clean --all`, `db drop`             |
 
-Targets that need a database or container also depend on `session up`.
+Targets that need a database or container also depend on `session up`. The table omits `--quiet`, which [Design principles](#design-principles) describes.
 
 ## Diagnose
 
@@ -150,17 +149,14 @@ With `--quiet`, it prints only warnings and problems, so a healthy workstation p
 
 Registers the repository with workstation-global setup and restores local-only files. Typical work includes trusting a dev certificate, registering local server or proxy routes that point into the repository, and restoring git-ignored secrets and env files.
 
-- **Depends on:** `deps fetch`, because wiring tools often live in dev dependencies
+With `--quiet`, it prints nothing if everything is already wired. It still explains a change it has to make, such as one that asks for a password.
+
+- **Usage:** `repo wire [--quiet]`
+- **Depends on:** `machine check`, because the repository's only wiring, trusting the dev certificate, needs just the .NET SDK
 - **Similar:** .NET `dotnet dev-certs https --trust`, `dotnet user-secrets` · Node `mkcert -install` · Other `direnv allow`, `mise trust`
 
 > [!IMPORTANT]
 > If package installs need registry credentials stored in a static `.npmrc`, those credentials belong in `repo wire`, and `repo wire` must run before `deps fetch`. Credentials that expire belong in `session up`.
-
-### `repo unwire`
-
-Removes the registrations and restored files that `repo wire` created.
-
-- **Similar:** .NET `dotnet dev-certs https --clean` · Node `mkcert -uninstall` · Other `direnv deny`
 
 ## Dependencies
 
@@ -438,13 +434,15 @@ Deletes generated files. Flags can be combined.
 
 ### `nuke`
 
-Returns the repository to nearly a fresh clone: deletes all generated files, drops the local database, and unwires the repository. Source files, uncommitted work, and the deployed environment are untouched.
+Returns the repository to nearly a fresh clone: deletes all generated files, drops the local database, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages `clean --all` deleted. `deps fetch` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo wire` set up, and the deployed environment are untouched.
 
-- **Depends on:** `clean --all`, `db drop`, `repo unwire`
+- **Depends on:** `clean --all`, `db drop`
 - **Similar:** GNU `make distclean` · Git `git clean -fdx`, which also deletes untracked files
 
 ## Implementation notes
 
-**just.** Use modules for noun groups, so `db migrate` runs as `just db migrate`. This requires a just version with module support. Use `alias` for aliases, and recipe dependencies for prerequisites, which just runs at most once per invocation. Parse flags such as `clean -b -c` in a script the recipe calls.
+**just.** Use modules for noun groups, so `db migrate` runs as `just db migrate`. This requires just 1.47 or later. Use `alias` for aliases, and recipe dependencies for prerequisites, which just runs at most once per invocation. Parse flags such as `clean -b -c` in a script the recipe calls.
+
+A recipe can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a `[private]` submodule. just treats each declaration as a separate recipe, so "at most once" doesn't hold across them: if `repo wire` and `deps fetch` both depend on `machine check`, a command that depends on both runs it twice. Keep prerequisites that are shared this way quick.
 
 **npm scripts.** The commands aren't exposed as package.json scripts. Running them through npm adds `npm run` and its output noise, and mixes them with the scripts npm runs automatically during its lifecycle, such as `install` and `prepare`. Keep package.json scripts limited to what npm's own lifecycle needs.

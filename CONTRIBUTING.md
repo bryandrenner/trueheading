@@ -22,7 +22,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 1. **Install just.**
 
-   [just](https://just.systems/man/en/) runs the command that checks your workstation. Install version 1.31 or later, the first with stable modules, such as with [Homebrew](https://brew.sh):
+   [just](https://just.systems/man/en/) runs the commands that check your workstation and trust its development certificate. Install version 1.47 or later, the first that keeps a private module out of its command list, such as with [Homebrew](https://brew.sh):
 
    ```sh
    brew install just
@@ -82,10 +82,10 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. Create it and trust it once per workstation:
 
    ```sh
-   dotnet dev-certs https --trust
+   just repo wire
    ```
 
-   On macOS, this asks for your password, to add the certificate to your login keychain. To confirm it worked, run `dotnet dev-certs https --check --trust`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -224,6 +224,7 @@ Conventions:
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
+- Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
