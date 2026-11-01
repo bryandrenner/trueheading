@@ -6,6 +6,7 @@
     "EditorConfig.EditorConfig",
     "esbenp.prettier-vscode",
     "ms-dotnettools.csdevkit",
+    "ms-python.python",
     "nrwl.angular-console",
     "vitest.explorer"
   ]

@@ -1,6 +1,6 @@
 # b2c-starter command cheatsheet
 
-Oct 31, 2026 · @William Bryan Drenner
+Nov 1, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
@@ -8,24 +8,22 @@ Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main
 
 ## Setup
 
-A workstation needs Node, Podman, the .NET SDK and a trusted dev certificate; operators also need the AWS CLI, OpenTofu, and SOPS.
+A workstation needs just and Python 3.9 or later, then `just machine prep` installs the rest except Node itself and the trusted dev certificate. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
-| Command                                                                                   | What it does                                                                         |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `nvm install` **(likely)**                                                                | Installs the Node version in `.nvmrc`, before `nvm use` can select it                |
-| `brew install podman`                                                                     | Installs Podman, which runs the scanners and OpenTofu checks in `npm run ci`         |
-| `podman machine init --memory 4096`                                                       | Creates Podman's VM with 4 GiB; the default 2 GiB makes OpenTofu checks die silently |
-| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory                                                     |
-| `brew install --cask dotnet-sdk`                                                          | Installs the .NET SDK (version in `global.json`)                                     |
-| `dotnet dev-certs https --trust`                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts                       |
-| `dotnet dev-certs https --check --trust`                                                  | Confirms the cert is trusted                                                         |
-| `brew install opentofu`                                                                   | Needed by the commit hook's `tofu fmt` if you change `infra/`                        |
-| `brew install awscli opentofu sops`                                                       | Operator tooling for applying infrastructure                                         |
-| `brew install sops age`                                                                   | SOPS plus age, for the keychain-backed key setup                                     |
-| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                |
-| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                 |
+| Command                                                                    | What it does                                                                                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `brew install just`                                                        | Installs just, version 1.31 or later, which runs the `just` commands                                                                                         |
+| `just`                                                                     | Lists the `just` commands                                                                                                                                    |
+| `just machine prep`                                                        | Installs whichever of nvm, Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, age, gh, and jq are missing, and creates Podman's VM with 4 GiB. Safe to rerun |
+| `pyenv install`                                                            | If you use pyenv, installs the Python version in `.python-version`, before `just machine prep`                                                               |
+| `nvm install`                                                              | Installs the Node version in `.nvmrc`, before `nvm use` can select it                                                                                        |
+| `podman machine stop` then `just machine prep` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                       |
+| `dotnet dev-certs https --trust`                                           | Creates and trusts the HTTPS dev cert for Aspire and its hosts                                                                                               |
+| `dotnet dev-certs https --check --trust`                                   | Confirms the cert is trusted                                                                                                                                 |
+| `aws configure sso`                                                        | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                        |
+| `gh auth login` **(likely)**                                               | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                         |
 
 ### Secrets with SOPS and age (macOS)
 
@@ -80,7 +78,7 @@ Run `npm test` often and `npm run ci` before pushing; both go through Nx and rep
 | `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)`                  | Runs the website's built image at `http://localhost:8080`                                         |
 | `podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-api:$(git rev-parse HEAD)` | Runs the API's built image at `http://localhost:8080`; it won't start without `OTEL_SERVICE_NAME` |
 
-In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `api`, `api: tests`, `api: image tests`, `app-host: cross-host tests`, `service-defaults: tests`, `public-website`, `public-website: tests`, `public-website: image tests`, `public-website: smoke tests`, `public-website: tests in current file`. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET.
+In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `api`, `api: tests`, `api: image tests`, `app-host: cross-host tests`, `service-defaults: tests`, `public-website`, `public-website: tests`, `public-website: image tests`, `public-website: smoke tests`, `public-website: tests in current file`, `commands: tests`. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, from C# Dev Kit for .NET, or from the Python extension for the just commands' scripts.
 
 ### Check and test
 
@@ -96,6 +94,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `npx nx test public-website`                                | One project's unit tests                                                                                                                                                   |
 | `npx nx test api-tests`                                     | The API's component tests, which host it in memory                                                                                                                         |
 | `npx nx test service-defaults-tests` **(likely)**           | The service defaults' tests                                                                                                                                                |
+| `npx nx test commands`                                      | Tests of the just commands' Python scripts, against a fake workstation                                                                                                     |
 | `npx nx test api-tests -c ci`                               | Also writes a Cobertura coverage report to the project's `TestResults/`                                                                                                    |
 | `npx nx test-hosts app-host-tests`                          | Cross-host tests, which start the AppHost; never cached                                                                                                                    |
 | `npx nx check-openapi api`                                  | Fails if the API's generated OpenAPI documents differ from what git has staged                                                                                             |

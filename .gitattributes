@@ -20,6 +20,7 @@ Containerfile     text
 .gitignore        text
 .editorconfig     text
 .npmrc            text
+.python-version   text
 .nvmrc            text
 LICENSE           text
 

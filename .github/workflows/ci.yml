@@ -43,6 +43,13 @@ jobs:
           cache: true
           cache-dependency-path: '**/packages.lock.json'
 
+      # The oldest Python that the just commands' scripts support, so that CI
+      # fails if they use anything newer.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
       - name: Install dependencies
         run: npm ci
 

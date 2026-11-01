@@ -28,10 +28,10 @@ While the keychain is unlocked, any process running as you can read the item by 
 
 #### Prerequisites
 
-Install Sops and age:
+Install Sops and age, with [`just machine prep`](../../CONTRIBUTING.md#one-time-workstation-setup):
 
-```
-brew install sops age
+```sh
+just machine prep
 ```
 
 #### Step 1: Configure Sops to look up age identities in keychains
