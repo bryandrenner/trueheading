@@ -23,6 +23,11 @@
       ]
     },
     "roll-out": {},
-    "scan-image": {}
+    "scan-image": {},
+    "watch": {
+      "options": {
+        "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
+      }
+    }
   }
 }

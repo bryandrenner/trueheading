@@ -19,50 +19,51 @@ REPOSITORY_ROOT = Path(dev_loop.__file__).resolve().parents[2]
 
 
 class RunTests(unittest.TestCase):
-    def test_starts_every_app_through_the_app_host_without_a_target(self) -> None:
-        self.assertIn(
-            "apps/app-host/B2cStarter.AppHost.csproj",
-            dev_loop.launch_for("run", None).arguments,
-        )
-
-    def test_watches_a_dotnet_host_without_stopping_to_ask_about_restarts(self) -> None:
-        launch = dev_loop.launch_for("run", "api")
-
-        self.assertEqual(launch.arguments[:2], ("dotnet", "watch"))
-        self.assertEqual(launch.environment["DOTNET_WATCH_RESTART_ON_RUDE_EDIT"], "1")
-
-    def test_starts_the_website_as_the_app_host_does(self) -> None:
+    def test_starts_everything_through_nx_without_a_target(self) -> None:
         self.assertEqual(
-            dev_loop.launch_for("run", "public-website").arguments,
-            ("npm", "run", "dev", "--workspace", "apps/public-website"),
+            dev_loop.command_for("run", None),
+            ("npx", "nx", "run-many", "-t", "start", "--output-style=stream"),
         )
+
+    def test_starts_one_target_through_nx_with_its_keys_reaching_it(self) -> None:
+        expected = {
+            "api": "api:watch",
+            "app-host": "app-host:start",
+            "public-website": "public-website:dev",
+        }
+        for target, nx_task in expected.items():
+            with self.subTest(target):
+                self.assertEqual(
+                    dev_loop.command_for("run", target),
+                    ("npx", "nx", "run", nx_task, "--output-style=stream"),
+                )
 
     def test_rejects_a_test_suite(self) -> None:
         with self.assertRaisesRegex(dev_loop.UnknownTarget, "api, app-host"):
-            dev_loop.launch_for("run", "api-tests")
+            dev_loop.command_for("run", "api-tests")
 
 
 class DebugTests(unittest.TestCase):
-    def test_serves_the_website_with_the_inspector(self) -> None:
-        launch = dev_loop.launch_for("debug", "public-website")
-
-        self.assertEqual(launch.arguments[:2], ("node", "--inspect"))
-        self.assertIn("--ignore-lock", launch.arguments)
+    def test_starts_the_website_through_nx(self) -> None:
+        self.assertEqual(
+            dev_loop.command_for("debug", "public-website"),
+            ("npx", "nx", "run", "public-website:debug", "--output-style=stream"),
+        )
 
     def test_names_the_editor_configuration_for_a_dotnet_host(self) -> None:
         for target in ("api", "app-host"):
             with self.subTest(target), self.assertRaisesRegex(
                 dev_loop.NoShellDebugger, f"start the {target} configuration"
             ):
-                dev_loop.launch_for("debug", target)
+                dev_loop.command_for("debug", target)
 
     def test_rejects_an_unknown_target(self) -> None:
         with self.assertRaises(dev_loop.UnknownTarget):
-            dev_loop.launch_for("debug", "api-tests")
+            dev_loop.command_for("debug", "api-tests")
 
     def test_requires_a_target(self) -> None:
         with self.assertRaisesRegex(dev_loop.UnknownTarget, "needs a target"):
-            dev_loop.launch_for("debug", None)
+            dev_loop.command_for("debug", None)
 
 
 class TestCommandTests(unittest.TestCase):
@@ -76,7 +77,7 @@ class TestCommandTests(unittest.TestCase):
         for command, nx_target in expected.items():
             with self.subTest(command):
                 self.assertEqual(
-                    dev_loop.launch_for(command, None).arguments,
+                    dev_loop.command_for(command, None),
                     (
                         "npx",
                         "nx",
@@ -101,69 +102,67 @@ class TestCommandTests(unittest.TestCase):
         for (command, target), nx_task in expected.items():
             with self.subTest(command=command, target=target):
                 self.assertEqual(
-                    dev_loop.launch_for(command, target).arguments,
+                    dev_loop.command_for(command, target),
                     ("npx", "nx", "run", nx_task, "--output-style=static"),
                 )
 
     def test_rejects_a_target_without_that_kind_of_test(self) -> None:
         # Nothing outside the VPC can reach the API, so it has no smoke test.
         with self.assertRaisesRegex(dev_loop.UnknownTarget, "public-website"):
-            dev_loop.launch_for("smoke-test", "api")
+            dev_loop.command_for("smoke-test", "api")
 
 
 class RepositoryTests(unittest.TestCase):
-    """Catches a table that has gone out of step with what it names."""
+    """Catches a table that has gone out of step with the Nx projects it names."""
 
-    def test_every_tested_project_exists(self) -> None:
-        names = {
-            json.loads(path.read_text())["name"]
-            for root in ("apps", "libs", "commands")
+    def setUp(self) -> None:
+        self.projects = {
+            project["name"]: project.get("targets", {})
+            for root in ("apps", "commands", "infra", "libs")
             for path in (REPOSITORY_ROOT / root).glob("**/project.json")
             if "node_modules" not in path.parts
+            for project in [json.loads(path.read_text())]
         }
+
+    def test_every_tested_project_exists(self) -> None:
         for kind in dev_loop.TEST_KINDS.values():
             for project in kind.projects.values():
                 with self.subTest(project):
-                    self.assertIn(project, names)
+                    self.assertIn(project, self.projects)
 
-    def test_every_launched_project_file_exists(self) -> None:
-        for name, launch in dev_loop.APPS.items():
-            for argument in launch.arguments:
-                if argument.endswith(".csproj"):
-                    with self.subTest(name):
-                        self.assertTrue((REPOSITORY_ROOT / argument).is_file())
+    def test_every_started_project_exists(self) -> None:
+        for nx_task in (*dev_loop.APP_TASKS.values(), *dev_loop.DEBUG_TASKS.values()):
+            with self.subTest(nx_task):
+                self.assertIn(nx_task.split(":")[0], self.projects)
 
-    def test_the_website_debug_launch_finds_astro(self) -> None:
-        launch = dev_loop.DEBUGGABLE_APPS["public-website"]
-
+    def test_only_the_app_host_has_a_start_target(self) -> None:
+        # The AppHost starts every other host, so another `start` target would
+        # have `nx run-many -t start` start that host twice.
         self.assertEqual(
-            (REPOSITORY_ROOT / launch.directory / launch.arguments[2]).resolve(),
-            REPOSITORY_ROOT / "node_modules/astro/bin/astro.mjs",
+            [name for name, targets in self.projects.items() if "start" in targets],
+            ["app-host"],
         )
+
+    def test_the_website_has_its_debug_target(self) -> None:
+        self.assertIn("debug", self.projects["public-website"])
 
 
 class MainTests(unittest.TestCase):
-    def test_replaces_this_process_from_the_launch_directory(self) -> None:
-        with mock.patch.object(dev_loop.os, "chdir") as chdir, mock.patch.object(
-            dev_loop.os, "execvpe"
-        ) as execvpe:
+    def test_replaces_this_process_with_the_command(self) -> None:
+        with mock.patch.object(dev_loop.os, "execvp") as execvp:
             dev_loop.main(["run", "api"])
 
-        chdir.assert_called_once_with(REPOSITORY_ROOT / ".")
-        file, arguments, environment = execvpe.call_args.args
-        self.assertEqual(file, "dotnet")
-        self.assertEqual(arguments, dev_loop.APPS["api"].arguments)
-        self.assertEqual(environment["DOTNET_WATCH_RESTART_ON_RUDE_EDIT"], "1")
+        execvp.assert_called_once_with("npx", dev_loop.command_for("run", "api"))
 
-    def test_prints_why_and_fails_without_launching(self) -> None:
+    def test_prints_why_and_fails_without_starting_anything(self) -> None:
         stderr = io.StringIO()
-        with mock.patch.object(dev_loop.os, "execvpe") as execvpe, (
+        with mock.patch.object(dev_loop.os, "execvp") as execvp, (
             contextlib.redirect_stderr(stderr)
         ):
             exit_code = dev_loop.main(["debug", "api"])
 
         self.assertEqual(exit_code, 1)
-        execvpe.assert_not_called()
+        execvp.assert_not_called()
         self.assertIn("Run and Debug", stderr.getvalue())
 
 

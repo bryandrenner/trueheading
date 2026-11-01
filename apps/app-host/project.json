@@ -4,6 +4,15 @@
   "targets": {
     "run": {
       "continuous": true
+    },
+    "start": {
+      "command": "dotnet watch",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
+      },
+      "dependsOn": ["build"],
+      "continuous": true
     }
   }
 }

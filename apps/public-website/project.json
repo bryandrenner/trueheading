@@ -9,6 +9,14 @@
       "inputs": ["production"],
       "outputs": ["{projectRoot}/dist"]
     },
+    "debug": {
+      "command": "astro dev --ignore-lock",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "NODE_OPTIONS": "--inspect" }
+      },
+      "continuous": true
+    },
     "dev": {
       "command": "astro dev --ignore-lock",
       "options": { "cwd": "{projectRoot}" },

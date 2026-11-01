@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Starts an app or service, or runs a kind of test, by the target's name.
+"""Starts an app or service, or runs a kind of test, through Nx, by the target's name.
 
 A target is what a contributor calls a project, such as `api`, whichever project
 holds its tests. Each recipe's prerequisites have already run `just machine
@@ -19,18 +19,37 @@ import argparse
 import os
 import sys
 from collections.abc import Mapping, Sequence
-from pathlib import Path
 from typing import NamedTuple, Optional
 
-REPOSITORY_ROOT: Path = Path(__file__).resolve().parents[2]
+# Nx's terminal UI holds a long-running target's keys, such as Ctrl+R in `dotnet
+# watch`, until the contributor presses `i`.
+LONG_RUNNING_OUTPUT: str = "--output-style=stream"
 
+# Prints each suite's results, which Nx otherwise hides when they pass, and
+# doesn't interleave suites that run at once.
+TEST_OUTPUT: str = "--output-style=static"
 
-class Launch(NamedTuple):
-    """A process to replace this one with."""
+# Only the AppHost has a `start` target, which a test enforces. It starts every
+# other host, so a `start` target on one of them would start that host twice.
+START_EVERYTHING: tuple[str, ...] = (
+    "npx",
+    "nx",
+    "run-many",
+    "-t",
+    "start",
+    LONG_RUNNING_OUTPUT,
+)
 
-    arguments: tuple[str, ...]
-    directory: str = "."
-    environment: Mapping[str, str] = {}
+# The Nx task that starts each app or service, reloading it when files change.
+# Astro's dev server has no mode without hot reload.
+APP_TASKS: Mapping[str, str] = {
+    "api": "api:watch",
+    "app-host": "app-host:start",
+    "public-website": "public-website:dev",
+}
+
+# The Nx task that starts each app or service that a shell can debug.
+DEBUG_TASKS: Mapping[str, str] = {"public-website": "public-website:debug"}
 
 
 class TestKind(NamedTuple):
@@ -39,43 +58,6 @@ class TestKind(NamedTuple):
     nx_target: str
     projects: Mapping[str, str]
 
-
-# What `run` starts, without a target. It starts every other app and service.
-DEFAULT_APP: str = "app-host"
-
-# A change that hot reload can't apply otherwise stops to ask whether to restart.
-DOTNET_WATCH_ENVIRONMENT: Mapping[str, str] = {"DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1"}
-
-# These bypass Nx, whose terminal UI would keep `dotnet watch` from reading keys,
-# such as Ctrl+R to restart. Astro's dev server has no mode without hot reload.
-APPS: Mapping[str, Launch] = {
-    "api": Launch(
-        ("dotnet", "watch", "--project", "apps/api/B2cStarter.Api.csproj"),
-        environment=DOTNET_WATCH_ENVIRONMENT,
-    ),
-    "app-host": Launch(
-        ("dotnet", "watch", "--project", "apps/app-host/B2cStarter.AppHost.csproj"),
-        environment=DOTNET_WATCH_ENVIRONMENT,
-    ),
-    "public-website": Launch(
-        ("npm", "run", "dev", "--workspace", "apps/public-website"),
-    ),
-}
-
-# `--inspect` rather than `--inspect-brk`, since the pages' server-side code runs
-# on each request, so there's no need to stop the server from starting.
-DEBUGGABLE_APPS: Mapping[str, Launch] = {
-    "public-website": Launch(
-        (
-            "node",
-            "--inspect",
-            "../../node_modules/astro/bin/astro.mjs",
-            "dev",
-            "--ignore-lock",
-        ),
-        directory="apps/public-website",
-    ),
-}
 
 # Each is a recipe in the root justfile. `unit-test` includes the .NET hosts'
 # component tests, which are in the same Nx target, and are as fast.
@@ -110,16 +92,13 @@ def main(arguments: Optional[Sequence[str]] = None) -> int:
     """Replaces this process with the command's, or returns an exit code if it can't."""
     parsed = parse_arguments(arguments)
     try:
-        launch = launch_for(parsed.command, parsed.target)
+        command = command_for(parsed.command, parsed.target)
     except (UnknownTarget, NoShellDebugger) as error:
         print(error, file=sys.stderr)
         return 1
 
     # Replacing this process leaves Ctrl+C, and the exit code, to the command.
-    os.chdir(REPOSITORY_ROOT / launch.directory)
-    os.execvpe(
-        launch.arguments[0], launch.arguments, {**os.environ, **launch.environment}
-    )
+    os.execvp(command[0], command)
 
 
 def parse_arguments(arguments: Optional[Sequence[str]]) -> argparse.Namespace:
@@ -129,53 +108,52 @@ def parse_arguments(arguments: Optional[Sequence[str]]) -> argparse.Namespace:
     return parser.parse_args(arguments)
 
 
-def launch_for(command: str, target: Optional[str]) -> Launch:
+def command_for(command: str, target: Optional[str]) -> tuple[str, ...]:
     """Says what to run for a command and its target, if it has one."""
     if command == "run":
-        return app_launch(target or DEFAULT_APP)
+        return START_EVERYTHING if target is None else app_command(target)
     if command == "debug":
-        return debug_launch(required_target(target))
-    return suite_launch(TEST_KINDS[command], command, target)
+        return debug_command(required_target(target))
+    return suite_command(TEST_KINDS[command], command, target)
 
 
-def app_launch(target: str) -> Launch:
-    if target not in APPS:
-        raise UnknownTarget(unknown_target_message("run", target, APPS))
-    return APPS[target]
+def app_command(target: str) -> tuple[str, ...]:
+    if target not in APP_TASKS:
+        raise UnknownTarget(unknown_target_message("run", target, APP_TASKS))
+    return ("npx", "nx", "run", APP_TASKS[target], LONG_RUNNING_OUTPUT)
 
 
-def debug_launch(target: str) -> Launch:
-    if target not in APPS:
-        raise UnknownTarget(unknown_target_message("debug", target, APPS))
-    if target not in DEBUGGABLE_APPS:
+def debug_command(target: str) -> tuple[str, ...]:
+    if target not in APP_TASKS:
+        raise UnknownTarget(unknown_target_message("debug", target, APP_TASKS))
+    if target not in DEBUG_TASKS:
         # A shell has no way to attach a .NET debugger without another tool, and
         # the editor's configuration already does.
         raise NoShellDebugger(
             f"`just debug {target}` can't attach a debugger from a shell. In VS "
             f"Code's Run and Debug view, start the {target} configuration."
         )
-    return DEBUGGABLE_APPS[target]
+    return ("npx", "nx", "run", DEBUG_TASKS[target], LONG_RUNNING_OUTPUT)
 
 
 def required_target(target: Optional[str]) -> str:
     # The recipe requires it too, so this keeps calls that bypass just from
     # debugging nothing.
     if target is None:
-        raise UnknownTarget(f"`just debug` needs a target: {', '.join(sorted(APPS))}.")
+        raise UnknownTarget(
+            f"`just debug` needs a target: {', '.join(sorted(APP_TASKS))}."
+        )
     return target
 
 
-def suite_launch(kind: TestKind, command: str, target: Optional[str]) -> Launch:
-    # Static output prints each suite's results, which Nx otherwise hides when
-    # they pass, and doesn't interleave suites that run at once.
-    output_style = "--output-style=static"
+def suite_command(
+    kind: TestKind, command: str, target: Optional[str]
+) -> tuple[str, ...]:
     if target is None:
-        return Launch(("npx", "nx", "run-many", "-t", kind.nx_target, output_style))
+        return ("npx", "nx", "run-many", "-t", kind.nx_target, TEST_OUTPUT)
     if target not in kind.projects:
         raise UnknownTarget(unknown_target_message(command, target, kind.projects))
-    return Launch(
-        ("npx", "nx", "run", f"{kind.projects[target]}:{kind.nx_target}", output_style)
-    )
+    return ("npx", "nx", "run", f"{kind.projects[target]}:{kind.nx_target}", TEST_OUTPUT)
 
 
 def unknown_target_message(

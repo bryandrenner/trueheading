@@ -10,7 +10,7 @@
     "prepare": "husky",
     "test": "nx run-many -t typecheck lint build test",
     "ci": "nx run-many -t typecheck lint build test test-hosts check-openapi image test-image scan-image tofu-check tflint scan-secrets scan-dependencies -c ci",
-    "start": "nx run app-host:run"
+    "start": "nx run-many -t start --output-style=stream"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

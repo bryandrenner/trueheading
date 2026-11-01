@@ -287,7 +287,7 @@ The one command to run after cloning and at the start of each day. It catches up
 
 Starts an app or service, and reruns or hot-reloads it when files change, if the target supports that. There's no separate command to run a target without watching it.
 
-In this repository, every target supports it. Bare `run` starts the Aspire AppHost, which starts every other app and service.
+In this repository, every target supports it, and each runs through Nx. Bare `run` runs `nx run-many -t start`. Only the Aspire AppHost has that target, and it starts every other app and service, so Nx builds what's needed and Aspire supervises what's running.
 
 - **Usage:** `run [target]`
 - **Aliases:** `start`, `dev`

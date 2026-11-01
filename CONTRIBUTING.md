@@ -136,7 +136,11 @@ export AWS_PROFILE=b2c-starter-dev
 just run
 ```
 
-This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same, and `npm start` does too, but without reloading.
+This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same, and `npm start` does too, except that it doesn't restore dependencies first.
+
+Nx and Aspire have separate jobs here. `just run` and `npm start` run `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice.
+
+Long-running commands pass `--output-style=stream`. Without it, Nx's terminal UI holds your keys, such as Ctrl+R to restart in `dotnet watch`, until you press `i`.
 
 `dotnet watch` may print `Failed to read '...staticwebassets.development.json'`. It doesn't affect hot reload, and nothing in this repository sets that path.
 
@@ -237,7 +241,7 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `test-image` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `test-image`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
-- A new host, or test suite, goes in the tables in [dev_loop.py](commands/dev_loop/dev_loop.py), so that `just run` or its kind's test command can name it. A new kind of test also needs a recipe in the [justfile](justfile).
+- A new host, or test suite, goes in the tables in [dev_loop.py](commands/dev_loop/dev_loop.py), so that `just run` or its kind's test command can name it. Each entry names an Nx target, so what the command does stays in Nx. A host's target to start it alone is named anything but `start`, such as `watch` or `dev`. A new kind of test also needs a recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
@@ -432,7 +436,7 @@ npx nx build public-website
 This is performed as a part of `npm test` and `npm run ci`.
 
 > [!NOTE]
-> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, its Nx target, and `just debug public-website` pass it, so that they keep control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
+> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, and its `dev` and `debug` Nx targets, pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
 
 **Build, test, and scan a deployable's image:**
 
