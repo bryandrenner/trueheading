@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "infra-api",
+  "targets": {
+    "clean": {},
+    "tflint": {},
+    "tofu-check": {}
+  }
+}

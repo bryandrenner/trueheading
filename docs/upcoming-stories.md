@@ -177,7 +177,7 @@ Notes:
 
 - The instance goes in a new `infra/database` configuration (see [The configurations](infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
 - Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness).
-- The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `database` after `platform` in [`infra/environment.sh`](../infra/environment.sh)'s layers.
+- The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `infra/database` after `infra/platform`, before the deployables' configurations, in [`infra/environment.sh`](../infra/environment.sh)'s list.
 
 ### 19. Migrate before every start and rollout
 
@@ -279,7 +279,8 @@ Acceptance:
 
 Notes:
 
-- The BFF calls the API through the internal load balancer, at the platform's `internal_load_balancer_dns_name` output. Narrow the internal load balancer's ingress from the whole VPC to the web client's security group.
+- The web client's infrastructure goes in its own configuration, in an `infra/` folder beside its code (see [Adding a deployable](infrastructure.md#adding-a-deployable)). With three deployables, consider extracting what they repeat into a module.
+- The BFF calls the API through the internal load balancer, at the `internal_load_balancer_dns_name` output of [the API's configuration](../apps/api/infra). Narrow the internal load balancer's ingress from the whole VPC to the web client's security group: remove the VPC rule from the API's configuration, and add a rule for the web client's security group to the web client's, so that it goes when the web client does.
 - The homepage image is built once for every environment, so the link's host can't be baked into the build. nginx can fill it in at startup from an environment variable, using its templates feature.
 
 ## Observability

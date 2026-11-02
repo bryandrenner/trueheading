@@ -37,8 +37,8 @@ main() {
   local architecture
   architecture=$(podman image inspect --format '{{.Architecture}}' "$local_image") ||
     fail "Podman has no image ${local_image}. Build it with: npx nx image ${deployable}"
-  # The services run on x86-64 (see infra/platform), which CI's runners build
-  # for. An image built on an Arm workstation would never start.
+  # The services run on x86-64 (see each deployable's infra/ folder), which
+  # CI's runners build for. An image built on an Arm workstation would never start.
   if [[ $architecture != amd64 ]]; then
     fail "${local_image} is built for ${architecture}, but the services run on amd64. Push it from the deploy workflow instead."
   fi

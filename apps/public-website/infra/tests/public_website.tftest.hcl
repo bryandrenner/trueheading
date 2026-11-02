@@ -1,0 +1,389 @@
+# Plans and applies the public website's configuration against a mocked AWS
+# provider, so these run offline, with no AWS credentials. The mocked lookups
+# stand in for what the platform and network configurations create.
+
+mock_provider "aws" {
+  # Otherwise the mock renders each policy document as a random string, which
+  # the resources that use them reject as invalid JSON. The tests check the
+  # documents' statements instead.
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{}"
+    }
+  }
+
+  mock_data "aws_ecs_cluster" {
+    defaults = {
+      arn = "arn:aws:ecs:us-east-1:123456789012:cluster/b2c-starter-dev"
+    }
+  }
+
+  mock_data "aws_lb" {
+    defaults = {
+      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/b2c-starter-dev/0123456789abcdef"
+    }
+  }
+
+  mock_data "aws_lb_listener" {
+    defaults = {
+      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:listener/app/b2c-starter-dev/0123456789abcdef/0123456789abcdef"
+    }
+  }
+
+  mock_data "aws_security_group" {
+    defaults = {
+      id = "sg-0123456789abcdef0"
+    }
+  }
+
+  mock_data "aws_subnets" {
+    defaults = {
+      ids = ["subnet-0000000000000000a", "subnet-0000000000000000b"]
+    }
+  }
+
+  mock_data "aws_vpc" {
+    defaults = {
+      id = "vpc-0123456789abcdef0"
+    }
+  }
+
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = {
+      arn = "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-dev-public-website"
+    }
+  }
+
+  mock_resource "aws_ecr_repository" {
+    defaults = {
+      arn            = "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-public-website"
+      repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-public-website"
+    }
+  }
+
+  mock_resource "aws_ecs_task_definition" {
+    defaults = {
+      arn = "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-public-website:1"
+    }
+  }
+
+  mock_resource "aws_iam_role" {
+    defaults = {
+      arn = "arn:aws:iam::123456789012:role/b2c-starter-dev-public-website-task-execution"
+    }
+  }
+
+  mock_resource "aws_lb_target_group" {
+    defaults = {
+      arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/tf-20261030000000000000000001/0123456789abcdef"
+    }
+  }
+
+  mock_resource "aws_security_group" {
+    defaults = {
+      id = "sg-0000000000000000b"
+    }
+  }
+}
+
+variables {
+  aws_account_id   = "123456789012"
+  base_domain      = "b2cstarter.example.com"
+  environment      = "dev"
+  region           = "us-east-1"
+  state_passphrase = "a-test-passphrase-of-adequate-length"
+}
+
+# A rename in the platform or network configuration can't fail these, since
+# their resources are mocked, so these pin the names they're looked up by.
+run "looks_up_the_platform_by_name" {
+  command = plan
+
+  assert {
+    condition     = data.aws_ecs_cluster.main.cluster_name == "b2c-starter-dev"
+    error_message = "The cluster should be looked up by the name that the platform configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_lb.main.name == "b2c-starter-dev"
+    error_message = "The load balancer should be looked up by the name that the platform configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_lb_listener.https.load_balancer_arn == data.aws_lb.main.arn && data.aws_lb_listener.https.port == 443
+    error_message = "The HTTPS listener should be looked up by its load balancer and its port."
+  }
+
+  assert {
+    condition     = data.aws_security_group.load_balancer.name == "b2c-starter-dev-load-balancer"
+    error_message = "The load balancer's security group should be looked up by the name that the platform configuration gives it."
+  }
+}
+
+run "looks_up_the_network_by_name" {
+  command = plan
+
+  assert {
+    condition     = data.aws_vpc.main.tags.Name == "b2c-starter-dev"
+    error_message = "The VPC should be looked up by the name that the network configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_subnets.private.tags.Tier == "private"
+    error_message = "The tasks' subnets should be looked up by their tier."
+  }
+}
+
+run "gives_the_public_website_a_registry_with_immutable_tags" {
+  command = plan
+
+  assert {
+    condition     = aws_ecr_repository.public_website.name == "b2c-starter-public-website"
+    error_message = "The registry should be named for the image."
+  }
+
+  assert {
+    condition     = aws_ecr_repository.public_website.image_tag_mutability == "IMMUTABLE"
+    error_message = "The registry's tags should be immutable, so a commit's SHA always names the same image."
+  }
+}
+
+run "outputs_the_registry" {
+  command = apply
+
+  assert {
+    condition     = output.repository_url == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-public-website"
+    error_message = "The registry should be an output."
+  }
+}
+
+# The mocked provider accepts any description, but EC2 accepts only these
+# characters, at create time.
+run "describes_the_security_groups_in_characters_that_ec2_accepts" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for description in [
+        aws_security_group.public_website.description,
+        aws_vpc_security_group_egress_rule.load_balancer_to_public_website.description,
+        aws_vpc_security_group_egress_rule.public_website_https.description,
+        aws_vpc_security_group_ingress_rule.public_website_from_load_balancer.description,
+      ] :
+      can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{1,255}$", description))
+    ])
+    error_message = "Security group and rule descriptions may only hold letters, digits, spaces, and . _-:/()#,@[]+=&;{}!$*, up to 255 characters."
+  }
+}
+
+run "serves_the_public_website_at_the_base_domain" {
+  command = apply
+
+  assert {
+    condition = (
+      one(one(aws_lb_listener_rule.public_website.condition).host_header).values == toset(["b2cstarter.example.com"])
+      && aws_lb_listener_rule.public_website.listener_arn == data.aws_lb_listener.https.arn
+    )
+    error_message = "HTTPS requests for the base domain should have their own rule."
+  }
+
+  assert {
+    condition = (
+      one(aws_lb_listener_rule.public_website.action).type == "forward"
+      && one(aws_lb_listener_rule.public_website.action).target_group_arn == aws_lb_target_group.public_website.arn
+    )
+    error_message = "The base domain's rule should forward to the public website's target group."
+  }
+
+  assert {
+    condition = (
+      aws_lb_target_group.public_website.target_type == "ip"
+      && aws_lb_target_group.public_website.port == 8080
+      && aws_lb_target_group.public_website.protocol == "HTTP"
+    )
+    error_message = "The target group should send plain HTTP to each task's own address, on nginx's unprivileged port."
+  }
+
+  assert {
+    condition = (
+      one(aws_lb_target_group.public_website.health_check).path == "/"
+      && one(aws_lb_target_group.public_website.health_check).matcher == "200"
+    )
+    error_message = "A task should be healthy only while it serves the homepage."
+  }
+}
+
+run "runs_the_public_website_in_the_private_subnets" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_ecs_service.public_website.name == "b2c-starter-dev-public-website"
+      && aws_ecs_service.public_website.cluster == data.aws_ecs_cluster.main.arn
+    )
+    error_message = "The service should be named for the environment and the deployable, as the deploy workflow expects."
+  }
+
+  assert {
+    condition = (
+      !one(aws_ecs_service.public_website.network_configuration).assign_public_ip
+      && toset(one(aws_ecs_service.public_website.network_configuration).subnets) == toset(["subnet-0000000000000000a", "subnet-0000000000000000b"])
+      && data.aws_subnets.private.tags.Tier == "private"
+    )
+    error_message = "The tasks should run in the private subnets, with no public IP address."
+  }
+
+  assert {
+    condition = (
+      one(aws_ecs_service.public_website.load_balancer).container_name == "public-website"
+      && one(aws_ecs_service.public_website.load_balancer).container_port == 8080
+      && one(aws_ecs_service.public_website.load_balancer).target_group_arn == aws_lb_target_group.public_website.arn
+    )
+    error_message = "The service should register its container's port in the target group."
+  }
+
+  assert {
+    condition     = aws_ecs_service.public_website.propagate_tags == "SERVICE"
+    error_message = "The tasks should carry the service's tags, so the budget counts their cost."
+  }
+}
+
+run "rolls_back_a_rollout_that_fails" {
+  command = plan
+
+  assert {
+    condition = (
+      one(aws_ecs_service.public_website.deployment_circuit_breaker).enable
+      && one(aws_ecs_service.public_website.deployment_circuit_breaker).rollback
+    )
+    error_message = "A rollout whose tasks keep failing should roll back to the previous version."
+  }
+}
+
+run "shapes_the_public_websites_task_for_the_deploy_workflow" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_ecs_task_definition.public_website.family == "b2c-starter-dev-public-website"
+      && aws_ecs_task_definition.public_website.requires_compatibilities == toset(["FARGATE"])
+      && aws_ecs_task_definition.public_website.network_mode == "awsvpc"
+    )
+    error_message = "The task definition's family should be named as the deploy workflow expects, for Fargate."
+  }
+
+  assert {
+    condition     = one(aws_ecs_task_definition.public_website.runtime_platform).cpu_architecture == "X86_64"
+    error_message = "The task should run on x86-64, which the deploy workflow builds and pushes."
+  }
+
+  assert {
+    condition = (
+      one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).name == "public-website"
+      && one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).image == "123456789012.dkr.ecr.us-east-1.amazonaws.com/b2c-starter-public-website:not-yet-deployed"
+    )
+    error_message = "The container should be named for the deployable, with a placeholder image from its registry, which each rollout replaces."
+  }
+
+  assert {
+    condition = (
+      one(jsondecode(aws_ecs_task_definition.public_website.container_definitions)).logConfiguration.options.awslogs-group == "/ecs/b2c-starter-dev-public-website"
+      && aws_cloudwatch_log_group.public_website.retention_in_days > 0
+    )
+    error_message = "The tasks' output should go to a log group that expires it."
+  }
+}
+
+run "lets_ecs_pull_the_image_and_write_logs_and_nothing_more" {
+  command = apply
+
+  assert {
+    condition     = aws_iam_role.public_website_task_execution.name == "b2c-starter-dev-public-website-task-execution"
+    error_message = "The task execution role should end in `-task-execution`, which the deploy role may pass to ECS."
+  }
+
+  assert {
+    condition = toset(one([
+      for principal in data.aws_iam_policy_document.ecs_tasks_trust.statement[0].principals :
+      principal.identifiers if principal.type == "Service"
+    ])) == toset(["ecs-tasks.amazonaws.com"])
+    error_message = "Only ECS tasks should assume the task execution role."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.public_website_task_execution.statement :
+      statement.resources if statement.resources != toset(["*"])
+      ])) == toset([
+      "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-public-website",
+      "arn:aws:logs:us-east-1:123456789012:log-group:/ecs/b2c-starter-dev-public-website:*",
+    ])
+    error_message = "The task execution role should reach only the public website's registry and log group."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.public_website_task_execution.statement :
+      statement.actions if statement.resources == toset(["*"])
+    ])) == toset(["ecr:GetAuthorizationToken"])
+    error_message = "Only ECR's authorization token, which isn't scoped to a repository, should apply to every resource."
+  }
+}
+
+run "lets_only_the_load_balancer_reach_the_public_website" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_vpc_security_group_ingress_rule.public_website_from_load_balancer.security_group_id == "sg-0000000000000000b"
+      && aws_vpc_security_group_ingress_rule.public_website_from_load_balancer.referenced_security_group_id == "sg-0123456789abcdef0"
+      && aws_vpc_security_group_ingress_rule.public_website_from_load_balancer.from_port == 8080
+      && aws_vpc_security_group_ingress_rule.public_website_from_load_balancer.to_port == 8080
+    )
+    error_message = "The tasks should accept connections only from the load balancer, on nginx's port."
+  }
+
+  assert {
+    condition = (
+      aws_vpc_security_group_egress_rule.load_balancer_to_public_website.security_group_id == "sg-0123456789abcdef0"
+      && aws_vpc_security_group_egress_rule.load_balancer_to_public_website.referenced_security_group_id == "sg-0000000000000000b"
+      && aws_vpc_security_group_egress_rule.load_balancer_to_public_website.from_port == 8080
+    )
+    error_message = "The load balancer should reach the tasks on nginx's port."
+  }
+
+  assert {
+    condition     = one(aws_ecs_service.public_website.network_configuration).security_groups == toset(["sg-0000000000000000b"])
+    error_message = "The tasks should be in their own security group."
+  }
+}
+
+run "rejects_an_uppercase_base_domain" {
+  command = plan
+
+  variables {
+    base_domain = "B2CStarter.example.com"
+  }
+
+  expect_failures = [var.base_domain]
+}
+
+run "rejects_a_malformed_account_id" {
+  command = plan
+
+  variables {
+    aws_account_id = "REPLACE_WITH_THE_DEV_ACCOUNT_ID"
+  }
+
+  expect_failures = [var.aws_account_id]
+}
+
+run "rejects_a_short_state_passphrase" {
+  command = plan
+
+  variables {
+    state_passphrase = "too-short"
+  }
+
+  expect_failures = [var.state_passphrase]
+}

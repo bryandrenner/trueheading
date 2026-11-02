@@ -2,19 +2,12 @@
 # only from inside the VPC, such as from the web client's BFF. The public `api.`
 # host arrives with personal API keys (see docs/upcoming-epics.md).
 #
-# OpenTofu owns the service and its task definition's shape, and the deploy
-# workflow owns which image runs, as for the public website (see
-# public_website.tf).
-
-locals {
-  api = {
-    # The name of its Nx project, its container, and its log stream prefix.
-    name = "api"
-    # ASP.NET Core's port in Microsoft's images, which set it through
-    # `ASPNETCORE_HTTP_PORTS`.
-    port = 8080
-  }
-}
+# OpenTofu owns the service and its task definition's shape, such as its
+# resources, ports, roles, and logging. The deploy workflow owns which image
+# runs: each rollout registers a revision of the family's latest task
+# definition with only the image changed, then points the service at it. So
+# the service ignores changes to its task definition here, and a change to the
+# shape reaches the service with the next rollout.
 
 # What ECS needs to start the tasks: to pull the image, and to send the tasks'
 # output to their log group. The tasks themselves get no role, since the API
@@ -34,7 +27,7 @@ data "aws_iam_policy_document" "api_task_execution" {
       "ecr:GetDownloadUrlForLayer",
     ]
     effect    = "Allow"
-    resources = [aws_ecr_repository.deployable[local.api.name].arn]
+    resources = [aws_ecr_repository.api.arn]
   }
 
   statement {
@@ -44,6 +37,25 @@ data "aws_iam_policy_document" "api_task_execution" {
     ]
     effect    = "Allow"
     resources = ["${aws_cloudwatch_log_group.api.arn}:*"]
+  }
+}
+
+# Lets ECS assume the task execution role, only for this account's tasks.
+data "aws_iam_policy_document" "ecs_tasks_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    effect  = "Allow"
+
+    principals {
+      identifiers = ["ecs-tasks.amazonaws.com"]
+      type        = "Service"
+    }
+
+    condition {
+      test     = "StringEquals"
+      values   = [var.aws_account_id]
+      variable = "aws:SourceAccount"
+    }
   }
 }
 
@@ -59,7 +71,7 @@ resource "aws_ecs_service" "api" {
   # rule, before the service can register tasks in it.
   depends_on = [aws_lb_listener_rule.api]
 
-  cluster         = aws_ecs_cluster.main.arn
+  cluster         = data.aws_ecs_cluster.main.arn
   desired_count   = 1
   name            = "${local.name_prefix}-${local.api.name}"
   task_definition = aws_ecs_task_definition.api.arn
@@ -103,7 +115,7 @@ resource "aws_ecs_service" "api" {
 # The shape of the task, which the deploy workflow copies for each rollout.
 # Its image is a placeholder tag, which no build pushes, so until the first
 # rollout after this configuration is applied, the service's tasks fail to
-# start. So applying the platform is followed by a rollout (see
+# start. So applying this configuration is followed by a rollout (see
 # docs/infrastructure.md).
 resource "aws_ecs_task_definition" "api" {
   cpu                      = 256
@@ -116,7 +128,7 @@ resource "aws_ecs_task_definition" "api" {
   container_definitions = jsonencode([
     {
       essential = true
-      image     = "${aws_ecr_repository.deployable[local.api.name].repository_url}:not-yet-deployed"
+      image     = "${aws_ecr_repository.api.repository_url}:not-yet-deployed"
       name      = local.api.name
 
       # The API refuses to start without a name for its telemetry. It leaves

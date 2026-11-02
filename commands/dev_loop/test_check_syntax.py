@@ -75,6 +75,24 @@ class CheckSyntaxTests(unittest.TestCase):
     def test_fails_when_opentofu_cant_parse_a_file(self) -> None:
         self.assertEqual(self.run_main(tofu=2)[0], 1)
 
+    def test_parses_each_deployables_opentofu_files_but_not_its_packages(self) -> None:
+        (self.root / "apps/api/infra").mkdir(parents=True)
+        (self.root / "apps/api/node_modules").mkdir()
+        tofu_commands: list[Sequence[str]] = []
+
+        def fake_run(
+            command: Sequence[str], **kwargs: object
+        ) -> subprocess.CompletedProcess:
+            tofu_commands.append(command)
+            return subprocess.CompletedProcess(command, 0)
+
+        with mock.patch.object(check_syntax.subprocess, "run", fake_run):
+            check_syntax.tofu_files_parse()
+
+        self.assertEqual(
+            tuple(tofu_commands[0][-2:]), ("infra", str(Path("apps/api/infra")))
+        )
+
     def test_fails_when_csharpier_cant_parse_a_file(self) -> None:
         exit_code, stderr = self.run_main(
             csharpier=(

@@ -24,6 +24,14 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <LocalRegistry>Podman</LocalRegistry>
   </PropertyGroup>
+  <!--
+    The API's OpenTofu configuration is its own Nx project, and no part of the
+    host. Without this, the SDK's default globs would copy its `project.json`
+    into the build's output and the image.
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);infra/**</DefaultItemExcludes>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />

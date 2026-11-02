@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Brings an environment's hourly-charged layers up or down, each in its turn,
-# so that tearing them down while no one's using the environment is one
-# command. The layers before them, such as dns and cost-alerts, are left alone.
+# Brings an environment's hourly-charged configurations up or down, each in its
+# turn, so that tearing them down while no one's using the environment is one
+# command. The ones before them, such as dns and cost-alerts, are left alone.
 # OpenTofu still shows each plan, and asks before changing anything. See
 # docs/infrastructure.md.
 #
@@ -13,7 +13,10 @@
 set -euo pipefail
 
 # In the order they're applied, and the reverse of the order they're destroyed.
-readonly hourly_charged_layers=(network platform)
+# Each deployable's configuration uses the platform's resources, and its rules
+# reference the platform's security groups, so it's applied after the platform,
+# and destroyed before it.
+readonly hourly_charged_configurations=(infra/network infra/platform apps/api/infra apps/public-website/infra)
 
 main() {
   if [[ $# -ne 2 || ! $1 =~ ^(up|down)$ ]]; then
@@ -41,25 +44,25 @@ main() {
   fi
 
   if [[ $direction == up ]]; then
-    for layer in "${hourly_charged_layers[@]}"; do
-      run_tofu "$secrets_file" "$environment" "$layer" apply
+    for configuration in "${hourly_charged_configurations[@]}"; do
+      run_tofu "$secrets_file" "$environment" "$configuration" apply
     done
-    # The platform's registries come back empty, and its services start on a
+    # Each deployable's registry comes back empty, and its service starts on a
     # placeholder image, so nothing is served until a rollout.
     echo "==> To serve the deployables again, roll out main: gh workflow run deploy.yml --ref main"
   else
-    for ((index = ${#hourly_charged_layers[@]} - 1; index >= 0; index--)); do
-      run_tofu "$secrets_file" "$environment" "${hourly_charged_layers[index]}" destroy
+    for ((index = ${#hourly_charged_configurations[@]} - 1; index >= 0; index--)); do
+      run_tofu "$secrets_file" "$environment" "${hourly_charged_configurations[index]}" destroy
     done
   fi
 }
 
 run_tofu() {
-  local -r secrets_file=$1 environment=$2 layer=$3 command=$4
+  local -r secrets_file=$1 environment=$2 configuration=$3 command=$4
 
-  echo "==> ${command} ${layer} in ${environment}"
-  sops exec-env "$secrets_file" "tofu -chdir=infra/${layer} init -input=false -var-file=${environment}.tfvars"
-  sops exec-env "$secrets_file" "tofu -chdir=infra/${layer} ${command} -var-file=${environment}.tfvars"
+  echo "==> ${command} ${configuration} in ${environment}"
+  sops exec-env "$secrets_file" "tofu -chdir=${configuration} init -input=false -var-file=${environment}.tfvars"
+  sops exec-env "$secrets_file" "tofu -chdir=${configuration} ${command} -var-file=${environment}.tfvars"
 }
 
 fail() {

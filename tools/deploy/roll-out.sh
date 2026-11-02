@@ -3,8 +3,8 @@
 # waits until the service is stable. The `roll-out` Nx target runs it, after
 # pushing the image. See CONTRIBUTING.md.
 #
-# OpenTofu owns each task definition's shape (see infra/platform). A rollout
-# registers a copy of the family's latest revision, with only the deployable's
+# OpenTofu owns each task definition's shape (see the deployable's infra/
+# folder, such as apps/public-website/infra). A rollout registers a copy of the family's latest revision, with only the deployable's
 # container image changed, and points the service at it. If the service
 # already runs exactly that, it registers and changes nothing, so running it
 # again for the same commit only waits and checks.
@@ -53,7 +53,7 @@ main() {
 
   cd "$(dirname "$0")/../.."
 
-  # Named as infra/platform names them.
+  # Named as infra/platform and the deployable's infra/ folder name them.
   local -r cluster="b2c-starter-${environment}"
   local -r service="${cluster}-${deployable}"
   local -r family=$service
@@ -66,7 +66,7 @@ main() {
   local current_arn
   current_arn=$(aws ecs describe-services --cluster "$cluster" --services "$service" --query 'services[0].taskDefinition' --output text)
   if [[ $current_arn == None ]]; then
-    fail "There's no service ${service} in the cluster ${cluster}. Apply infra/platform first (see docs/infrastructure.md)."
+    fail "There's no service ${service} in the cluster ${cluster}. Apply apps/${deployable}/infra first (see docs/infrastructure.md)."
   fi
 
   local wanted

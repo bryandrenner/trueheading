@@ -263,7 +263,7 @@ From docs/infrastructure.md:
 ```sh
 target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'   # ["healthy"]
-dig +short "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
+dig +short "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=apps/api/infra output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
 curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no public host
 ```
 

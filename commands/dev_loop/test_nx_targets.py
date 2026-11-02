@@ -16,7 +16,14 @@ class NxTargetTests(unittest.TestCase):
         # Not `**/project.json`, since a .NET build copies the file into `bin/`.
         self.projects = {
             project["name"]: project.get("targets", {})
-            for pattern in (".", "apps/*", "commands", "infra/*", "libs/*")
+            for pattern in (
+                ".",
+                "apps/*",
+                "apps/*/infra",
+                "commands",
+                "infra/*",
+                "libs/*",
+            )
             for path in REPOSITORY_ROOT.glob(f"{pattern}/project.json")
             for project in [json.loads(path.read_text())]
         }

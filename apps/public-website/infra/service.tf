@@ -7,12 +7,22 @@
 # the service ignores changes to its task definition here, and a change to the
 # shape reaches the service with the next rollout.
 
-locals {
-  public_website = {
-    # The name of its Nx project, its container, and its log stream prefix.
-    name = "public-website"
-    # nginx's unprivileged port. See apps/public-website/nginx/default.conf.
-    port = 8080
+# Lets ECS assume the task execution role, only for this account's tasks.
+data "aws_iam_policy_document" "ecs_tasks_trust" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    effect  = "Allow"
+
+    principals {
+      identifiers = ["ecs-tasks.amazonaws.com"]
+      type        = "Service"
+    }
+
+    condition {
+      test     = "StringEquals"
+      values   = [var.aws_account_id]
+      variable = "aws:SourceAccount"
+    }
   }
 }
 
@@ -34,7 +44,7 @@ data "aws_iam_policy_document" "public_website_task_execution" {
       "ecr:GetDownloadUrlForLayer",
     ]
     effect    = "Allow"
-    resources = [aws_ecr_repository.deployable[local.public_website.name].arn]
+    resources = [aws_ecr_repository.public_website.arn]
   }
 
   statement {
@@ -59,7 +69,7 @@ resource "aws_ecs_service" "public_website" {
   # rule, before the service can register tasks in it.
   depends_on = [aws_lb_listener_rule.public_website]
 
-  cluster         = aws_ecs_cluster.main.arn
+  cluster         = data.aws_ecs_cluster.main.arn
   desired_count   = 1
   name            = "${local.name_prefix}-${local.public_website.name}"
   task_definition = aws_ecs_task_definition.public_website.arn
@@ -102,8 +112,8 @@ resource "aws_ecs_service" "public_website" {
 # The shape of the task, which the deploy workflow copies for each rollout.
 # Its image is a placeholder tag, which no build pushes, so until the first
 # rollout after this configuration is applied, the service's tasks fail to
-# start, and the base domain answers with a 503. So applying the platform is
-# followed by a rollout (see docs/infrastructure.md).
+# start, and the base domain answers with a 503. So applying this configuration
+# is followed by a rollout (see docs/infrastructure.md).
 resource "aws_ecs_task_definition" "public_website" {
   cpu                      = 256
   execution_role_arn       = aws_iam_role.public_website_task_execution.arn
@@ -115,7 +125,7 @@ resource "aws_ecs_task_definition" "public_website" {
   container_definitions = jsonencode([
     {
       essential = true
-      image     = "${aws_ecr_repository.deployable[local.public_website.name].repository_url}:not-yet-deployed"
+      image     = "${aws_ecr_repository.public_website.repository_url}:not-yet-deployed"
       name      = local.public_website.name
 
       logConfiguration = {
@@ -158,9 +168,12 @@ resource "aws_iam_role_policy" "public_website_task_execution" {
   role   = aws_iam_role.public_website_task_execution.id
 }
 
+# With no priority, so the provider takes the next free one. Every deployable's
+# rule on this listener comes from its own configuration, so nothing would catch
+# two choosing the same one before an apply. Each rule matches its own host, so
+# their order doesn't matter.
 resource "aws_lb_listener_rule" "public_website" {
-  listener_arn = aws_lb_listener.https.arn
-  priority     = 100
+  listener_arn = data.aws_lb_listener.https.arn
 
   action {
     target_group_arn = aws_lb_target_group.public_website.arn
@@ -214,12 +227,14 @@ resource "aws_security_group" "public_website" {
   vpc_id      = data.aws_vpc.main.id
 }
 
+# On the platform's security group, but here, since only this deployable needs
+# it, and it goes when this deployable does.
 resource "aws_vpc_security_group_egress_rule" "load_balancer_to_public_website" {
   description                  = "HTTP to the public website tasks."
   from_port                    = local.public_website.port
   ip_protocol                  = "tcp"
   referenced_security_group_id = aws_security_group.public_website.id
-  security_group_id            = aws_security_group.load_balancer.id
+  security_group_id            = data.aws_security_group.load_balancer.id
   to_port                      = local.public_website.port
 }
 
@@ -236,7 +251,7 @@ resource "aws_vpc_security_group_ingress_rule" "public_website_from_load_balance
   description                  = "HTTP from the load balancer."
   from_port                    = local.public_website.port
   ip_protocol                  = "tcp"
-  referenced_security_group_id = aws_security_group.load_balancer.id
+  referenced_security_group_id = data.aws_security_group.load_balancer.id
   security_group_id            = aws_security_group.public_website.id
   to_port                      = local.public_website.port
 }

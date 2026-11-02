@@ -49,8 +49,21 @@ def prettier_files_parse() -> bool:
 
 
 def tofu_files_parse() -> bool:
+    # Each deployable's configuration by name, rather than all of `apps`, since
+    # `-recursive` would also descend into each project's `node_modules`.
+    deployable_configurations = sorted(
+        str(path) for path in Path().glob("apps/*/infra")
+    )
     return run(
-        ("tofu", "fmt", "-check", "-list=false", "-recursive", "infra")
+        (
+            "tofu",
+            "fmt",
+            "-check",
+            "-list=false",
+            "-recursive",
+            "infra",
+            *deployable_configurations,
+        )
     ).returncode in (0, TOFU_UNFORMATTED)
 
 

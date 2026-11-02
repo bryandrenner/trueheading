@@ -22,23 +22,3 @@ resource "aws_ecs_cluster_capacity_providers" "main" {
     weight            = 1
   }
 }
-
-# Lets ECS assume each deployable's task execution role, only for this
-# account's tasks.
-data "aws_iam_policy_document" "ecs_tasks_trust" {
-  statement {
-    actions = ["sts:AssumeRole"]
-    effect  = "Allow"
-
-    principals {
-      identifiers = ["ecs-tasks.amazonaws.com"]
-      type        = "Service"
-    }
-
-    condition {
-      test     = "StringEquals"
-      values   = [var.aws_account_id]
-      variable = "aws:SourceAccount"
-    }
-  }
-}

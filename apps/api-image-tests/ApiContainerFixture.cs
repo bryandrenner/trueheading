@@ -4,7 +4,7 @@ namespace B2cStarter.Api.Image.Tests;
 /// Runs the API's image, as <c>nx image api</c> built it for <c>HEAD</c>, in a
 /// container, once for a test class, and removes the container after its last
 /// test. The container gets only the settings that the task definition in
-/// <c>infra/platform/api.tf</c> sets, and publishes its port on loopback.
+/// <c>apps/api/infra/service.tf</c> sets, and publishes its port on loopback.
 /// </summary>
 /// <example>
 /// <code>

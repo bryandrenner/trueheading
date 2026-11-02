@@ -1,7 +1,7 @@
-# The environment's platform: the ECS cluster that runs every deployable, a
-# registry for each deployable's images, and the load balancer that routes
-# every host under the base domain. It's its own configuration because it
-# changes as hosts are added. See docs/infrastructure.md.
+# The environment's platform: the ECS cluster that runs every deployable, and
+# the load balancer that routes every host under the base domain. It's its own
+# configuration because every deployable's configuration builds on it, and it
+# outlives any one of them. See docs/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"

@@ -1,0 +1,9 @@
+# API's infrastructure
+
+What only the API needs: its ECR repository, its ECS service, its task definition's shape, its listener rule and target group, its security group, its task execution role, and its log group. The [deploy workflow](../../../.github/workflows/deploy.yml) rolls out each commit's image by registering a revision of the task definition, so the service ignores later changes to it here.
+
+It also holds the internal load balancer, in the private subnets, reachable only from inside the VPC. The environment's own hosts, such as the web client's BFF, call the API through it, at the `internal_load_balancer_dns_name` output. It's here, rather than in the [platform](../../../infra/platform), since the API is its only host. [load_balancer.tf](load_balancer.tf) says why it's separate from the public load balancer.
+
+It looks up what the platform and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
+
+An operator applies it from their workstation, after the platform, with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../../docs/infrastructure.md) for the steps.
