@@ -86,7 +86,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just repo wire
    ```
 
-   This runs `just machine check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `npm start` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -136,9 +136,9 @@ export AWS_PROFILE=b2c-starter-dev
 just run
 ```
 
-This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same, and `npm start` does too, except that it doesn't restore dependencies first.
+This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same.
 
-Nx and Aspire have separate jobs here. `just run` and `npm start` run `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice. So bare `just run` is how to start the AppHost; `just run <host>` runs that host's `dev` target instead.
+Nx and Aspire have separate jobs here. `just run` runs `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice. So bare `just run` is how to start the AppHost; `just run <host>` runs that host's `dev` target instead.
 
 When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `just run --no-tui` or `just run api --no-tui`.
 
@@ -153,10 +153,10 @@ Both check commands run through [Nx](https://nx.dev/docs), the same way locally 
 These checks run fast and are suitable to run frequently during development.
 
 ```sh
-npm test
+just verify
 ```
 
-This includes type-checking, linting, building every project, the unit tests, and the .NET component tests, which host a deployable in memory. Compiler and analyzer warnings stay warnings.
+This restores dependencies, then runs everything in `just check`, which includes type-checking, linting, and building every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `npm run ci` can still fail on one.
 
 **Run all checks:**
 
@@ -171,14 +171,6 @@ This includes type-checking, linting and building that fail on any warning, the 
 Format-checking is omitted, because formatting runs automatically on commit.
 
 <!-- TBD E2E testing -->
-
-**Check before pushing:**
-
-```sh
-just verify
-```
-
-This restores dependencies, then runs everything in `just check` and every fast test suite, together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Warnings stay warnings, as in `npm test`, so `npm run ci` can still fail on one.
 
 **Check without testing:**
 
@@ -275,14 +267,14 @@ Conventions:
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
-- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
+- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `just verify`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
 - `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
-- Every host is registered in the AppHost, in the same change that adds it, so `npm start` runs everything.
+- Every host is registered in the AppHost, in the same change that adds it, so `just run` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
 - Each API operation is mapped in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, as [Program.cs](apps/api/Program.cs) does. An operation with no group name is in neither document. Handlers return `TypedResults`, so their responses are in the documents too.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
@@ -369,7 +361,7 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 npx nx typecheck workspace
 ```
 
-This is performed as a part of `npm test` and `npm run ci`.
+This is performed as a part of `just verify` and `npm run ci`.
 
 **Lint:**
 
@@ -377,7 +369,7 @@ This is performed as a part of `npm test` and `npm run ci`.
 npx nx lint workspace
 ```
 
-This is performed as a part of `npm test`.
+This is performed as a part of `just verify`.
 
 Strict:
 
@@ -409,7 +401,7 @@ just test public-website
 just test api
 ```
 
-These are performed as a part of `npm test` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
+These are performed as a part of `just verify` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
 
 With `-c ci`, as in `npm run ci`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
 
@@ -423,7 +415,7 @@ npx nx test api-tests -c ci
 just test commands
 ```
 
-This is performed as a part of `npm test` and `npm run ci`, and needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Python extension.
+This is performed as a part of `just verify` and `npm run ci`, and needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Python extension.
 
 **Run the cross-host tests:**
 
@@ -431,7 +423,7 @@ This is performed as a part of `npm test` and `npm run ci`, and needs `python3`,
 just cross-host-test
 ```
 
-This is performed as a part of `npm run ci`, but not `npm test`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
+This is performed as a part of `npm run ci`, but not `just verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
 
 Its `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, such as on a CI runner, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
 
@@ -447,7 +439,7 @@ The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, whi
 
 **Change the API's contract:**
 
-Every build of the API, such as in `npm test`, regenerates its OpenAPI documents in [apps/api/openapi/](apps/api/openapi): `api_public.json`, for outside consumers, and `api_internal.json`, for the product's own clients. Review what changed in them, then commit them with the change. `npm run ci` runs the `check-openapi` target, which fails if they differ from what git has staged.
+Every build of the API, such as in `just verify`, regenerates its OpenAPI documents in [apps/api/openapi/](apps/api/openapi): `api_public.json`, for outside consumers, and `api_internal.json`, for the product's own clients. Review what changed in them, then commit them with the change. `npm run ci` runs the `check-openapi` target, which fails if they differ from what git has staged.
 
 ```sh
 npx nx check-openapi api
@@ -471,7 +463,7 @@ To build the static site into `apps/public-website/dist/`:
 npx nx build public-website
 ```
 
-This is performed as a part of `npm test` and `npm run ci`.
+This is performed as a part of `just verify` and `npm run ci`.
 
 > [!NOTE]
 > When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, and its `dev` and `debug` Nx targets, pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
@@ -591,7 +583,7 @@ CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files auto
 
 1. Set its version in [Directory.Packages.props](Directory.Packages.props), with a `PackageVersion` item.
 2. Reference it, without a version, from each project that uses it, with a `PackageReference` item.
-3. Run `npm test`. Its restore updates each affected project's `packages.lock.json`. Commit those with the change, since CI restores in locked mode, and fails if they're stale.
+3. Run `just verify`. Its restore updates each affected project's `packages.lock.json`. Commit those with the change, since CI restores in locked mode, and fails if they're stale.
 
 **Upgrade .NET or Aspire:**
 

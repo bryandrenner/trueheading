@@ -51,7 +51,7 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
 ## Everyday development
 
-Run `npm test` often and `npm run ci` before pushing; both go through Nx and replay unchanged results from its cache.
+Run `just verify` often and `npm run ci` before pushing; both go through Nx and replay unchanged results from its cache.
 
 ### Run
 
@@ -63,9 +63,7 @@ Run `npm test` often and `npm run ci` before pushing; both go through Nx and rep
 | `just run --no-tui`, `just run api --no-tui`                                                            | Without Nx's terminal UI, so that keys such as Ctrl+R go straight to the host                                                 |
 | `just debug public-website`                                                                             | Astro's dev server with the Node inspector on port 9229; attach with `public-website: attach`                                 |
 | `just debug api`, `just debug app-host`                                                                 | Names the VS Code config to use, since a shell can't attach a .NET debugger; exits nonzero                                    |
-| `npm start`                                                                                             | Same as `just run`, without restoring dependencies first; runs `nx run-many -t start`                                         |
 | `npx nx run api:run`                                                                                    | The API alone, without reloading                                                                                              |
-| `npm run dev --workspace apps/public-website` **(likely)**                                              | The same server without Nx, as the VS Code `public-website` config runs it                                                    |
 | `npx astro dev stop`                                                                                    | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead                             |
 | `npx nx build public-website`                                                                           | Builds the static site into `apps/public-website/dist/`                                                                       |
 | `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)`                  | Runs the website's built image at `http://localhost:8080`                                                                     |
@@ -80,7 +78,6 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `just verify`                                               | `just check` and every fast test suite, in Nx's terminal UI; run it before pushing                                                                                         |
 | `just check`                                                | Every file parses, then typecheck, lint, and build; warnings stay warnings. Alias: `just lint`                                                                             |
 | `just check syntax`, `just check types`, `just check lint`  | One scope of `just check`                                                                                                                                                  |
-| `npm test`                                                  | Quick checks: typecheck, lint, build, unit and .NET component tests; warnings stay warnings                                                                                |
 | `npm run ci`                                                | All checks, as CI runs them: warnings fail, plus test coverage, cross-host tests, the OpenAPI check, image builds and tests, OpenTofu checks, security scans. Needs Podman |
 | `npx nx typecheck workspace`                                | Type-checks the workspace's TypeScript                                                                                                                                     |
 | `npx nx typecheck public-website` **(likely)**              | Runs `astro check` on the website                                                                                                                                          |
@@ -149,7 +146,7 @@ The commit hook runs `npx lint-staged`, which formats staged files with Prettier
 | `dotnet list package --outdated` **(likely)**                  | Lists NuGet packages with newer versions                            |
 | `npm ci` **(likely)**                                          | Clean install from the lockfile, as CI does                         |
 
-To add a NuGet package, set its version in `Directory.Packages.props`, reference it without a version, then run `npm test` and commit the updated `packages.lock.json` files.
+To add a NuGet package, set its version in `Directory.Packages.props`, reference it without a version, then run `just verify` and commit the updated `packages.lock.json` files.
 
 ## Bootstrap
 
@@ -330,27 +327,27 @@ CI runs `npm run ci` as the **Verify** check on every pull request and every com
 
 Most failures trace to an expired AWS session, a missing `-var-file`, a missing secret, or Podman not running or short on memory.
 
-| Symptom                                                                       | Command                                                                |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                              |
-| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                  |
-| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                         |
-| Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env secrets/dev.enc.yaml '…'`                 |
-| An `npm run ci` check dies with no error                                      | `podman machine set --memory 4096` (with the machine stopped)          |
-| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                     |
-| A cached Nx result looks stale                                                | `npx nx reset`                                                         |
-| Restore fails in CI on a stale lock file                                      | `npm test` locally, then commit the updated `packages.lock.json` files |
-| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`      |
-| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you     |
-| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                  |
-| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above              |
-| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                       |
-| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`           |
-| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                          |
-| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                |
-| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it    |
-| Browser warns about the Aspire dashboard                                      | `just repo wire`                                                       |
-| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                   |
-| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                  |
+| Symptom                                                                       | Command                                                                   |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                 |
+| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                     |
+| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                            |
+| Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env secrets/dev.enc.yaml '…'`                    |
+| An `npm run ci` check dies with no error                                      | `podman machine set --memory 4096` (with the machine stopped)             |
+| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                        |
+| A cached Nx result looks stale                                                | `npx nx reset`                                                            |
+| Restore fails in CI on a stale lock file                                      | `just verify` locally, then commit the updated `packages.lock.json` files |
+| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`         |
+| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you        |
+| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                     |
+| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                 |
+| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                          |
+| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`              |
+| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                             |
+| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                   |
+| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it       |
+| Browser warns about the Aspire dashboard                                      | `just repo wire`                                                          |
+| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                      |
+| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                     |
 
 For a scanner's false positive, never disable the scan: add the gitleaks `Fingerprint` to `.gitleaksignore`, or an `[[IgnoredVulns]]` entry with `reason` and `ignoreUntil` to `osv-scanner.toml`. If gitleaks finds a real secret, revoke and replace it first.

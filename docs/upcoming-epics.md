@@ -33,7 +33,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
 - Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering-principles.md#lean)). `main` stays deployable throughout, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
 - Every epic keeps two promises from the walking skeleton on:
-  - `npm start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
+  - `just run` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
 - Only the immediate epic is planned in detail. When an epic is nearly done, plan the next one in detail here, and trim the finished one down to a short summary.
 - The sequence follows three rules:
@@ -79,8 +79,8 @@ What each consumer can do once the epic is done.
 
 Contributors, human or agent:
 
-- After cloning, follow the one-time setup in [CONTRIBUTING.md](../CONTRIBUTING.md), then run `npm start` to start everything locally: PostgreSQL, the API, the web client's BFF and its Vite dev server, the public website's Astro dev server, and the Aspire dashboard.
-- Run the quick checks with `npm test`, and all checks with `npm run ci`. Both go through Nx, the same way locally and in CI.
+- After cloning, follow the one-time setup in [CONTRIBUTING.md](../CONTRIBUTING.md), then run `just run` to start everything locally: PostgreSQL, the API, the web client's BFF and its Vite dev server, the public website's Astro dev server, and the Aspire dashboard.
+- Run the quick checks with `just verify`, and all checks with `npm run ci`. Both go through Nx, the same way locally and in CI.
 - Debug each host and each test suite, and run a single focused test, from VS Code.
 - Copy a working example of each test level when writing new tests.
 - Find the product and engineering docs from an agent instruction file that points to them (see [Agent-readiness](product-vision.md#agent-readiness)).
@@ -101,7 +101,7 @@ Visitors:
 Workspace and build (see [Workspace and build](technical-spec.md#workspace-and-build) and [Static analysis and formatting](technical-spec.md#static-analysis-and-formatting)):
 
 - A `.slnx` solution with Central Package Management, NuGet lock files, and `Directory.Build.props` setting compiler strictness: `Nullable`, `AnalysisLevel` set to `latest-recommended`, `EnforceCodeStyleInBuild`, and warnings as errors in CI.
-- Nx with the `@nx/dotnet` plugin, over npm workspaces. `npm test` and `npm run ci` delegate to Nx targets, and `npm start` runs the Aspire AppHost.
+- Nx with the `@nx/dotnet` plugin, over npm workspaces. `just verify` and `npm run ci` delegate to Nx targets, and `just run` runs the Aspire AppHost.
 - Projects named per the [naming convention](technical-spec.md#conventions-at-one-way-doors), such as the `B2cStarter.Api` namespace.
 - CSharpier added to lint-staged. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
 - VS Code launch and task configurations for each host, each test suite, and the focused test.
@@ -118,7 +118,7 @@ Hosts and libraries (see [Deployables](technical-spec.md#deployables)):
 
 Local environment (see [Containers and local environment](technical-spec.md#containers-and-local-environment)):
 
-- The Aspire AppHost, started by `npm start`. Each changeset that adds a host registers it there.
+- The Aspire AppHost, started by `just run`. Each changeset that adds a host registers it there.
 
 Testing (see [Testing](technical-spec.md#testing)), with one working example at each level:
 
@@ -166,8 +166,8 @@ Docs (see [Contributor docs](product-vision.md#contributor-docs)):
 
 Each is atomic and verified, and leaves `main` deployable once deployment exists. `CONTRIBUTING.md` is updated in each one, rather than at the end. [Upcoming stories](upcoming-stories.md) breaks these into stories, and notes where it departs from them.
 
-1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `npm test` and `npm run ci`, and a CI workflow that runs them.
-2. **Placeholder homepage and local orchestration.** The public website's placeholder page and its image, the Aspire AppHost, and `npm start`.
+1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `just verify` and `npm run ci`, and a CI workflow that runs them.
+2. **Placeholder homepage and local orchestration.** The public website's placeholder page and its image, the Aspire AppHost, and `just run`.
 3. **First deployment.** The infrastructure bootstrap, the Route 53 zone delegated from Cloudflare, the `dev` environment, and the deploy workflow. Ends with the placeholder homepage live at `b2cstarter.drenner.tech`.
 4. **API and service defaults,** with unit, component, and cross-host tests, and the VS Code configurations.
 5. **Database.** RDS, the DB migrator, and the data protection key migration, run before each rollout.
@@ -178,7 +178,7 @@ Each is atomic and verified, and leaves `main` deployable once deployment exists
 
 ### Done when
 
-- A fresh clone reaches a running local system by following `CONTRIBUTING.md` and running `npm start`.
+- A fresh clone reaches a running local system by following `CONTRIBUTING.md` and running `just run`.
 - A merge to `main` reaches `dev` with no manual steps, and the smoke test passes there.
 - `b2cstarter.drenner.tech` and `app.b2cstarter.drenner.tech` serve their placeholder pages over HTTPS.
 - A request for the web client's placeholder page can be followed in Grafana as one trace across the BFF and the API, alongside its logs.
@@ -202,7 +202,7 @@ A person signs up with a magic link, gets a user and a hidden personal team, and
 - The BFF's OIDC sign-in and HttpOnly cookie session.
 - The age attestation and versioned terms acceptance, recorded at signup. Why now: they can't be backfilled for users who signed up without them.
 - Bot protection and disposable-email blocking on signup and sign-in.
-- The DB seeder, with a `demo` data set of users and their personal teams, run by `npm start` after migrating (see [Seed data](technical-spec.md#back-end)). `npm run db:seed` reapplies it, and `npm run db:reset` rebuilds the local database from scratch.
+- The DB seeder, with a `demo` data set of users and their personal teams, run by `just run` after migrating (see [Seed data](technical-spec.md#back-end)). `just db seed` reapplies it, and `just db reset` rebuilds the local database from scratch.
   - `[question]` Whether `dev` seeds demo data too. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
 ### The BusinessItem exemplar

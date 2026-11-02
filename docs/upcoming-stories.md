@@ -30,7 +30,7 @@ The stories that deliver the immediate epic, the [walking skeleton](upcoming-epi
 - **The agent instruction file comes first,** not last. Agents will implement much of this epic, and the file is cheap. It points to `CONTRIBUTING.md`, so it grows as that does.
 - **A spike comes before the workspace.** It tests `@nx/dotnet`, the riskiest choice, before anything depends on it.
 - **Secret and vulnerability scanning moves to changeset 1,** ahead of the rest of the supply chain. Infrastructure work brings real credentials near the repository from story 9 on.
-- **The AppHost and `npm start` move to changeset 1,** from changeset 2, so the .NET solution's first project does something.
+- **The AppHost and `just run` move to changeset 1,** from changeset 2, so the .NET solution's first project does something.
 - **The API reaches `dev` before the web client,** so each later changeset adds one thing to a working deployment.
 - **The database is provisioned before any code uses it,** and the API's database health check lands after the migrator, so no rollout fails for want of a database.
 - **A close-out story** checks the epic's [done when](upcoming-epics.md#done-when) list from a fresh clone.
@@ -44,7 +44,7 @@ Besides its own acceptance scenarios, each story:
 - Updates the [technical spec](technical-spec.md) if it changes a decision recorded there.
 - Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.
 - Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
-- Puts each check in the right command. `npm test` runs static analysis and the tests that start no container or browser. `npm run ci` runs everything.
+- Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `npm run ci` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
 - Defines infrastructure only in OpenTofu, so that applying twice changes nothing the second time.
 - Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `secrets/<environment>.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
@@ -97,7 +97,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 3. Run the checks through Nx
 
-✅ Done: `npm test` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan.
+✅ Done: `just verify` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan.
 
 ### 4. Verify every pull request in CI
 
@@ -109,13 +109,13 @@ Besides its own acceptance scenarios, each story:
 
 ### 6. Build .NET strictly and start it with one command
 
-✅ Done: `npm start` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
+✅ Done: `just run` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
 
 ## Placeholder homepage
 
 ### 7. Run the placeholder homepage locally
 
-✅ Done: `npm start` runs the public website's Astro dev server, in [`apps/public-website`](../apps/public-website), and a Vitest test checks the page's semantic HTML. When Astro detects an AI agent, `astro dev` runs in the background unless given `--ignore-lock` (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#uncommon-tasks)).
+✅ Done: `just run` runs the public website's Astro dev server, in [`apps/public-website`](../apps/public-website), and a Vitest test checks the page's semantic HTML. When Astro detects an AI agent, `astro dev` runs in the background unless given `--ignore-lock` (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#uncommon-tasks)).
 
 ### 8. Package the homepage as an image
 
@@ -147,7 +147,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 14. Run the API locally on service defaults
 
-✅ Done: `npm start` runs the API, in [`apps/api`](../apps/api), on [`libs/service-defaults`](../libs/service-defaults): OpenTelemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable camelCase `code` and a `traceId`, restrictive security headers, an injected `TimeProvider`, and `AddValidatedOptions`. A host refuses to start without `OTEL_SERVICE_NAME`. The build bans the static clocks, through `BannedSymbols.txt`. A unit test, of the problem codes, and `WebApplicationFactory` component tests, of the API, run in `npm test`, and `npm run ci` writes their coverage through `coverlet.MTP`.
+✅ Done: `just run` runs the API, in [`apps/api`](../apps/api), on [`libs/service-defaults`](../libs/service-defaults): OpenTelemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable camelCase `code` and a `traceId`, restrictive security headers, an injected `TimeProvider`, and `AddValidatedOptions`. A host refuses to start without `OTEL_SERVICE_NAME`. The build bans the static clocks, through `BannedSymbols.txt`. A unit test, of the problem codes, and `WebApplicationFactory` component tests, of the API, run in `just verify`, and `npm run ci` writes their coverage through `coverlet.MTP`.
 
 ### 15. Publish the API's contract
 
@@ -155,7 +155,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 16. Test across hosts
 
-✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `cross-host-test` target, uncached, runs in `npm run ci` but not `npm test`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
+✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `cross-host-test` target, uncached, runs in `npm run ci` but not `just verify`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
 
 ### 17. Roll out the API to dev
 
@@ -185,7 +185,7 @@ As a contributing developer, I want schema changes applied automatically, so tha
 
 Acceptance:
 
-- When I run `npm start`, then the AppHost starts PostgreSQL in a container, runs the DB migrator to completion, and only then starts the hosts that use the database.
+- When I run `just run`, then the AppHost starts PostgreSQL in a container, runs the DB migrator to completion, and only then starts the hosts that use the database.
 - The first migration adds the data protection key table, for `PersistKeysToDbContext`.
 - When a commit lands on `main`, then the deploy workflow runs the migrator as a one-off ECS task before updating any service.
 - Given a migration fails, then the rollout stops, and the previous versions keep serving.
@@ -195,7 +195,7 @@ Acceptance:
 Notes:
 
 - Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering-principles.md#backward-compatibility-by-default)).
-- `npm run db:reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
+- `just db reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
 
 ### 20. Cover the database in the API's health
 
@@ -231,11 +231,11 @@ Notes:
 
 ### 22. Serve the web client locally
 
-As a contributing developer, I want the web client's BFF and SPA running under `npm start`, so that the web client's stack is in place before it calls anything.
+As a contributing developer, I want the web client's BFF and SPA running under `just run`, so that the web client's stack is in place before it calls anything.
 
 Acceptance:
 
-- When I run `npm start`, then the AppHost starts the BFF and the Vite dev server, and the web client's placeholder page loads, with hot reloading.
+- When I run `just run`, then the AppHost starts the BFF and the Vite dev server, and the web client's placeholder page loads, with hot reloading.
 - The page uses TanStack Router, a component from `ui`, and a FormatJS message with a stable, dotted key and an English `defaultMessage`.
 - React Compiler is on. ESLint gains `@tanstack/eslint-plugin-query`.
 - Outside development, the BFF serves the SPA's production build, and unknown client routes fall back to the SPA.
@@ -351,7 +351,7 @@ As a contributing developer new to the repository, I want to get from a fresh cl
 
 Acceptance:
 
-- Someone who didn't write the docs follows `CONTRIBUTING.md` on a clean machine, and `npm start` reaches a running local system. Every gap they find is fixed in the docs.
+- Someone who didn't write the docs follows `CONTRIBUTING.md` on a clean machine, and `just run` reaches a running local system. Every gap they find is fixed in the docs.
 - `dev` is destroyed and rebuilt from the documented bootstrap, while it holds nothing worth keeping.
 - Each item in the epic's [done when](upcoming-epics.md#done-when) list is checked and holds.
 - In `upcoming-epics.md`, the walking skeleton is trimmed to a short summary, and the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy) is planned in detail. This document's stories are replaced with the next epic's.

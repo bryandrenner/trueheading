@@ -362,7 +362,7 @@ Formats files and applies safe automatic fixes.
 
 ### `verify`
 
-The fast gate to pass before pushing: runs every check and every fast test suite. In this repository, warnings stay warnings, as they do in `npm test`, whereas `npm run ci` fails on them.
+The fast gate to pass before pushing: runs every check and every fast test suite. In this repository, warnings stay warnings, whereas `npm run ci` fails on them.
 
 - **Depends on:** `check`, `test`
 - **Similar:** GNU `make check` · Maven `verify` · Python `tox`, `nox` · Other `pre-commit run --all-files`
