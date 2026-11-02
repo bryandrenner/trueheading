@@ -9,6 +9,7 @@
       "inputs": ["production"],
       "outputs": ["{projectRoot}/dist"]
     },
+    "clean": {},
     "debug": {
       "command": "astro dev --ignore-lock",
       "options": {

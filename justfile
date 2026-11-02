@@ -61,3 +61,31 @@ cross-host-test target="": (deps::restore "--quiet")
 [no-exit-message]
 e2e-test target="": (deps::restore "--quiet")
     @commands/dev_loop/run_suite.py e2e-test {{ target }}
+
+alias lint := check
+
+# `build` is in both `types` and `lint`, since .NET's compiler and analyzers run
+# only as part of a build. --output-style=static prints each task's warnings,
+# which Nx otherwise hides when a task passes.
+
+# Reports syntax errors, type errors, and static analysis violations. A scope checks only syntax, types, or lint.
+[arg("scope", pattern="|syntax|types|lint")]
+[no-exit-message]
+check scope="": (deps::restore "--quiet")
+    @npx nx run-many -t {{ if scope == "syntax" { "check-syntax" } else if scope == "types" { "typecheck build" } else if scope == "lint" { "lint build" } else { "check-syntax typecheck lint build" } }} --output-style=static
+
+# Runs every check and every fast test suite. Run it before pushing.
+[no-exit-message]
+verify: check unit-test
+
+# Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
+# inherit that from a process that Nx started, so setting it here keeps this from
+# deleting another checkout's output. It has no prerequisites, so that a failing
+# restore, which this could fix, can't stop it. --no-install makes it fail if Nx
+# isn't installed, rather than have npx download Nx.
+
+# Deletes build output, through each project's `clean` Nx target, and clears caches.
+[no-exit-message]
+clean:
+    @NX_WORKSPACE_ROOT_PATH="{{ justfile_directory() }}" npx --no-install nx run-many -t clean --output-style=static
+    @NX_WORKSPACE_ROOT_PATH="{{ justfile_directory() }}" npx --no-install nx reset

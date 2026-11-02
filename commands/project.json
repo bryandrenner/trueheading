@@ -2,6 +2,7 @@
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "name": "commands",
   "targets": {
+    "clean": {},
     "test": {
       "command": "python3 -m unittest discover --start-directory commands",
       "inputs": ["default", "{workspaceRoot}/.python-version"]

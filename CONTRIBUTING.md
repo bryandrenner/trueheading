@@ -35,16 +35,16 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    Install each of these however you like, such as with a package manager or the tool's own installer.
 
-   | Tool                                                     | What needs it                                                                              | Required version                                                                                       |
-   | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-   | [nvm](https://github.com/nvm-sh/nvm)                     | Node. Or use fnm or mise, which also read `.nvmrc`.                                        | Node's is in [.nvmrc](.nvmrc)                                                                          |
-   | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images       |                                                                                                        |
-   | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                     | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
-   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, and applying infrastructure | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
-   | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                     | 2                                                                                                      |
-   | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                     |                                                                                                        |
-   | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                |                                                                                                        |
-   | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                      |                                                                                                        |
+   | Tool                                                     | What needs it                                                                                            | Required version                                                                                       |
+   | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+   | [nvm](https://github.com/nvm-sh/nvm)                     | Node. Or use fnm or mise, which also read `.nvmrc`.                                                      | Node's is in [.nvmrc](.nvmrc)                                                                          |
+   | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images                     |                                                                                                        |
+   | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                   | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
+   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just check`, and applying infrastructure | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
+   | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                   | 2                                                                                                      |
+   | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                                   |                                                                                                        |
+   | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                              |                                                                                                        |
+   | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                                    |                                                                                                        |
 
    On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
 
@@ -172,7 +172,42 @@ Format-checking is omitted, because formatting runs automatically on commit.
 
 <!-- TBD E2E testing -->
 
-**Clear the Nx cache:**
+**Check before pushing:**
+
+```sh
+just verify
+```
+
+This restores dependencies, then runs `just check` and every fast test suite. Warnings stay warnings, as in `npm test`, so `npm run ci` can still fail on one.
+
+**Check without testing:**
+
+```sh
+just check
+just check syntax
+just check types
+just check lint
+```
+
+Without a scope, it runs all three. `just lint` is an alias of `just check`.
+
+| Scope    | Nx targets        | Reports                                                                                                   |
+| -------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `syntax` | `check-syntax`    | Any file that doesn't parse, through Prettier, `tofu fmt`, CSharpier, Python, and Bash. Formatting aside. |
+| `types`  | `typecheck build` | Type errors, in TypeScript, Astro, and C#                                                                 |
+| `lint`   | `lint build`      | ESLint's rules and .NET's analyzers, which run only in a build                                            |
+
+It changes no source files, except that a build of the API regenerates its OpenAPI documents (see [Uncommon tasks](#uncommon-tasks)). It doesn't run the checks that need Podman, such as `tflint`, so those wait for `npm run ci`.
+
+**Delete build output and clear caches:**
+
+```sh
+just clean
+```
+
+This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, `secrets/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `just deps restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
+
+**Clear the Nx cache alone:**
 
 ```sh
 npx nx reset
@@ -242,6 +277,7 @@ Conventions:
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `npm test`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
 - `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
+- Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.

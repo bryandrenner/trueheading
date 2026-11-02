@@ -2,6 +2,10 @@
   "$schema": "./node_modules/nx/schemas/project-schema.json",
   "name": "workspace",
   "targets": {
+    "check-syntax": {
+      "command": "commands/dev_loop/check_syntax.py"
+    },
+    "clean": {},
     "lint": {
       "command": "eslint",
       "inputs": [

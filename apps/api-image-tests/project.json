@@ -2,6 +2,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "api-image-tests",
   "targets": {
+    "clean": {},
     "image-test": {
       "dependsOn": ["build", { "projects": ["api"], "target": "image" }]
     }

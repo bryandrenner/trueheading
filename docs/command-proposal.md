@@ -102,8 +102,8 @@ A **target** names what a command acts on, such as `web-ui`, whichever project h
 | `env switch <name> [--create]` | `stack switch`               | —                                   | —                                    |
 | `deploy [target]`              | —                            | `env`, then all deployable projects | `session up`, `package`              |
 | `undeploy <target>`            | `teardown`                   | Target required                     | `session up`                         |
-| `clean [flags]`                | —                            | `--build-output`                    | —                                    |
-| `nuke`                         | —                            | —                                   | `clean --all`, `db drop`             |
+| `clean`                        | —                            | —                                   | —                                    |
+| `nuke`                         | —                            | —                                   | `clean`, `db drop`                   |
 
 Targets that need a database or container also depend on `session up`. The table omits `--quiet`, which [Design principles](#design-principles) describes.
 
@@ -350,6 +350,8 @@ Reports problems without changing files: syntax errors, type errors, and violati
 > [!NOTE]
 > Other ecosystems use `check` more narrowly or more broadly: `cargo check` only type-checks, and GNU `make check` runs the test suite.
 
+In this repository, each scope runs Nx targets. `syntax` runs `check-syntax`, which asks each formatter to parse its files, and ignores whether they're formatted. `types` runs `typecheck` and `build`, and `lint` runs `lint` and `build`, since .NET's compiler and analyzers run only in a build. A build of the API regenerates its OpenAPI documents, so that's the one source file `check` can change. Checks that need Podman, such as `tflint`, stay in `npm run ci`, since `check` doesn't depend on `session up`.
+
 ### `fix`
 
 Formats files and applies safe automatic fixes.
@@ -360,7 +362,7 @@ Formats files and applies safe automatic fixes.
 
 ### `verify`
 
-The fast gate to pass before pushing: runs every check and every fast test suite. A pre-push hook runs this command.
+The fast gate to pass before pushing: runs every check and every fast test suite. In this repository, warnings stay warnings, as they do in `npm test`, whereas `npm run ci` fails on them.
 
 - **Depends on:** `check`, `test`
 - **Similar:** GNU `make check` · Maven `verify` · Python `tox`, `nox` · Other `pre-commit run --all-files`
@@ -436,32 +438,26 @@ Removes a deployed project from the selected environment. `undeploy env` destroy
 
 ### `clean`
 
-Deletes generated files. Flags can be combined.
+Deletes compiled and packaged build output, and clears tool caches, such as the Nx cache. It has no options.
 
-| Flag                   | Deletes                                    |
-| ---------------------- | ------------------------------------------ |
-| `-b`, `--build-output` | Compiled and packaged output               |
-| `-c`, `--cache`        | Tool caches, such as the Nx cache          |
-| `-d`, `--deps`         | Installed packages, such as `node_modules` |
-| `-a`, `--all`          | All three                                  |
+In this repository, it runs the `clean` Nx target of every project, then `nx reset`. If Nx isn't installed, it fails. Installed packages, Podman's images, and OpenTofu's `.terraform/` folders are untouched.
 
-- **Usage:** `clean [-b] [-c] [-d] [-a]`
-- **Default:** `--build-output`
-- **Similar:** .NET `dotnet clean` · Node `nx reset`, `rimraf node_modules` · Rust `cargo clean` · Go `go clean -cache` · Git `git clean -X`
+- **Usage:** `clean`
+- **Similar:** .NET `dotnet clean` · Node `nx reset` · Rust `cargo clean` · Go `go clean -cache` · Git `git clean -X`
 
 > [!CAUTION]
-> `clean` never deletes local secret or env files. `git clean -X` does, because it deletes every ignored file.
+> `clean` never deletes local secret or env files. `git clean -X` does, because it deletes every ignored file, even with a glob pathspec.
 
 ### `nuke`
 
-Returns the repository to nearly a fresh clone: deletes all generated files, drops the local database, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages `clean --all` deleted. `deps restore` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo wire` set up, and the deployed environment are untouched.
+Returns the repository to nearly a fresh clone: deletes all generated files and installed packages, drops the local database, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages it deleted. `deps restore` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo wire` set up, and the deployed environment are untouched.
 
-- **Depends on:** `clean --all`, `db drop`
+- **Depends on:** `clean`, `db drop`
 - **Similar:** GNU `make distclean` · Git `git clean -fdx`, which also deletes untracked files
 
 ## Implementation notes
 
-**just.** Use modules for noun groups, so `db migrate` runs as `just db migrate`. This requires just 1.47 or later. Use `alias` for aliases, and recipe dependencies for prerequisites, which just runs at most once per invocation. Parse flags such as `clean -b -c` in a script the recipe calls.
+**just.** Use modules for noun groups, so `db migrate` runs as `just db migrate`. This requires just 1.47 or later. Use `alias` for aliases, and recipe dependencies for prerequisites, which just runs at most once per invocation.
 
 A recipe can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a `[private]` submodule. just treats each declaration as a separate recipe, so "at most once" doesn't hold across them: if `repo wire` and `deps restore` both depend on `machine check`, a command that depends on both runs it twice. Keep prerequisites that are shared this way quick.
 

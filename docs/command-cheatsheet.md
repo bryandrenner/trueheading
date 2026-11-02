@@ -77,6 +77,9 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 
 | Command                                                     | What it does                                                                                                                                                               |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just verify`                                               | `just check` and every fast test suite; run it before pushing                                                                                                              |
+| `just check`                                                | Every file parses, then typecheck, lint, and build; warnings stay warnings. Alias: `just lint`                                                                             |
+| `just check syntax`, `just check types`, `just check lint`  | One scope of `just check`                                                                                                                                                  |
 | `npm test`                                                  | Quick checks: typecheck, lint, build, unit and .NET component tests; warnings stay warnings                                                                                |
 | `npm run ci`                                                | All checks, as CI runs them: warnings fail, plus test coverage, cross-host tests, the OpenAPI check, image builds and tests, OpenTofu checks, security scans. Needs Podman |
 | `npx nx typecheck workspace`                                | Type-checks the workspace's TypeScript                                                                                                                                     |
@@ -97,6 +100,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `npx nx show projects` **(likely)**                         | Lists the Nx projects, such as `api`, `public-website`, and `infra-dns`                                                                                                    |
 | `npx nx show project api` **(likely)**                      | Lists a project's targets, including those `@nx/dotnet` infers                                                                                                             |
 | `npx nx reset`                                              | Clears the Nx cache and stops its daemon when a result looks stale                                                                                                         |
+| `just clean`                                                | Deletes build output through every project's `clean` target, then runs `nx reset`                                                                                          |
 | `npx nx report`                                             | Shows Nx's versions and where its cache is                                                                                                                                 |
 
 Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_internal.json`. Review and commit them with the change that alters them.

@@ -16,6 +16,14 @@
     ]
   },
   "targetDefaults": {
+    "check-syntax": {
+      "cache": true
+    },
+    "clean": {
+      "command": "rm -rf .astro .local/image.tar TestResults artifacts bin dist obj __pycache__ */__pycache__ node_modules/.astro node_modules/.vite node_modules/.vite-temp node_modules/.vitest-cache",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": false
+    },
     "debug": {
       "command": "echo \"A shell can't attach a debugger to {projectName} without another tool. In VS Code's Run and Debug view, start the {projectName} configuration.\" >&2; exit 1",
       "cache": false
