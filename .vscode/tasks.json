@@ -1,16 +1,18 @@
 {
   "version": "2.0.0",
+  // VS Code waits for a pre-launch task to exit, and Nx's terminal UI stays open
+  // until you quit it, so these skip the UI.
   "tasks": [
     {
       "label": "api: image",
       "type": "shell",
-      "command": "npx nx image api",
+      "command": "npx nx image api --no-tui",
       "problemMatcher": []
     },
     {
       "label": "public-website: image",
       "type": "shell",
-      "command": "npx nx image public-website",
+      "command": "npx nx image public-website --no-tui",
       "problemMatcher": []
     }
   ]

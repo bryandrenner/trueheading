@@ -140,7 +140,7 @@ This restores dependencies, then builds and starts the Aspire AppHost, which sta
 
 Nx and Aspire have separate jobs here. `just run` and `npm start` run `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice. So bare `just run` is how to start the AppHost; `just run <host>` runs that host's `dev` target instead.
 
-When a command runs more than one Nx task, it uses Nx's terminal UI, which holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `just run --no-tui` or `just run api --no-tui`.
+When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `just run --no-tui` or `just run api --no-tui`.
 
 `dotnet watch` may print `Failed to read '...staticwebassets.development.json'`. It doesn't affect hot reload, and nothing in this repository sets that path.
 
@@ -178,7 +178,7 @@ Format-checking is omitted, because formatting runs automatically on commit.
 just verify
 ```
 
-This restores dependencies, then runs `just check` and every fast test suite. Warnings stay warnings, as in `npm test`, so `npm run ci` can still fail on one.
+This restores dependencies, then runs everything in `just check` and every fast test suite, together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Warnings stay warnings, as in `npm test`, so `npm run ci` can still fail on one.
 
 **Check without testing:**
 

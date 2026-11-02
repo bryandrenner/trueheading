@@ -74,9 +74,13 @@ alias lint := check
 check scope="": (deps::restore "--quiet")
     @npx nx run-many -t {{ if scope == "syntax" { "check-syntax" } else if scope == "types" { "typecheck build" } else if scope == "lint" { "lint build" } else { "check-syntax typecheck lint build" } }} --output-style=static
 
+# One Nx run, rather than `check` then `unit-test`, gives one terminal UI. Its
+# targets are `check`'s, plus `test`.
+
 # Runs every check and every fast test suite. Run it before pushing.
 [no-exit-message]
-verify: check unit-test
+verify: (deps::restore "--quiet")
+    @npx nx run-many -t check-syntax typecheck lint build test
 
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from

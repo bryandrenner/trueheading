@@ -77,7 +77,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 
 | Command                                                     | What it does                                                                                                                                                               |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `just verify`                                               | `just check` and every fast test suite; run it before pushing                                                                                                              |
+| `just verify`                                               | `just check` and every fast test suite, in Nx's terminal UI; run it before pushing                                                                                         |
 | `just check`                                                | Every file parses, then typecheck, lint, and build; warnings stay warnings. Alias: `just lint`                                                                             |
 | `just check syntax`, `just check types`, `just check lint`  | One scope of `just check`                                                                                                                                                  |
 | `npm test`                                                  | Quick checks: typecheck, lint, build, unit and .NET component tests; warnings stay warnings                                                                                |
