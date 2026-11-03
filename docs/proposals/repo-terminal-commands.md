@@ -46,6 +46,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
   - [Database targets](#database-targets)
   - [Deployment](#deployment)
     - [Target environment](#target-environment)
+      - [Environment folders](#environment-folders)
       - [`env-show`](#env-show)
       - [`env-switch`](#env-switch)
     - [Foundation](#foundation)
@@ -117,12 +118,12 @@ Other projects' targets depend on these to fail fast with a useful message. Nx r
 
 A check exists only where the failure it catches would otherwise surface late in a task graph or with an unclear error. For example, without `machine-check`, `nx deploy api` could build and package for minutes before failing on a missing CLI.
 
-| Target          | Passes when                                                                                                                                                                                                                                                                                       | Fails naming                                                     | Targets that depend on it                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                                                                                                         | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
-| `repo-check`    | Dev certificates are trusted, on macOS, local server routes are registered, and the [local configuration](#local-configuration) exists and is valid                                                                                                                                               | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
-| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                            | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
-| `ops-check`     | The local configuration has an `ops` section, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the secret files that deployment needs exist, and the section's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
+| Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                     | Targets that depend on it                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                                                                                                                                    | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
+| `repo-check`    | Dev certificates are trusted, on macOS, local server routes are registered, and the [local configuration](#local-configuration) exists and is valid                                                                                                                                                                          | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
+| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
+| `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
 
 `repo-check` requires a trusted certificate only on macOS. Elsewhere, trust varies by distribution, so `repo-wire` may be unable to provide it, and everything still runs, with the browser warning about the dashboard.
 
@@ -273,12 +274,11 @@ Non-secret settings for local work live in two layers, which scripts read merged
 
 #### The `ops` section
 
-A contributor who deploys adds an `ops` section to `config/local.json`, with personal values such as the AWS profile name and the [target environment](#target-environment):
+A contributor who deploys has an `ops` section in `config/local.json`, which `just env-switch` adds, naming the [target environment](#target-environment):
 
 ```json
 {
   "ops": {
-    "awsProfile": "acme-dev",
     "environment": "dev"
   }
 }
@@ -286,11 +286,11 @@ A contributor who deploys adds an `ops` section to `config/local.json`, with per
 
 The section's presence is what marks a contributor as one who deploys, so there's no separate flag to keep in agreement with it. The schema requires the section's fields whenever it's present. With it:
 
-- `session-up` signs in to the section's AWS profile, and `session-down` signs out of it.
+- `session-up` signs in to the target environment's AWS profile, and `session-down` signs out of it.
 - `doctor` includes its `ops` and `env` scopes by default.
 - Ops targets can pass `ops-check`.
 
-Without it, everything else works, and an ops target fails at `ops-check` with the section to add.
+Without it, everything else works, and an ops target fails at `ops-check`, naming `just env-switch`.
 
 ## Dependencies
 
@@ -326,7 +326,7 @@ Upgrades dependencies to the latest versions allowed, and updates the lockfiles.
 
 Starts everything that expires or stops at logout: authenticates cloud and registry CLIs, starts the container runtime, and starts local databases.
 
-In this repository, it starts the Podman machine. When the local configuration has an [`ops` section](#the-ops-section), it also signs in to that section's AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
+In this repository, it starts the Podman machine. When the local configuration has an [`ops` section](#the-ops-section), it also signs in to the target environment's AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
 
 Nx targets that need a session don't run this. They depend on `session-check`, or `ops-check` for AWS, which fail fast with a message naming `just session-up`.
 
@@ -336,7 +336,7 @@ Nx targets that need a session don't run this. They depend on `session-check`, o
 
 ### `session-down`
 
-Stops local databases and the container runtime, and signs out of CLIs where supported, including the `ops` section's AWS profile.
+Stops local databases and the container runtime, and signs out of CLIs where supported, including the target environment's AWS profile.
 
 - **Usage:** `just session-down`
 - **Similar:** `docker compose down`, `podman machine stop`, `aws sso logout`
@@ -517,6 +517,21 @@ A resource that exactly one app or service uses belongs in that app's or service
 
 Deployment targets act on the target environment, which is selected for the whole repository, so it's managed by just. The selection is the `environment` field of the local configuration's [`ops` section](#the-ops-section). When the `DEPLOY_ENV` environment variable is set, it overrides the field. CI has no local configuration, so `DEPLOY_ENV` is its only source.
 
+#### Environment folders
+
+Each deployment environment has a folder in `envs/`, such as `envs/dev/`, which holds what commands load for it. `envs/example/` shows each file, with made-up values, and can't be selected.
+
+| File                           | Holds                                                                     | Encrypted | Checked in |
+| ------------------------------ | ------------------------------------------------------------------------- | --------- | ---------- |
+| `workstation-config.yaml`      | Each operator's own settings, such as the AWS profile's name              | No        | No         |
+| `workstation-secrets.enc.yaml` | Each operator's own secrets, such as the state passphrase                 | Yes       | No         |
+| `live-config.yaml`             | Settings that aren't secret, such as the state bucket's name              | No        | Yes        |
+| `live-obfuscated.enc.yaml`     | What shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
+
+The plain files use a small part of YAML, read by a small reader using only Node's built-ins, for the reason the [local configuration's](#local-configuration) validator does. A file that needs more fails, naming its line.
+
+The bucket is a name, rather than an ARN, since that's what OpenTofu's S3 backend takes. `plan`, `apply`, and `destroy` pass it to `tofu init`, and a test keeps it matching the name that each backend still derives. These files may grow, split, or merge as they need to.
+
 #### `env-show`
 
 Shows the target environment.
@@ -526,7 +541,7 @@ Shows the target environment.
 
 #### `env-switch`
 
-Selects the target environment, by setting the `ops` section's `environment` field. It fails without an `ops` section, naming the section to add, and refuses an environment with no `.tfvars` file.
+Selects the target environment, by setting the `ops` section's `environment` field, adding the section if need be. It fails if the environment's folder doesn't exist.
 
 - **Usage:** `just env-switch <name>`
 - **Similar:** Pulumi `pulumi stack select` · Terraform `terraform workspace select` · Kubernetes `kubectl config use-context`
@@ -535,7 +550,7 @@ Selects the target environment, by setting the `ops` section's `environment` fie
 
 The foundation is the tier of shared infrastructure. It's several OpenTofu root modules, each with its own state and Nx project, named `infra-*`, so that the layers charged by the hour can be destroyed without touching the rest. It isn't part of the deployment graph: no project depends on it, and it has no `deploy` target, so `nx run-many -t deploy` and `nx affected -t deploy` never include it. Its static checks, such as `check-syntax` and `lint`, run alongside every other project's.
 
-Each root has the targets below, which run from a workstation. They run through one script, which initializes OpenTofu first, and passes the target environment's variables, and its secrets where the root needs them. `infra-bootstrap` has none of them, since its first run uses a local backend, and keeps a documented manual flow.
+Each root has the targets below, which run from a workstation. They run through one script, which initializes OpenTofu first, and passes the target environment's variables, and its secrets where the root needs them. It always passes `-reconfigure`, since without it OpenTofu refuses to run after a switch to another environment's bucket. It moves no state. `infra-bootstrap` has none of them, since its first run uses a local backend, and keeps a documented manual flow.
 
 #### `plan`
 

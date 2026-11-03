@@ -33,11 +33,11 @@ A workstation needs just, Node, and the tools in [One-time workstation setup](..
 
 How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
-| Command                                                  | What it does                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| `mkdir -p secrets` then `sops edit secrets/dev.enc.yaml` | Creates or changes an environment's secrets file             |
-| `sops exec-env secrets/dev.enc.yaml '<command>'`         | Runs a command with the file's keys as environment variables |
-| `openssl rand -base64 32`                                | Generates the state passphrase, `TF_VAR_state_passphrase`    |
+| Command                                                           | What it does                                                                                |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `sops edit envs/dev/workstation-secrets.enc.yaml`                 | Changes your secrets for an environment; `live-obfuscated.enc.yaml` holds what's checked in |
+| `sops exec-env envs/dev/workstation-secrets.enc.yaml '<command>'` | Runs a command with the file's keys as environment variables                                |
+| `openssl rand -base64 32`                                         | Generates the state passphrase, `TF_VAR_state_passphrase`                                   |
 
 ### After cloning, at the start of each day, and after switching commits
 
@@ -47,9 +47,9 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 | `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                            |
 | `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                           |
 | `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore |
-| `just session-up`                         | Starts the Podman VM (macOS), and signs in to the AWS profile in `config/local.json`'s `ops` section, if you have one and your session has expired  |
+| `just session-up`                         | Starts the Podman VM (macOS), and signs in to the target environment's AWS profile, if you've selected one and your session has expired             |
 | `just env-show`                           | Shows the target environment, and where it comes from                                                                                               |
-| `just env-switch dev`                     | Selects the target environment, in `config/local.json`                                                                                              |
+| `just env-switch dev`                     | Selects the target environment, in `config/local.json`; fails if `envs/dev/` doesn't exist                                                          |
 | `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                        |
 | `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                    |
 | `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                                                                                                       |
@@ -158,7 +158,7 @@ To add a NuGet package, set its version in `Directory.Packages.props`, reference
 
 ## Bootstrap
 
-The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. Every `tofu` command below runs through `sops exec-env secrets/dev.enc.yaml '…'` with `AWS_PROFILE=b2c-starter-dev`. Full steps: docs/bootstrap.md.
+The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. Every `tofu` command below runs through `sops exec-env envs/dev/workstation-secrets.enc.yaml '…'` with `AWS_PROFILE=b2c-starter-dev`. Full steps: docs/bootstrap.md.
 
 ### Check the account
 
@@ -175,15 +175,15 @@ The bootstrap runs once per environment, when the deploy role's permissions chan
 
 ```sh
 printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
 
 rm infra/bootstrap/backend_override.tf
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
 aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
 rm infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
 ```
 
 The last plan must exit `0`; exit `2` means the bootstrap isn't idempotent.
@@ -209,7 +209,7 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Any configuration (`dns` as the example)
 
-`infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform` have these targets. They use the `ops` section's AWS profile and target environment, and their secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
+`infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform` have these targets. They use the target environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
 
 ```sh
 npx nx ops-check commands
@@ -221,11 +221,11 @@ npx nx destroy infra-dns --no-tui
 Every configuration, directly:
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns plan -var-file=dev.tfvars -detailed-exitcode'   # 0 = no changes, 2 = changes
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns output -var-file=dev.tfvars name_servers'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns destroy -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns plan -var-file=dev.tfvars -detailed-exitcode'   # 0 = no changes, 2 = changes
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns output -var-file=dev.tfvars name_servers'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns destroy -var-file=dev.tfvars'
 ```
 
 | Command (inside `sops exec-env …`)                                           | What it does                                                                                                                                     |
@@ -250,7 +250,7 @@ dig +short NS b2cstarter.drenner.tech @$(dig +short NS drenner.tech | head -1)
 aws acm list-certificates --query "CertificateSummaryList[?DomainName=='b2cstarter.drenner.tech'].[CertificateArn,Status]" --output text
 aws acm describe-certificate --certificate-arn <arn> --query 'Certificate.DomainValidationOptions[0].ResourceRecord'
 dig +short CNAME <the validation record's name>
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars -replace=aws_acm_certificate.base_domain'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars -replace=aws_acm_certificate.base_domain'
 ```
 
 The last line replaces a certificate stuck in `VALIDATION_TIMED_OUT` or `FAILED`, after the delegation is fixed.
@@ -258,11 +258,11 @@ The last line replaces a certificate stuck in `VALIDATION_TIMED_OUT` or `FAILED`
 ### Cost alerts
 
 ```sh
-sops edit secrets/dev.enc.yaml   # add TF_VAR_alert_emails: '["you@example.com"]'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts apply -var-file=dev.tfvars -replace='\''aws_sns_topic_subscription.teardown_reminder["you@example.com"]'\'''
+sops edit envs/dev/live-obfuscated.enc.yaml   # add TF_VAR_alert_emails: '["you@example.com"]'
+sops exec-env envs/dev/live-obfuscated.enc.yaml "sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/cost-alerts apply -var-file=dev.tfvars -replace=aws_sns_topic_subscription.teardown_reminder[\\\"you@example.com\\\"]'"
 aws ce list-cost-allocation-tags --tag-keys Project
 aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Active
-aws stepfunctions start-execution --state-machine-arn "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts output -var-file=dev.tfvars -raw teardown_reminder_state_machine_arn')"
+aws stepfunctions start-execution --state-machine-arn "$(sops exec-env envs/dev/live-obfuscated.enc.yaml "sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/cost-alerts output -var-file=dev.tfvars -raw teardown_reminder_state_machine_arn'")"
 ```
 
 The `-replace` line resends an expired subscription confirmation; its quoting is mine, so check it before running. The last line tests the nightly reminder now.
@@ -282,7 +282,7 @@ From docs/infrastructure.md:
 ```sh
 target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'   # ["healthy"]
-dig +short "$(sops exec-env secrets/dev.enc.yaml 'tofu -chdir=apps/api/infra output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
+dig +short "$(sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=apps/api/infra output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
 curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no public host
 ```
 
@@ -291,13 +291,13 @@ curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no pub
 From docs/infrastructure.md, in order:
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
 for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done   # 200s, then 429s
 aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-dev'].Id" --output text)"
 curl https://checkip.amazonaws.com   # your address, to find in ManagedKeysIPV4
 # from CloudShell: curl --include https://b2cstarter.drenner.tech gets a 200; wait about 6 minutes, then yours does too
 aws cloudwatch get-metric-statistics --namespace AWS/WAFV2 --metric-name BlockedRequests --statistics Sum --period 3600 --dimensions Name=WebACL,Value=b2c-starter-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-dev-rate-limit-per-ip --start-time "$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)"   # the last hour's 429s (macOS date)
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
 ```
 
 ### Moving dev out of the management account
@@ -308,9 +308,9 @@ From docs/account-split-plan.md, in order:
 gh workflow disable deploy.yml
 # destroy every configuration except bootstrap, in reverse order, then:
 printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
 # empty the state bucket, including every version, then:
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
 rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 rm -r infra/bootstrap/.terraform
 # undo each row of the footprint log, such as:
@@ -351,7 +351,7 @@ Most failures trace to an expired AWS session, a missing `-var-file`, a missing 
 | `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                 |
 | `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                     |
 | OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                            |
-| Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env secrets/dev.enc.yaml '…'`                    |
+| Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env envs/dev/workstation-secrets.enc.yaml '…'`   |
 | An `CI=true just verify` check dies with no error                             | `podman machine set --memory 4096` (with the machine stopped)             |
 | Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                        |
 | A cached Nx result looks stale                                                | `npx nx reset`                                                            |

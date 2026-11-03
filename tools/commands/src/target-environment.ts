@@ -1,8 +1,8 @@
 /**
  * The environment that ops targets act on, and the commands that show and select
  * it. It's the `environment` field of the `ops` section in the local
- * configuration, which DEPLOY_ENV overrides. See Target environment, in
- * CONTRIBUTING.md.
+ * configuration, which DEPLOY_ENV overrides, and it names a folder in envs/, which
+ * holds what the environment needs. See Target environment, in CONTRIBUTING.md.
  *
  * CI has no local configuration, so there it comes only from DEPLOY_ENV.
  *
@@ -15,9 +15,12 @@
  *     just env-switch dev
  */
 
-import { globSync, writeFileSync } from 'node:fs'
-import { basename } from 'node:path'
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import {
+  knownEnvironments,
+  missingEnvironmentProblem,
+} from './environment-files.ts'
 import { isJsonObject, type JsonObject } from './json-schema.ts'
 import {
   type LocalConfig,
@@ -34,22 +37,17 @@ Shows the target environment, or selects it, in ${OVERRIDES_PATH}.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
-// Also keeps the name safe to put in the commands that SOPS runs.
+// Also keeps the name safe to put in a path.
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
-/** Says which section to add, for a contributor who needs one to deploy. */
-export const ADD_OPS_SECTION = `Add an ops section to ${OVERRIDES_PATH}, such as:
-
-  "ops": { "awsProfile": "b2c-starter-dev", "environment": "dev" }
-
-See Target environment, in CONTRIBUTING.md.`
+/** Says how to select an environment, for a contributor who needs one to deploy. */
+export const SELECT_ENVIRONMENT =
+  'No target environment is selected. Select one with: just env-switch <name>. See Target environment, in CONTRIBUTING.md.'
 
 export type TargetEnvironment =
   | {
       readonly status: 'selected'
       readonly name: string
-      /** Undefined in CI, which signs in as a role instead. */
-      readonly awsProfile: string | undefined
       readonly overriddenByDeployEnv: boolean
     }
   | { readonly status: 'unavailable'; readonly problem: string }
@@ -59,29 +57,27 @@ export interface TargetEnvironmentInputs {
   readonly localConfig: LocalConfig
   readonly deployEnv: string | undefined
   readonly isContinuousIntegration: boolean
+  readonly knownEnvironments: readonly string[]
 }
 
 export function resolveTargetEnvironment({
   localConfig,
   deployEnv,
   isContinuousIntegration,
+  knownEnvironments: known,
 }: TargetEnvironmentInputs): TargetEnvironment {
   const override = deployEnv === '' ? undefined : deployEnv
   if (isContinuousIntegration) {
     return override === undefined
       ? unavailable('In CI, DEPLOY_ENV must name the environment, such as dev.')
-      : selected(override, undefined, true)
+      : selected(override, true, known)
   }
 
   const ops = opsSectionOf(localConfig)
   if (ops.status === 'unavailable') {
     return ops
   }
-  return selected(
-    override ?? ops.environment,
-    ops.awsProfile,
-    override !== undefined,
-  )
+  return selected(override ?? ops.environment, override !== undefined, known)
 }
 
 /** The files that selecting an environment reads and writes. */
@@ -90,7 +86,6 @@ export interface TargetEnvironmentFiles {
   /** Only called once the local configuration is known to be valid. */
   readOverrides(): JsonObject
   writeOverrides(contents: string): void
-  /** The environments that have variables for at least one configuration. */
   knownEnvironments(): readonly string[]
 }
 
@@ -133,10 +128,7 @@ export class RepositoryTargetEnvironmentFiles implements TargetEnvironmentFiles 
   }
 
   knownEnvironments(): readonly string[] {
-    const names = globSync('infra/*/*.tfvars', { cwd: REPOSITORY_ROOT }).map(
-      (path) => basename(path, '.tfvars'),
-    )
-    return [...new Set(names)].sort()
+    return knownEnvironments()
   }
 }
 
@@ -149,6 +141,7 @@ function show(
     localConfig: files.readLocalConfig(),
     deployEnv: environmentVariables['DEPLOY_ENV'],
     isContinuousIntegration: (environmentVariables['CI'] ?? '') !== '',
+    knownEnvironments: files.knownEnvironments(),
   })
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
@@ -168,23 +161,20 @@ function switchTo(
   environmentVariables: NodeJS.ProcessEnv,
   terminal: Terminal,
 ): number {
-  const known = files.knownEnvironments()
-  if (!known.includes(name)) {
-    terminal.err(
-      `There's no environment named ${name}. These exist: ${known.join(', ')}.`,
-    )
+  const missing = missingEnvironmentProblem(name, files.knownEnvironments())
+  if (missing !== undefined) {
+    terminal.err(missing)
     return 1
   }
 
-  const ops = opsSectionOf(files.readLocalConfig())
-  if (ops.status === 'unavailable') {
-    terminal.err(ops.problem)
+  const localConfig = files.readLocalConfig()
+  if (localConfig.status !== 'valid') {
+    terminal.err(unusableLocalConfig(localConfig))
     return 1
   }
 
-  const overrides = files.readOverrides()
   files.writeOverrides(
-    `${JSON.stringify(withEnvironment(overrides, name), null, 2)}\n`,
+    `${JSON.stringify(withEnvironment(files.readOverrides(), name), null, 2)}\n`,
   )
   terminal.out(`==> The target environment is now ${name}`)
 
@@ -209,38 +199,40 @@ function withEnvironment(overrides: JsonObject, name: string): JsonObject {
 function opsSectionOf(
   localConfig: LocalConfig,
 ):
-  | { status: 'present'; awsProfile: string; environment: string }
+  | { status: 'present'; environment: string }
   | { status: 'unavailable'; problem: string } {
-  switch (localConfig.status) {
-    case 'missing':
-      return unavailable(
-        `${OVERRIDES_PATH} doesn't exist. Create it with: just repo-wire. Then add its ops section.`,
-      )
-    case 'invalid':
-      return unavailable(
-        `The local configuration is invalid: ${localConfig.issues.join('; ')}. Correct ${OVERRIDES_PATH}.`,
-      )
-    case 'valid': {
-      // The schema requires these fields whenever the section is present.
-      const ops = localConfig.settings['ops'] as
-        { awsProfile: string; environment: string } | undefined
-      return ops === undefined
-        ? unavailable(ADD_OPS_SECTION)
-        : { status: 'present', ...ops }
-    }
+  if (localConfig.status !== 'valid') {
+    return unavailable(unusableLocalConfig(localConfig))
   }
+  // The schema requires this field whenever the section is present.
+  const ops = localConfig.settings['ops'] as { environment: string } | undefined
+  return ops === undefined
+    ? unavailable(SELECT_ENVIRONMENT)
+    : { status: 'present', ...ops }
+}
+
+function unusableLocalConfig(
+  localConfig: Exclude<LocalConfig, { status: 'valid' }>,
+): string {
+  return localConfig.status === 'missing'
+    ? `${OVERRIDES_PATH} doesn't exist. Create it with: just repo-wire.`
+    : `The local configuration is invalid: ${localConfig.issues.join('; ')}. Correct ${OVERRIDES_PATH}.`
 }
 
 function selected(
   name: string,
-  awsProfile: string | undefined,
   overriddenByDeployEnv: boolean,
+  known: readonly string[],
 ): TargetEnvironment {
-  return ENVIRONMENT_NAME.test(name)
-    ? { status: 'selected', name, awsProfile, overriddenByDeployEnv }
-    : unavailable(
-        `The environment's name must be lowercase letters and digits, starting with a letter, such as dev, and not ${JSON.stringify(name)}.`,
-      )
+  if (!ENVIRONMENT_NAME.test(name)) {
+    return unavailable(
+      `The environment's name must be lowercase letters and digits, starting with a letter, such as dev, and not ${JSON.stringify(name)}.`,
+    )
+  }
+  const missing = missingEnvironmentProblem(name, known)
+  return missing === undefined
+    ? { status: 'selected', name, overriddenByDeployEnv }
+    : unavailable(missing)
 }
 
 function unavailable(problem: string): {

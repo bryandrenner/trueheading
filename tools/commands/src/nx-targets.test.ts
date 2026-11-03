@@ -233,6 +233,16 @@ describe('the ops targets', () => {
   )
 
   it.each(ACTIONS)(
+    'gives only the cost alerts the obfuscated values on %s',
+    (action) => {
+      expect(target('infra-cost-alerts', action).command).toBe(
+        `node tools/commands/src/tofu.ts ${action} {projectRoot} --secrets --obfuscated`,
+      )
+      expect(target('infra-dns', action).command).toBeUndefined()
+    },
+  )
+
+  it.each(ACTIONS)(
     'runs %s through its script, and never caches it',
     (action) => {
       const defaults = (
@@ -277,7 +287,7 @@ describe('the clean target', () => {
     '.terraform/providers/provider',
     'node_modules/nx/index.js',
     'openapi/api_public.json',
-    'secrets/dev.enc.yaml',
+    'envs/dev/workstation-secrets.enc.yaml',
     'src/index.ts',
     'terraform.tfstate',
   ]

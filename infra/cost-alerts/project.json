@@ -3,13 +3,16 @@
   "name": "infra-cost-alerts",
   "targets": {
     "apply": {
+      "command": "node tools/commands/src/tofu.ts apply {projectRoot} --secrets --obfuscated",
       "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
     },
     "clean": {},
     "destroy": {
+      "command": "node tools/commands/src/tofu.ts destroy {projectRoot} --secrets --obfuscated",
       "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
     },
     "plan": {
+      "command": "node tools/commands/src/tofu.ts plan {projectRoot} --secrets --obfuscated",
       "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
     },
     "tflint": {

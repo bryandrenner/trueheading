@@ -31,5 +31,9 @@ node_modules/
 *.tfplan
 *_override.tf
 
-# Secrets, encrypted with SOPS by each contributor (see CONTRIBUTING.md)
+# Each operator's own files for an environment (see CONTRIBUTING.md)
+/envs/*/workstation-*
+!/envs/example/workstation-*
+
+# Where those secrets used to live, kept until each operator deletes theirs
 /secrets/

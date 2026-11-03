@@ -13,14 +13,10 @@
       "description": "Only for a contributor who deploys. Its presence is what marks one. See Target environment, in CONTRIBUTING.md.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["awsProfile", "environment"],
+      "required": ["environment"],
       "properties": {
-        "awsProfile": {
-          "description": "The AWS CLI profile that `just session-up` signs in to, and OpenTofu uses, such as b2c-starter-dev.",
-          "type": "string"
-        },
         "environment": {
-          "description": "The target environment, which `just env-switch` changes, such as dev.",
+          "description": "The target environment, a folder in envs/, which `just env-switch` changes, such as dev.",
           "type": "string"
         }
       }

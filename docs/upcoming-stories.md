@@ -47,7 +47,7 @@ Besides its own acceptance scenarios, each story:
 - Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `CI=true just verify` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
 - Defines infrastructure only in OpenTofu, so that applying twice changes nothing the second time.
-- Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `secrets/<environment>.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
+- Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `envs/<environment>/workstation-secrets.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
 - Until `dev` has its own AWS account, follows the [account split plan's rules](account-split-plan.md#rules-until-the-split), so that `dev`'s footprint in the management account stays easy to remove.
 
 ## The sequence

@@ -13,9 +13,15 @@
  *     nx ops-check commands
  */
 
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
+import {
+  knownEnvironments,
+  loadLiveConfig,
+  loadWorkstationConfig,
+  type ReadFile,
+  readRepositoryFile,
+  workstationSecretsPath,
+} from './environment-files.ts'
 import { readLocalConfig } from './local-config.ts'
 import { resolveTargetEnvironment } from './target-environment.ts'
 import {
@@ -32,24 +38,18 @@ Reports whether you can act on the target environment, without changing anything
 
   --quiet  print only what's wrong, if anything`
 
-const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
-
 const LOCAL_TOOLS = ['aws', 'sops'] as const
 
 const CI_TOOLS = ['aws', 'jq'] as const
 
 const SEE_TOOLS = 'See One-time workstation setup, in CONTRIBUTING.md.'
 
-/** The secrets file that OpenTofu reads an environment's secrets from. */
-export function secretsFilePath(environment: string): string {
-  return `secrets/${environment}.enc.yaml`
-}
-
 /** What this check reads besides the workstation, which tests can replace. */
 export interface OpsInputs {
   readonly localConfig: ReturnType<typeof readLocalConfig>
   readonly deployEnv: string | undefined
-  hasFile(path: string): boolean
+  readonly knownEnvironments: readonly string[]
+  readonly read: ReadFile
 }
 
 /** Checks access to the target environment, and returns the exit code. */
@@ -76,12 +76,14 @@ export function* check(
     localConfig: inputs.localConfig,
     deployEnv: inputs.deployEnv,
     isContinuousIntegration,
+    knownEnvironments: inputs.knownEnvironments,
   })
   if (target.status === 'unavailable') {
     yield problem(target.problem)
     return
   }
   yield fine(`The target environment is ${target.name}`)
+  yield checkLiveConfig(inputs, target.name)
 
   if (isContinuousIntegration) {
     yield* checkTools(workstation, CI_TOOLS)
@@ -93,8 +95,12 @@ export function* check(
 
   yield* checkTools(workstation, LOCAL_TOOLS)
   yield checkSecretsFile(inputs, target.name)
-  if (workstation.hasCommand('aws') && target.awsProfile !== undefined) {
-    yield checkSignedIn(workstation, target.awsProfile)
+
+  const config = loadWorkstationConfig(target.name, inputs.read)
+  if (config.status === 'unavailable') {
+    yield problem(config.problem)
+  } else if (workstation.hasCommand('aws')) {
+    yield checkSignedIn(workstation, config.values.awsProfile)
   }
 }
 
@@ -109,11 +115,18 @@ function* checkTools(
   }
 }
 
+function checkLiveConfig(inputs: OpsInputs, environment: string): Finding {
+  const config = loadLiveConfig(environment, inputs.read)
+  return config.status === 'loaded'
+    ? fine(`The state bucket is ${config.values.stateBucket}`)
+    : problem(config.problem)
+}
+
 function checkSecretsFile(inputs: OpsInputs, environment: string): Finding {
-  const path = secretsFilePath(environment)
-  return inputs.hasFile(path)
-    ? fine(`${path} exists`)
-    : problem(`${path} doesn't exist. See Secrets, in CONTRIBUTING.md.`)
+  const path = workstationSecretsPath(environment)
+  return inputs.read(path) === undefined
+    ? problem(`${path} doesn't exist. See Secrets, in CONTRIBUTING.md.`)
+    : fine(`${path} exists`)
 }
 
 function checkSignedIn(
@@ -166,7 +179,8 @@ function hostInputs(): OpsInputs {
   return {
     localConfig: readLocalConfig(),
     deployEnv: process.env['DEPLOY_ENV'],
-    hasFile: (path) => existsSync(`${REPOSITORY_ROOT}${path}`),
+    knownEnvironments: knownEnvironments(),
+    read: readRepositoryFile,
   }
 }
 

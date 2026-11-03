@@ -8,14 +8,20 @@ import {
 } from './target-environment.ts'
 import type { Terminal } from './workstation.ts'
 
-const OPS = { awsProfile: 'acme-dev', environment: 'dev' }
+const OPS = { environment: 'dev' }
+
+const KNOWN = ['dev', 'staging']
 
 function valid(settings: JsonObject = { ops: OPS }): LocalConfig {
   return { status: 'valid', settings }
 }
 
 describe('resolveTargetEnvironment', () => {
-  const local = { deployEnv: undefined, isContinuousIntegration: false }
+  const local = {
+    deployEnv: undefined,
+    isContinuousIntegration: false,
+    knownEnvironments: KNOWN,
+  }
 
   it('reads the ops section', () => {
     expect(
@@ -23,12 +29,11 @@ describe('resolveTargetEnvironment', () => {
     ).toEqual({
       status: 'selected',
       name: 'dev',
-      awsProfile: 'acme-dev',
       overriddenByDeployEnv: false,
     })
   })
 
-  it('lets DEPLOY_ENV override the field, keeping the profile', () => {
+  it('lets DEPLOY_ENV override the field', () => {
     expect(
       resolveTargetEnvironment({
         ...local,
@@ -38,7 +43,6 @@ describe('resolveTargetEnvironment', () => {
     ).toEqual({
       status: 'selected',
       name: 'staging',
-      awsProfile: 'acme-dev',
       overriddenByDeployEnv: true,
     })
   })
@@ -53,12 +57,12 @@ describe('resolveTargetEnvironment', () => {
     ).toMatchObject({ name: 'dev', overriddenByDeployEnv: false })
   })
 
-  it('names the section to add when there is none', () => {
+  it('says to select one when there is no section', () => {
     expect(
       resolveTargetEnvironment({ ...local, localConfig: valid({}) }),
     ).toEqual({
       status: 'unavailable',
-      problem: expect.stringContaining('"ops":') as string,
+      problem: expect.stringContaining('just env-switch') as string,
     })
   })
 
@@ -70,6 +74,41 @@ describe('resolveTargetEnvironment', () => {
         deployEnv: 'dev',
       }).status,
     ).toBe('unavailable')
+  })
+
+  it('names a selected folder that does not exist', () => {
+    expect(
+      resolveTargetEnvironment({
+        ...local,
+        localConfig: valid({ ops: { environment: 'prod' } }),
+      }),
+    ).toEqual({
+      status: 'unavailable',
+      problem: "There's no envs/prod folder. These exist: dev, staging.",
+    })
+  })
+
+  it('names a folder that DEPLOY_ENV names, and does not exist', () => {
+    expect(
+      resolveTargetEnvironment({
+        ...local,
+        localConfig: valid(),
+        deployEnv: 'prod',
+      }),
+    ).toMatchObject({ status: 'unavailable' })
+  })
+
+  it('refuses the example', () => {
+    expect(
+      resolveTargetEnvironment({
+        ...local,
+        localConfig: valid(),
+        deployEnv: 'example',
+      }),
+    ).toEqual({
+      status: 'unavailable',
+      problem: expect.stringContaining("can't be selected") as string,
+    })
   })
 
   it('names the fix for a missing file', () => {
@@ -105,7 +144,7 @@ describe('resolveTargetEnvironment', () => {
       expect(
         resolveTargetEnvironment({
           ...local,
-          localConfig: valid({ ops: { ...OPS, environment: name } }),
+          localConfig: valid({ ops: { environment: name } }),
         }).status,
       ).toBe('unavailable')
     },
@@ -115,15 +154,21 @@ describe('resolveTargetEnvironment', () => {
     const ci = {
       localConfig: { status: 'missing' },
       isContinuousIntegration: true,
+      knownEnvironments: KNOWN,
     } as const
 
-    it('needs only DEPLOY_ENV, and no profile', () => {
+    it('needs only DEPLOY_ENV', () => {
       expect(resolveTargetEnvironment({ ...ci, deployEnv: 'dev' })).toEqual({
         status: 'selected',
         name: 'dev',
-        awsProfile: undefined,
         overriddenByDeployEnv: true,
       })
+    })
+
+    it('still needs its folder', () => {
+      expect(
+        resolveTargetEnvironment({ ...ci, deployEnv: 'prod' }).status,
+      ).toBe('unavailable')
     })
 
     it('says that DEPLOY_ENV is required', () => {
@@ -163,7 +208,7 @@ class FakeFiles implements TargetEnvironmentFiles {
   }
 
   knownEnvironments(): readonly string[] {
-    return ['dev', 'staging']
+    return KNOWN
   }
 }
 
@@ -197,11 +242,21 @@ describe('show', () => {
     ).toBe('staging (from DEPLOY_ENV)')
   })
 
-  it('names the section to add, and exits nonzero, without one', () => {
+  it('says to select one, and exits nonzero, without a section', () => {
     const result = run(['show'], new FakeFiles(valid({})))
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('"ops":')
+    expect(result.stderr).toContain('just env-switch')
+  })
+
+  it('names a selected folder that no longer exists', () => {
+    const result = run(
+      ['show'],
+      new FakeFiles(valid({ ops: { environment: 'old' } })),
+    )
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('envs/old')
   })
 })
 
@@ -209,7 +264,7 @@ describe('switch', () => {
   it('changes only the environment field', () => {
     const files = new FakeFiles(valid(), {
       $schema: './local.schema.json',
-      ops: { awsProfile: 'acme-dev', environment: 'dev', later: 1 },
+      ops: { environment: 'dev', later: 1 },
       after: true,
     })
 
@@ -219,7 +274,7 @@ describe('switch', () => {
       `${JSON.stringify(
         {
           $schema: './local.schema.json',
-          ops: { awsProfile: 'acme-dev', environment: 'staging', later: 1 },
+          ops: { environment: 'staging', later: 1 },
           after: true,
         },
         null,
@@ -228,23 +283,50 @@ describe('switch', () => {
     )
   })
 
-  it('refuses an environment that does not exist, writing nothing', () => {
+  it('fails when the folder does not exist, writing nothing', () => {
     const files = new FakeFiles()
 
     const result = run(['switch', 'prod'], files)
 
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('These exist: dev, staging')
+    expect(result).toEqual({
+      exitCode: 1,
+      stdout: '',
+      stderr: "There's no envs/prod folder. These exist: dev, staging.",
+    })
     expect(files.written).toBeUndefined()
   })
 
-  it('names the section to add without one, writing nothing', () => {
-    const files = new FakeFiles(valid({}), {})
+  it('refuses the example, writing nothing', () => {
+    const files = new FakeFiles()
+
+    const result = run(['switch', 'example'], files)
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain("can't be selected")
+    expect(files.written).toBeUndefined()
+  })
+
+  it('adds the section when there is none, keeping the rest', () => {
+    const files = new FakeFiles(valid({}), { $schema: './local.schema.json' })
+
+    expect(run(['switch', 'dev'], files).exitCode).toBe(0)
+
+    expect(files.written).toBe(
+      `${JSON.stringify(
+        { $schema: './local.schema.json', ops: { environment: 'dev' } },
+        null,
+        2,
+      )}\n`,
+    )
+  })
+
+  it('names the fix when there is no local configuration, writing nothing', () => {
+    const files = new FakeFiles({ status: 'missing' }, {})
 
     const result = run(['switch', 'dev'], files)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('"ops":')
+    expect(result.stderr).toContain('just repo-wire')
     expect(files.written).toBeUndefined()
   })
 

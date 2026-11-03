@@ -1,0 +1,5 @@
+# What's safe to check in about the dev environment. See Target environment, in
+# CONTRIBUTING.md.
+
+# The name of the S3 bucket that holds this environment's OpenTofu state.
+stateBucket: b2c-starter-dev-opentofu-state-227855172567

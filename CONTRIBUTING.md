@@ -97,7 +97,7 @@ just prep
 
 This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
 
-`just session-up` starts the Podman machine (macOS only). If you have an `ops` section in `config/local.json`, as [Target environment](#target-environment) describes, and your session has expired, it also signs you in to its AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+`just session-up` starts the Podman machine (macOS only). If you've selected a [target environment](#target-environment), and your session has expired, it also signs you in to that environment's AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
 
 A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands yourself, rather than through Nx, set `AWS_PROFILE`:
 
@@ -203,7 +203,7 @@ just deps-upgrade
 
 **Change a local setting:**
 
-Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. The only settings so far are the optional `ops` section, as [Target environment](#target-environment) describes, so an otherwise empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
+Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. The only setting so far is which [target environment](#target-environment) you've selected, so an otherwise empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
 
 **Check that the checkout and the session are ready:**
 
@@ -228,7 +228,7 @@ This stops the Podman machine, which ends the containers in it. It's safe to rer
 just clean
 ```
 
-This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, `secrets/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `just deps-restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
+This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, the files in `envs/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `just deps-restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
 
 **Clear the Nx cache alone:**
 
@@ -318,46 +318,60 @@ Conventions:
 
 ## Target environment
 
-Commands that act on deployed infrastructure act on the target environment, which you select for the whole repository. To deploy, add an `ops` section to `config/local.json`, with your AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and the environment:
-
-```json
-{
-  "ops": { "awsProfile": "b2c-starter-dev", "environment": "dev" }
-}
-```
-
-Having this section is what marks you as someone who deploys. Without it, everything else works, and `just session-up` doesn't touch AWS. With it, `just session-up` signs you in to the profile, and `just session-down` signs you out, of every AWS SSO session on your workstation, since that's the only way the AWS CLI offers.
+Commands that act on deployed infrastructure act on the target environment, which you select for the whole repository:
 
 ```sh
 just env-show
 just env-switch dev
 ```
 
-`just env-switch` changes only the `environment` field, though it may reformat the file's whitespace, and refuses an environment that has no `.tfvars` file. Setting `DEPLOY_ENV` overrides the field for one command. In CI, `DEPLOY_ENV` is the only source.
+`just env-switch` fails if `envs/<name>/` doesn't exist. Otherwise it sets `ops.environment` in `config/local.json`, adding the `ops` section if need be, and changes no other setting, though it may reformat the file's whitespace. Having that section is what marks you as someone who deploys. Without it, everything else works, and `just session-up` doesn't touch AWS. With it, `just session-up` signs you in to the environment's AWS profile, and `just session-down` signs you out of every AWS SSO session on your workstation, since that's the only way the AWS CLI offers. Setting `DEPLOY_ENV` overrides the selection for one command. In CI, `DEPLOY_ENV` is the only source.
 
-To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a missing `ops` section, a missing AWS CLI or SOPS, a missing [secrets file](#secrets), and an expired sign-in, naming the fix for each. Every ops target runs it first. In CI, it needs `DEPLOY_ENV`, the AWS CLI, and jq, and checks that the session is that environment's deploy role.
+Each environment has a folder in [envs/](envs), and these commands load what they need from it:
+
+| File                           | Holds                                                                                       | Encrypted | Checked in |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | --------- | ---------- |
+| `workstation-config.yaml`      | Your own settings, such as your AWS profile's name                                          | No        | No         |
+| `workstation-secrets.enc.yaml` | Your own secrets, such as OpenTofu's state passphrase                                       | Yes       | No         |
+| `live-config.yaml`             | Settings that aren't secret, such as the state bucket's name                                | No        | Yes        |
+| `live-obfuscated.enc.yaml`     | What isn't secret, but shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
+
+[envs/example/](envs/example) shows each file, with made-up values. It can't be selected. To work on an environment that already has a folder, copy the example's `workstation-config.yaml` and `workstation-secrets.enc.yaml` into that folder, change their values, and encrypt the secrets, as [Secrets](#secrets) describes. To add an environment, copy all four, and check in the two `live-` files.
+
+The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. Each configuration's `.tfvars` file, such as [infra/dns/dev.tfvars](infra/dns/dev.tfvars), still holds that configuration's own variables.
+
+To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. Every ops target runs it first. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, the AWS CLI, and jq, and checks that the session is that environment's deploy role.
 
 To change the shared infrastructure, see [Applying a configuration](docs/infrastructure.md#applying-a-configuration).
 
 ## Secrets
 
-Secrets never enter the repository. A secret that a command on your workstation needs, such as the passphrase that encrypts OpenTofu's state, lives in a secrets file for its environment, `secrets/<environment>.enc.yaml`, such as `secrets/dev.enc.yaml`. The `secrets/` folder is git-ignored. Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as [an age key in a macOS keychain](docs/how-tos/sops-age-setup.md) or a password manager's. How you configure SOPS is up to you; the repository doesn't depend on it.
+Secrets never enter the repository in a readable form. A secret that a command on your workstation needs, such as the passphrase that encrypts OpenTofu's state, lives in `envs/<environment>/workstation-secrets.enc.yaml`, which git ignores. Values that aren't secret, but shouldn't be readable at a glance, such as the alert email addresses, live in `envs/<environment>/live-obfuscated.enc.yaml`, which is checked in, so hold nothing there that would hurt if it were decrypted.
 
-Each file's keys are environment variables, such as `TF_VAR_state_passphrase`. Run a command that needs them through `sops exec-env`:
+Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as [an age key in a macOS keychain](docs/how-tos/sops-age-setup.md) or a password manager's. How you configure SOPS is up to you, though to encrypt a new file, it needs a [creation rule](https://getsops.io/docs/#using-sops-yaml-conf-to-select-kms-pgp-and-age-for-new-files) that covers this repository. Every operator needs to be able to decrypt `live-obfuscated.enc.yaml`, so to give another operator access, add their key:
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars'
+sops rotate --in-place --add-age <their-public-key> envs/dev/live-obfuscated.enc.yaml
+```
+
+Each file's keys are environment variables, such as `TF_VAR_state_passphrase`. The `plan`, `apply`, and `destroy` targets load them for you, and only `infra-cost-alerts` gets `live-obfuscated.enc.yaml`. To run a command yourself, run it through `sops exec-env`:
+
+```sh
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars'
 ```
 
 Commands read secrets only from environment variables, so anything that sets them works as well.
 
-To create or change a secrets file:
+To encrypt a new copy, or change an encrypted file:
 
 ```sh
-sops edit secrets/dev.enc.yaml
+sops encrypt --in-place envs/dev/workstation-secrets.enc.yaml
+sops edit envs/dev/workstation-secrets.enc.yaml
 ```
 
-The docs for each command that needs a secret name its variable, and say where its value comes from. Keep a copy of any secret you can't regenerate, such as a passphrase, in your password manager, since your secrets files live only on your workstation.
+The docs for each command that needs a secret name its variable, and say where its value comes from. Keep a copy of any secret you can't regenerate, such as a passphrase, in your password manager, since your `workstation-` files live only on your workstation.
+
+If you still have a `secrets/` folder, from before these folders existed, nothing reads it any more, so delete it once `npx nx plan infra-dns` works. Git goes on ignoring it until then.
 
 ## Continuous integration
 

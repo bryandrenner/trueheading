@@ -33,7 +33,7 @@ main() {
 
   cd "$(dirname "$0")/.."
 
-  local -r secrets_file="secrets/${environment}.enc.yaml"
+  local -r secrets_file="envs/${environment}/workstation-secrets.enc.yaml"
   if [[ ! -f $secrets_file ]]; then
     fail "There's no ${secrets_file}. See Secrets in CONTRIBUTING.md."
   fi

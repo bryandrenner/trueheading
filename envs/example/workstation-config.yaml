@@ -1,0 +1,5 @@
+# Copy this file to envs/<environment>/, and change its values. Git ignores your
+# copy. See Target environment, in CONTRIBUTING.md.
+
+# The AWS CLI profile for this environment.
+awsProfile: example-profile

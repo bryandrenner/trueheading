@@ -1,0 +1,16 @@
+TF_VAR_alert_emails: ENC[AES256_GCM,data:f+SPmgL6ueHjtLcZB4ca29YcIB5m,iv:fbGuJzt3bI/RyF9dwz8I2ovafCNMtfsvxCEq2XMZY/8=,tag:ZW3II8GdNCQPKI5sK5uYAQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBrSHhmRjdZc1FlMWlnWnRW
+            dnNkTVMvS0EweEpsZ1dNMXErY0pJd2I5NmpFClhZVjFsNldhQzhIVFVMT3FsVU96
+            MGs1U2FnNnFwRDdyRTlwSHh6K0FlQWsKLS0tIG1qWnUraDNJeVdXS052NXZkN3hq
+            T2NJUVpueFBab3VjQzhQbXAvRmtYUmcK3NcbGsGiMiDK9frFFkxIQvhqrAqo3nKS
+            qlyr4VcY3akRYbhVL6yFCKuyR43/n520S3HffGXXbnBVPyM7JkZxqQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1n4kakht8fatv0grccgsesxl6hx2jmdjxyhq37nr4r26fpcckwehq6zgwfz
+    lastmodified: "2026-11-03T21:38:44Z"
+    mac: ENC[AES256_GCM,data:fXs/ndXaCSUzEAgNNjv3EaxH5eWW6Zq9i7EiIrke388uK7l57Rw3Zj7xgUR1g84tMH77zHHc28Y6eDXP4t33wfcmsu/Dp2aFcXmOYqbPpVX82T8aOh5jWuS9RbDWwaohWV0+KUeySKJUAaLgmUGOuL8iQVKD3kDvmUF6sVStdas=,iv:sLiF8lmPDn2/UrWP7Auhsv2RoWfiOgJ9JhdluS9aA9M=,tag:7RmnlqQvuwMUI8MarITBIA==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

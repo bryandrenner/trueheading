@@ -70,14 +70,14 @@ Once the quota allows another account:
 
       ```sh
       printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+      sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
       ```
 
    3. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
    4. Destroy the bootstrap, then delete its local state and working folder:
 
       ```sh
-      sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
+      sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
       rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
       rm -r infra/bootstrap/.terraform
       ```

@@ -59,14 +59,29 @@ class FakeWorkstation implements Workstation {
   }
 }
 
+const FILES: Readonly<Record<string, string>> = {
+  'envs/dev/workstation-config.yaml': 'awsProfile: acme-dev\n',
+  'envs/dev/workstation-secrets.enc.yaml': 'encrypted\n',
+  'envs/dev/live-config.yaml': 'stateBucket: a-bucket\n',
+  'envs/staging/workstation-config.yaml': 'awsProfile: acme-staging\n',
+  'envs/staging/live-config.yaml': 'stateBucket: a-bucket\n',
+}
+
+function without(
+  ...paths: readonly string[]
+): (path: string) => string | undefined {
+  return (path) => (paths.includes(path) ? undefined : FILES[path])
+}
+
 function inputs(overrides: Partial<OpsInputs> = {}): OpsInputs {
   return {
     localConfig: {
       status: 'valid',
-      settings: { ops: { awsProfile: 'acme-dev', environment: 'dev' } },
+      settings: { ops: { environment: 'dev' } },
     },
     deployEnv: undefined,
-    hasFile: () => true,
+    knownEnvironments: ['dev', 'staging'],
+    read: without(),
     ...overrides,
   }
 }
@@ -82,7 +97,7 @@ describe('on a workstation', () => {
     expect(problems(new FakeWorkstation(), inputs())).toEqual([])
   })
 
-  it('names the section to add, and looks no further, without one', () => {
+  it('says to select one, and looks no further, without a section', () => {
     const workstation = new FakeWorkstation()
 
     const found = problems(
@@ -91,7 +106,7 @@ describe('on a workstation', () => {
     )
 
     expect(found).toHaveLength(1)
-    expect(found[0]).toContain('"ops":')
+    expect(found[0]).toContain('just env-switch')
     expect(workstation.calls).toEqual([])
   })
 
@@ -115,10 +130,43 @@ describe('on a workstation', () => {
   it('names the secrets file of the target environment', () => {
     const found = problems(
       new FakeWorkstation(),
-      inputs({ deployEnv: 'staging', hasFile: () => false }),
+      inputs({ deployEnv: 'staging' }),
     )
 
-    expect(found).toEqual([expect.stringContaining('secrets/staging.enc.yaml')])
+    expect(found).toEqual([
+      expect.stringContaining('envs/staging/workstation-secrets.enc.yaml'),
+    ])
+  })
+
+  it('names a target folder that does not exist', () => {
+    const found = problems(new FakeWorkstation(), inputs({ deployEnv: 'prod' }))
+
+    expect(found).toEqual([
+      "There's no envs/prod folder. These exist: dev, staging.",
+    ])
+  })
+
+  it('names the example to copy when the workstation config is missing', () => {
+    const workstation = new FakeWorkstation()
+
+    const found = problems(
+      workstation,
+      inputs({ read: without('envs/dev/workstation-config.yaml') }),
+    )
+
+    expect(found).toEqual([
+      expect.stringContaining('envs/example/workstation-config.yaml'),
+    ])
+    expect(workstation.calls).toEqual([])
+  })
+
+  it('names a live config that is missing', () => {
+    expect(
+      problems(
+        new FakeWorkstation(),
+        inputs({ read: without('envs/dev/live-config.yaml') }),
+      ),
+    ).toEqual([expect.stringContaining('envs/dev/live-config.yaml')])
   })
 
   it('checks the profile, and names session-up if it has expired', () => {
@@ -163,8 +211,22 @@ describe('in CI', () => {
     ])
   })
 
-  it('needs no secrets file', () => {
-    expect(problems(inCi(), { ...ci, hasFile: () => false })).toEqual([])
+  it('needs none of the files that git ignores', () => {
+    expect(
+      problems(inCi(), {
+        ...ci,
+        read: without(
+          'envs/dev/workstation-config.yaml',
+          'envs/dev/workstation-secrets.enc.yaml',
+        ),
+      }),
+    ).toEqual([])
+  })
+
+  it('still needs the live config', () => {
+    expect(
+      problems(inCi(), { ...ci, read: without('envs/dev/live-config.yaml') }),
+    ).toEqual([expect.stringContaining('envs/dev/live-config.yaml')])
   })
 
   it('refuses another environment’s role', () => {

@@ -1,5 +1,5 @@
 variable "alert_emails" {
-  description = "The email addresses that get the environment's cost alerts, such as `[\"alice@example.com\", \"bob@example.com\"]`. Not secret, but kept out of the repository, in each operator's secrets file, as `TF_VAR_alert_emails`."
+  description = "The email addresses that get the environment's cost alerts, such as `[\"alice@example.com\", \"bob@example.com\"]`. Not secret, but encrypted in the environment's `live-obfuscated.enc.yaml`, as `TF_VAR_alert_emails`."
   type        = list(string)
 
   validation {

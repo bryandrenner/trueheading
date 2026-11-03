@@ -1,7 +1,7 @@
 /**
- * Signs in to, or out of, the AWS profile in the local configuration's `ops`
- * section, for `just session-up` and `just session-down`. A contributor without
- * that section doesn't deploy, so this does nothing for them.
+ * Signs in to the target environment's AWS profile, or out of AWS, for `just
+ * session-up` and `just session-down`. A contributor with no `ops` section in the
+ * local configuration doesn't deploy, so this does nothing for them.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -13,7 +13,14 @@
  */
 
 import { spawnSync } from 'node:child_process'
+import {
+  knownEnvironments,
+  loadWorkstationConfig,
+  type ReadFile,
+  readRepositoryFile,
+} from './environment-files.ts'
 import { type LocalConfig, readLocalConfig } from './local-config.ts'
+import { resolveTargetEnvironment } from './target-environment.ts'
 import {
   CommandFailedError,
   hostTerminal,
@@ -22,7 +29,7 @@ import {
 
 const USAGE = `Usage: aws-session sign-in|sign-out
 
-Signs in to, or out of, the AWS profile in the ops section of config/local.json.`
+Signs in to the target environment's AWS profile, or out of AWS.`
 
 /** The AWS CLI, behind an interface that tests can replace. */
 export interface AwsCli {
@@ -31,11 +38,19 @@ export interface AwsCli {
   signOut(): void
 }
 
+/** What this reads, which tests can replace. */
+export interface SessionInputs {
+  readonly localConfig: LocalConfig
+  readonly deployEnv: string | undefined
+  readonly knownEnvironments: readonly string[]
+  readonly read: ReadFile
+}
+
 /** Runs a command, and returns the process's exit code. */
 export function main(
   args: readonly string[],
   aws: AwsCli = new HostAwsCli(),
-  loadLocalConfig: () => LocalConfig = readLocalConfig,
+  loadInputs: () => SessionInputs = hostInputs,
   terminal: Terminal = hostTerminal,
 ): number {
   const [command, ...rest] = args
@@ -48,7 +63,8 @@ export function main(
     return 2
   }
 
-  const localConfig = loadLocalConfig()
+  const inputs = loadInputs()
+  const { localConfig } = inputs
   // Having no local configuration yet doesn't stop anyone starting a session.
   if (localConfig.status === 'missing') {
     return 0
@@ -59,18 +75,23 @@ export function main(
     )
     return 1
   }
-
-  // The schema requires this field whenever the section is present.
-  const ops = localConfig.settings['ops'] as { awsProfile: string } | undefined
-  if (ops === undefined) {
+  if (localConfig.settings['ops'] === undefined) {
     return 0
   }
 
   try {
     if (command === 'sign-out') {
       aws.signOut()
-    } else if (!aws.isSignedIn(ops.awsProfile)) {
-      aws.signIn(ops.awsProfile)
+      return 0
+    }
+
+    const profile = selectedProfile(inputs)
+    if (profile.status === 'unavailable') {
+      terminal.err(profile.problem)
+      return 1
+    }
+    if (!aws.isSignedIn(profile.values.awsProfile)) {
+      aws.signIn(profile.values.awsProfile)
     }
     return 0
   } catch (error) {
@@ -100,6 +121,27 @@ export class HostAwsCli implements AwsCli {
   // rather than one profile's.
   signOut(): void {
     run(['sso', 'logout'])
+  }
+}
+
+function selectedProfile(
+  inputs: SessionInputs,
+): ReturnType<typeof loadWorkstationConfig> {
+  const target = resolveTargetEnvironment({
+    ...inputs,
+    isContinuousIntegration: false,
+  })
+  return target.status === 'unavailable'
+    ? target
+    : loadWorkstationConfig(target.name, inputs.read)
+}
+
+function hostInputs(): SessionInputs {
+  return {
+    localConfig: readLocalConfig(),
+    deployEnv: process.env['DEPLOY_ENV'],
+    knownEnvironments: knownEnvironments(),
+    read: readRepositoryFile,
   }
 }
 

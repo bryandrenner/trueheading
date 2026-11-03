@@ -2,3 +2,5 @@
 **/packages.lock.json
 dotnet-tools.json
 apps/api/openapi/
+# SOPS writes these. Its output isn't meant to be reformatted.
+**/*.enc.yaml

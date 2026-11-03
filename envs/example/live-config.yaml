@@ -1,0 +1,6 @@
+# Copy this file to envs/<environment>/, and change its values. Your copy is
+# checked in, so it holds nothing secret. See Target environment, in
+# CONTRIBUTING.md.
+
+# The name of the S3 bucket that holds this environment's OpenTofu state.
+stateBucket: b2c-starter-example-opentofu-state-000000000000

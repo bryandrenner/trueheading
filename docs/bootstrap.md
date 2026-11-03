@@ -100,7 +100,7 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
-   To use this profile through the repository's commands, add it to the `ops` section of `config/local.json`, as [Target environment](../CONTRIBUTING.md#target-environment) describes.
+   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Target environment](../CONTRIBUTING.md#target-environment) describes.
 
    Its `Account` should be the new account's ID.
 
@@ -147,7 +147,7 @@ GitHub Actions workflows sign in to AWS through the account's OIDC provider for 
 OpenTofu encrypts the state of each of the environment's configurations, starting with the bootstrap's, with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. The bootstrap itself doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
 
 > [!CAUTION]
-> Losing the passphrase loses the state. Keep a copy in your password manager, since the secrets file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.
+> Losing the passphrase loses the state. Keep a copy in your password manager, since that file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.
 
 1. Generate a passphrase:
 
@@ -155,11 +155,10 @@ OpenTofu encrypts the state of each of the environment's configurations, startin
    openssl rand -base64 32
    ```
 
-2. Add it to the environment's secrets file, creating the file if need be:
+2. Add it to the environment's `workstation-secrets.enc.yaml`, in its folder in `envs/`. To start a new file, copy [the example](../envs/example/workstation-secrets.enc.yaml), change its value, and encrypt it with `sops encrypt --in-place`. To change an existing one:
 
    ```sh
-   mkdir -p secrets
-   sops edit secrets/dev.enc.yaml
+   sops edit envs/dev/workstation-secrets.enc.yaml
    ```
 
    ```yaml
@@ -195,8 +194,8 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 2. Initialize, then apply:
 
    ```sh
-   sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-   sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
+   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
    ```
 
    Review the plan, then answer `yes`. It creates the state bucket and its settings, and the deploy role.
@@ -207,7 +206,7 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 
    ```sh
    rm infra/bootstrap/backend_override.tf
-   sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
    ```
 
    Answer `yes` to copy the existing state to the new backend.
@@ -229,7 +228,7 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 ## 9. Confirm that a second apply changes nothing
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
 ```
 
 It reports `No changes`, and exits with `0`. Exit code `2` means the plan has changes, and the bootstrap isn't idempotent, which is a bug to fix.
@@ -241,8 +240,8 @@ After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an ope
 ```sh
 aws sso login --sso-session b2c-starter
 export AWS_PROFILE=b2c-starter-dev
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
 ```
 
 ## Troubleshooting
@@ -250,5 +249,5 @@ sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=
 - **`AccessDenied` or `ExpiredToken`:** your Identity Center session has expired. Sign in again with `aws sso login --sso-session b2c-starter`.
 - **An error reading the IAM OIDC provider, such as none found:** the account lacks GitHub's OIDC provider. Add it (see step 4).
 - **`account ID not allowed`:** `AWS_PROFILE` names a different account than `aws_account_id` in the `.tfvars` file. Check `aws sts get-caller-identity`.
-- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `sops exec-env`, with the environment's secrets file.
+- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `sops exec-env`, with the environment's `workstation-secrets.enc.yaml`.
 - **The passphrase is lost:** the state can't be decrypted. Re-create it by importing each resource into a fresh state, with [OpenTofu's `import` blocks](https://opentofu.org/docs/language/import/), under a new passphrase.
