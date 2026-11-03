@@ -1,7 +1,7 @@
 /**
  * Signs in to the target environment's AWS profile, or out of AWS, for `just
- * session-up` and `just session-down`. A contributor with no `ops` section in the
- * local configuration doesn't deploy, so this does nothing for them.
+ * session-up` and `just session-down`. A contributor with no workstation-config.yaml
+ * for the environment doesn't deploy, so this does nothing for them.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -18,8 +18,8 @@ import {
   loadWorkstationConfig,
   type ReadFile,
   readRepositoryFile,
+  workstationConfigPath,
 } from './environment-files.ts'
-import { type LocalConfig, readLocalConfig } from './local-config.ts'
 import { resolveTargetEnvironment } from './target-environment.ts'
 import {
   CommandFailedError,
@@ -40,7 +40,6 @@ export interface AwsCli {
 
 /** What this reads, which tests can replace. */
 export interface SessionInputs {
-  readonly localConfig: LocalConfig
   readonly deployEnv: string | undefined
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
@@ -64,18 +63,21 @@ export function main(
   }
 
   const inputs = loadInputs()
-  const { localConfig } = inputs
-  // Having no local configuration yet doesn't stop anyone starting a session.
-  if (localConfig.status === 'missing') {
-    return 0
-  }
-  if (localConfig.status === 'invalid') {
-    terminal.err(
-      `The local configuration is invalid: ${localConfig.issues.join('; ')}. Correct config/local.json.`,
-    )
+  const target = resolveTargetEnvironment({
+    ...inputs,
+    isContinuousIntegration: false,
+  })
+  if (target.status === 'unavailable') {
+    // Signing out needs no selection. Signing in does, and `just session-up` has
+    // already selected one, unless what's selected is wrong, which this says.
+    if (command === 'sign-out') {
+      return 0
+    }
+    terminal.err(target.problem)
     return 1
   }
-  if (localConfig.settings['ops'] === undefined) {
+
+  if (inputs.read(workstationConfigPath(target.name)) === undefined) {
     return 0
   }
 
@@ -85,13 +87,13 @@ export function main(
       return 0
     }
 
-    const profile = selectedProfile(inputs)
-    if (profile.status === 'unavailable') {
-      terminal.err(profile.problem)
+    const config = loadWorkstationConfig(target.name, inputs.read)
+    if (config.status === 'unavailable') {
+      terminal.err(config.problem)
       return 1
     }
-    if (!aws.isSignedIn(profile.values.awsProfile)) {
-      aws.signIn(profile.values.awsProfile)
+    if (!aws.isSignedIn(config.values.awsProfile)) {
+      aws.signIn(config.values.awsProfile)
     }
     return 0
   } catch (error) {
@@ -124,21 +126,8 @@ export class HostAwsCli implements AwsCli {
   }
 }
 
-function selectedProfile(
-  inputs: SessionInputs,
-): ReturnType<typeof loadWorkstationConfig> {
-  const target = resolveTargetEnvironment({
-    ...inputs,
-    isContinuousIntegration: false,
-  })
-  return target.status === 'unavailable'
-    ? target
-    : loadWorkstationConfig(target.name, inputs.read)
-}
-
 function hostInputs(): SessionInputs {
   return {
-    localConfig: readLocalConfig(),
     deployEnv: process.env['DEPLOY_ENV'],
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,

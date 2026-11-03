@@ -22,7 +22,6 @@ import {
   readRepositoryFile,
   workstationSecretsPath,
 } from './environment-files.ts'
-import { readLocalConfig } from './local-config.ts'
 import { resolveTargetEnvironment } from './target-environment.ts'
 import {
   CommandFailedError,
@@ -46,7 +45,6 @@ const SEE_TOOLS = 'See One-time workstation setup, in CONTRIBUTING.md.'
 
 /** What this check reads besides the workstation, which tests can replace. */
 export interface OpsInputs {
-  readonly localConfig: ReturnType<typeof readLocalConfig>
   readonly deployEnv: string | undefined
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
@@ -73,10 +71,8 @@ export function* check(
 ): Generator<Finding> {
   const isContinuousIntegration = workstation.isContinuousIntegration()
   const target = resolveTargetEnvironment({
-    localConfig: inputs.localConfig,
-    deployEnv: inputs.deployEnv,
+    ...inputs,
     isContinuousIntegration,
-    knownEnvironments: inputs.knownEnvironments,
   })
   if (target.status === 'unavailable') {
     yield problem(target.problem)
@@ -177,7 +173,6 @@ function checkRole(
 
 function hostInputs(): OpsInputs {
   return {
-    localConfig: readLocalConfig(),
     deployEnv: process.env['DEPLOY_ENV'],
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,

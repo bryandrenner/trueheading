@@ -23,15 +23,16 @@ variables {
   environment           = "dev"
   github_subject_prefix = "repo:example-owner@123/example-repository@456"
   region                = "us-east-1"
+  state_bucket          = "b2c-starter-dev-opentofu-state-123456789012"
   state_passphrase      = "a-test-passphrase-of-adequate-length"
 }
 
-run "names_the_state_bucket_for_the_environment_and_account" {
+run "names_the_state_bucket_as_it_is_told" {
   command = plan
 
   assert {
     condition     = aws_s3_bucket.state.bucket == "b2c-starter-dev-opentofu-state-123456789012"
-    error_message = "The state bucket's name should hold the environment and the account ID."
+    error_message = "The state bucket should have the name in the environment's live-config.yaml."
   }
 }
 

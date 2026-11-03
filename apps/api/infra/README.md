@@ -6,4 +6,4 @@ It also holds the internal load balancer, in the private subnets, reachable only
 
 It looks up what the platform and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
 
-An operator applies it from their workstation, after the platform, with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../../docs/infrastructure.md) for the steps.
+An operator applies it from their workstation, after the platform, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/infrastructure.md](../../../docs/infrastructure.md) for the steps.

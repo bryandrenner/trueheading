@@ -69,6 +69,16 @@ variable "reminder_time_zone" {
   type        = string
 }
 
+variable "state_bucket" {
+  description = "The name of the S3 bucket that holds the environment's OpenTofu state, from its `live-config.yaml`."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.state_bucket))
+    error_message = "state_bucket must be an S3 bucket's name."
+  }
+}
+
 variable "state_passphrase" {
   description = "The passphrase that encrypts the environment's OpenTofu state and plans, shared by all of its configurations. Losing it loses the state."
   type        = string

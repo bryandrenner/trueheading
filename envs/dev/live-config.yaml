@@ -1,5 +1,14 @@
-# What's safe to check in about the dev environment. See Target environment, in
-# CONTRIBUTING.md.
+# What's safe to check in about the dev environment. These settings apply to every
+# OpenTofu configuration. What only one needs is in that configuration's dev.tfvars.
+# See Target environment, in CONTRIBUTING.md.
 
 # The name of the S3 bucket that holds this environment's OpenTofu state.
 stateBucket: b2c-starter-dev-opentofu-state-227855172567
+
+# Temporarily the organization's management account, until dev can have its own.
+# See docs/account-split-plan.md.
+awsAccountId: '227855172567'
+
+region: us-east-1
+
+baseDomain: b2cstarter.drenner.tech

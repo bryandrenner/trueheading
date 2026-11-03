@@ -83,7 +83,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just repo-wire
    ```
 
-   This runs `just machine-check --quiet` first, and stops if that finds a problem. It creates your [local settings](#common-tasks) file, `config/local.json`, if you don't have one. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when both are already done, add `--quiet`. If you skip this step on macOS, `just start` stops at `repo-check`, which names `just repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine-check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step on macOS, `just start` stops at `repo-check`, which names `just repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -97,9 +97,9 @@ just prep
 
 This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
 
-`just session-up` starts the Podman machine (macOS only). If you've selected a [target environment](#target-environment), and your session has expired, it also signs you in to that environment's AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+`just session-up` starts the Podman machine (macOS only), and selects the `dev` [target environment](#target-environment) if none is selected, which it says loudly, even with `--quiet`. If you've set up that environment's `workstation-config.yaml`, and your session has expired, it also signs you in to its AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
 
-A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands yourself, rather than through Nx, set `AWS_PROFILE`:
+A command can't change your shell, so select Node first, as below, and to run AWS CLI commands yourself, set `AWS_PROFILE`:
 
 ```sh
 export AWS_PROFILE=b2c-starter-dev
@@ -201,10 +201,6 @@ just deps-upgrade
 - **Some .NET packages are held**, and the command says so when one has a newer version. Aspire's move with the Aspire SDK, and ASP.NET Core's move with the API's base image, as [Upgrade .NET or Aspire](#uncommon-tasks) describes.
 - **CSharpier** doesn't move, since it's pinned exactly in [dotnet-tools.json](dotnet-tools.json), for the same reason as Prettier.
 
-**Change a local setting:**
-
-Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. The only setting so far is which [target environment](#target-environment) you've selected, so an otherwise empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
-
 **Check that the checkout and the session are ready:**
 
 ```sh
@@ -212,7 +208,7 @@ npx nx repo-check commands
 npx nx session-check commands
 ```
 
-Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `repo-check` reports a missing or invalid `config/local.json`, naming the bad field, and an untrusted HTTPS development certificate, though only on macOS, as off macOS `just repo-wire` may be unable to fix that, and everything still runs. `session-check` reports a container runtime that isn't running.
+Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `repo-check` reports an untrusted HTTPS development certificate, though only on macOS, as off macOS `just repo-wire` may be unable to fix that, and everything still runs. `session-check` reports a container runtime that isn't running.
 
 **Stop the session:**
 
@@ -284,7 +280,6 @@ Tear down `dev`'s network, platform, and deployables' infrastructure when no one
 | [tools/](tools)                                         | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                  |
 | [tools/deploy/](tools/deploy)                           | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                |
 | [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine-check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
-| [config/](config)                                       | The local configuration's committed defaults and schema, beside each contributor's git-ignored `local.json`. See [Change a local setting](#common-tasks).                                                                                                                                                                                                                                         |
 | [docs/](docs)                                           | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                      |
 | [BannedSymbols.txt](BannedSymbols.txt)                  | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                          |
 | [B2cStarter.slnx](B2cStarter.slnx)                      | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                               |
@@ -318,14 +313,16 @@ Conventions:
 
 ## Target environment
 
-Commands that act on deployed infrastructure act on the target environment, which you select for the whole repository:
+Commands that act on deployed infrastructure act on the target environment. Each needs one selected, and fails without one, naming the fix:
 
 ```sh
+just session-up
 just env-show
-just env-switch dev
+just env-switch prod
+export DEPLOY_ENV=prod
 ```
 
-`just env-switch` fails if `envs/<name>/` doesn't exist. Otherwise it sets `ops.environment` in `config/local.json`, adding the `ops` section if need be, and changes no other setting, though it may reformat the file's whitespace. Having that section is what marks you as someone who deploys. Without it, everything else works, and `just session-up` doesn't touch AWS. With it, `just session-up` signs you in to the environment's AWS profile, and `just session-down` signs you out of every AWS SSO session on your workstation, since that's the only way the AWS CLI offers. Setting `DEPLOY_ENV` overrides the selection for one command. In CI, `DEPLOY_ENV` is the only source.
+`just session-up` selects `dev` if none is selected, and says so. `just env-switch` selects another, and fails if `envs/<name>/` doesn't exist. Each writes `DEPLOY_ENV` to `.env`, which git ignores, since a command can't change the variables of the shell that ran it, so the selection lasts until you change it. A `DEPLOY_ENV` that you export takes priority over that file, for that shell. In CI, the variable is the only source, and it never defaults.
 
 Each environment has a folder in [envs/](envs), and these commands load what they need from it:
 
@@ -338,11 +335,11 @@ Each environment has a folder in [envs/](envs), and these commands load what the
 
 [envs/example/](envs/example) shows each file, with made-up values. It can't be selected. To work on an environment that already has a folder, copy the example's `workstation-config.yaml` and `workstation-secrets.enc.yaml` into that folder, change their values, and encrypt the secrets, as [Secrets](#secrets) describes. To add an environment, copy all four, and check in the two `live-` files.
 
-The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. Each configuration's `.tfvars` file, such as [infra/dns/dev.tfvars](infra/dns/dev.tfvars), still holds that configuration's own variables.
+The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. `live-config.yaml` holds what every OpenTofu configuration shares, such as the account ID and the region. What only one needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](infra/network/dev.tfvars).
 
-To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. Every ops target runs it first. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, the AWS CLI, and jq, and checks that the session is that environment's deploy role.
+To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. Every ops target runs it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `just session-up` and `just session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, the AWS CLI, and jq, and checks that the session is that environment's deploy role.
 
-To change the shared infrastructure, see [Applying a configuration](docs/infrastructure.md#applying-a-configuration).
+To change the shared infrastructure, see [Applying a configuration](docs/infrastructure.md#applying-a-configuration). To run any other OpenTofu command on a configuration, with those same settings and secrets, use `just tofu`, such as `just tofu infra/dns output name_servers`.
 
 ## Secrets
 
@@ -354,10 +351,10 @@ Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you
 sops rotate --in-place --add-age <their-public-key> envs/dev/live-obfuscated.enc.yaml
 ```
 
-Each file's keys are environment variables, such as `TF_VAR_state_passphrase`. The `plan`, `apply`, and `destroy` targets load them for you, and only `infra-cost-alerts` gets `live-obfuscated.enc.yaml`. To run a command yourself, run it through `sops exec-env`:
+Each file's keys are environment variables, such as `TF_VAR_state_passphrase`. The `plan`, `apply`, and `destroy` targets and `just tofu` load them for you, and only `infra/cost-alerts` gets `live-obfuscated.enc.yaml`. To run anything else with them, run it through `sops exec-env`:
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars'
+sops exec-env envs/dev/workstation-secrets.enc.yaml '<command>'
 ```
 
 Commands read secrets only from environment variables, so anything that sets them works as well.
@@ -405,12 +402,6 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 1. Add its command to `TOOLS` in [machine-check.ts](tools/commands/src/machine-check.ts), or, if only deploying needs it, to `LOCAL_TOOLS` in [ops-check.ts](tools/commands/src/ops-check.ts).
 2. Add its command to the tests beside it, such as `EVERY_TOOL` in [machine-check.test.ts](tools/commands/src/machine-check.test.ts).
 3. Add it to the table in [One-time workstation setup](#one-time-workstation-setup).
-
-**Add a local setting:**
-
-1. Add its default to [config/local.defaults.json](config/local.defaults.json).
-2. Declare it in [config/local.schema.json](config/local.schema.json). [json-schema.ts](tools/commands/src/json-schema.ts) validates against that file, and fails on a keyword it doesn't support, so add one there if you need it.
-3. Read it through `readLocalConfig` in [local-config.ts](tools/commands/src/local-config.ts).
 
 **Upgrade Prettier:**
 

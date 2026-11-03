@@ -20,8 +20,6 @@ This proposal defines a small, consistent set of commands for each stage of a co
   - [Machine and repository](#machine-and-repository)
     - [`machine-check`](#machine-check)
     - [`repo-wire`](#repo-wire)
-    - [Local configuration](#local-configuration)
-      - [The `ops` section](#the-ops-section)
   - [Dependencies](#dependencies)
     - [`deps-restore`](#deps-restore)
     - [`deps-audit`](#deps-audit)
@@ -121,7 +119,7 @@ A check exists only where the failure it catches would otherwise surface late in
 | Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                     | Targets that depend on it                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                                                                                                                                    | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
-| `repo-check`    | Dev certificates are trusted, on macOS, local server routes are registered, and the [local configuration](#local-configuration) exists and is valid                                                                                                                                                                          | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
+| `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
 | `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
 | `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
 
@@ -160,24 +158,25 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 
 **Just recipes**
 
-| Command             | Default    | Depends on                           |
-| ------------------- | ---------- | ------------------------------------ |
-| `doctor [scope]`    | All scopes | —                                    |
-| `machine-check`     | —          | —                                    |
-| `repo-wire`         | —          | `machine-check`                      |
-| `deps-restore`      | —          | `machine-check`                      |
-| `deps-audit`        | —          | `deps-restore`                       |
-| `deps-upgrade`      | —          | `deps-restore`                       |
-| `session-up`        | —          | `machine-check`                      |
-| `session-down`      | —          | —                                    |
-| `catchup`           | —          | `deps-restore`, then all `db-prep`   |
-| `prep`              | —          | `catchup`, `repo-wire`, `session-up` |
-| `verify`            | —          | `deps-restore`                       |
-| `start` (or `run`)  | —          | `deps-restore`                       |
-| `env-show`          | —          | —                                    |
-| `env-switch <name>` | —          | —                                    |
-| `clean`             | —          | —                                    |
-| `nuke`              | —          | `clean`, then all `db-drop`          |
+| Command                          | Default    | Depends on                           |
+| -------------------------------- | ---------- | ------------------------------------ |
+| `doctor [scope]`                 | All scopes | —                                    |
+| `machine-check`                  | —          | —                                    |
+| `repo-wire`                      | —          | `machine-check`                      |
+| `deps-restore`                   | —          | `machine-check`                      |
+| `deps-audit`                     | —          | `deps-restore`                       |
+| `deps-upgrade`                   | —          | `deps-restore`                       |
+| `session-up`                     | —          | `machine-check`                      |
+| `session-down`                   | —          | —                                    |
+| `catchup`                        | —          | `deps-restore`, then all `db-prep`   |
+| `prep`                           | —          | `catchup`, `repo-wire`, `session-up` |
+| `verify`                         | —          | `deps-restore`                       |
+| `start` (or `run`)               | —          | `deps-restore`                       |
+| `env-show`                       | —          | —                                    |
+| `env-switch <name>`              | —          | —                                    |
+| `tofu <configuration> <command>` | —          | —                                    |
+| `clean`                          | —          | —                                    |
+| `nuke`                           | —          | `clean`, then all `db-drop`          |
 
 **Nx targets**
 
@@ -221,7 +220,7 @@ Reports whether each layer of the workstation and repository is ready, without c
 Each scope runs a script in the [`commands` project](#commands-project). The `machine`, `repo`, `session`, and `ops` scopes run the same scripts as the [check targets](#check-targets).
 
 - **Usage:** `just doctor [machine|repo|session|deps|db|ops|env]`
-- **Default:** all scopes, except that `ops` and `env` run only when the [local configuration](#local-configuration) has an `ops` section
+- **Default:** all scopes, except that `ops` and `env` run only when the target environment has a `workstation-config.yaml`
 - **Similar:** .NET `dotnet --info`, `dotnet sdk check` · Node `npm doctor`, `npm ls` · Python `pip check` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`, `prisma migrate status`, `tofu plan -detailed-exitcode`
 
 > [!NOTE]
@@ -250,47 +249,16 @@ With `--quiet`, it prints only problems, so a healthy workstation prints nothing
 
 ### `repo-wire`
 
-Registers the repository with workstation-global setup and restores local-only files. Typical work includes trusting a dev certificate, registering local server or proxy routes that point into the repository, restoring git-ignored secrets and env files, and creating an empty [local configuration](#local-configuration) file if there isn't one. It never changes an existing local configuration file.
+Registers the repository with workstation-global setup and restores local-only files. Typical work includes trusting a dev certificate, registering local server or proxy routes that point into the repository, and restoring git-ignored secrets and env files.
 
 With `--quiet`, it prints nothing if everything is already wired. It still explains a change it has to make, such as one that asks for a password.
 
 - **Usage:** `just repo-wire [--quiet]`
-- **Depends on:** `machine-check`, because the repository's only wiring, creating the local configuration and trusting the dev certificate, needs just the .NET SDK
+- **Depends on:** `machine-check`, because the repository's only wiring, trusting the dev certificate, needs just the .NET SDK
 - **Similar:** .NET `dotnet dev-certs https --trust`, `dotnet user-secrets` · Node `mkcert -install` · Other `direnv allow`, `mise trust`
 
 > [!IMPORTANT]
 > If package installs need registry credentials stored in a static `.npmrc`, those credentials belong in `repo-wire`, and `repo-wire` must run before `deps-restore`. Credentials that expire belong in `session-up`.
-
-### Local configuration
-
-Non-secret settings for local work live in two layers, which scripts read merged:
-
-| Layer     | File                         | Committed | Holds                                                                    |
-| --------- | ---------------------------- | --------- | ------------------------------------------------------------------------ |
-| Defaults  | `config/local.defaults.json` | Yes       | Everything local instances need, set for a typical contributor           |
-| Overrides | `config/local.json`          | No        | Only what this contributor changes, including the optional `ops` section |
-
-`config/local.json` is the one file a contributor edits. Because it holds only overrides, a new default reaches everyone when it's committed, and `repo-wire` never has to rewrite a contributor's file. A JSON Schema, `config/local.schema.json`, covers the merged result, so editors offer completion and `repo-check` reports exactly what's invalid. A small validator reads it, using only Node's built-ins, since `doctor` must work before anything is installed. `repo-wire` can't fix an invalid file, since it never changes one, so `repo-check` says to correct it, or to delete it and run `repo-wire`. Secrets don't belong in either layer; they stay in local secret files, which `repo-wire` restores.
-
-#### The `ops` section
-
-A contributor who deploys has an `ops` section in `config/local.json`, which `just env-switch` adds, naming the [target environment](#target-environment):
-
-```json
-{
-  "ops": {
-    "environment": "dev"
-  }
-}
-```
-
-The section's presence is what marks a contributor as one who deploys, so there's no separate flag to keep in agreement with it. The schema requires the section's fields whenever it's present. With it:
-
-- `session-up` signs in to the target environment's AWS profile, and `session-down` signs out of it.
-- `doctor` includes its `ops` and `env` scopes by default.
-- Ops targets can pass `ops-check`.
-
-Without it, everything else works, and an ops target fails at `ops-check`, naming `just env-switch`.
 
 ## Dependencies
 
@@ -326,7 +294,7 @@ Upgrades dependencies to the latest versions allowed, and updates the lockfiles.
 
 Starts everything that expires or stops at logout: authenticates cloud and registry CLIs, starts the container runtime, and starts local databases.
 
-In this repository, it starts the Podman machine. When the local configuration has an [`ops` section](#the-ops-section), it also signs in to the target environment's AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
+In this repository, it starts the Podman machine. It selects the `dev` [target environment](#target-environment) if none is selected, which it says even with `--quiet`. When the target environment has a `workstation-config.yaml`, which marks a contributor as one who deploys, it also signs in to that AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
 
 Nx targets that need a session don't run this. They depend on `session-check`, or `ops-check` for AWS, which fail fast with a message naming `just session-up`.
 
@@ -515,7 +483,7 @@ A resource that exactly one app or service uses belongs in that app's or service
 
 ### Target environment
 
-Deployment targets act on the target environment, which is selected for the whole repository, so it's managed by just. The selection is the `environment` field of the local configuration's [`ops` section](#the-ops-section). When the `DEPLOY_ENV` environment variable is set, it overrides the field. CI has no local configuration, so `DEPLOY_ENV` is its only source.
+Deployment targets act on the target environment, and each fails if none is selected, naming the fix. The selection is the `DEPLOY_ENV` environment variable, or else that line in the git-ignored `.env` file, which `session-up` and `env-switch` write, since a command can't change the variables of the shell that ran it. A `DEPLOY_ENV` that a contributor exports takes priority over the file, for that shell. CI has no such file, so the variable is its only source, and it never defaults.
 
 #### Environment folders
 
@@ -528,9 +496,9 @@ Each deployment environment has a folder in `envs/`, such as `envs/dev/`, which 
 | `live-config.yaml`             | Settings that aren't secret, such as the state bucket's name              | No        | Yes        |
 | `live-obfuscated.enc.yaml`     | What shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
 
-The plain files use a small part of YAML, read by a small reader using only Node's built-ins, for the reason the [local configuration's](#local-configuration) validator does. A file that needs more fails, naming its line.
+The plain files use a small part of YAML, read by a small reader using only Node's built-ins, since `doctor` must work before anything is installed. A file that needs more fails, naming its line.
 
-The bucket is a name, rather than an ARN, since that's what OpenTofu's S3 backend takes. `plan`, `apply`, and `destroy` pass it to `tofu init`, and a test keeps it matching the name that each backend still derives. These files may grow, split, or merge as they need to.
+`live-config.yaml` holds what every OpenTofu configuration shares: the state bucket, the account ID, the region, and the base domain. They reach OpenTofu as `TF_VAR_*` variables, along with the folder's name as `environment`, and a `.tfvars` file beside a configuration holds only what that configuration needs. The bucket is a name, rather than an ARN, since that's what OpenTofu's S3 backend takes. These files may grow, split, or merge as they need to.
 
 #### `env-show`
 
@@ -539,9 +507,16 @@ Shows the target environment.
 - **Usage:** `just env-show`
 - **Similar:** Pulumi `pulumi stack` · Terraform `terraform workspace show` · Kubernetes `kubectl config current-context`
 
+#### `tofu`
+
+Runs any OpenTofu command on a configuration, with the target environment's settings and secrets, for what has no target, such as `output`, `-replace`, the bootstrap, and each deployable's configuration until it has `apply-infra`. It runs only what's named, so it doesn't initialize first.
+
+- **Usage:** `just tofu <configuration> <opentofu-command> [arguments...]`
+- **Similar:** Terragrunt `terragrunt run`
+
 #### `env-switch`
 
-Selects the target environment, by setting the `ops` section's `environment` field, adding the section if need be. It fails if the environment's folder doesn't exist.
+Selects the target environment, by setting `DEPLOY_ENV` in `.env`. It fails if the environment's folder doesn't exist.
 
 - **Usage:** `just env-switch <name>`
 - **Similar:** Pulumi `pulumi stack select` · Terraform `terraform workspace select` · Kubernetes `kubectl config use-context`

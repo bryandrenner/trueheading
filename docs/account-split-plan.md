@@ -15,13 +15,13 @@ This document is for operators. It records what's temporary, the rules that keep
 
 The configuration still treats `dev` as an environment with its own account. Only these things point at the management account:
 
-- `aws_account_id` in [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars).
+- `awsAccountId` and `stateBucket` in [envs/dev/live-config.yaml](../envs/dev/live-config.yaml).
 - Your IAM Identity Center assignment of `AdministratorAccess` on the management account, and the `b2c-starter-dev` AWS CLI profile that uses it.
 - The bootstrap's resources: the state bucket and the deploy role.
 - GitHub's OIDC provider, created by hand (see the [footprint log](#footprint-log)).
 - Everything that later stories add to `dev`, such as its Route 53 zone, certificate, network, cluster, registries, load balancer, web ACL, database, and Grafana stack.
 
-There's no production environment until it can have its own account. Don't create a `prod.tfvars` before then.
+There's no production environment until it can have its own account. Don't create an `envs/prod/` folder before then.
 
 ## Bootstrapping dev in the management account
 
@@ -64,20 +64,20 @@ Once the quota allows another account:
    gh workflow disable deploy.yml
    ```
 
-3. **Tear down `dev` in the management account,** while `dev.tfvars` and the `b2c-starter-dev` profile still point to it.
-   1. Destroy each environment configuration other than the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `tofu destroy -var-file=dev.tfvars`.
+3. **Tear down `dev` in the management account,** while `envs/dev/live-config.yaml` and the `b2c-starter-dev` profile still point to it.
+   1. Destroy each environment configuration other than the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `just tofu <configuration> destroy`.
    2. Bring the bootstrap's state back to your workstation, since its bucket is about to be deleted:
 
       ```sh
       printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-      sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+      just tofu infra/bootstrap init -migrate-state
       ```
 
    3. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
    4. Destroy the bootstrap, then delete its local state and working folder:
 
       ```sh
-      sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
+      just tofu infra/bootstrap destroy
       rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
       rm -r infra/bootstrap/.terraform
       ```
@@ -85,7 +85,7 @@ Once the quota allows another account:
 4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter` in any region. Check IAM by hand for roles and policies named `b2c-starter-dev-*`, and watch Cost Explorer for charges over the following days.
 5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-dev`.
 6. **Point the `b2c-starter-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-dev`.
-7. **Bootstrap the new account.** Set its ID in [dev.tfvars](../infra/bootstrap/dev.tfvars), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.
+7. **Bootstrap the new account.** Set its ID, and the new state bucket's name, in [live-config.yaml](../envs/dev/live-config.yaml), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.
 8. **Rebuild `dev`.**
    1. Apply each environment configuration again, in [order](infrastructure.md#the-configurations).
    2. The new Route 53 zone has new name servers. Replace the `b2cstarter` NS records in Cloudflare with them, and wait for the certificate, as in [Setting up DNS for the first time](infrastructure.md#setting-up-dns-for-the-first-time), steps 2 to 4. The configurations after `dns` fail to plan until the certificate is issued.
@@ -96,4 +96,4 @@ Once the quota allows another account:
 
 ## Then production
 
-When production gets its account, bootstrap it like any other environment: follow [bootstrap.md](bootstrap.md) with a new `prod.tfvars`. The epic that adds it is [launch readiness](upcoming-epics.md#launch-readiness).
+When production gets its account, bootstrap it like any other environment: follow [bootstrap.md](bootstrap.md) with a new `envs/prod/` folder. The epic that adds it is [launch readiness](upcoming-epics.md#launch-readiness).

@@ -91,6 +91,7 @@ variables {
   base_domain      = "b2cstarter.example.com"
   environment      = "dev"
   region           = "us-east-1"
+  state_bucket     = "b2c-starter-dev-opentofu-state-123456789012"
   state_passphrase = "a-test-passphrase-of-adequate-length"
 }
 

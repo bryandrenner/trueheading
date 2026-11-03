@@ -17,7 +17,7 @@
   },
   "targetDefaults": {
     "apply": {
-      "command": "node tools/commands/src/tofu.ts apply {projectRoot} --secrets",
+      "command": "node tools/commands/src/tofu.ts apply {projectRoot}",
       "cache": false
     },
     "check-syntax": {
@@ -33,14 +33,14 @@
       "cache": false
     },
     "destroy": {
-      "command": "node tools/commands/src/tofu.ts destroy {projectRoot} --secrets",
+      "command": "node tools/commands/src/tofu.ts destroy {projectRoot}",
       "cache": false
     },
     "lint": {
       "cache": true
     },
     "plan": {
-      "command": "node tools/commands/src/tofu.ts plan {projectRoot} --secrets",
+      "command": "node tools/commands/src/tofu.ts plan {projectRoot}",
       "cache": false
     },
     "push-image": {

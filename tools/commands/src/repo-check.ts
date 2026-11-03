@@ -12,11 +12,6 @@
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
 import {
-  type LocalConfig,
-  OVERRIDES_PATH,
-  readLocalConfig,
-} from './local-config.ts'
-import {
   HostWorkstation,
   hostTerminal,
   MACOS,
@@ -39,11 +34,10 @@ export function main(
     Workstation,
     'operatingSystem' | 'succeeds'
   > = new HostWorkstation(),
-  loadLocalConfig: () => LocalConfig = readLocalConfig,
   terminal: Terminal = hostTerminal,
 ): number {
   return runCheck(
-    { usage: USAGE, findings: () => check(workstation, loadLocalConfig()) },
+    { usage: USAGE, findings: () => check(workstation) },
     args,
     terminal,
   )
@@ -52,10 +46,8 @@ export function main(
 /** Yields what it finds about each thing that a checkout needs wired. */
 export function* check(
   workstation: Pick<Workstation, 'operatingSystem' | 'succeeds'>,
-  localConfig: LocalConfig,
 ): Generator<Finding> {
   yield checkCertificate(workstation)
-  yield* checkLocalConfig(localConfig)
 }
 
 // Off macOS, an untrusted certificate isn't a problem, as with `just repo-wire`,
@@ -77,25 +69,6 @@ function checkCertificate(
     : fine(
         "The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard",
       )
-}
-
-function* checkLocalConfig(localConfig: LocalConfig): Generator<Finding> {
-  switch (localConfig.status) {
-    case 'valid':
-      yield fine('The local configuration is valid')
-      return
-    case 'missing':
-      yield problem(`${OVERRIDES_PATH} doesn't exist. Create it with: ${WIRE}`)
-      return
-    case 'invalid':
-      // `just repo-wire` never changes an existing file, so it can't fix this
-      // until the contributor has moved the file out of its way.
-      for (const issue of localConfig.issues) {
-        yield problem(
-          `The local configuration is invalid: ${issue}. Correct ${OVERRIDES_PATH}, or delete it and run: ${WIRE}`,
-        )
-      }
-  }
 }
 
 if (import.meta.main) {

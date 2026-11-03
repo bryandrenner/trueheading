@@ -1,34 +1,34 @@
 /**
  * Runs OpenTofu on one configuration, against the target environment, with what
- * that environment's folder in envs/ holds. It always initializes first, and
- * always passes the environment's variables, since each configuration's backend
- * reads them.
+ * that environment's folder in envs/ holds. Its settings reach OpenTofu as
+ * variables, along with any `<environment>.tfvars` beside the configuration, for
+ * what only that configuration needs.
  *
  * It never approves anything itself. Locally, `apply` and `destroy` show OpenTofu's
  * plan and prompt. In CI, where no one can answer, `-input=false` makes them fail
  * rather than wait.
  *
- * Usage, from the repository's root, through Nx:
+ * Usage, from the repository's root:
  *
  *     nx plan infra-dns
  *     nx apply infra-dns
  *     nx destroy infra-dns
+ *     just tofu infra/dns output name_servers
  */
 
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { parseArgs } from 'node:util'
 import {
   knownEnvironments,
   liveObfuscatedPath,
   loadLiveConfig,
   loadWorkstationConfig,
+  type LiveConfig,
   type ReadFile,
   readRepositoryFile,
   workstationSecretsPath,
 } from './environment-files.ts'
 import { isJsonObject } from './json-schema.ts'
-import { readLocalConfig } from './local-config.ts'
 import { resolveTargetEnvironment } from './target-environment.ts'
 import {
   CommandFailedError,
@@ -36,22 +36,37 @@ import {
   type Terminal,
 } from './workstation.ts'
 
-const USAGE = `Usage: tofu <plan|apply|destroy> <configuration> [--secrets] [--obfuscated]
+const USAGE = `Usage: tofu <plan|apply|destroy> <configuration>
+       tofu run <configuration> <opentofu-command> [arguments...]
 
 Runs OpenTofu on a configuration, such as infra/dns, against the target environment.
-
-  --secrets     with the environment's workstation-secrets.enc.yaml
-  --obfuscated  with the environment's live-obfuscated.enc.yaml`
+The first form initializes first. The second runs just what you name.`
 
 const ACTIONS: readonly string[] = ['plan', 'apply', 'destroy']
 
 const CONFIGURATION_PATH = /^[a-z][a-z0-9/_-]*$/
 
+// Only these accept -var-file, and they fail without what it holds.
+const COMMANDS_THAT_TAKE_VARIABLES: readonly string[] = [
+  'apply',
+  'console',
+  'destroy',
+  'import',
+  'init',
+  'output',
+  'plan',
+  'refresh',
+]
+
+// So that an operator without the key to these can run everything else.
+const CONFIGURATIONS_WITH_OBFUSCATED_VALUES: readonly string[] = [
+  'infra/cost-alerts',
+]
+
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 /** What this reads from, and runs on, the host, which tests can replace. */
 export interface TofuHost {
-  readonly localConfig: ReturnType<typeof readLocalConfig>
   readonly deployEnv: string | undefined
   readonly isContinuousIntegration: boolean
   readonly knownEnvironments: readonly string[]
@@ -65,12 +80,18 @@ export interface TofuHost {
   ): number
 }
 
-interface Invocation {
-  readonly action: string
-  readonly configuration: string
-  readonly secrets: boolean
-  readonly obfuscated: boolean
-}
+type Invocation =
+  | {
+      readonly kind: 'action'
+      readonly action: string
+      readonly configuration: string
+    }
+  | {
+      readonly kind: 'pass-through'
+      readonly configuration: string
+      readonly subcommand: string
+      readonly args: readonly string[]
+    }
 
 /** Runs OpenTofu, and returns the process's exit code. */
 export function main(
@@ -78,16 +99,15 @@ export function main(
   loadHost: () => TofuHost = hostOfThisProcess,
   terminal: Terminal = hostTerminal,
 ): number {
-  let invocation: Invocation | 'help'
-  try {
-    invocation = parseArguments(args)
-  } catch (error) {
-    terminal.err(`${(error as Error).message}\n\n${USAGE}`)
-    return 2
-  }
-  if (invocation === 'help') {
+  if (args[0] === '--help') {
     terminal.out(USAGE)
     return 0
+  }
+
+  const invocation = parseArguments(args)
+  if (invocation === undefined) {
+    terminal.err(USAGE)
+    return 2
   }
 
   try {
@@ -101,52 +121,36 @@ export function main(
   }
 }
 
-function parseArguments(args: readonly string[]): Invocation | 'help' {
-  const { values, positionals } = parseArgs({
-    args: [...args],
-    options: {
-      secrets: { type: 'boolean', default: false },
-      obfuscated: { type: 'boolean', default: false },
-      help: { type: 'boolean', default: false },
-    },
-    allowPositionals: true,
-  })
-  if (values.help) {
-    return 'help'
-  }
-
-  const [action, configuration, ...rest] = positionals
-  if (action === undefined || !ACTIONS.includes(action)) {
-    throw new Error(`Unknown action: ${action ?? '(none)'}`)
-  }
+function parseArguments(args: readonly string[]): Invocation | undefined {
+  const [first, configuration, ...rest] = args
   if (configuration === undefined || !CONFIGURATION_PATH.test(configuration)) {
-    throw new Error(`Unknown configuration: ${configuration ?? '(none)'}`)
+    return undefined
   }
-  if (rest.length > 0) {
-    throw new Error(`Unexpected argument: ${rest.join(' ')}`)
+  if (first === 'run') {
+    const [subcommand, ...passed] = rest
+    return subcommand === undefined
+      ? undefined
+      : { kind: 'pass-through', configuration, subcommand, args: passed }
   }
-  return {
-    action,
-    configuration,
-    secrets: values.secrets,
-    obfuscated: values.obfuscated,
-  }
+  return first !== undefined && ACTIONS.includes(first) && rest.length === 0
+    ? { kind: 'action', action: first, configuration }
+    : undefined
 }
 
 function runTofu(
-  { action, configuration, secrets, obfuscated }: Invocation,
+  invocation: Invocation,
   host: TofuHost,
   terminal: Terminal,
 ): number {
+  const { configuration } = invocation
   const target = resolveTargetEnvironment(host)
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
     return 1
   }
 
-  const variables = `${target.name}.tfvars`
-  if (host.read(`${configuration}/${variables}`) === undefined) {
-    terminal.err(`${configuration} has no ${variables}.`)
+  if (host.read(`${configuration}/versions.tf`) === undefined) {
+    terminal.err(`${configuration} isn't an OpenTofu configuration.`)
     return 1
   }
 
@@ -156,66 +160,113 @@ function runTofu(
     return 1
   }
 
-  const encryptedFiles = [
-    ...(secrets ? [workstationSecretsPath(target.name)] : []),
-    ...(obfuscated ? [liveObfuscatedPath(target.name)] : []),
-  ]
-  for (const path of encryptedFiles) {
-    if (host.read(path) === undefined) {
-      terminal.err(`${path} doesn't exist. See Secrets, in CONTRIBUTING.md.`)
-      return 1
-    }
+  const loaded = workstationEnvironment(configuration, target.name, host)
+  if (typeof loaded === 'string') {
+    terminal.err(loaded)
+    return 1
   }
-
-  // CI signs in as a role, rather than through a profile.
-  let awsProfile: Record<string, string> = {}
-  if (!host.isContinuousIntegration) {
-    const config = loadWorkstationConfig(target.name, host.read)
-    if (config.status === 'unavailable') {
-      terminal.err(config.problem)
-      return 1
-    }
-    awsProfile = { AWS_PROFILE: config.values.awsProfile }
-  }
-
   const environment = {
-    ...awsProfile,
-    ...Object.assign({}, ...encryptedFiles.map((path) => host.decrypt(path))),
-  } as Record<string, string>
+    ...loaded,
+    ...liveVariables(target.name, liveConfig.values),
+  }
 
-  const tofu = (subcommand: string, ...flags: readonly string[]): string[] => [
+  const tfvars = `${target.name}.tfvars`
+  const variables =
+    host.read(`${configuration}/${tfvars}`) === undefined
+      ? []
+      : [`-var-file=${tfvars}`]
+  const tofu = (
+    subcommand: string,
+    ...flags: readonly string[]
+  ): readonly string[] => [
     'tofu',
     `-chdir=${configuration}`,
     subcommand,
+    ...(COMMANDS_THAT_TAKE_VARIABLES.includes(subcommand) ? variables : []),
     ...flags,
-    `-var-file=${variables}`,
   ]
 
-  terminal.out(`==> ${action} ${configuration} in ${target.name}`)
+  if (invocation.kind === 'pass-through') {
+    // To stderr, so that `$(just tofu ...)` captures only what OpenTofu prints.
+    terminal.err(`==> ${configuration} in ${target.name}`)
+    return host.run(
+      tofu(invocation.subcommand, ...invocation.args),
+      environment,
+    )
+  }
+
+  terminal.out(`==> ${invocation.action} ${configuration} in ${target.name}`)
   // -reconfigure points this checkout's copy of the configuration at the selected
   // environment's bucket. Without it, OpenTofu refuses to run after a switch, since
   // the bucket differs from the last one. It moves no state, unlike -migrate-state.
   const initialized = host.run(
-    tofu(
-      'init',
-      '-input=false',
-      '-reconfigure',
-      `-backend-config=bucket=${liveConfig.values.stateBucket}`,
-    ),
+    tofu('init', '-input=false', '-reconfigure'),
     environment,
   )
   if (initialized !== 0) {
     return initialized
   }
   return host.run(
-    tofu(action, ...(host.isContinuousIntegration ? ['-input=false'] : [])),
+    tofu(
+      invocation.action,
+      ...(host.isContinuousIntegration ? ['-input=false'] : []),
+    ),
     environment,
   )
 }
 
+// A configuration ignores any of these that it doesn't declare.
+function liveVariables(
+  environment: string,
+  { stateBucket, awsAccountId, region, baseDomain }: LiveConfig,
+): Record<string, string> {
+  return {
+    TF_VAR_environment: environment,
+    TF_VAR_state_bucket: stateBucket,
+    TF_VAR_aws_account_id: awsAccountId,
+    TF_VAR_region: region,
+    TF_VAR_base_domain: baseDomain,
+  }
+}
+
+// Returns the variables, or says what's missing. CI signs in as a role, rather
+// than through a profile, and has none of these files.
+function workstationEnvironment(
+  configuration: string,
+  environment: string,
+  host: TofuHost,
+): Record<string, string> | string {
+  if (host.isContinuousIntegration) {
+    return {}
+  }
+
+  const config = loadWorkstationConfig(environment, host.read)
+  if (config.status === 'unavailable') {
+    return config.problem
+  }
+
+  const encryptedFiles = [
+    workstationSecretsPath(environment),
+    ...(CONFIGURATIONS_WITH_OBFUSCATED_VALUES.includes(configuration)
+      ? [liveObfuscatedPath(environment)]
+      : []),
+  ]
+  const missing = encryptedFiles.find((path) => host.read(path) === undefined)
+  if (missing !== undefined) {
+    return `${missing} doesn't exist. See Secrets, in CONTRIBUTING.md.`
+  }
+
+  return {
+    AWS_PROFILE: config.values.awsProfile,
+    ...(Object.assign(
+      {},
+      ...encryptedFiles.map((path) => host.decrypt(path)),
+    ) as Record<string, string>),
+  }
+}
+
 function hostOfThisProcess(): TofuHost {
   return {
-    localConfig: readLocalConfig(),
     deployEnv: process.env['DEPLOY_ENV'],
     isContinuousIntegration: (process.env['CI'] ?? '') !== '',
     knownEnvironments: knownEnvironments(),

@@ -4,4 +4,4 @@ The environment's ECS cluster on Fargate, and the load balancer that every host 
 
 It holds only what's shared. Each deployable declares what only it needs in its own configuration, in an `infra/` folder beside its code, such as [apps/public-website/infra](../../apps/public-website/infra) or [apps/api/infra](../../apps/api/infra). See [The configurations](../../docs/infrastructure.md#the-configurations) for how to tell which is which, and how to add a deployable.
 
-An operator applies it from their workstation, after [network](../network), with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.
+An operator applies it from their workstation, after [network](../network), with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.

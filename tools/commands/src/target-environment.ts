@@ -1,10 +1,11 @@
 /**
  * The environment that ops targets act on, and the commands that show and select
- * it. It's the `environment` field of the `ops` section in the local
- * configuration, which DEPLOY_ENV overrides, and it names a folder in envs/, which
- * holds what the environment needs. See Target environment, in CONTRIBUTING.md.
+ * it. It's the DEPLOY_ENV environment variable, or else that line in the
+ * git-ignored .env file, since a command can't change the variables of the shell
+ * that ran it. It names a folder in envs/, which holds what the environment needs.
+ * See Target environment, in CONTRIBUTING.md.
  *
- * CI has no local configuration, so there it comes only from DEPLOY_ENV.
+ * CI has no .env file, so there it comes only from DEPLOY_ENV.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -13,6 +14,7 @@
  *
  *     just env-show
  *     just env-switch dev
+ *     just session-up, which selects dev if none is selected
  */
 
 import { writeFileSync } from 'node:fs'
@@ -20,80 +22,78 @@ import { fileURLToPath } from 'node:url'
 import {
   knownEnvironments,
   missingEnvironmentProblem,
+  type ReadFile,
+  readRepositoryFile,
 } from './environment-files.ts'
-import { isJsonObject, type JsonObject } from './json-schema.ts'
-import {
-  type LocalConfig,
-  OVERRIDES_PATH,
-  readLocalConfig,
-  RepositoryLocalConfigFiles,
-} from './local-config.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
+
+/** Where the selection lasts, across shells. Nx also loads this file. */
+export const SELECTION_FILE = '.env'
 
 const USAGE = `Usage: target-environment show
        target-environment switch <name>
+       target-environment select-default
 
-Shows the target environment, or selects it, in ${OVERRIDES_PATH}.`
+Shows the target environment, or selects it, in ${SELECTION_FILE}.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+
+const DEFAULT_ENVIRONMENT = 'dev'
+
+const SELECTION_LINE = /^(?:export\s+)?DEPLOY_ENV=(.*)$/m
 
 // Also keeps the name safe to put in a path.
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
-/** Says how to select an environment, for a contributor who needs one to deploy. */
+/** Says how to select an environment, for a command that needs one. */
 export const SELECT_ENVIRONMENT =
-  'No target environment is selected. Select one with: just env-switch <name>. See Target environment, in CONTRIBUTING.md.'
+  'No target environment is selected. Select dev with: just session-up. Or select another with: just env-switch <name>.'
 
 export type TargetEnvironment =
   | {
       readonly status: 'selected'
       readonly name: string
-      readonly overriddenByDeployEnv: boolean
+      readonly isFromDeployEnv: boolean
     }
   | { readonly status: 'unavailable'; readonly problem: string }
 
 /** What decides the target environment, which tests can replace. */
 export interface TargetEnvironmentInputs {
-  readonly localConfig: LocalConfig
   readonly deployEnv: string | undefined
   readonly isContinuousIntegration: boolean
   readonly knownEnvironments: readonly string[]
+  readonly read: ReadFile
 }
 
 export function resolveTargetEnvironment({
-  localConfig,
   deployEnv,
   isContinuousIntegration,
   knownEnvironments: known,
+  read,
 }: TargetEnvironmentInputs): TargetEnvironment {
-  const override = deployEnv === '' ? undefined : deployEnv
+  if (deployEnv !== undefined && deployEnv !== '') {
+    return selected(deployEnv, true, known)
+  }
   if (isContinuousIntegration) {
-    return override === undefined
-      ? unavailable('In CI, DEPLOY_ENV must name the environment, such as dev.')
-      : selected(override, true, known)
+    return unavailable(
+      'In CI, DEPLOY_ENV must name the environment, such as dev.',
+    )
   }
-
-  const ops = opsSectionOf(localConfig)
-  if (ops.status === 'unavailable') {
-    return ops
-  }
-  return selected(override ?? ops.environment, override !== undefined, known)
+  const inFile = selectionIn(read(SELECTION_FILE) ?? '')
+  return inFile === undefined
+    ? unavailable(SELECT_ENVIRONMENT)
+    : selected(inFile, false, known)
 }
 
-/** The files that selecting an environment reads and writes. */
-export interface TargetEnvironmentFiles {
-  readLocalConfig(): LocalConfig
-  /** Only called once the local configuration is known to be valid. */
-  readOverrides(): JsonObject
-  writeOverrides(contents: string): void
-  knownEnvironments(): readonly string[]
+/** What selecting an environment touches, which tests can replace. */
+export interface TargetEnvironmentHost extends TargetEnvironmentInputs {
+  writeSelectionFile(contents: string): void
 }
 
 /** Runs a command, and returns the process's exit code. */
 export function main(
   args: readonly string[],
-  files: TargetEnvironmentFiles = new RepositoryTargetEnvironmentFiles(),
-  environmentVariables: NodeJS.ProcessEnv = process.env,
+  loadHost: () => TargetEnvironmentHost = hostOfThisProcess,
   terminal: Terminal = hostTerminal,
 ): number {
   const [command, name, ...rest] = args
@@ -102,126 +102,106 @@ export function main(
     return 0
   }
   if (command === 'show' && name === undefined) {
-    return show(files, environmentVariables, terminal)
+    return show(loadHost(), terminal)
+  }
+  if (command === 'select-default' && name === undefined) {
+    return selectDefault(loadHost(), terminal)
   }
   if (command === 'switch' && name !== undefined && rest.length === 0) {
-    return switchTo(name, files, environmentVariables, terminal)
+    return switchTo(name, loadHost(), terminal)
   }
   terminal.err(USAGE)
   return 2
 }
 
-export class RepositoryTargetEnvironmentFiles implements TargetEnvironmentFiles {
-  readLocalConfig(): LocalConfig {
-    return readLocalConfig()
-  }
-
-  readOverrides(): JsonObject {
-    const parsed: unknown = JSON.parse(
-      new RepositoryLocalConfigFiles().readOverrides() ?? '{}',
-    )
-    return isJsonObject(parsed) ? parsed : {}
-  }
-
-  writeOverrides(contents: string): void {
-    writeFileSync(`${REPOSITORY_ROOT}${OVERRIDES_PATH}`, contents)
-  }
-
-  knownEnvironments(): readonly string[] {
-    return knownEnvironments()
-  }
-}
-
-function show(
-  files: TargetEnvironmentFiles,
-  environmentVariables: NodeJS.ProcessEnv,
-  terminal: Terminal,
-): number {
-  const target = resolveTargetEnvironment({
-    localConfig: files.readLocalConfig(),
-    deployEnv: environmentVariables['DEPLOY_ENV'],
-    isContinuousIntegration: (environmentVariables['CI'] ?? '') !== '',
-    knownEnvironments: files.knownEnvironments(),
-  })
+function show(host: TargetEnvironmentHost, terminal: Terminal): number {
+  const target = resolveTargetEnvironment(host)
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
     return 1
   }
   terminal.out(
-    target.overriddenByDeployEnv
-      ? `${target.name} (from DEPLOY_ENV)`
-      : `${target.name} (from ${OVERRIDES_PATH})`,
+    target.isFromDeployEnv
+      ? `${target.name} (from the DEPLOY_ENV variable)`
+      : `${target.name} (from ${SELECTION_FILE})`,
+  )
+  return 0
+}
+
+function selectDefault(
+  host: TargetEnvironmentHost,
+  terminal: Terminal,
+): number {
+  const target = resolveTargetEnvironment(host)
+  if (target.status === 'selected') {
+    return 0
+  }
+  // Anything but "none is selected" is a mistake to fix, rather than to replace.
+  if (target.problem !== SELECT_ENVIRONMENT) {
+    terminal.err(target.problem)
+    return 1
+  }
+
+  const missing = missingEnvironmentProblem(
+    DEFAULT_ENVIRONMENT,
+    host.knownEnvironments,
+  )
+  if (missing !== undefined) {
+    terminal.err(missing)
+    return 1
+  }
+  write(DEFAULT_ENVIRONMENT, host)
+  terminal.out(
+    `==> No target environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: just env-switch <name>`,
   )
   return 0
 }
 
 function switchTo(
   name: string,
-  files: TargetEnvironmentFiles,
-  environmentVariables: NodeJS.ProcessEnv,
+  host: TargetEnvironmentHost,
   terminal: Terminal,
 ): number {
-  const missing = missingEnvironmentProblem(name, files.knownEnvironments())
+  const missing = missingEnvironmentProblem(name, host.knownEnvironments)
   if (missing !== undefined) {
     terminal.err(missing)
     return 1
   }
 
-  const localConfig = files.readLocalConfig()
-  if (localConfig.status !== 'valid') {
-    terminal.err(unusableLocalConfig(localConfig))
-    return 1
-  }
-
-  files.writeOverrides(
-    `${JSON.stringify(withEnvironment(files.readOverrides(), name), null, 2)}\n`,
-  )
+  write(name, host)
   terminal.out(`==> The target environment is now ${name}`)
 
-  const deployEnv = environmentVariables['DEPLOY_ENV'] ?? ''
+  const deployEnv = host.deployEnv ?? ''
   if (deployEnv !== '' && deployEnv !== name) {
     terminal.err(
-      `Warning: DEPLOY_ENV is set, so ops targets still act on ${deployEnv}.`,
+      `Warning: The DEPLOY_ENV variable is set, so ops targets in this shell still act on ${deployEnv}.`,
     )
   }
   return 0
 }
 
-// Spreading keeps each key where it is, so that only the field's value changes.
-function withEnvironment(overrides: JsonObject, name: string): JsonObject {
-  const ops = overrides['ops']
-  return {
-    ...overrides,
-    ops: { ...(isJsonObject(ops) ? ops : {}), environment: name },
+// Keeps anything else that a contributor has put in the file.
+function write(name: string, host: TargetEnvironmentHost): void {
+  const existing = host.read(SELECTION_FILE) ?? ''
+  const line = `DEPLOY_ENV=${name}`
+  if (SELECTION_LINE.test(existing)) {
+    host.writeSelectionFile(existing.replace(SELECTION_LINE, line))
+    return
   }
+  const separator = existing === '' || existing.endsWith('\n') ? '' : '\n'
+  host.writeSelectionFile(`${existing}${separator}${line}\n`)
 }
 
-function opsSectionOf(
-  localConfig: LocalConfig,
-):
-  | { status: 'present'; environment: string }
-  | { status: 'unavailable'; problem: string } {
-  if (localConfig.status !== 'valid') {
-    return unavailable(unusableLocalConfig(localConfig))
-  }
-  // The schema requires this field whenever the section is present.
-  const ops = localConfig.settings['ops'] as { environment: string } | undefined
-  return ops === undefined
-    ? unavailable(SELECT_ENVIRONMENT)
-    : { status: 'present', ...ops }
-}
-
-function unusableLocalConfig(
-  localConfig: Exclude<LocalConfig, { status: 'valid' }>,
-): string {
-  return localConfig.status === 'missing'
-    ? `${OVERRIDES_PATH} doesn't exist. Create it with: just repo-wire.`
-    : `The local configuration is invalid: ${localConfig.issues.join('; ')}. Correct ${OVERRIDES_PATH}.`
+function selectionIn(text: string): string | undefined {
+  const value = SELECTION_LINE.exec(text)?.[1]
+    ?.trim()
+    .replace(/^(['"])(.*)\1$/, '$2')
+  return value === undefined || value === '' ? undefined : value
 }
 
 function selected(
   name: string,
-  overriddenByDeployEnv: boolean,
+  isFromDeployEnv: boolean,
   known: readonly string[],
 ): TargetEnvironment {
   if (!ENVIRONMENT_NAME.test(name)) {
@@ -231,7 +211,7 @@ function selected(
   }
   const missing = missingEnvironmentProblem(name, known)
   return missing === undefined
-    ? { status: 'selected', name, overriddenByDeployEnv }
+    ? { status: 'selected', name, isFromDeployEnv }
     : unavailable(missing)
 }
 
@@ -240,6 +220,18 @@ function unavailable(problem: string): {
   problem: string
 } {
   return { status: 'unavailable', problem }
+}
+
+function hostOfThisProcess(): TargetEnvironmentHost {
+  return {
+    deployEnv: process.env['DEPLOY_ENV'],
+    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    knownEnvironments: knownEnvironments(),
+    read: readRepositoryFile,
+    writeSelectionFile: (contents) => {
+      writeFileSync(`${REPOSITORY_ROOT}${SELECTION_FILE}`, contents)
+    },
+  }
 }
 
 if (import.meta.main) {

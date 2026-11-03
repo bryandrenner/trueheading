@@ -4,4 +4,4 @@ The environment's VPC, across two or more availability zones, each with a public
 
 The other configurations look up the VPC by its name, such as `b2c-starter-dev`, and its subnets by their `Tier` tag, `public` or `private`.
 
-An operator applies it from their workstation, after [dns](../dns), with one `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.
+An operator applies it from their workstation, after [dns](../dns), with the settings in the environment's `live-config.yaml`, in `envs/`, and what only it needs in a `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/infrastructure.md](../../docs/infrastructure.md) for the steps.

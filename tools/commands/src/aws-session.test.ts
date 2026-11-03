@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { type AwsCli, main, type SessionInputs } from './aws-session.ts'
-import type { LocalConfig } from './local-config.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
-const WITH_OPS: LocalConfig = {
-  status: 'valid',
-  settings: { ops: { environment: 'dev' } },
+const FILES: Readonly<Record<string, string>> = {
+  '.env': 'DEPLOY_ENV=dev\n',
+  'envs/dev/workstation-config.yaml': 'awsProfile: acme-dev\n',
+  'envs/staging/workstation-config.yaml': 'awsProfile: acme-staging\n',
 }
 
-const WORKSTATION_CONFIG = 'envs/dev/workstation-config.yaml'
+function without(
+  ...paths: readonly string[]
+): (path: string) => string | undefined {
+  return (path) => (paths.includes(path) ? undefined : FILES[path])
+}
 
 class FakeAws implements AwsCli {
   readonly calls: string[] = []
@@ -37,23 +41,6 @@ class FakeAws implements AwsCli {
   }
 }
 
-function inputs(overrides: Partial<SessionInputs> = {}): SessionInputs {
-  return {
-    localConfig: WITH_OPS,
-    deployEnv: undefined,
-    knownEnvironments: ['dev', 'staging'],
-    read: (path) => {
-      if (path === WORKSTATION_CONFIG) {
-        return 'awsProfile: acme-dev\n'
-      }
-      return path === 'envs/staging/workstation-config.yaml'
-        ? 'awsProfile: acme-staging\n'
-        : undefined
-    },
-    ...overrides,
-  }
-}
-
 function run(
   args: readonly string[],
   aws: AwsCli,
@@ -64,8 +51,14 @@ function run(
     out: () => undefined,
     err: (line) => err.push(line),
   }
+  const inputs: SessionInputs = {
+    deployEnv: undefined,
+    knownEnvironments: ['dev', 'staging'],
+    read: without(),
+    ...overrides,
+  }
   return {
-    exitCode: main(args, aws, () => inputs(overrides), terminal),
+    exitCode: main(args, aws, () => inputs, terminal),
     stderr: err.join('\n'),
   }
 }
@@ -78,7 +71,7 @@ describe('sign-in', () => {
     expect(aws.calls).toEqual(['check acme-dev', 'sign in acme-dev'])
   })
 
-  it('follows DEPLOY_ENV', () => {
+  it('follows the variable', () => {
     const aws = new FakeAws()
 
     run(['sign-in'], aws, { deployEnv: 'staging' })
@@ -100,13 +93,26 @@ describe('sign-in', () => {
     expect(result.stderr).toContain('aws sso login')
   })
 
-  it('names the file to create when there is no workstation config', () => {
+  it('does nothing for a contributor with no workstation config', () => {
     const aws = new FakeAws()
 
-    const result = run(['sign-in'], aws, { read: () => undefined })
+    const result = run(['sign-in'], aws, {
+      read: without('envs/dev/workstation-config.yaml'),
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(aws.calls).toEqual([])
+  })
+
+  it('names what is wrong in a workstation config', () => {
+    const aws = new FakeAws()
+
+    const result = run(['sign-in'], aws, {
+      read: (path) => (path === '.env' ? FILES['.env'] : 'nope: 1\n'),
+    })
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain(WORKSTATION_CONFIG)
+    expect(result.stderr).toContain('awsProfile is required')
     expect(aws.calls).toEqual([])
   })
 
@@ -119,6 +125,16 @@ describe('sign-in', () => {
     expect(result.stderr).toContain('envs/dev')
     expect(aws.calls).toEqual([])
   })
+
+  it('fails without a selection', () => {
+    const aws = new FakeAws()
+
+    const result = run(['sign-in'], aws, { read: without('.env') })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('just session-up')
+    expect(aws.calls).toEqual([])
+  })
 })
 
 describe('sign-out', () => {
@@ -129,47 +145,21 @@ describe('sign-out', () => {
     expect(aws.calls).toEqual(['sign out'])
   })
 
-  it('needs no workstation config', () => {
+  it('does nothing for a contributor with no workstation config', () => {
     const aws = new FakeAws(true)
 
-    expect(run(['sign-out'], aws, { read: () => undefined }).exitCode).toBe(0)
-    expect(aws.calls).toEqual(['sign out'])
-  })
-})
-
-describe.each(['sign-in', 'sign-out'])('%s', (command) => {
-  it('does nothing without an ops section', () => {
-    const aws = new FakeAws()
-
-    const result = run([command], aws, {
-      localConfig: { status: 'valid', settings: {} },
-    })
-
-    expect(result.exitCode).toBe(0)
+    expect(
+      run(['sign-out'], aws, {
+        read: without('envs/dev/workstation-config.yaml'),
+      }).exitCode,
+    ).toBe(0)
     expect(aws.calls).toEqual([])
   })
 
-  it('does nothing without a local configuration', () => {
-    const aws = new FakeAws()
+  it('does nothing without a selection', () => {
+    const aws = new FakeAws(true)
 
-    const result = run([command], aws, { localConfig: { status: 'missing' } })
-
-    expect(result.exitCode).toBe(0)
-    expect(aws.calls).toEqual([])
-  })
-
-  it('names what is invalid', () => {
-    const aws = new FakeAws()
-
-    const result = run([command], aws, {
-      localConfig: {
-        status: 'invalid',
-        issues: ['ops.environment is required'],
-      },
-    })
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('ops.environment is required')
+    expect(run(['sign-out'], aws, { read: without('.env') }).exitCode).toBe(0)
     expect(aws.calls).toEqual([])
   })
 })

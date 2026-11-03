@@ -40,6 +40,7 @@ variables {
   region             = "us-east-1"
   reminder_hour      = 19
   reminder_time_zone = "America/Chicago"
+  state_bucket       = "b2c-starter-dev-opentofu-state-123456789012"
   state_passphrase   = "a-test-passphrase-of-adequate-length"
 }
 

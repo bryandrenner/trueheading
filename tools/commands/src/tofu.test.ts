@@ -7,7 +7,6 @@ interface HostState {
   isContinuousIntegration?: boolean
   deployEnv?: string
   missingFiles?: readonly string[]
-  noOpsSection?: boolean
   exitCodes?: readonly number[]
   cannotStart?: boolean
   cannotDecrypt?: boolean
@@ -26,6 +25,24 @@ const SECRETS: Readonly<Record<string, Record<string, string>>> = {
   },
 }
 
+function liveConfig(environment: string): string {
+  return [
+    `stateBucket: ${environment}-bucket`,
+    "awsAccountId: '012345678901'",
+    'region: us-east-1',
+    `baseDomain: ${environment}.example.com`,
+    '',
+  ].join('\n')
+}
+
+const DEV_SETTINGS = {
+  TF_VAR_environment: 'dev',
+  TF_VAR_state_bucket: 'dev-bucket',
+  TF_VAR_aws_account_id: '012345678901',
+  TF_VAR_region: 'us-east-1',
+  TF_VAR_base_domain: 'dev.example.com',
+}
+
 function hostIn(state: HostState = {}): {
   host: TofuHost
   runs: Run[]
@@ -35,12 +52,6 @@ function hostIn(state: HostState = {}): {
   const decrypted: string[] = []
   const exitCodes = [...(state.exitCodes ?? [])]
   const host: TofuHost = {
-    localConfig: state.isContinuousIntegration
-      ? { status: 'missing' }
-      : {
-          status: 'valid',
-          settings: state.noOpsSection ? {} : { ops: { environment: 'dev' } },
-        },
     deployEnv: state.deployEnv,
     isContinuousIntegration: state.isContinuousIntegration ?? false,
     knownEnvironments: ['dev', 'staging'],
@@ -48,15 +59,16 @@ function hostIn(state: HostState = {}): {
       if ((state.missingFiles ?? []).includes(path)) {
         return undefined
       }
+      if (path === '.env') {
+        return 'DEPLOY_ENV=dev\n'
+      }
       if (path.endsWith('/workstation-config.yaml')) {
         return path.includes('/dev/')
           ? 'awsProfile: acme-dev\n'
           : 'awsProfile: acme-staging\n'
       }
       if (path.endsWith('/live-config.yaml')) {
-        return path.includes('/dev/')
-          ? 'stateBucket: dev-bucket\n'
-          : 'stateBucket: staging-bucket\n'
+        return liveConfig(path.includes('/dev/') ? 'dev' : 'staging')
       }
       return 'exists'
     },
@@ -93,11 +105,11 @@ function run(
 }
 
 const INIT =
-  'tofu -chdir=infra/dns init -input=false -reconfigure -backend-config=bucket=dev-bucket -var-file=dev.tfvars'
+  'tofu -chdir=infra/dns init -var-file=dev.tfvars -input=false -reconfigure'
 
-describe('on a workstation', () => {
+describe('an action, on a workstation', () => {
   it.each(['plan', 'apply', 'destroy'])(
-    'initializes on the bucket in the live config, then runs %s',
+    'initializes, then runs %s',
     (action) => {
       const { host, runs } = hostIn()
 
@@ -128,36 +140,44 @@ describe('on a workstation', () => {
     expect(runs[0]?.command).not.toContain('-migrate-state')
   })
 
-  it('uses the profile from the workstation config for both commands', () => {
+  it('passes no variables file when the configuration has none', () => {
+    const { host, runs } = hostIn({ missingFiles: ['infra/dns/dev.tfvars'] })
+
+    expect(run(['plan', 'infra/dns'], host).exitCode).toBe(0)
+
+    expect(runs[1]?.command).toBe('tofu -chdir=infra/dns plan')
+  })
+
+  it('passes the live config, the profile, and the secrets to both', () => {
     const { host, runs } = hostIn()
 
     run(['plan', 'infra/dns'], host)
 
+    const expected = {
+      ...DEV_SETTINGS,
+      AWS_PROFILE: 'acme-dev',
+      TF_VAR_state_passphrase: 'p',
+    }
     expect(runs.map(({ environment }) => environment)).toEqual([
-      { AWS_PROFILE: 'acme-dev' },
-      { AWS_PROFILE: 'acme-dev' },
+      expected,
+      expected,
     ])
   })
 
-  it('decrypts only the workstation secrets with --secrets', () => {
-    const { host, runs, decrypted } = hostIn()
+  it('gives most configurations only the workstation secrets', () => {
+    const { host, decrypted } = hostIn()
 
-    run(['plan', 'infra/dns', '--secrets'], host)
+    run(['plan', 'infra/dns'], host)
 
     expect(decrypted).toEqual(['envs/dev/workstation-secrets.enc.yaml'])
-    expect(runs[1]?.environment).toEqual({
-      AWS_PROFILE: 'acme-dev',
-      TF_VAR_state_passphrase: 'p',
-    })
   })
 
-  it('merges in the obfuscated values with --obfuscated', () => {
+  it('gives the cost alerts the obfuscated values too', () => {
     const { host, runs } = hostIn()
 
-    run(['plan', 'infra/cost-alerts', '--secrets', '--obfuscated'], host)
+    run(['plan', 'infra/cost-alerts'], host)
 
-    expect(runs[0]?.environment).toEqual({
-      AWS_PROFILE: 'acme-dev',
+    expect(runs[0]?.environment).toMatchObject({
       TF_VAR_state_passphrase: 'p',
       TF_VAR_alert_emails: '["a@b.c"]',
     })
@@ -166,23 +186,27 @@ describe('on a workstation', () => {
   it('never prints what it decrypted', () => {
     const { host } = hostIn()
 
-    const result = run(['plan', 'infra/dns', '--secrets'], host)
+    const result = run(['plan', 'infra/dns'], host)
 
     expect(result.stdout + result.stderr).not.toContain(
       'TF_VAR_state_passphrase',
     )
   })
 
-  it('acts on what DEPLOY_ENV names, in every file', () => {
+  it('acts on what the variable names, in every file', () => {
     const { host, runs, decrypted } = hostIn({ deployEnv: 'staging' })
 
-    const result = run(['plan', 'infra/dns', '--secrets'], host)
+    const result = run(['plan', 'infra/dns'], host)
 
     expect(result.stdout).toContain('plan infra/dns in staging')
     expect(decrypted).toEqual(['envs/staging/workstation-secrets.enc.yaml'])
-    expect(runs[0]?.command).toContain('bucket=staging-bucket')
     expect(runs[1]?.command).toContain('-var-file=staging.tfvars')
-    expect(runs[1]?.environment['AWS_PROFILE']).toBe('acme-staging')
+    expect(runs[1]?.environment).toMatchObject({
+      AWS_PROFILE: 'acme-staging',
+      TF_VAR_environment: 'staging',
+      TF_VAR_state_bucket: 'staging-bucket',
+      TF_VAR_base_domain: 'staging.example.com',
+    })
   })
 
   it('stops if init fails, running nothing else', () => {
@@ -198,13 +222,13 @@ describe('on a workstation', () => {
     expect(run(['apply', 'infra/dns'], host).exitCode).toBe(3)
   })
 
-  it('says to select one, running nothing, without an ops section', () => {
-    const { host, runs } = hostIn({ noOpsSection: true })
+  it('fails naming the fix, running nothing, without a selection', () => {
+    const { host, runs } = hostIn({ missingFiles: ['.env'] })
 
     const result = run(['plan', 'infra/dns'], host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just env-switch')
+    expect(result.stderr).toContain('just session-up')
     expect(runs).toEqual([])
   })
 
@@ -219,7 +243,7 @@ describe('on a workstation', () => {
   })
 
   it.each([
-    ['infra/dns/dev.tfvars', 'infra/dns has no dev.tfvars'],
+    ['infra/cost-alerts/versions.tf', "isn't an OpenTofu configuration"],
     ['envs/dev/live-config.yaml', 'envs/dev/live-config.yaml'],
     ['envs/dev/workstation-config.yaml', 'envs/dev/workstation-config.yaml'],
     ['envs/dev/workstation-secrets.enc.yaml', 'See Secrets'],
@@ -227,7 +251,7 @@ describe('on a workstation', () => {
   ])('names a missing %s, running nothing', (path, expected) => {
     const { host, runs, decrypted } = hostIn({ missingFiles: [path] })
 
-    const result = run(['plan', 'infra/dns', '--secrets', '--obfuscated'], host)
+    const result = run(['plan', 'infra/cost-alerts'], host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain(expected)
@@ -235,12 +259,9 @@ describe('on a workstation', () => {
     expect(decrypted).toEqual([])
   })
 
-  it('needs no encrypted file that it was not asked for', () => {
+  it('needs no obfuscated file for a configuration that does not use it', () => {
     const { host } = hostIn({
-      missingFiles: [
-        'envs/dev/workstation-secrets.enc.yaml',
-        'envs/dev/live-obfuscated.enc.yaml',
-      ],
+      missingFiles: ['envs/dev/live-obfuscated.enc.yaml'],
     })
 
     expect(run(['plan', 'infra/dns'], host).exitCode).toBe(0)
@@ -249,7 +270,7 @@ describe('on a workstation', () => {
   it('names a file that it cannot decrypt, running nothing', () => {
     const { host, runs } = hostIn({ cannotDecrypt: true })
 
-    const result = run(['plan', 'infra/dns', '--secrets'], host)
+    const result = run(['plan', 'infra/dns'], host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('envs/dev/workstation-secrets.enc.yaml')
@@ -266,11 +287,74 @@ describe('on a workstation', () => {
   })
 })
 
+describe('a pass-through', () => {
+  it('runs only what it is told, without initializing', () => {
+    const { host, runs } = hostIn()
+
+    run(['run', 'infra/dns', 'output', '-raw', 'name_servers'], host)
+
+    expect(runs.map(({ command }) => command)).toEqual([
+      'tofu -chdir=infra/dns output -var-file=dev.tfvars -raw name_servers',
+    ])
+  })
+
+  it('leaves out the variables file where OpenTofu would refuse it', () => {
+    const { host, runs } = hostIn()
+
+    run(['run', 'infra/dns', 'state', 'list'], host)
+
+    expect(runs[0]?.command).toBe('tofu -chdir=infra/dns state list')
+  })
+
+  it('passes the same settings and secrets as an action', () => {
+    const { host, runs } = hostIn()
+
+    run(['run', 'infra/dns', 'state', 'list'], host)
+
+    expect(runs[0]?.environment).toEqual({
+      ...DEV_SETTINGS,
+      AWS_PROFILE: 'acme-dev',
+      TF_VAR_state_passphrase: 'p',
+    })
+  })
+
+  it('keeps an argument whole, whatever it holds', () => {
+    const { host, runs } = hostIn()
+    const replace = '-replace=a.b["you@example.com"]'
+
+    run(['run', 'infra/dns', 'apply', replace], host)
+
+    expect(runs[0]?.command.endsWith(replace)).toBe(true)
+  })
+
+  it('keeps its own output free of anything but what OpenTofu prints', () => {
+    const { host } = hostIn()
+
+    const result = run(['run', 'infra/dns', 'output'], host)
+
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('==> infra/dns in dev')
+  })
+
+  it('returns what OpenTofu returned', () => {
+    const { host } = hostIn({ exitCodes: [2] })
+
+    expect(run(['run', 'infra/dns', 'plan'], host).exitCode).toBe(2)
+  })
+
+  it('fails without a selection, running nothing', () => {
+    const { host, runs } = hostIn({ missingFiles: ['.env'] })
+
+    expect(run(['run', 'infra/dns', 'plan'], host).exitCode).toBe(1)
+    expect(runs).toEqual([])
+  })
+})
+
 describe('in CI', () => {
   it.each(['plan', 'apply', 'destroy'])(
-    'makes %s fail rather than wait for an answer, with no profile',
+    'makes %s fail rather than wait for an answer, with only the live config',
     (action) => {
-      const { host, runs } = hostIn({
+      const { host, runs, decrypted } = hostIn({
         isContinuousIntegration: true,
         deployEnv: 'dev',
       })
@@ -278,17 +362,22 @@ describe('in CI', () => {
       run([action, 'infra/dns'], host)
 
       expect(runs[1]?.command).toBe(
-        `tofu -chdir=infra/dns ${action} -input=false -var-file=dev.tfvars`,
+        `tofu -chdir=infra/dns ${action} -var-file=dev.tfvars -input=false`,
       )
-      expect(runs[1]?.environment).toEqual({})
+      expect(runs[1]?.environment).toEqual(DEV_SETTINGS)
+      expect(decrypted).toEqual([])
     },
   )
 
-  it('needs no workstation config', () => {
+  it('needs none of the files that git ignores', () => {
     const { host } = hostIn({
       isContinuousIntegration: true,
       deployEnv: 'dev',
-      missingFiles: ['envs/dev/workstation-config.yaml'],
+      missingFiles: [
+        '.env',
+        'envs/dev/workstation-config.yaml',
+        'envs/dev/workstation-secrets.enc.yaml',
+      ],
     })
 
     expect(run(['plan', 'infra/dns'], host).exitCode).toBe(0)
@@ -299,12 +388,13 @@ describe('main', () => {
   it.each([
     [[]],
     [['plan']],
+    [['run', 'infra/dns']],
     [['show', 'infra/dns']],
     [['plan', 'infra/dns', 'extra']],
-    [['plan', 'infra/dns', '--auto-approve']],
     [['plan', 'infra/dns; rm -rf x']],
     [['plan', '/etc']],
     [['plan', '../other']],
+    [['run', '../other', 'plan']],
   ])('refuses %j, running nothing', (args: string[]) => {
     const { host, runs } = hostIn()
 

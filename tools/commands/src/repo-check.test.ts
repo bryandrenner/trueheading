@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type LocalConfig } from './local-config.ts'
 import { check, main } from './repo-check.ts'
 import { type Terminal } from './workstation.ts'
-
-const VALID: LocalConfig = { status: 'valid', settings: {} }
 
 const CHECK_TRUST = 'dotnet dev-certs https --check --trust'
 
@@ -32,8 +29,8 @@ class FakeWorkstation {
   }
 }
 
-function problems(workstation: FakeWorkstation, config: LocalConfig): string[] {
-  return [...check(workstation, config)]
+function problems(workstation: FakeWorkstation): string[] {
+  return [...check(workstation)]
     .filter((finding) => finding.isProblem)
     .map((finding) => finding.message)
 }
@@ -41,7 +38,6 @@ function problems(workstation: FakeWorkstation, config: LocalConfig): string[] {
 /** Runs main, and captures what it printed. */
 function run(
   workstation: FakeWorkstation,
-  config: LocalConfig,
   ...args: string[]
 ): { exitCode: number; stdout: string; stderr: string } {
   const out: string[] = []
@@ -50,7 +46,7 @@ function run(
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, workstation, () => config, terminal)
+  const exitCode = main(args, workstation, terminal)
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
@@ -58,12 +54,12 @@ describe('the certificate', () => {
   it('is fine when trusted', () => {
     const workstation = new FakeWorkstation()
 
-    expect(problems(workstation, VALID)).toEqual([])
+    expect(problems(workstation)).toEqual([])
     expect(workstation.calls).toEqual([CHECK_TRUST])
   })
 
   it('on macOS, names just repo-wire when untrusted', () => {
-    expect(problems(new FakeWorkstation(false), VALID)).toEqual([
+    expect(problems(new FakeWorkstation(false))).toEqual([
       "The HTTPS development certificate isn't trusted. Trust it with: just repo-wire",
     ])
   })
@@ -71,68 +67,46 @@ describe('the certificate', () => {
   it('off macOS, is no problem when untrusted, though it says so', () => {
     const workstation = new FakeWorkstation(false, 'linux')
 
-    const findings = [...check(workstation, VALID)]
+    const findings = [...check(workstation)]
 
     expect(findings[0]).toEqual({
       message:
         "The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard",
       isProblem: false,
     })
-    expect(problems(workstation, VALID)).toEqual([])
-  })
-})
-
-describe('the local configuration', () => {
-  it('names just repo-wire when missing', () => {
-    expect(problems(new FakeWorkstation(), { status: 'missing' })).toEqual([
-      "config/local.json doesn't exist. Create it with: just repo-wire",
-    ])
-  })
-
-  it('names each bad field and just repo-wire when invalid', () => {
-    const config: LocalConfig = {
-      status: 'invalid',
-      issues: ['name must be a string', "color isn't a known setting"],
-    }
-
-    expect(problems(new FakeWorkstation(), config)).toEqual([
-      'The local configuration is invalid: name must be a string. Correct config/local.json, or delete it and run: just repo-wire',
-      "The local configuration is invalid: color isn't a known setting. Correct config/local.json, or delete it and run: just repo-wire",
-    ])
+    expect(problems(workstation)).toEqual([])
   })
 })
 
 describe('main', () => {
   it('says so on a wired checkout, and exits zero', () => {
-    const result = run(new FakeWorkstation(), VALID)
+    const result = run(new FakeWorkstation())
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain(
       'The HTTPS development certificate is trusted',
     )
-    expect(result.stdout).toContain('The local configuration is valid')
     expect(result.stdout).toContain('No problems found')
     expect(result.stderr).toBe('')
   })
 
   it('prints nothing with --quiet on a wired checkout', () => {
-    expect(run(new FakeWorkstation(), VALID, '--quiet')).toEqual({
+    expect(run(new FakeWorkstation(), '--quiet')).toEqual({
       exitCode: 0,
       stdout: '',
       stderr: '',
     })
   })
 
-  it('reports every problem, and exits nonzero', () => {
-    const result = run(new FakeWorkstation(false), { status: 'missing' })
+  it('reports a problem, and exits nonzero', () => {
+    const result = run(new FakeWorkstation(false))
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('Problem: The HTTPS development')
-    expect(result.stderr).toContain('Problem: config/local.json')
   })
 
   it('refuses an unknown argument', () => {
-    const result = run(new FakeWorkstation(), VALID, '--fix')
+    const result = run(new FakeWorkstation(), '--fix')
 
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain('--fix')
@@ -142,7 +116,7 @@ describe('main', () => {
   it('prints its usage with --help, checking nothing', () => {
     const workstation = new FakeWorkstation()
 
-    const result = run(workstation, VALID, '--help')
+    const result = run(workstation, '--help')
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Usage:')

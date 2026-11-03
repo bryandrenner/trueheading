@@ -1,8 +1,8 @@
 # Scratch space
 .local
 
-# Each contributor's own settings, over config/local.defaults.json
-/config/local.json
+# The selected environment, which `just session-up` and `just env-switch` set
+/.env
 
 # OS detritus
 .DS_Store

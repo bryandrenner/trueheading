@@ -33,10 +33,6 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
 
-      # The cross-host tests' repo-check needs what it sets up.
-      - name: Wire the repository
-        run: just repo-wire
-
       - name: Run all checks
         run: just verify
         env:

@@ -59,12 +59,16 @@ class FakeWorkstation implements Workstation {
   }
 }
 
+const LIVE_CONFIG =
+  'stateBucket: a-bucket\nawsAccountId: 1\nregion: a\nbaseDomain: b\n'
+
 const FILES: Readonly<Record<string, string>> = {
+  '.env': 'DEPLOY_ENV=dev\n',
   'envs/dev/workstation-config.yaml': 'awsProfile: acme-dev\n',
   'envs/dev/workstation-secrets.enc.yaml': 'encrypted\n',
-  'envs/dev/live-config.yaml': 'stateBucket: a-bucket\n',
+  'envs/dev/live-config.yaml': LIVE_CONFIG,
   'envs/staging/workstation-config.yaml': 'awsProfile: acme-staging\n',
-  'envs/staging/live-config.yaml': 'stateBucket: a-bucket\n',
+  'envs/staging/live-config.yaml': LIVE_CONFIG,
 }
 
 function without(
@@ -75,10 +79,6 @@ function without(
 
 function inputs(overrides: Partial<OpsInputs> = {}): OpsInputs {
   return {
-    localConfig: {
-      status: 'valid',
-      settings: { ops: { environment: 'dev' } },
-    },
     deployEnv: undefined,
     knownEnvironments: ['dev', 'staging'],
     read: without(),
@@ -97,16 +97,13 @@ describe('on a workstation', () => {
     expect(problems(new FakeWorkstation(), inputs())).toEqual([])
   })
 
-  it('says to select one, and looks no further, without a section', () => {
+  it('says to select one, and looks no further, without a selection', () => {
     const workstation = new FakeWorkstation()
 
-    const found = problems(
-      workstation,
-      inputs({ localConfig: { status: 'valid', settings: {} } }),
-    )
+    const found = problems(workstation, inputs({ read: without('.env') }))
 
     expect(found).toHaveLength(1)
-    expect(found[0]).toContain('just env-switch')
+    expect(found[0]).toContain('just session-up')
     expect(workstation.calls).toEqual([])
   })
 
@@ -189,7 +186,7 @@ describe('on a workstation', () => {
 })
 
 describe('in CI', () => {
-  const ci = inputs({ localConfig: { status: 'missing' }, deployEnv: 'dev' })
+  const ci = inputs({ read: without('.env'), deployEnv: 'dev' })
 
   function inCi(state: State = {}): FakeWorkstation {
     return new FakeWorkstation({ isContinuousIntegration: true, ...state })
@@ -216,6 +213,7 @@ describe('in CI', () => {
       problems(inCi(), {
         ...ci,
         read: without(
+          '.env',
           'envs/dev/workstation-config.yaml',
           'envs/dev/workstation-secrets.enc.yaml',
         ),
@@ -225,7 +223,10 @@ describe('in CI', () => {
 
   it('still needs the live config', () => {
     expect(
-      problems(inCi(), { ...ci, read: without('envs/dev/live-config.yaml') }),
+      problems(inCi(), {
+        ...ci,
+        read: without('.env', 'envs/dev/live-config.yaml'),
+      }),
     ).toEqual([expect.stringContaining('envs/dev/live-config.yaml')])
   })
 

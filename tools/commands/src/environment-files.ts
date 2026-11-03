@@ -33,8 +33,13 @@ const WORKSTATION_CONFIG_SCHEMA: JsonObject = {
 const LIVE_CONFIG_SCHEMA: JsonObject = {
   type: 'object',
   additionalProperties: false,
-  required: ['stateBucket'],
-  properties: { stateBucket: { type: 'string' } },
+  required: ['stateBucket', 'awsAccountId', 'region', 'baseDomain'],
+  properties: {
+    stateBucket: { type: 'string' },
+    awsAccountId: { type: 'string' },
+    region: { type: 'string' },
+    baseDomain: { type: 'string' },
+  },
 }
 
 /** Each operator's own settings. Git ignores it. */
@@ -95,6 +100,14 @@ export function readRepositoryFile(path: string): string | undefined {
   }
 }
 
+/** The settings that apply to every OpenTofu configuration in an environment. */
+export interface LiveConfig {
+  readonly stateBucket: string
+  readonly awsAccountId: string
+  readonly region: string
+  readonly baseDomain: string
+}
+
 export type Loaded<T> =
   | { readonly status: 'loaded'; readonly values: T }
   | { readonly status: 'unavailable'; readonly problem: string }
@@ -115,7 +128,7 @@ export function loadWorkstationConfig(
 export function loadLiveConfig(
   environment: string,
   read: ReadFile = readRepositoryFile,
-): Loaded<{ readonly stateBucket: string }> {
+): Loaded<LiveConfig> {
   const path = liveConfigPath(environment)
   return load(
     path,

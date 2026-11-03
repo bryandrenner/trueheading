@@ -18,14 +18,14 @@ A workstation needs just, Node, and the tools in [One-time workstation setup](..
 | `just`                                                                                    | Lists the `just` commands                                                                                                                                                                      |
 | `just machine-check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, or Nx that's unavailable, and a Podman VM that's missing or has too little memory |
 | `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                   |
-| `npx nx repo-check commands`                                                              | Reports an invalid or missing `config/local.json`, and an untrusted HTTPS dev cert on macOS, each with its fix                                                                                 |
+| `npx nx repo-check commands`                                                              | Reports an untrusted HTTPS dev cert on macOS, naming the fix                                                                                                                                   |
 | `npx nx session-check commands`                                                           | Reports a container runtime that isn't running, naming `just session-up`                                                                                                                       |
 | `npm install --global nx`                                                                 | Lets you type `nx`, which runs the repository's own version of Nx                                                                                                                              |
 | `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before anything else, since the just commands run on it                                                                                                 |
-| `just repo-wire --quiet`                                                                  | Prints nothing if `config/local.json` exists and the HTTPS dev cert is already trusted                                                                                                         |
+| `just repo-wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                        |
 | `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                               |
 | `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                         |
-| `just repo-wire`                                                                          | Creates `config/local.json` if it's missing, and creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                   |
+| `just repo-wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                                    |
 | `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                          |
 | `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                           |
 
@@ -41,18 +41,19 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
 ### After cloning, at the start of each day, and after switching commits
 
-| Command                                   | What it does                                                                                                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nvm use`                                 | Selects the Node version in `.nvmrc`, which no `just` command can do for your shell                                                                 |
-| `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                            |
-| `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                           |
-| `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore |
-| `just session-up`                         | Starts the Podman VM (macOS), and signs in to the target environment's AWS profile, if you've selected one and your session has expired             |
-| `just env-show`                           | Shows the target environment, and where it comes from                                                                                               |
-| `just env-switch dev`                     | Selects the target environment, in `config/local.json`; fails if `envs/dev/` doesn't exist                                                          |
-| `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                        |
-| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                    |
-| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                                                                                                       |
+| Command                                   | What it does                                                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nvm use`                                 | Selects the Node version in `.nvmrc`, which no `just` command can do for your shell                                                                                             |
+| `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                                                        |
+| `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                                                       |
+| `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore                             |
+| `just session-up`                         | Starts the Podman VM (macOS), selects `dev` if no environment is selected, and signs in to its AWS profile if you have a `workstation-config.yaml` and your session has expired |
+| `just env-show`                           | Shows the target environment, and where it comes from                                                                                                                           |
+| `just env-switch dev`                     | Selects the target environment, in `.env`; fails if `envs/dev/` doesn't exist                                                                                                   |
+| `just tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the target environment's settings and secrets                                                                                |
+| `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                                                    |
+| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `just tofu` and Nx don't need it                                                                                                              |
 
 ## Everyday development
 
@@ -158,32 +159,32 @@ To add a NuGet package, set its version in `Directory.Packages.props`, reference
 
 ## Bootstrap
 
-The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. Every `tofu` command below runs through `sops exec-env envs/dev/workstation-secrets.enc.yaml '…'` with `AWS_PROFILE=b2c-starter-dev`. Full steps: docs/bootstrap.md.
+The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. `just tofu` loads the target environment's settings and secrets. Full steps: docs/bootstrap.md.
 
 ### Check the account
 
-| Command                                                                                                                        | What it does                                      |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| `aws sts get-caller-identity --profile b2c-starter-dev`                                                                        | Confirms which account the profile reaches        |
-| `aws iam list-open-id-connect-providers`                                                                                       | Looks for GitHub's OIDC provider                  |
-| `aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com` | Creates it if missing                             |
-| `aws iam get-open-id-connect-provider --open-id-connect-provider-arn <arn>`                                                    | Checks its client IDs include `sts.amazonaws.com` |
-| `aws iam add-client-id-to-open-id-connect-provider --open-id-connect-provider-arn <arn> --client-id sts.amazonaws.com`         | Adds the missing client ID                        |
-| `gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix`                                            | Gets `github_subject_prefix` for `dev.tfvars`     |
+| Command                                                                                                                        | What it does                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `aws sts get-caller-identity --profile b2c-starter-dev`                                                                        | Confirms which account the profile reaches                    |
+| `aws iam list-open-id-connect-providers`                                                                                       | Looks for GitHub's OIDC provider                              |
+| `aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com` | Creates it if missing                                         |
+| `aws iam get-open-id-connect-provider --open-id-connect-provider-arn <arn>`                                                    | Checks its client IDs include `sts.amazonaws.com`             |
+| `aws iam add-client-id-to-open-id-connect-provider --open-id-connect-provider-arn <arn> --client-id sts.amazonaws.com`         | Adds the missing client ID                                    |
+| `gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix`                                            | Gets `github_subject_prefix` for `infra/bootstrap/dev.tfvars` |
 
 ### First apply, then move state into the bucket
 
 ```sh
 printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+just tofu infra/bootstrap init
+just tofu infra/bootstrap apply
 
 rm infra/bootstrap/backend_override.tf
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+just tofu infra/bootstrap init -migrate-state
 aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
 rm infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
+just tofu infra/bootstrap plan -detailed-exitcode
 ```
 
 The last plan must exit `0`; exit `2` means the bootstrap isn't idempotent.
@@ -194,7 +195,7 @@ After a change to `infra/bootstrap/` lands on `main`, run its `init` and `apply`
 
 ## Environment infrastructure
 
-Apply configurations in order — bootstrap, cost-alerts, dns, network, platform — and destroy in reverse. Pass `-var-file=dev.tfvars` to every `tofu` command, including `init` and `output`. Full steps: docs/infrastructure.md.
+Apply configurations in order — bootstrap, cost-alerts, dns, network, platform — and destroy in reverse. Run OpenTofu through `just tofu`, or the Nx targets below, since each needs the settings in `envs/dev/live-config.yaml`. Full steps: docs/infrastructure.md.
 
 ### Daily operator commands
 
@@ -218,20 +219,20 @@ npx nx apply infra-dns --no-tui
 npx nx destroy infra-dns --no-tui
 ```
 
-Every configuration, directly:
+Every configuration, with `just tofu`, which runs only what you name, so run `init` first:
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns plan -var-file=dev.tfvars -detailed-exitcode'   # 0 = no changes, 2 = changes
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns output -var-file=dev.tfvars name_servers'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns destroy -var-file=dev.tfvars'
+just tofu infra/dns init
+just tofu infra/dns plan -detailed-exitcode   # 0 = no changes, 2 = changes
+just tofu infra/dns apply
+just tofu infra/dns output name_servers
+just tofu infra/dns destroy
 ```
 
-| Command (inside `sops exec-env …`)                                           | What it does                                                                                                                                     |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tofu -chdir=infra/<config> state list -var-file=dev.tfvars` **(likely)**    | Lists what a configuration manages. `state` subcommands may not take `-var-file`; if not, export the `TF_VAR_*` values from `dev.tfvars` instead |
-| `tofu -chdir=infra/<config> init -upgrade -var-file=dev.tfvars` **(likely)** | Upgrades providers within their constraints, refreshing the lock file                                                                            |
+| Command                                  | What it does                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| `just tofu infra/<config> state list`    | Lists what a configuration manages                                    |
+| `just tofu infra/<config> init -upgrade` | Upgrades providers within their constraints, refreshing the lock file |
 
 ### Checks without AWS credentials
 
@@ -250,7 +251,7 @@ dig +short NS b2cstarter.drenner.tech @$(dig +short NS drenner.tech | head -1)
 aws acm list-certificates --query "CertificateSummaryList[?DomainName=='b2cstarter.drenner.tech'].[CertificateArn,Status]" --output text
 aws acm describe-certificate --certificate-arn <arn> --query 'Certificate.DomainValidationOptions[0].ResourceRecord'
 dig +short CNAME <the validation record's name>
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars -replace=aws_acm_certificate.base_domain'
+just tofu infra/dns apply -replace=aws_acm_certificate.base_domain
 ```
 
 The last line replaces a certificate stuck in `VALIDATION_TIMED_OUT` or `FAILED`, after the delegation is fixed.
@@ -259,13 +260,13 @@ The last line replaces a certificate stuck in `VALIDATION_TIMED_OUT` or `FAILED`
 
 ```sh
 sops edit envs/dev/live-obfuscated.enc.yaml   # add TF_VAR_alert_emails: '["you@example.com"]'
-sops exec-env envs/dev/live-obfuscated.enc.yaml "sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/cost-alerts apply -var-file=dev.tfvars -replace=aws_sns_topic_subscription.teardown_reminder[\\\"you@example.com\\\"]'"
+just tofu infra/cost-alerts apply '-replace=aws_sns_topic_subscription.teardown_reminder["you@example.com"]'
 aws ce list-cost-allocation-tags --tag-keys Project
 aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Active
-aws stepfunctions start-execution --state-machine-arn "$(sops exec-env envs/dev/live-obfuscated.enc.yaml "sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/cost-alerts output -var-file=dev.tfvars -raw teardown_reminder_state_machine_arn'")"
+aws stepfunctions start-execution --state-machine-arn "$(just tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
 ```
 
-The `-replace` line resends an expired subscription confirmation; its quoting is mine, so check it before running. The last line tests the nightly reminder now.
+The `-replace` line resends an expired subscription confirmation. The last line tests the nightly reminder now.
 
 ### Confirm the load balancer
 
@@ -282,7 +283,7 @@ From docs/infrastructure.md:
 ```sh
 target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'   # ["healthy"]
-dig +short "$(sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=apps/api/infra output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"   # private addresses only
+dig +short "$(just tofu apps/api/infra output -raw internal_load_balancer_dns_name)"   # private addresses only
 curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no public host
 ```
 
@@ -291,13 +292,13 @@ curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no pub
 From docs/infrastructure.md, in order:
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
+just tofu infra/platform apply -var=rate_limit_per_ip=10
 for i in $(seq 90); do echo "$(date +%T) $(curl --silent --output /dev/null --write-out '%{http_code}' https://b2cstarter.drenner.tech)"; sleep 2; done   # 200s, then 429s
 aws wafv2 get-rate-based-statement-managed-keys --scope REGIONAL --web-acl-name b2c-starter-dev --rule-name rate-limit-per-ip --web-acl-id "$(aws wafv2 list-web-acls --scope REGIONAL --query "WebACLs[?Name=='b2c-starter-dev'].Id" --output text)"
 curl https://checkip.amazonaws.com   # your address, to find in ManagedKeysIPV4
 # from CloudShell: curl --include https://b2cstarter.drenner.tech gets a 200; wait about 6 minutes, then yours does too
 aws cloudwatch get-metric-statistics --namespace AWS/WAFV2 --metric-name BlockedRequests --statistics Sum --period 3600 --dimensions Name=WebACL,Value=b2c-starter-dev Name=Region,Value=us-east-1 Name=Rule,Value=b2c-starter-dev-rate-limit-per-ip --start-time "$(date -u -v-1H +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)"   # the last hour's 429s (macOS date)
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars'   # restore the limit
+just tofu infra/platform apply   # restore the limit
 ```
 
 ### Moving dev out of the management account
@@ -308,9 +309,9 @@ From docs/account-split-plan.md, in order:
 gh workflow disable deploy.yml
 # destroy every configuration except bootstrap, in reverse order, then:
 printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+just tofu infra/bootstrap init -migrate-state
 # empty the state bucket, including every version, then:
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap destroy -var-file=dev.tfvars'
+just tofu infra/bootstrap destroy
 rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
 rm -r infra/bootstrap/.terraform
 # undo each row of the footprint log, such as:
@@ -344,30 +345,29 @@ CI runs `just verify` as the **Verify** check on every pull request and every co
 
 ## Troubleshooting
 
-Most failures trace to an expired AWS session, a missing `-var-file`, a missing secret, or Podman not running or short on memory.
+Most failures trace to an expired AWS session, a missing file in `envs/`, a missing secret, or Podman not running or short on memory.
 
-| Symptom                                                                       | Command                                                                   |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                 |
-| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `AWS_PROFILE`                     |
-| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun with `-var-file=dev.tfvars`                            |
-| Decryption or `Unable to use unencrypted method` error                        | Rerun through `sops exec-env envs/dev/workstation-secrets.enc.yaml '…'`   |
-| An `CI=true just verify` check dies with no error                             | `podman machine set --memory 4096` (with the machine stopped)             |
-| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                        |
-| A cached Nx result looks stale                                                | `npx nx reset`                                                            |
-| Restore fails in CI on a stale lock file                                      | `just verify` locally, then commit the updated `packages.lock.json` files |
-| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`         |
-| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you        |
-| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                     |
-| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                 |
-| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                          |
-| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`              |
-| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                             |
-| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                   |
-| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it       |
-| Browser warns about the Aspire dashboard                                      | `just repo-wire`                                                          |
-| `repo-check` says `config/local.json` is invalid                              | Correct the field it names, or delete the file and run `just repo-wire`   |
-| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                      |
-| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                     |
+| Symptom                                                                       | Command                                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                                  |
+| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `awsProfile` in `envs/dev/workstation-config.yaml` |
+| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun through `just tofu`                                                     |
+| Decryption or `Unable to use unencrypted method` error                        | Rerun through `just tofu`, and check `envs/dev/workstation-secrets.enc.yaml`               |
+| An `CI=true just verify` check dies with no error                             | `podman machine set --memory 4096` (with the machine stopped)                              |
+| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                                         |
+| A cached Nx result looks stale                                                | `npx nx reset`                                                                             |
+| Restore fails in CI on a stale lock file                                      | `just verify` locally, then commit the updated `packages.lock.json` files                  |
+| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`                          |
+| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you                         |
+| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                                      |
+| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                                  |
+| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                                           |
+| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`                               |
+| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                                              |
+| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                                    |
+| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it                        |
+| Browser warns about the Aspire dashboard                                      | `just repo-wire`                                                                           |
+| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                                       |
+| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                                      |
 
 For a scanner's false positive, never disable the scan: add the gitleaks `Fingerprint` to `.gitleaksignore`, or an `[[IgnoredVulns]]` entry with `reason` and `ignoreUntil` to `osv-scanner.toml`. If gitleaks finds a real secret, revoke and replace it first.

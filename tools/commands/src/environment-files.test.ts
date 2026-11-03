@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   knownEnvironments,
@@ -109,12 +108,36 @@ describe('loadWorkstationConfig', () => {
 })
 
 describe('loadLiveConfig', () => {
-  it('reads the state bucket', () => {
-    expect(loadLiveConfig('dev', () => 'stateBucket: a-bucket\n')).toEqual({
+  const COMPLETE = [
+    'stateBucket: a-bucket',
+    "awsAccountId: '012345678901'",
+    'region: us-east-1',
+    'baseDomain: example.com',
+  ]
+
+  it('reads every setting, keeping the account ID a string', () => {
+    expect(loadLiveConfig('dev', () => COMPLETE.join('\n'))).toEqual({
       status: 'loaded',
-      values: { stateBucket: 'a-bucket' },
+      values: {
+        stateBucket: 'a-bucket',
+        awsAccountId: '012345678901',
+        region: 'us-east-1',
+        baseDomain: 'example.com',
+      },
     })
   })
+
+  it.each(['stateBucket', 'awsAccountId', 'region', 'baseDomain'])(
+    'names %s when it is missing',
+    (key) => {
+      const text = COMPLETE.filter((line) => !line.startsWith(key)).join('\n')
+
+      expect(loadLiveConfig('dev', () => text)).toEqual({
+        status: 'unavailable',
+        problem: `envs/dev/live-config.yaml: ${key} is required`,
+      })
+    },
+  )
 
   it('names the file when it is missing', () => {
     expect(loadLiveConfig('prod', () => undefined)).toEqual({
@@ -148,25 +171,9 @@ describe('the real environments', () => {
     expect(knownEnvironments()).not.toContain('example')
   })
 
-  // The bootstrap names the bucket from these. Until each backend takes the name
-  // from this file alone, a difference would point OpenTofu at an empty bucket.
-  it.each(knownEnvironments())(
-    '%s names the bucket that the bootstrap creates',
-    (environment) => {
-      const tfvars = readFileSync(
-        new URL(`../../../infra/dns/${environment}.tfvars`, import.meta.url),
-        'utf8',
-      )
-      const account = /aws_account_id\s*=\s*"(\d+)"/.exec(tfvars)?.[1] ?? ''
-
-      expect(loadLiveConfig(environment)).toEqual({
-        status: 'loaded',
-        values: {
-          stateBucket: `b2c-starter-${environment}-opentofu-state-${account}`,
-        },
-      })
-    },
-  )
+  it.each(knownEnvironments())('%s has a valid live config', (environment) => {
+    expect(loadLiveConfig(environment).status).toBe('loaded')
+  })
 })
 
 describe('the example environment', () => {

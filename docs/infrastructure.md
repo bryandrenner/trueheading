@@ -72,38 +72,36 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 - **Each keeps its state in the environment's state bucket,** under a key named for the configuration, such as `dns.tfstate`.
 - **They share the environment's state passphrase,** `TF_VAR_state_passphrase`, from [bootstrap step 5](bootstrap.md#5-create-the-state-passphrase).
 - **A configuration finds another's resources with data sources,** by name, such as the zone by the base domain, rather than by reading the other's state. So none needs to decrypt another's state, and one that's applied out of order fails at plan time, saying what's missing.
-- **Each has a `.tfvars` file per environment,** such as `infra/dns/dev.tfvars`. Values that several configurations need, such as the account ID and the region, are repeated in each.
+- **Each may have a `.tfvars` file per environment,** such as `infra/network/dev.tfvars`, for what only it needs. What several configurations need, such as the account ID and the region, is in the environment's `live-config.yaml`, in `envs/`.
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, select the [target environment](../CONTRIBUTING.md#target-environment) with `just env-switch dev`, check that its folder in `envs/` has your `workstation-` files, and sign in with `just session-up`. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `just session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
 npx nx plan infra-dns
 npx nx apply infra-dns --no-tui
 ```
 
-Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu on the state bucket in the environment's `live-config.yaml`, and passes the environment's variables and secrets. Nothing approves a change for you.
+Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
 
 > [!IMPORTANT]
 > `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
 
-`bootstrap` keeps [its own manual flow](bootstrap.md), and each deployable's configuration has no targets yet, so run `tofu` directly for those, or for anything else, such as `output` or `-replace`:
+`bootstrap` keeps [its own manual flow](bootstrap.md), and each deployable's configuration has no targets yet, so use `just tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
 
 ```sh
-aws sso login --sso-session b2c-starter
-export AWS_PROFILE=b2c-starter-dev
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=apps/api/infra init -var-file=dev.tfvars'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=apps/api/infra apply -var-file=dev.tfvars'
+just tofu apps/api/infra init
+just tofu apps/api/infra apply
 ```
 
-Pass `-var-file` to every `tofu` command for a configuration, including `init` and `output`, not only `plan` and `apply`. Each configuration's backend names the state bucket from the environment's variables, so any command that reads the state needs them. To check that a configuration matches what's deployed, plan it with `-detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
+Each configuration's backend reads the state bucket from those settings, so run OpenTofu through one of these, rather than directly. To check that a configuration matches what's deployed, plan it with `just tofu <configuration> plan -detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
 
 ## Setting up DNS for the first time
 
 The environment's base domain, such as `b2cstarter.drenner.tech`, is served from a Route 53 zone in the environment's account. Its parent domain, such as `drenner.tech`, may be registered and hosted elsewhere, such as in Cloudflare, so it delegates the base domain to the zone by hand, with NS records. Only the base domain is delegated. The parent's other subdomains are left alone, so other products can use them, each delegating its own subdomain the same way.
 
-The base domain is `base_domain` in the configuration's `.tfvars` file, such as [infra/dns/dev.tfvars](../infra/dns/dev.tfvars).
+The base domain is `baseDomain` in the environment's [live-config.yaml](../envs/dev/live-config.yaml).
 
 ### 1. Apply the DNS configuration
 
@@ -122,7 +120,7 @@ It doesn't wait for the certificate, which can't be issued until the delegation 
 To show the name servers again later:
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns output -var-file=dev.tfvars name_servers'
+just tofu infra/dns output name_servers
 ```
 
 ### 2. Delegate the base domain from the parent domain
@@ -204,7 +202,7 @@ If it asks for `var.alert_emails`, that file is missing `TF_VAR_alert_emails` (s
 
 ### 3. Confirm each address's subscription
 
-SNS emails each address once, from `AWS Notifications`, asking it to confirm its subscription to the topic. An address gets no reminders until it does, and an unconfirmed subscription expires after 3 days. To send a fresh request, apply again with `-replace` for that address's subscription, such as `-replace='aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'`.
+SNS emails each address once, from `AWS Notifications`, asking it to confirm its subscription to the topic. An address gets no reminders until it does, and an unconfirmed subscription expires after 3 days. To send a fresh request, apply again with `-replace` for that address's subscription, such as `just tofu infra/cost-alerts apply '-replace=aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'`.
 
 The budget's alerts need no confirmation.
 
@@ -231,7 +229,7 @@ It counts costs from then on, not before.
 Start the check by hand, rather than waiting for the evening:
 
 ```sh
-aws stepfunctions start-execution --state-machine-arn "$(sops exec-env envs/dev/live-obfuscated.enc.yaml "sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/cost-alerts output -var-file=dev.tfvars -raw teardown_reminder_state_machine_arn'")"
+aws stepfunctions start-execution --state-machine-arn "$(just tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
 ```
 
 If the network or platform is up, each confirmed address gets a reminder within a minute. If neither is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
@@ -307,7 +305,7 @@ aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'Tar
 It answers `["healthy"]`. The internal load balancer's name resolves only to private addresses, in the VPC's range, so nothing outside the VPC can reach it:
 
 ```sh
-dig +short "$(sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=apps/api/infra output -raw -var-file=dev.tfvars internal_load_balancer_dns_name')"
+dig +short "$(just tofu apps/api/infra output -raw internal_load_balancer_dns_name)"
 ```
 
 And the API has no public host:
@@ -333,7 +331,7 @@ WAF counts approximately, so it starts and stops blocking an address a little af
 Apply `platform` with WAF's lowest limit, 10 requests in 5 minutes:
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/platform apply -var-file=dev.tfvars -var=rate_limit_per_ip=10'
+just tofu infra/platform apply -var=rate_limit_per_ip=10
 ```
 
 The plan changes only the web ACL, in place. It shows the rule removed and added back, since the web ACL's rules are a set, but only `limit` differs. Changing the limit resets WAF's counts and pauses the rule for up to a minute, so wait a minute before the next step.
@@ -399,14 +397,14 @@ Apply `platform` again, without `-var`, as in [Applying a configuration](#applyi
 
 ## Tearing down
 
-Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above, where there's no target. OpenTofu shows what it would destroy, and asks first.
+Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `just tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
 
 To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, each deployable's configuration, `platform`, and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
 [infra/environment.sh](../infra/environment.sh) does this in one command, destroying each deployable's configuration, then `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
-aws sso login --sso-session b2c-starter
+just session-up
 infra/environment.sh down dev
 ```
 
@@ -417,7 +415,7 @@ infra/environment.sh up dev
 gh workflow run deploy.yml --ref main
 ```
 
-It uses the `b2c-starter-dev` AWS profile, unless `AWS_PROFILE` names another.
+It uses the AWS profile in the environment's `workstation-config.yaml`.
 
 If you do destroy `dns`, remove the base domain's NS records from the parent domain too. Applying it again creates a zone with new name servers, which needs [step 2](#2-delegate-the-base-domain-from-the-parent-domain) again.
 
@@ -438,7 +436,7 @@ So `dev`'s fixed cost is about $101 a month, almost all of it in `network`, `pla
 ## Troubleshooting
 
 - **`AccessDenied`, `ExpiredToken`, `account ID not allowed`, or a decryption error:** see the [bootstrap's troubleshooting](bootstrap.md#troubleshooting), which applies to every configuration.
-- **OpenTofu asks for `var.aws_account_id`, `var.environment`, or `var.region`:** the command is missing `-var-file=dev.tfvars`. Every command needs it, including `init` and `output` (see [Applying a configuration](#applying-a-configuration)). Press Ctrl+C, rather than typing the values, and run it again with the file.
+- **OpenTofu asks for `var.aws_account_id`, `var.environment`, `var.region`, or `var.state_bucket`:** the command is running `tofu` directly. Press Ctrl+C, rather than typing the values, and run it through `just tofu` (see [Applying a configuration](#applying-a-configuration)).
 - **The certificate stays `PENDING_VALIDATION`:** check the delegation with [step 3](#3-confirm-the-delegation). Then check that the validation record resolves, using the record's name from the certificate:
 
   ```sh
@@ -449,7 +447,7 @@ So `dev`'s fixed cost is about $101 a month, almost all of it in `network`, `pla
 - **The certificate's status is `VALIDATION_TIMED_OUT` or `FAILED`:** ACM stops checking 72 hours after the certificate is requested. Fix the delegation, then replace the certificate, which creates a new validation record too:
 
   ```sh
-  sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars -replace=aws_acm_certificate.base_domain'
+  just tofu infra/dns apply -replace=aws_acm_certificate.base_domain
   ```
 
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.

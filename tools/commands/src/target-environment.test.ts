@@ -1,109 +1,109 @@
 import { describe, expect, it } from 'vitest'
-import type { JsonObject } from './json-schema.ts'
-import type { LocalConfig } from './local-config.ts'
 import {
   main,
   resolveTargetEnvironment,
-  type TargetEnvironmentFiles,
+  type TargetEnvironmentHost,
 } from './target-environment.ts'
 import type { Terminal } from './workstation.ts'
 
-const OPS = { environment: 'dev' }
-
 const KNOWN = ['dev', 'staging']
 
-function valid(settings: JsonObject = { ops: OPS }): LocalConfig {
-  return { status: 'valid', settings }
+const local = {
+  deployEnv: undefined,
+  isContinuousIntegration: false,
+  knownEnvironments: KNOWN,
+}
+
+function inFile(text: string | undefined): () => string | undefined {
+  return () => text
 }
 
 describe('resolveTargetEnvironment', () => {
-  const local = {
-    deployEnv: undefined,
-    isContinuousIntegration: false,
-    knownEnvironments: KNOWN,
-  }
-
-  it('reads the ops section', () => {
+  it('reads the selection file', () => {
     expect(
-      resolveTargetEnvironment({ ...local, localConfig: valid() }),
-    ).toEqual({
-      status: 'selected',
-      name: 'dev',
-      overriddenByDeployEnv: false,
-    })
+      resolveTargetEnvironment({ ...local, read: inFile('DEPLOY_ENV=dev\n') }),
+    ).toEqual({ status: 'selected', name: 'dev', isFromDeployEnv: false })
   })
 
-  it('lets DEPLOY_ENV override the field', () => {
+  it('lets the variable override the file', () => {
     expect(
       resolveTargetEnvironment({
         ...local,
-        localConfig: valid(),
         deployEnv: 'staging',
+        read: inFile('DEPLOY_ENV=dev\n'),
       }),
-    ).toEqual({
-      status: 'selected',
-      name: 'staging',
-      overriddenByDeployEnv: true,
-    })
+    ).toEqual({ status: 'selected', name: 'staging', isFromDeployEnv: true })
   })
 
-  it('treats an empty DEPLOY_ENV as unset', () => {
+  it('needs no file when the variable is set', () => {
     expect(
       resolveTargetEnvironment({
         ...local,
-        localConfig: valid(),
-        deployEnv: '',
-      }),
-    ).toMatchObject({ name: 'dev', overriddenByDeployEnv: false })
-  })
-
-  it('says to select one when there is no section', () => {
-    expect(
-      resolveTargetEnvironment({ ...local, localConfig: valid({}) }),
-    ).toEqual({
-      status: 'unavailable',
-      problem: expect.stringContaining('just env-switch') as string,
-    })
-  })
-
-  it('still needs the section when DEPLOY_ENV is set locally', () => {
-    expect(
-      resolveTargetEnvironment({
-        ...local,
-        localConfig: valid({}),
         deployEnv: 'dev',
+        read: inFile(undefined),
       }).status,
-    ).toBe('unavailable')
+    ).toBe('selected')
+  })
+
+  it('treats an empty variable as unset', () => {
+    expect(
+      resolveTargetEnvironment({
+        ...local,
+        deployEnv: '',
+        read: inFile('DEPLOY_ENV=dev\n'),
+      }),
+    ).toMatchObject({ name: 'dev', isFromDeployEnv: false })
+  })
+
+  it.each([
+    ['among other lines', 'A=1\nDEPLOY_ENV=dev\nB=2\n'],
+    ['with export', 'export DEPLOY_ENV=dev\n'],
+    ['in double quotes', 'DEPLOY_ENV="dev"\n'],
+    ['in single quotes', "DEPLOY_ENV='dev'\n"],
+  ])('finds the selection %s', (_case, text) => {
+    expect(
+      resolveTargetEnvironment({ ...local, read: inFile(text) }),
+    ).toMatchObject({ name: 'dev' })
+  })
+
+  it.each([
+    ['no file', undefined],
+    ['an empty file', ''],
+    ['other lines only', 'A=1\n'],
+    ['an empty value', 'DEPLOY_ENV=\n'],
+    ['a similar name', 'NOT_DEPLOY_ENV=dev\n'],
+  ])('fails naming the fix, and never defaults, with %s', (_case, text) => {
+    expect(resolveTargetEnvironment({ ...local, read: inFile(text) })).toEqual({
+      status: 'unavailable',
+      problem: expect.stringContaining('just session-up') as string,
+    })
   })
 
   it('names a selected folder that does not exist', () => {
     expect(
-      resolveTargetEnvironment({
-        ...local,
-        localConfig: valid({ ops: { environment: 'prod' } }),
-      }),
+      resolveTargetEnvironment({ ...local, read: inFile('DEPLOY_ENV=prod\n') }),
     ).toEqual({
       status: 'unavailable',
       problem: "There's no envs/prod folder. These exist: dev, staging.",
     })
   })
 
-  it('names a folder that DEPLOY_ENV names, and does not exist', () => {
+  it('names a folder that the variable names, and does not exist', () => {
     expect(
       resolveTargetEnvironment({
         ...local,
-        localConfig: valid(),
         deployEnv: 'prod',
-      }),
-    ).toMatchObject({ status: 'unavailable' })
+        read: inFile('DEPLOY_ENV=dev\n'),
+      }).status,
+    ).toBe('unavailable')
   })
 
   it('refuses the example', () => {
     expect(
       resolveTargetEnvironment({
         ...local,
-        localConfig: valid(),
         deployEnv: 'example',
+        read: inFile(undefined),
       }),
     ).toEqual({
       status: 'unavailable',
@@ -111,111 +111,72 @@ describe('resolveTargetEnvironment', () => {
     })
   })
 
-  it('names the fix for a missing file', () => {
-    expect(
-      resolveTargetEnvironment({
-        ...local,
-        localConfig: { status: 'missing' },
-      }),
-    ).toEqual({
-      status: 'unavailable',
-      problem: expect.stringContaining('just repo-wire') as string,
-    })
-  })
-
-  it('names what is invalid', () => {
-    expect(
-      resolveTargetEnvironment({
-        ...local,
-        localConfig: {
-          status: 'invalid',
-          issues: ['ops.environment is required'],
-        },
-      }),
-    ).toEqual({
-      status: 'unavailable',
-      problem: expect.stringContaining('ops.environment is required') as string,
-    })
-  })
-
   it.each(['Dev', 'dev;rm', '1dev', 'de v', '../dev'])(
-    'refuses the name %s, which SOPS would run in a shell',
+    'refuses the name %s',
     (name) => {
       expect(
         resolveTargetEnvironment({
           ...local,
-          localConfig: valid({ ops: { environment: name } }),
+          deployEnv: name,
+          read: inFile(undefined),
         }).status,
       ).toBe('unavailable')
     },
   )
 
   describe('in CI', () => {
-    const ci = {
-      localConfig: { status: 'missing' },
-      isContinuousIntegration: true,
-      knownEnvironments: KNOWN,
-    } as const
+    const ci = { ...local, isContinuousIntegration: true }
 
-    it('needs only DEPLOY_ENV', () => {
-      expect(resolveTargetEnvironment({ ...ci, deployEnv: 'dev' })).toEqual({
-        status: 'selected',
-        name: 'dev',
-        overriddenByDeployEnv: true,
+    it('uses the variable', () => {
+      expect(
+        resolveTargetEnvironment({
+          ...ci,
+          deployEnv: 'dev',
+          read: inFile(undefined),
+        }).status,
+      ).toBe('selected')
+    })
+
+    it('says that the variable is required, ignoring any file', () => {
+      expect(
+        resolveTargetEnvironment({ ...ci, read: inFile('DEPLOY_ENV=dev\n') }),
+      ).toEqual({
+        status: 'unavailable',
+        problem: expect.stringContaining('In CI') as string,
       })
     })
 
     it('still needs its folder', () => {
       expect(
-        resolveTargetEnvironment({ ...ci, deployEnv: 'prod' }).status,
+        resolveTargetEnvironment({
+          ...ci,
+          deployEnv: 'prod',
+          read: inFile(undefined),
+        }).status,
       ).toBe('unavailable')
-    })
-
-    it('says that DEPLOY_ENV is required', () => {
-      expect(resolveTargetEnvironment({ ...ci, deployEnv: undefined })).toEqual(
-        {
-          status: 'unavailable',
-          problem: expect.stringContaining('DEPLOY_ENV') as string,
-        },
-      )
     })
   })
 })
 
-class FakeFiles implements TargetEnvironmentFiles {
-  written: string | undefined
-  private readonly config: LocalConfig
-  private readonly overrides: JsonObject
-
-  constructor(
-    config: LocalConfig = valid(),
-    overrides: JsonObject = { ops: OPS },
-  ) {
-    this.config = config
-    this.overrides = overrides
-  }
-
-  readLocalConfig(): LocalConfig {
-    return this.config
-  }
-
-  readOverrides(): JsonObject {
-    return this.overrides
-  }
-
-  writeOverrides(contents: string): void {
-    this.written = contents
-  }
-
-  knownEnvironments(): readonly string[] {
-    return KNOWN
+function hostWith(
+  file: string | undefined,
+  overrides: Partial<TargetEnvironmentHost> = {},
+): TargetEnvironmentHost & { written: () => string | undefined } {
+  let written: string | undefined
+  return {
+    ...local,
+    read: () => file,
+    writeSelectionFile: (contents) => {
+      written = contents
+    },
+    written: () => written,
+    ...overrides,
   }
 }
 
 function run(
   args: readonly string[],
-  files: TargetEnvironmentFiles = new FakeFiles(),
-  variables: NodeJS.ProcessEnv = {},
+  host: TargetEnvironmentHost,
 ): { exitCode: number; stdout: string; stderr: string } {
   const out: string[] = []
   const err: string[] = []
@@ -223,127 +184,129 @@ function run(
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, files, variables, terminal)
+  const exitCode = main(args, () => host, terminal)
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
 describe('show', () => {
-  it('names the environment, and where it comes from', () => {
-    expect(run(['show'])).toEqual({
+  it('names the environment, and the file it comes from', () => {
+    expect(run(['show'], hostWith('DEPLOY_ENV=dev\n'))).toEqual({
       exitCode: 0,
-      stdout: 'dev (from config/local.json)',
+      stdout: 'dev (from .env)',
       stderr: '',
     })
   })
 
-  it('says when DEPLOY_ENV decides it', () => {
+  it('says when the variable decides it', () => {
     expect(
-      run(['show'], new FakeFiles(), { DEPLOY_ENV: 'staging' }).stdout,
-    ).toBe('staging (from DEPLOY_ENV)')
+      run(['show'], hostWith(undefined, { deployEnv: 'staging' })).stdout,
+    ).toBe('staging (from the DEPLOY_ENV variable)')
   })
 
-  it('says to select one, and exits nonzero, without a section', () => {
-    const result = run(['show'], new FakeFiles(valid({})))
+  it('fails naming the fix without a selection', () => {
+    const result = run(['show'], hostWith(undefined))
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just env-switch')
+    expect(result.stderr).toContain('just session-up')
+  })
+})
+
+describe('select-default', () => {
+  it('selects dev, and says so, when none is selected', () => {
+    const host = hostWith(undefined)
+
+    const result = run(['select-default'], host)
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain('No target environment was selected')
+    expect(result.stdout).toContain('selected dev')
+    expect(host.written()).toBe('DEPLOY_ENV=dev\n')
   })
 
-  it('names a selected folder that no longer exists', () => {
-    const result = run(
-      ['show'],
-      new FakeFiles(valid({ ops: { environment: 'old' } })),
-    )
+  it('keeps what else the file holds', () => {
+    const host = hostWith('A=1')
+
+    run(['select-default'], host)
+
+    expect(host.written()).toBe('A=1\nDEPLOY_ENV=dev\n')
+  })
+
+  it.each([
+    ['in the file', hostWith('DEPLOY_ENV=staging\n')],
+    ['in the variable', hostWith(undefined, { deployEnv: 'staging' })],
+  ])('changes and prints nothing when one is selected %s', (_case, host) => {
+    expect(run(['select-default'], host)).toEqual({
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+    })
+    expect(host.written()).toBeUndefined()
+  })
+
+  it('fails on a selection whose folder is gone, rather than replacing it', () => {
+    const host = hostWith('DEPLOY_ENV=old\n')
+
+    const result = run(['select-default'], host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('envs/old')
+    expect(host.written()).toBeUndefined()
+  })
+
+  it('fails when dev has no folder', () => {
+    const host = hostWith(undefined, { knownEnvironments: ['staging'] })
+
+    const result = run(['select-default'], host)
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('envs/dev')
+    expect(host.written()).toBeUndefined()
   })
 })
 
 describe('switch', () => {
-  it('changes only the environment field', () => {
-    const files = new FakeFiles(valid(), {
-      $schema: './local.schema.json',
-      ops: { environment: 'dev', later: 1 },
-      after: true,
-    })
+  it('replaces only the selection', () => {
+    const host = hostWith('A=1\nDEPLOY_ENV=dev\nB=2\n')
 
-    expect(run(['switch', 'staging'], files).exitCode).toBe(0)
+    expect(run(['switch', 'staging'], host).exitCode).toBe(0)
 
-    expect(files.written).toBe(
-      `${JSON.stringify(
-        {
-          $schema: './local.schema.json',
-          ops: { environment: 'staging', later: 1 },
-          after: true,
-        },
-        null,
-        2,
-      )}\n`,
-    )
+    expect(host.written()).toBe('A=1\nDEPLOY_ENV=staging\nB=2\n')
+  })
+
+  it('creates the file', () => {
+    const host = hostWith(undefined)
+
+    run(['switch', 'staging'], host)
+
+    expect(host.written()).toBe('DEPLOY_ENV=staging\n')
   })
 
   it('fails when the folder does not exist, writing nothing', () => {
-    const files = new FakeFiles()
+    const host = hostWith('DEPLOY_ENV=dev\n')
 
-    const result = run(['switch', 'prod'], files)
-
-    expect(result).toEqual({
+    expect(run(['switch', 'prod'], host)).toEqual({
       exitCode: 1,
       stdout: '',
       stderr: "There's no envs/prod folder. These exist: dev, staging.",
     })
-    expect(files.written).toBeUndefined()
+    expect(host.written()).toBeUndefined()
   })
 
   it('refuses the example, writing nothing', () => {
-    const files = new FakeFiles()
+    const host = hostWith(undefined)
 
-    const result = run(['switch', 'example'], files)
+    const result = run(['switch', 'example'], host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain("can't be selected")
-    expect(files.written).toBeUndefined()
+    expect(host.written()).toBeUndefined()
   })
 
-  it('adds the section when there is none, keeping the rest', () => {
-    const files = new FakeFiles(valid({}), { $schema: './local.schema.json' })
-
-    expect(run(['switch', 'dev'], files).exitCode).toBe(0)
-
-    expect(files.written).toBe(
-      `${JSON.stringify(
-        { $schema: './local.schema.json', ops: { environment: 'dev' } },
-        null,
-        2,
-      )}\n`,
+  it('warns when the variable still decides the environment', () => {
+    const result = run(
+      ['switch', 'dev'],
+      hostWith(undefined, { deployEnv: 'staging' }),
     )
-  })
-
-  it('names the fix when there is no local configuration, writing nothing', () => {
-    const files = new FakeFiles({ status: 'missing' }, {})
-
-    const result = run(['switch', 'dev'], files)
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just repo-wire')
-    expect(files.written).toBeUndefined()
-  })
-
-  it('refuses an invalid file, writing nothing', () => {
-    const files = new FakeFiles(
-      { status: 'invalid', issues: ['a is wrong'] },
-      {},
-    )
-
-    expect(run(['switch', 'dev'], files).exitCode).toBe(1)
-    expect(files.written).toBeUndefined()
-  })
-
-  it('warns when DEPLOY_ENV still decides the environment', () => {
-    const result = run(['switch', 'dev'], new FakeFiles(), {
-      DEPLOY_ENV: 'staging',
-    })
 
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toContain('still act on staging')
@@ -356,12 +319,13 @@ describe('main', () => {
     [['switch']],
     [['show', 'dev']],
     [['switch', 'a', 'b']],
+    [['select-default', 'dev']],
     [['nope']],
   ])('refuses %j', (args: string[]) => {
-    expect(run(args).exitCode).toBe(2)
+    expect(run(args, hostWith(undefined)).exitCode).toBe(2)
   })
 
   it('prints its usage with --help', () => {
-    expect(run(['--help']).stdout).toContain('Usage:')
+    expect(run(['--help'], hostWith(undefined)).stdout).toContain('Usage:')
   })
 })

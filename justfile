@@ -19,16 +19,12 @@ machine-check *flags:
 # Failing to trust the certificate is only a warning, since everything still
 # runs, and the browser warns about the dashboard. Trust also varies by Linux
 # distribution, and only macOS is tested. --trust is never quiet, since it says
-# why the workstation is about to ask for a password. An existing config/local.json
-# is the contributor's, so this never changes one, and its message isn't quiet,
-# since it's a change.
+# why the workstation is about to ask for a password.
 
-# Creates config/local.json, and trusts the HTTPS development certificate, unless they're already done. --quiet prints nothing if they are.
+# Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is.
 [group('machine and repository')]
 [no-exit-message]
 repo-wire *flags: (machine-check "--quiet")
-    @[ -e config/local.json ] \
-        || { echo '{ "$schema": "./local.schema.json" }' > config/local.json; echo "==> Created config/local.json, for your local settings"; }
     @dotnet dev-certs https --check --trust {{ flags }} \
         || dotnet dev-certs https --trust \
         || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See One-time workstation setup, in CONTRIBUTING.md." >&2
@@ -70,10 +66,10 @@ deps-upgrade: (deps-restore "--quiet")
     @npm update --no-audit --no-fund
     @node tools/commands/src/dotnet-deps-upgrade.ts
 
-# Starts Podman, and signs in to AWS if you deploy, unless they already are. --quiet prints nothing if they are.
+# Starts Podman, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. --quiet prints only what it changes.
 [group('session')]
 [no-exit-message]
-session-up *flags: (machine-check "--quiet") start-podman sign-in-to-aws
+session-up *flags: (machine-check "--quiet") start-podman select-environment sign-in-to-aws
     @[ "{{ flags }}" = --quiet ] || echo "==> The session is up"
 
 # Failing to sign out doesn't stop this from stopping the Podman machine.
@@ -98,7 +94,13 @@ start-podman:
         || [ "$(podman machine inspect --format '{{{{.State}}')" = running ] \
         || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
 
-# Only for a contributor with an `ops` section in config/local.json.
+# Never quiet when it selects one, since that decides what ops targets act on.
+[private]
+[no-exit-message]
+select-environment:
+    @node tools/commands/src/target-environment.ts select-default
+
+# Only for a contributor with a workstation-config.yaml for the environment.
 [private]
 [no-exit-message]
 sign-in-to-aws:
@@ -141,11 +143,18 @@ start tui="": (deps-restore "--quiet")
 env-show:
     @node tools/commands/src/target-environment.ts show
 
-# Selects the target environment, changing only its field in config/local.json.
+# Selects the target environment, in .env. It fails if its folder in envs/ doesn't exist.
 [group('target environment')]
 [no-exit-message]
 env-switch name:
     @node tools/commands/src/target-environment.ts switch {{ name }}
+
+# Runs any OpenTofu command on a configuration, with the target environment's settings and secrets. To plan or apply one with a target, use Nx.
+[group('target environment')]
+[no-exit-message]
+[positional-arguments]
+tofu configuration *args:
+    @node tools/commands/src/tofu.ts run "$@"
 
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from

@@ -233,16 +233,6 @@ describe('the ops targets', () => {
   )
 
   it.each(ACTIONS)(
-    'gives only the cost alerts the obfuscated values on %s',
-    (action) => {
-      expect(target('infra-cost-alerts', action).command).toBe(
-        `node tools/commands/src/tofu.ts ${action} {projectRoot} --secrets --obfuscated`,
-      )
-      expect(target('infra-dns', action).command).toBeUndefined()
-    },
-  )
-
-  it.each(ACTIONS)(
     'runs %s through its script, and never caches it',
     (action) => {
       const defaults = (
@@ -254,7 +244,7 @@ describe('the ops targets', () => {
 
       expect(defaults?.cache).toBe(false)
       expect(defaults?.command).toBe(
-        `node tools/commands/src/tofu.ts ${action} {projectRoot} --secrets`,
+        `node tools/commands/src/tofu.ts ${action} {projectRoot}`,
       )
     },
   )

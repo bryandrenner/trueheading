@@ -39,6 +39,7 @@ variables {
   aws_account_id     = "123456789012"
   environment        = "dev"
   region             = "us-east-1"
+  state_bucket       = "b2c-starter-dev-opentofu-state-123456789012"
   state_passphrase   = "a-test-passphrase-of-adequate-length"
   vpc_cidr           = "10.0.0.0/16"
 }

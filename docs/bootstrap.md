@@ -169,9 +169,9 @@ OpenTofu encrypts the state of each of the environment's configurations, startin
 
 ## 6. Name the account in the configuration
 
-In [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars), set `aws_account_id` to the new account's ID. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one.
+In the environment's `live-config.yaml`, in `envs/`, copying [the example](../envs/example/live-config.yaml) if need be, set `awsAccountId` to the new account's ID. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one. Set `stateBucket` too, to the name the bucket will have, such as `b2c-starter-dev-opentofu-state-<account ID>`, and `region` and `baseDomain`.
 
-In the same file, set `github_subject_prefix` to the start of the `sub` claim in the repository's OIDC tokens, which the deploy role trusts. Ask GitHub for it, with your repository's owner and name:
+In [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars), set `github_subject_prefix` to the start of the `sub` claim in the repository's OIDC tokens, which the deploy role trusts. Ask GitHub for it, with your repository's owner and name:
 
 ```sh
 gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix
@@ -179,7 +179,7 @@ gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefi
 
 With [immutable subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims), it includes the owner's and the repository's numeric IDs, such as `repo:octo-org@123/octo-repo@456`, so a repository deleted and recreated with the same name can't assume the role. Without them, it's `repo:<owner>/<name>`. If GitHub's answer has no `sub_claim_prefix`, use that form.
 
-Commit the file.
+Commit both files. Then select the environment, such as with `just env-switch dev`, so that the commands below act on it.
 
 ## 7. Apply the bootstrap, with local state
 
@@ -194,8 +194,8 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 2. Initialize, then apply:
 
    ```sh
-   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+   just tofu infra/bootstrap init
+   just tofu infra/bootstrap apply
    ```
 
    Review the plan, then answer `yes`. It creates the state bucket and its settings, and the deploy role.
@@ -206,7 +206,7 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 
    ```sh
    rm infra/bootstrap/backend_override.tf
-   sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars -migrate-state'
+   just tofu infra/bootstrap init -migrate-state
    ```
 
    Answer `yes` to copy the existing state to the new backend.
@@ -228,7 +228,7 @@ The bootstrap's state belongs in the bucket that the bootstrap creates, so the f
 ## 9. Confirm that a second apply changes nothing
 
 ```sh
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap plan -var-file=dev.tfvars -detailed-exitcode'
+just tofu infra/bootstrap plan -detailed-exitcode
 ```
 
 It reports `No changes`, and exits with `0`. Exit code `2` means the plan has changes, and the bootstrap isn't idempotent, which is a bug to fix.
@@ -240,14 +240,14 @@ After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an ope
 ```sh
 aws sso login --sso-session b2c-starter
 export AWS_PROFILE=b2c-starter-dev
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap init -var-file=dev.tfvars'
-sops exec-env envs/dev/workstation-secrets.enc.yaml 'tofu -chdir=infra/bootstrap apply -var-file=dev.tfvars'
+just tofu infra/bootstrap init
+just tofu infra/bootstrap apply
 ```
 
 ## Troubleshooting
 
 - **`AccessDenied` or `ExpiredToken`:** your Identity Center session has expired. Sign in again with `aws sso login --sso-session b2c-starter`.
 - **An error reading the IAM OIDC provider, such as none found:** the account lacks GitHub's OIDC provider. Add it (see step 4).
-- **`account ID not allowed`:** `AWS_PROFILE` names a different account than `aws_account_id` in the `.tfvars` file. Check `aws sts get-caller-identity`.
-- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `sops exec-env`, with the environment's `workstation-secrets.enc.yaml`.
+- **`account ID not allowed`:** The AWS profile names a different account than `awsAccountId` in the environment's `live-config.yaml`. Check `aws sts get-caller-identity`.
+- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `just tofu`, and the environment's `workstation-secrets.enc.yaml`.
 - **The passphrase is lost:** the state can't be decrypted. Re-create it by importing each resource into a fresh state, with [OpenTofu's `import` blocks](https://opentofu.org/docs/language/import/), under a new passphrase.
