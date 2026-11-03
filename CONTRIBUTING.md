@@ -83,7 +83,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just repo-wire
    ```
 
-   This runs `just machine-check --quiet` first, and stops if that finds a problem. It creates your [local settings](#common-tasks) file, `config/local.json`, if you don't have one. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when both are already done, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine-check --quiet` first, and stops if that finds a problem. It creates your [local settings](#common-tasks) file, `config/local.json`, if you don't have one. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when both are already done, add `--quiet`. If you skip this step on macOS, `just start` stops at `repo-check`, which names `just repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -130,18 +130,18 @@ export AWS_PROFILE=b2c-starter-dev
 **Start the local system:**
 
 ```sh
-just run
+just start
 ```
 
-This restores dependencies, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just start` and `just dev` do the same.
+This restores dependencies, checks that the workstation, the checkout, and the session are ready, then builds and starts the Aspire AppHost, which starts every host, listed in [Deployables](#deployables), and reloads them when files change. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just run` does the same. If a check fails, it names the fix, such as `just session-up` when the Podman machine is stopped.
 
-Nx and Aspire have separate jobs here. `just run` runs `nx run-many -t start`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Only `app-host` has a `start` target, and a test enforces that, because the AppHost starts every other host, so a host's own `start` target would start it twice. So bare `just run` is how to start the AppHost; `just run <host>` runs that host's `dev` target instead.
+Nx and Aspire have separate jobs here. `just start` runs `nx start app-host`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Every host has its own `start` target, to run alone, so don't run `nx run-many -t start`, which would start each host a second time, beside the AppHost's.
 
-When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `just run --no-tui` or `just run api --no-tui`.
+When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `just start --no-tui` or `npx nx start api --no-tui`.
 
 `dotnet watch` may print `Failed to read '...staticwebassets.development.json'`. It doesn't affect hot reload, and nothing in this repository sets that path.
 
-To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging. `just debug app-host` says the same, since a shell can't attach a .NET debugger without another tool.
+To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging. `npx nx debug app-host` says the same, since a shell can't attach a .NET debugger without another tool.
 
 Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `npx nx report` shows where the cache is.
 
@@ -306,7 +306,7 @@ Conventions:
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `just verify`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
-- `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
+- A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `machine-check`, `repo-check`, and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
@@ -314,7 +314,7 @@ Conventions:
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
 - A just command's name is hyphenated rather than nested, such as `deps-restore`. Each is in a `[group]` for its stage, so that `just` lists them in the order that work happens.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
-- Every host is registered in the AppHost, in the same change that adds it, so `just run` runs everything.
+- Every host is registered in the AppHost, in the same change that adds it, so `just start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
 - Each API operation is mapped in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, as [Program.cs](apps/api/Program.cs) does. An operation with no group name is in neither document. Handlers return `TypedResults`, so their responses are in the documents too.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
@@ -477,7 +477,7 @@ Its `dev-cert` target, which it runs first, creates the HTTPS development certif
 **Run the API alone:**
 
 ```sh
-just run api
+npx nx start api
 ```
 
 This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
@@ -499,10 +499,10 @@ The documents are generated by [Microsoft.Extensions.ApiDescription.Server](http
 **Run the public website alone:**
 
 ```sh
-just run public-website
+npx nx start public-website
 ```
 
-This starts Astro's dev server, without the AppHost, and prints its URL. To debug the pages' server-side code, run the **public-website** configuration in VS Code's **Run and Debug** view. Or, from a shell, run `just debug public-website`, then attach with the **public-website: attach** configuration, or any Node inspector client, on port 9229.
+This starts Astro's dev server, without the AppHost, and prints its URL. To debug the pages' server-side code, run the **public-website** configuration in VS Code's **Run and Debug** view. Or, from a shell, run `npx nx debug public-website`, then attach with the **public-website: attach** configuration, or any Node inspector client, on port 9229.
 
 To build the static site into `apps/public-website/dist/`:
 
@@ -513,7 +513,7 @@ npx nx build public-website
 This is performed as a part of `just verify` and `npm run ci`.
 
 > [!NOTE]
-> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, and its `dev` and `debug` Nx targets, pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
+> When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, which the AppHost runs, and its `start` and `debug` Nx targets, pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
 
 **Build, test, and scan a deployable's image:**
 

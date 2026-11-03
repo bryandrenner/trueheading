@@ -29,19 +29,27 @@ class NxTargetTests(unittest.TestCase):
             for project in [json.loads(path.read_text())]
         }
 
-    def test_only_the_app_host_has_a_start_target(self) -> None:
-        # The AppHost starts every other host, so another `start` target would
-        # have `nx run-many -t start` start that host twice.
-        self.assertEqual(
-            [name for name, targets in self.projects.items() if "start" in targets],
-            ["app-host"],
-        )
-
     def test_each_host_can_start_alone_and_be_debugged(self) -> None:
-        for host in ("api", "public-website"):
-            for nx_target in ("dev", "debug"):
+        for host in ("api", "app-host", "public-website"):
+            for nx_target in ("start", "debug"):
                 with self.subTest(host=host, nx_target=nx_target):
                     self.assertIn(nx_target, self.projects[host])
+
+    def test_a_host_checks_the_workstation_before_it_starts(self) -> None:
+        # So that it fails naming the fix, rather than partway through starting.
+        checks = {
+            json.dumps({"projects": ["commands"], "target": check})
+            for check in ("machine-check", "repo-check", "session-check")
+        }
+        for host, nx_target in (
+            ("api", "start"),
+            ("app-host", "start"),
+            ("public-website", "start"),
+            ("public-website", "debug"),
+        ):
+            with self.subTest(host=host, nx_target=nx_target):
+                depends_on = self.projects[host][nx_target]["dependsOn"]
+                self.assertLessEqual(checks, {json.dumps(d) for d in depends_on})
 
     def test_each_project_can_be_cleaned(self) -> None:
         # `just clean` runs this target in every project, and `nx run-many`

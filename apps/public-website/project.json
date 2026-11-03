@@ -16,11 +16,11 @@
         "cwd": "{projectRoot}",
         "env": { "NODE_OPTIONS": "--inspect" }
       },
-      "continuous": true
-    },
-    "dev": {
-      "command": "astro dev --ignore-lock",
-      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "repo-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
       "continuous": true
     },
     "image": {
@@ -42,6 +42,17 @@
       "command": "vitest run --project smoke",
       "options": { "cwd": "{projectRoot}" },
       "cache": false
+    },
+    "start": {
+      "command": "astro dev --ignore-lock",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "repo-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false,
+      "continuous": true
     },
     "test": {
       "command": "vitest run --project unit",

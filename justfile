@@ -136,21 +136,17 @@ check scope="": (deps-restore "--quiet")
 verify: (deps-restore "--quiet")
     @npx nx run-many -t check-syntax typecheck lint build test
 
-alias start := run
-alias dev := run
+alias run := start
 
-# Starts an app or service, reloading it when files change. Without a target, starts them all, through the AppHost. --no-tui skips Nx's terminal UI, so that keys go straight to it.
+# Names the AppHost, rather than running every project's `start`, since it starts
+# every other app and service itself, which `nx run-many -t start` would start twice.
+
+# Starts every app and service, through the AppHost, reloading them when files change. --no-tui skips Nx's terminal UI, so that keys go straight to it.
 [arg("tui", long="no-tui", value="--no-tui")]
 [group('dev loop')]
 [no-exit-message]
-run target="" tui="": (deps-restore "--quiet")
-    @npx nx {{ if target == "" { "run-many -t start" } else { "run " + target + ":dev" } }} {{ tui }}
-
-# Starts an app or service to debug, or says how to debug it in VS Code.
-[group('dev loop')]
-[no-exit-message]
-debug target: (deps-restore "--quiet")
-    @npx nx run {{ target }}:debug
+start tui="": (deps-restore "--quiet")
+    @npx nx start app-host {{ tui }}
 
 alias test := unit-test
 

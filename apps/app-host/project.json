@@ -4,16 +4,19 @@
   "targets": {
     "clean": {},
     "debug": {},
-    "run": {
-      "continuous": true
-    },
     "start": {
       "command": "dotnet watch",
       "options": {
         "cwd": "{projectRoot}",
         "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
       },
-      "dependsOn": ["build"],
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "repo-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false,
       "continuous": true
     }
   }

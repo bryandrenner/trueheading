@@ -37,7 +37,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
     - [`fix`](#fix)
     - [`verify`](#verify)
   - [Dev loop targets](#dev-loop-targets)
-    - [`dev`](#dev)
+    - [`start`](#start)
     - [`debug`](#debug)
     - [`test`](#test)
     - [`image-test`, `smoke-test`, `cross-host-test`, `e2e`](#image-test-smoke-test-cross-host-test-e2e)
@@ -69,9 +69,9 @@ This proposal defines a small, consistent set of commands for each stage of a co
 ## Design principles
 
 - **Split by scope.** Work on a project is an Nx target. Work on the workstation or the repository as a whole is a just recipe. package.json scripts are reserved for npm's own lifecycle. See [Command surfaces](#command-surfaces).
-- **Least surprising names.** Nx targets are invoked as `nx <target> <project>`, and just recipes as `just <recipe>`. Each name is what a newcomer would type first, such as `build`, `test`, `lint`, and `dev`, and is invented only where no convention exists, such as `image-test`. Names of more than one word are hyphenated: `deps-restore`, `db-migrate`.
+- **Least surprising names.** Nx targets are invoked as `nx <target> <project>`, and just recipes as `just <recipe>`. Each name is what a newcomer would type first, such as `build`, `test`, `lint`, and `start`, and is invented only where no convention exists, such as `image-test`. Names of more than one word are hyphenated: `deps-restore`, `db-migrate`.
 - **No aliases.** Each command has one name.
-- **One meaning per verb.** `dev` and `debug` start an app or service, and never run tests. Each kind of test has its own target. `check` reads and reports. `fix` changes files.
+- **One meaning per verb.** `start` and `debug` start an app or service, and never run tests. Each kind of test has its own target. `check` reads and reports. `fix` changes files.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db-create` creates the database only if it's missing, and seeds upsert rather than insert.
 - **Prerequisites.** Just recipes run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
 - **Quiet prerequisites.** Just recipes that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
@@ -87,7 +87,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 | just        | The workstation, the session, the target environment, and repository-wide workflows | `just prep`, `just session-up`, `just env-switch`, `just verify`        | A recipe that wraps a single `nx <target> <project>` command |
 | npm scripts | npm lifecycle events only                                                           | `prepare`, `preinstall`, `postinstall`, `version`, `prepublishOnly`     | Custom verbs, or anything run as `npm run <custom>`          |
 
-Just invokes Nx only for commands that compose many targets, such as `nx run-many` across several targets or projects. It never wraps `nx <target> <project>`; contributors run that directly.
+Just invokes Nx only for commands that compose many targets, such as `nx run-many` across several targets or projects. It never wraps `nx <target> <project>`; contributors run that directly. The one exception is [`just start`](#just-start), since starting the whole system is what a newcomer tries first, and which project does that is a detail they shouldn't need to know.
 
 To see what's available:
 
@@ -176,6 +176,7 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | `check [scope]`     | All scopes | `deps-restore`                       |
 | `fix`               | —          | `deps-restore`                       |
 | `verify`            | —          | `check`, then all `test`             |
+| `start` (or `run`)  | —          | `deps-restore`                       |
 | `env-show`          | —          | —                                    |
 | `env-switch <name>` | —          | —                                    |
 | `clean`             | —          | —                                    |
@@ -186,7 +187,7 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | Target                                                      | Projects that have it                                             | Depends on                                | Checks                                                         |
 | ----------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
 | `machine-check`, `repo-check`, `session-check`, `ops-check` | `commands`                                                        | —                                         | —                                                              |
-| `dev`, `debug`                                              | Apps and services                                                 | —                                         | `machine-check`, `repo-check`, `session-check`                 |
+| `start`, and a `debug` that starts something                | Apps and services                                                 | —                                         | `machine-check`, `repo-check`, `session-check`                 |
 | `test`                                                      | Projects with fast tests                                          | —                                         | `machine-check`                                                |
 | `image-test`                                                | Deployables with image tests                                      | `package`                                 | `machine-check`, `session-check`                               |
 | `smoke-test`                                                | Projects with smoke suites                                        | —                                         | `machine-check`                                                |
@@ -368,6 +369,14 @@ The one command to run after cloning and at the start of each day. It catches up
 
 Each workflow is a just recipe that composes many Nx targets, or Nx and other steps, across the whole repository. To run one step for a single project, use its Nx target, such as `nx lint web-ui`.
 
+### `just start`
+
+Starts every app and service, by restoring dependencies, then running [`nx start app-host`](#start). This is the one recipe that wraps a single Nx target, as [Command surfaces](#command-surfaces) explains. `just run` does the same. To start one project alone, use its `start` target.
+
+- **Usage:** `just start [--no-tui]`, `just run [--no-tui]`
+- **Depends on:** `deps-restore`
+- **Similar:** Node `npm start` · Other `docker compose up`, `foreman start`
+
 ### `check`
 
 Reports problems without changing files: syntax errors, type errors, and violations of the repository's static analysis rules.
@@ -408,20 +417,20 @@ The gate to pass before pushing: runs `check`, then `nx run-many -t test`. The C
 
 ## Dev loop targets
 
-### `dev`
+### `start`
 
 Starts an app or service, and reruns or hot-reloads it when files change, if the project supports that. There's no separate target to run a project without watching it.
 
-In this repository, every app and service supports it. `nx dev app-host` starts the Aspire AppHost, which starts every other app and service, so Nx builds what's needed and Aspire supervises what's running.
+In this repository, every app and service supports it. `nx start app-host` starts the Aspire AppHost, which starts every other app and service, so Nx builds what's needed and Aspire supervises what's running. So don't run `nx run-many -t start`, which would start each of them a second time.
 
-- **Usage:** `nx dev <project>`
+- **Usage:** `nx start <project>`
 - **Similar:** .NET `dotnet watch` · Node `npm run dev`, `nx serve` · Python `uvicorn --reload`, `flask run --debug` · Rust `bacon`, `cargo watch` · Go `air`
 
 ### `debug`
 
 Starts an app or service with a debugger attached, or ready for one to attach. If it can't do that from a shell, it exits nonzero and says how to debug the project.
 
-In this repository, `public-website` starts with the Node inspector on port 9229. `api` and `app-host` name their VS Code configuration, since a shell can't attach a .NET debugger without another tool. To debug tests, use the editor's gutter icons, or its Run and Debug configurations.
+In this repository, `public-website` starts with the Node inspector on port 9229. `api` and `app-host` name their VS Code configuration, since a shell can't attach a .NET debugger without another tool, and they depend on no checks, since they start nothing. To debug tests, use the editor's gutter icons, or its Run and Debug configurations.
 
 - **Usage:** `nx debug <project>`
 - **Similar:** Node `node --inspect` · Python `python -m debugpy` · Rust `rust-lldb`, `rust-gdb` · Go `dlv debug`
@@ -654,17 +663,17 @@ Returns the repository to nearly a fresh clone: runs `clean`, drops every local 
 
 ## Guardrails
 
-| Risk                                                                          | Guardrail                                                                                                                                                         |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A side-effectful target is cached, including by a remote cache                | A check verifies that every `plan`, `apply`, `deploy`, `undeploy`, `apply-infra`, `deploy-code`, `db-*`, `dev`, `debug`, and `*-check` target sets `cache: false` |
-| A target loses its prerequisite check, such as by overriding `targetDefaults` | A check verifies each target's effective `dependsOn` against the [check targets](#check-targets) table                                                            |
-| A sequential composite reruns dependencies or nests another composite         | A check fails if a composite's nested `nx` command omits `--exclude-task-dependencies` or names a composite                                                       |
-| The foundation enters the deployment graph                                    | A check fails if `foundation` has a `deploy` target or any project depends on it                                                                                  |
-| A custom npm script appears, and Nx silently turns it into a target           | A check fails if any package.json `scripts` key isn't an npm lifecycle event                                                                                      |
-| A just recipe wraps a single `nx <target> <project>` command                  | Code review, against [Command surfaces](#command-surfaces)                                                                                                        |
-| Interactive prompts break CI                                                  | Every command has a non-interactive path when `CI` is set                                                                                                         |
-| Consumers deploy in the wrong order                                           | `^deploy`, with runtime dependencies declared in `implicitDependencies`                                                                                           |
-| A resource is managed by two tools                                            | Code review, against [State and tool ownership](#state-and-tool-ownership)                                                                                        |
+| Risk                                                                              | Guardrail                                                                                                                                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A side-effectful target is cached, including by a remote cache                    | A check verifies that every `plan`, `apply`, `deploy`, `undeploy`, `apply-infra`, `deploy-code`, `db-*`, `start`, `debug`, and `*-check` target sets `cache: false` |
+| A target loses its prerequisite check, such as by overriding `targetDefaults`     | A check verifies each target's effective `dependsOn` against the [check targets](#check-targets) table                                                              |
+| A sequential composite reruns dependencies or nests another composite             | A check fails if a composite's nested `nx` command omits `--exclude-task-dependencies` or names a composite                                                         |
+| The foundation enters the deployment graph                                        | A check fails if `foundation` has a `deploy` target or any project depends on it                                                                                    |
+| A custom npm script appears, and Nx silently turns it into a target               | A check fails if any package.json `scripts` key isn't an npm lifecycle event                                                                                        |
+| A just recipe, other than `start`, wraps a single `nx <target> <project>` command | Code review, against [Command surfaces](#command-surfaces)                                                                                                          |
+| Interactive prompts break CI                                                      | Every command has a non-interactive path when `CI` is set                                                                                                           |
+| Consumers deploy in the wrong order                                               | `^deploy`, with runtime dependencies declared in `implicitDependencies`                                                                                             |
+| A resource is managed by two tools                                                | Code review, against [State and tool ownership](#state-and-tool-ownership)                                                                                          |
 
 The checks run in `just check lint`, and so in `verify`.
 
@@ -689,7 +698,7 @@ The checks run in `just check lint`, and so in `verify`.
 
 **just.** Keep one flat justfile, with hyphenated recipe names and a `[group]` attribute per stage, so `just --list` reads like this proposal's sections. Use recipe dependencies for prerequisites, which just runs at most once per invocation, and recipe parameters for scopes, such as `doctor [scope]`. Read `CI` with `env("CI", "")`.
 
-**Nx target names.** `nx <target> <project>` works only when the target's name isn't an Nx command. That's why the dev loop target is `dev` rather than `run`, there's no `format` target, and database targets are prefixed (`db-migrate`, not `migrate`). Avoid `run`, `format`, `migrate`, `watch`, `show`, `reset`, `release`, `graph`, and `exec`, among others. Where a plugin infers a target under another name, set the plugin's target name option to match this proposal.
+**Nx target names.** `nx <target> <project>` works only when the target's name isn't an Nx command. That's why the dev loop target is `start` rather than `run`, there's no `format` target, and database targets are prefixed (`db-migrate`, not `migrate`). Avoid `run`, `format`, `migrate`, `watch`, `show`, `reset`, `release`, `graph`, and `exec`, among others. Where a plugin infers a target under another name, set the plugin's target name option to match this proposal.
 
 **Nx caching.** Since Nx 17, a target is cached only when `cache: true` is set, directly or through `targetDefaults`. Setting `cache: false` on side-effectful targets protects them from a future default.
 

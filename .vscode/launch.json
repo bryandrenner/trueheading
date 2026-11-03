@@ -57,7 +57,7 @@
       "cwd": "${workspaceFolder}"
     },
     {
-      // Attaches to the dev server that `just debug public-website` started.
+      // Attaches to the dev server that `npx nx debug public-website` started.
       "name": "public-website: attach",
       "type": "node",
       "request": "attach",
