@@ -525,7 +525,7 @@ Selects the target environment, by setting `DEPLOY_ENV` in `.env`. It fails if t
 
 The foundation is the tier of shared infrastructure. It's several OpenTofu root modules, each with its own state and Nx project, named `infra-*`, so that the layers charged by the hour can be destroyed without touching the rest. It isn't part of the deployment graph: no project depends on it, and it has no `deploy` target, so `nx run-many -t deploy` and `nx affected -t deploy` never include it. Its static checks, such as `check-syntax` and `lint`, run alongside every other project's.
 
-Each root has the targets below, which run from a workstation. They run through one script, which initializes OpenTofu first, and passes the target environment's variables, and its secrets where the root needs them. It always passes `-reconfigure`, since without it OpenTofu refuses to run after a switch to another environment's bucket. It moves no state. `infra-bootstrap` has none of them, since its first run uses a local backend, and keeps a documented manual flow.
+Each root has the targets below, which run from a workstation. They run through one script, which initializes OpenTofu first, and passes the target environment's variables, and its secrets where the root needs them. It always passes `-reconfigure`, since without it OpenTofu refuses to run after a switch to another environment's bucket. It moves no state. `infra-bootstrap` has only `plan` and `apply`, since destroying the deploy role cuts CI off from AWS.
 
 #### `plan`
 

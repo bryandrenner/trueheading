@@ -36,7 +36,7 @@ Follow [docs/bootstrap.md](bootstrap.md), with these differences:
 
 These keep `dev`'s footprint in the management account easy to find and remove, and keep it from affecting what else lives there.
 
-- **Every resource is defined in OpenTofu,** and every configuration's AWS provider sets `default_tags` with `Project = "b2c-starter"` and `Environment = "dev"`, as [the bootstrap's](../infra/bootstrap/providers.tf) does.
+- **Every resource is defined in OpenTofu,** other than the state bucket, which the footprint log records, and every configuration's AWS provider sets `default_tags` with `Project = "b2c-starter"` and `Environment = "dev"`, as [the bootstrap's](../infra/bootstrap/providers.tf) does. The bucket's commands set the same tags.
 - **Change no account-wide settings,** such as S3's account-level public access block, EBS encryption by default, ECS account settings, ECR's registry settings, GuardDuty, Security Hub, or the IAM password policy. If a story can't avoid one, record it in the footprint log.
 - **Keep the deploy role's permissions scoped to `dev`'s own resources,** such as by the `b2c-starter-dev` name prefix. Never grant it Organizations, Identity Center, or wildcard IAM actions. Service control policies don't restrict the management account, so nothing else would limit them.
 - **Keep nothing in `dev` worth keeping.** The split rebuilds it from nothing.
@@ -45,11 +45,12 @@ These keep `dev`'s footprint in the management account easy to find and remove, 
 
 Anything a story creates or changes in the management account that `tofu destroy` won't remove. Add a row when it happens.
 
-| What                                                          | Created by                                                                                                                                                                                                                  | How to undo                                                                                                                                                  |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GitHub's OIDC provider, `token.actions.githubusercontent.com` | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                                                                                             | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                                    |
-| Task definition revisions, registered by each rollout         | The deploy workflow, from story 12. Each family's revisions outlive `tofu destroy`, which deregisters only the revision that OpenTofu registered. They're tagged `Project` `b2c-starter` and `ManagedBy` `deploy-workflow`. | Deregister, then delete, each revision in the `b2c-starter-dev-*` families, with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`. |
-| The `Project` cost allocation tag, turned on                  | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization.                                                                        | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive`        |
+| What                                                            | Created by                                                                                                                                                                                                                  | How to undo                                                                                                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The state bucket, `b2c-starter-dev-opentofu-state-<account ID>` | The bootstrap, by hand, in [bootstrap.md](bootstrap.md) step 7.                                                                                                                                                             | Empty it, including every object version, such as with **Empty** in the S3 console, since a versioned bucket can't be deleted until it's empty. Then: `aws s3 rb s3://<its name>` |
+| GitHub's OIDC provider, `token.actions.githubusercontent.com`   | Story 9, by hand, in [bootstrap.md](bootstrap.md) step 4. The account had none.                                                                                                                                             | Once no role in the account trusts it: `aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <its ARN>`                                                         |
+| Task definition revisions, registered by each rollout           | The deploy workflow, from story 12. Each family's revisions outlive `tofu destroy`, which deregisters only the revision that OpenTofu registered. They're tagged `Project` `b2c-starter` and `ManagedBy` `deploy-workflow`. | Deregister, then delete, each revision in the `b2c-starter-dev-*` families, with `aws ecs deregister-task-definition` and `aws ecs delete-task-definitions`.                      |
+| The `Project` cost allocation tag, turned on                    | The cost alerts, by hand, in [infrastructure.md](infrastructure.md#4-turn-on-the-project-cost-allocation-tag). It applies to the whole organization.                                                                        | If nothing else in the organization uses it: `aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive`                             |
 
 Expect service-linked roles that AWS creates on first use, such as `AWSServiceRoleForECS`, `AWSServiceRoleForElasticLoadBalancing`, and `AWSServiceRoleForRDS`. Delete each only if nothing else in the account uses its service.
 
@@ -65,24 +66,9 @@ Once the quota allows another account:
    ```
 
 3. **Tear down `dev` in the management account,** while `envs/dev/live-config.yaml` and the `b2c-starter-dev` profile still point to it.
-   1. Destroy each environment configuration other than the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `just tofu <configuration> destroy`.
-   2. Bring the bootstrap's state back to your workstation, since its bucket is about to be deleted:
+   Destroy each environment configuration, including the bootstrap, in the reverse of [their order](infrastructure.md#the-configurations), with `just tofu <configuration> destroy`.
 
-      ```sh
-      printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-      just tofu infra/bootstrap init -migrate-state
-      ```
-
-   3. Empty the state bucket, including every object version, such as with **Empty** in the S3 console. A versioned bucket can't be deleted until it's empty.
-   4. Destroy the bootstrap, then delete its local state and working folder:
-
-      ```sh
-      just tofu infra/bootstrap destroy
-      rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
-      rm -r infra/bootstrap/.terraform
-      ```
-
-4. **Undo each row of the footprint log.** Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter` in any region. Check IAM by hand for roles and policies named `b2c-starter-dev-*`, and watch Cost Explorer for charges over the following days.
+4. **Undo each row of the footprint log,** which removes the state bucket. Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter` in any region. Check IAM by hand for roles and policies named `b2c-starter-dev-*`, and watch Cost Explorer for charges over the following days.
 5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-dev`.
 6. **Point the `b2c-starter-dev` profile at the new account,** by running `aws configure sso` again with the same profile name. Confirm it with `aws sts get-caller-identity --profile b2c-starter-dev`.
 7. **Bootstrap the new account.** Set its ID, and the new state bucket's name, in [live-config.yaml](../envs/dev/live-config.yaml), remove the comment that points here, and follow [bootstrap.md](bootstrap.md) steps 4 to 9. A fresh passphrase is fine, since the old state is gone.

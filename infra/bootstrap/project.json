@@ -2,7 +2,13 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "infra-bootstrap",
   "targets": {
+    "apply": {
+      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+    },
     "clean": {},
+    "plan": {
+      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+    },
     "tflint": {
       "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
     },

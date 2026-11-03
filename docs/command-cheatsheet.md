@@ -159,7 +159,7 @@ To add a NuGet package, set its version in `Directory.Packages.props`, reference
 
 ## Bootstrap
 
-The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. `just tofu` loads the target environment's settings and secrets. Full steps: docs/bootstrap.md.
+The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. An operator creates the state bucket by hand, and OpenTofu creates the deploy role. Full steps: docs/bootstrap.md.
 
 ### Check the account
 
@@ -172,18 +172,21 @@ The bootstrap runs once per environment, when the deploy role's permissions chan
 | `aws iam add-client-id-to-open-id-connect-provider --open-id-connect-provider-arn <arn> --client-id sts.amazonaws.com`         | Adds the missing client ID                                    |
 | `gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix`                                            | Gets `github_subject_prefix` for `infra/bootstrap/dev.tfvars` |
 
-### First apply, then move state into the bucket
+### Create the state bucket, by hand
+
+The bucket's settings are in docs/bootstrap.md, step 7.
 
 ```sh
-printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-just tofu infra/bootstrap init
-just tofu infra/bootstrap apply
+aws sts get-caller-identity --query Account --output text   # confirm the account first
+aws s3 mb "s3://<bucket>" --region <region>
+# set the bucket's tags, public access block, ownership, encryption, versioning, lifecycle, and policy
+```
 
-rm infra/bootstrap/backend_override.tf
-just tofu infra/bootstrap init -migrate-state
-aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
-rm infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
+### Apply the deploy role
 
+```sh
+npx nx apply infra-bootstrap --no-tui
+just tofu infra/bootstrap output deploy_role_arn   # for role-to-assume in deploy.yml
 just tofu infra/bootstrap plan -detailed-exitcode
 ```
 
@@ -191,7 +194,7 @@ The last plan must exit `0`; exit `2` means the bootstrap isn't idempotent.
 
 ### Later changes
 
-After a change to `infra/bootstrap/` lands on `main`, run its `init` and `apply` as above, without the override.
+After a change to `infra/bootstrap/` lands on `main`, run `npx nx plan infra-bootstrap`, then `npx nx apply infra-bootstrap --no-tui`.
 
 ## Environment infrastructure
 
@@ -307,14 +310,11 @@ From docs/account-split-plan.md, in order:
 
 ```sh
 gh workflow disable deploy.yml
-# destroy every configuration except bootstrap, in reverse order, then:
-printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-just tofu infra/bootstrap init -migrate-state
-# empty the state bucket, including every version, then:
+# destroy every configuration, in reverse order, ending with:
 just tofu infra/bootstrap destroy
-rm infra/bootstrap/backend_override.tf infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
-rm -r infra/bootstrap/.terraform
 # undo each row of the footprint log, such as:
+# empty the state bucket, including every version, then:
+aws s3 rb s3://<bucket>
 aws iam delete-open-id-connect-provider --open-id-connect-provider-arn <arn>
 aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Inactive
 aws configure sso   # same profile name, new account

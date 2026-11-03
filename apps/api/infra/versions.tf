@@ -12,8 +12,7 @@ terraform {
     }
   }
 
-  # The bucket that the bootstrap creates, named as infra/bootstrap/locals.tf
-  # names it.
+  # The bucket that an operator creates by hand (see docs/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "api.tfstate"

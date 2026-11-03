@@ -39,11 +39,11 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 ## The configurations
 
-An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order.
+An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order. They all keep their state in the bucket that an operator creates by hand, in the [bootstrap](bootstrap.md).
 
 | Order | Configuration                                  | What it holds                                                              | Why it's separate                                                                                                                          |
 | ----- | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | [bootstrap](../infra/bootstrap)                | The state bucket, and CI's deploy role                                     | Everything else keeps its state in its bucket. See [bootstrap.md](bootstrap.md).                                                           |
+| 1     | [bootstrap](../infra/bootstrap)                | CI's deploy role                                                           | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                         |
 | 2     | [cost-alerts](../infra/cost-alerts)            | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
 | 3     | [dns](../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
 | 4     | [network](../infra/network)                    | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
@@ -83,12 +83,12 @@ npx nx plan infra-dns
 npx nx apply infra-dns --no-tui
 ```
 
-Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
+Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. `bootstrap` has only `plan` and `apply`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
 
 > [!IMPORTANT]
 > `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
 
-`bootstrap` keeps [its own manual flow](bootstrap.md), and each deployable's configuration has no targets yet, so use `just tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
+Each deployable's configuration has no targets yet, so use `just tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
 
 ```sh
 just tofu apps/api/infra init

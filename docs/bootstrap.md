@@ -14,23 +14,26 @@ How an operator prepares an environment's AWS account so that OpenTofu and CI ca
 - [4. Add GitHub's OIDC provider, if the account lacks it](#4-add-githubs-oidc-provider-if-the-account-lacks-it)
 - [5. Create the state passphrase](#5-create-the-state-passphrase)
 - [6. Name the account in the configuration](#6-name-the-account-in-the-configuration)
-- [7. Apply the bootstrap, with local state](#7-apply-the-bootstrap-with-local-state)
-- [8. Move the state into the bucket](#8-move-the-state-into-the-bucket)
+- [7. Create the state bucket](#7-create-the-state-bucket)
+- [8. Apply the deploy role](#8-apply-the-deploy-role)
 - [9. Confirm that a second apply changes nothing](#9-confirm-that-a-second-apply-changes-nothing)
 - [Changing the bootstrap later](#changing-the-bootstrap-later)
 - [Troubleshooting](#troubleshooting)
 
 ## What the bootstrap creates
 
-The OpenTofu configuration in [infra/bootstrap/](../infra/bootstrap) creates, in the environment's account:
+The OpenTofu configuration in [infra/bootstrap/](../infra/bootstrap) creates one thing, in the environment's account:
 
-- **The state bucket,** `b2c-starter-<environment>-opentofu-state-<account ID>`, which holds the OpenTofu state of the environment's configurations, including the bootstrap's own. OpenTofu locks each state with a lock object in the bucket, and encrypts it client-side with a passphrase, so the bucket only holds ciphertext.
 - **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf).
 
-Some things are created by hand instead:
+Everything else is created by hand:
 
 - **The account itself, and your own access to it,** in steps 1 and 2, since OpenTofu needs them to run at all.
 - **GitHub's OIDC provider,** in step 4. An account has only one, which every repository that deploys to the account from GitHub Actions shares, so no one repository's OpenTofu owns it. The bootstrap looks it up, and fails if it's missing.
+- **The state bucket,** `b2c-starter-<environment>-opentofu-state-<account ID>`, in step 7, since OpenTofu needs it to keep any state, including the bootstrap's. It holds the OpenTofu state of the environment's configurations. OpenTofu locks each state with a lock object in the bucket, and encrypts it client-side with a passphrase, so the bucket only holds ciphertext.
+
+> [!IMPORTANT]
+> No OpenTofu configuration manages the state bucket, so nothing reports it if its settings drift from step 7.
 
 ## When to run it
 
@@ -44,6 +47,7 @@ On your workstation, install:
 
 - [The AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), version 2.
 - [OpenTofu](https://opentofu.org/docs/intro/install/). See `required_version` in [versions.tf](../infra/bootstrap/versions.tf).
+- [The GitHub CLI](https://cli.github.com/).
 - [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends.
 
 [`just machine-check`](../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
@@ -144,7 +148,7 @@ GitHub Actions workflows sign in to AWS through the account's OIDC provider for 
 
 ## 5. Create the state passphrase
 
-OpenTofu encrypts the state of each of the environment's configurations, starting with the bootstrap's, with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. The bootstrap itself doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
+OpenTofu encrypts the state of each of the environment's configurations with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. OpenTofu doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
 
 > [!CAUTION]
 > Losing the passphrase loses the state. Keep a copy in your password manager, since that file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.
@@ -179,51 +183,87 @@ gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefi
 
 With [immutable subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims), it includes the owner's and the repository's numeric IDs, such as `repo:octo-org@123/octo-repo@456`, so a repository deleted and recreated with the same name can't assume the role. Without them, it's `repo:<owner>/<name>`. If GitHub's answer has no `sub_claim_prefix`, use that form.
 
-Commit both files. Then select the environment, such as with `just env-switch dev`, so that the commands below act on it.
+Commit both files. Then select the environment, such as with `just env-switch dev`, so that the OpenTofu commands below act on it.
 
-## 7. Apply the bootstrap, with local state
+## 7. Create the state bucket
 
-The bootstrap's state belongs in the bucket that the bootstrap creates, so the first apply keeps its state on your workstation, and step 8 moves it.
+These commands use the values from `live-config.yaml`, so set them in your shell:
 
-1. From the repository's root, override the backend with a local one. Files ending in `_override.tf` are git-ignored.
+```sh
+environment=dev
+account_id=<awsAccountId>
+bucket=<stateBucket>
+region=<region>
+```
 
-   ```sh
-   printf 'terraform {\n  backend "local" {}\n}\n' > infra/bootstrap/backend_override.tf
-   ```
+Unlike OpenTofu, nothing in these commands refuses the wrong account, so check that this prints the same ID:
 
-2. Initialize, then apply:
+```sh
+aws sts get-caller-identity --query Account --output text
+```
 
-   ```sh
-   just tofu infra/bootstrap init
-   just tofu infra/bootstrap apply
-   ```
+Then create the bucket:
 
-   Review the plan, then answer `yes`. It creates the state bucket and its settings, and the deploy role.
+```sh
+aws s3 mb "s3://${bucket}" --region "${region}"
 
-## 8. Move the state into the bucket
+aws s3api put-bucket-tagging --bucket "${bucket}" \
+  --tagging "TagSet=[{Key=Environment,Value=${environment}},{Key=ManagedBy,Value=operator},{Key=Project,Value=b2c-starter},{Key=Stack,Value=bootstrap}]"
 
-1. Remove the override, then initialize again, migrating the state:
+aws s3api put-public-access-block --bucket "${bucket}" \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 
-   ```sh
-   rm infra/bootstrap/backend_override.tf
-   just tofu infra/bootstrap init -migrate-state
-   ```
+aws s3api put-bucket-ownership-controls --bucket "${bucket}" \
+  --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
 
-   Answer `yes` to copy the existing state to the new backend.
+aws s3api put-bucket-encryption --bucket "${bucket}" \
+  --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
 
-2. Confirm that the bucket holds the state:
+aws s3api put-bucket-versioning --bucket "${bucket}" \
+  --versioning-configuration Status=Enabled
 
-   ```sh
-   aws s3 ls s3://b2c-starter-dev-opentofu-state-<account ID>/
-   ```
+aws s3api put-bucket-lifecycle-configuration --bucket "${bucket}" \
+  --lifecycle-configuration '{"Rules":[{"ID":"expire-old-versions","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":7},"NoncurrentVersionExpiration":{"NoncurrentDays":90}}]}'
 
-   It lists `bootstrap.tfstate`.
+aws s3api put-bucket-policy --bucket "${bucket}" --policy "$(cat <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::${bucket}", "arn:aws:s3:::${bucket}/*"],
+      "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+    }
+  ]
+}
+EOF
+)"
+```
 
-3. Delete the local copies, which the new backend no longer reads:
+What each setting is for:
 
-   ```sh
-   rm infra/bootstrap/terraform.tfstate infra/bootstrap/terraform.tfstate.backup
-   ```
+- **Tags** let an operator find the bucket with the environment's other resources. `ManagedBy` `operator` says that no OpenTofu configuration owns it.
+- **Versioning** lets an operator recover from a bad apply, with an earlier version of a state. The lifecycle rule expires those versions after 90 days.
+- **Server-side encryption** comes on top of the state's client-side encryption, since it costs nothing.
+- **The bucket policy** refuses any request that isn't over TLS.
+
+## 8. Apply the deploy role
+
+```sh
+just session-up
+npx nx apply infra-bootstrap --no-tui
+```
+
+Review the plan, then answer `yes`. It creates the deploy role, and keeps its state in the bucket, as `bootstrap.tfstate`.
+
+Then set the role's ARN as `role-to-assume` in [the deploy workflow](../.github/workflows/deploy.yml):
+
+```sh
+just tofu infra/bootstrap output deploy_role_arn
+```
 
 ## 9. Confirm that a second apply changes nothing
 
@@ -235,13 +275,12 @@ It reports `No changes`, and exits with `0`. Exit code `2` means the plan has ch
 
 ## Changing the bootstrap later
 
-After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an operator applies it:
+After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an operator applies it. So merge a change to the deploy role's permissions on its own, before what needs it:
 
 ```sh
-aws sso login --sso-session b2c-starter
-export AWS_PROFILE=b2c-starter-dev
-just tofu infra/bootstrap init
-just tofu infra/bootstrap apply
+just session-up
+npx nx plan infra-bootstrap
+npx nx apply infra-bootstrap --no-tui
 ```
 
 ## Troubleshooting

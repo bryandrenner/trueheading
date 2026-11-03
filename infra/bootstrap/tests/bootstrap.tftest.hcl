@@ -27,15 +27,6 @@ variables {
   state_passphrase      = "a-test-passphrase-of-adequate-length"
 }
 
-run "names_the_state_bucket_as_it_is_told" {
-  command = plan
-
-  assert {
-    condition     = aws_s3_bucket.state.bucket == "b2c-starter-dev-opentofu-state-123456789012"
-    error_message = "The state bucket should have the name in the environment's live-config.yaml."
-  }
-}
-
 run "lets_only_the_main_branch_assume_the_deploy_role" {
   command = plan
 

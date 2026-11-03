@@ -46,7 +46,7 @@ Besides its own acceptance scenarios, each story:
 - Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
 - Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `CI=true just verify` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
-- Defines infrastructure only in OpenTofu, so that applying twice changes nothing the second time.
+- Defines infrastructure only in OpenTofu, other than what the [bootstrap](bootstrap.md) creates by hand, so that applying twice changes nothing the second time.
 - Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `envs/<environment>/workstation-secrets.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
 - Until `dev` has its own AWS account, follows the [account split plan's rules](account-split-plan.md#rules-until-the-split), so that `dev`'s footprint in the management account stays easy to remove.
 
@@ -125,7 +125,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 9. Bootstrap the infrastructure
 
-✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `CI=true just verify` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
+✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's deploy role, that only `main` may assume through GitHub's OIDC provider. An operator adds the provider by hand, and the state bucket, with native locking and client-side encryption. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `CI=true just verify` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
 
 ### 10. Delegate the base domain to Route 53
 

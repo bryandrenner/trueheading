@@ -219,9 +219,25 @@ describe('the ops targets', () => {
     },
   )
 
-  // Its first run uses a local backend, so it keeps its documented manual flow.
+  it.each(['plan', 'apply'])(
+    'infra-bootstrap checks access before its %s',
+    (action = '') => {
+      expect(target('infra-bootstrap', action).dependsOn).toEqual([
+        check('ops-check'),
+      ])
+    },
+  )
+
+  // Destroying the deploy role cuts CI off from AWS, so it takes a deliberate
+  // `just tofu`.
+  it('infra-bootstrap has no destroy target', () => {
+    expect(Object.keys(PROJECTS.get('infra-bootstrap') ?? {})).not.toContain(
+      'destroy',
+    )
+  })
+
   // Each deployable's configuration is applied through its own deploy.
-  it.each(['infra-bootstrap', 'infra-api', 'infra-public-website'])(
+  it.each(['infra-api', 'infra-public-website'])(
     '%s has none of them',
     (project) => {
       expect(Object.keys(PROJECTS.get(project) ?? {})).not.toEqual(

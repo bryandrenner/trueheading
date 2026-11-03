@@ -1,6 +1,5 @@
-# The bootstrap creates what every other OpenTofu configuration for an
-# environment needs first: the bucket for their state, and CI's way into the
-# environment's AWS account. See docs/bootstrap.md.
+# The bootstrap creates CI's way into the environment's AWS account: the role
+# that the deploy workflow assumes. See docs/bootstrap.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -12,19 +11,17 @@ terraform {
     }
   }
 
-  # The bootstrap's own state lives in the bucket it creates. Its first apply
-  # can't use the bucket yet, so it overrides this backend with a local one,
-  # then migrates (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/bootstrap.md).
   backend "s3" {
-    bucket       = local.state_bucket_name
+    bucket       = var.state_bucket
     key          = "bootstrap.tfstate"
     region       = var.region
     use_lockfile = true
   }
 
   # Encrypts the state and plans client-side, so the bucket only ever holds
-  # ciphertext. A passphrase, rather than a KMS key, so the very first apply is
-  # encrypted too, before any key could exist.
+  # ciphertext. A passphrase, rather than a KMS key, so that no key has to exist
+  # first.
   encryption {
     key_provider "pbkdf2" "passphrase" {
       passphrase = var.state_passphrase
