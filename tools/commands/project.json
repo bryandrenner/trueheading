@@ -16,12 +16,22 @@
       "command": "node {projectRoot}/src/machine-check.ts",
       "cache": false
     },
+    "repo-check": {
+      "command": "node {projectRoot}/src/repo-check.ts",
+      "cache": false
+    },
+    "session-check": {
+      "command": "node {projectRoot}/src/session-check.ts",
+      "cache": false
+    },
     "test": {
       "command": "vitest run",
       "options": { "cwd": "{projectRoot}" },
       "inputs": [
         "default",
         "{workspaceRoot}/package.json",
+        "{workspaceRoot}/config/local.defaults.json",
+        "{workspaceRoot}/config/local.schema.json",
         "{workspaceRoot}/**/*Containerfile*",
         "{workspaceRoot}/**/*Dockerfile*"
       ]

@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Local configuration",
+  "description": "The merged result of local.defaults.json and local.json. tools/commands/src/json-schema.ts validates it, so use only the keywords that supports.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Where editors find this schema, for completion.",
+      "type": "string"
+    }
+  }
+}

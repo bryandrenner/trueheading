@@ -18,12 +18,16 @@ machine-check *flags:
 # Failing to trust the certificate is only a warning, since everything still
 # runs, and the browser warns about the dashboard. Trust also varies by Linux
 # distribution, and only macOS is tested. --trust is never quiet, since it says
-# why the workstation is about to ask for a password.
+# why the workstation is about to ask for a password. An existing config/local.json
+# is the contributor's, so this never changes one, and its message isn't quiet,
+# since it's a change.
 
-# Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is.
+# Creates config/local.json, and trusts the HTTPS development certificate, unless they're already done. --quiet prints nothing if they are.
 [group('machine and repository')]
 [no-exit-message]
 repo-wire *flags: (machine-check "--quiet")
+    @[ -e config/local.json ] \
+        || { echo '{ "$schema": "./local.schema.json" }' > config/local.json; echo "==> Created config/local.json, for your local settings"; }
     @dotnet dev-certs https --check --trust {{ flags }} \
         || dotnet dev-certs https --trust \
         || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See One-time workstation setup, in CONTRIBUTING.md." >&2

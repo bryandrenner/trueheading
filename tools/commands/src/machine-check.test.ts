@@ -1,15 +1,10 @@
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { check, main } from './machine-check.ts'
 import {
-  check,
   CommandFailedError,
-  HostWorkstation,
-  main,
   type Terminal,
   type Workstation,
-} from './machine-check.ts'
+} from './workstation.ts'
 
 // Spelled out, rather than imported, so that dropping a tool fails.
 const EVERY_TOOL = [
@@ -25,8 +20,6 @@ const EVERY_TOOL = [
 ]
 
 const ALL_BUT_GH = EVERY_TOOL.filter((tool) => tool !== 'gh')
-
-const SCRIPT = fileURLToPath(new URL('machine-check.ts', import.meta.url))
 
 interface PodmanMachine {
   State: string
@@ -307,63 +300,5 @@ describe('main', () => {
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Usage:')
     expect(workstation.calls).toEqual([])
-  })
-})
-
-describe('HostWorkstation', () => {
-  const workstation = new HostWorkstation()
-
-  it('finds commands on the PATH', () => {
-    expect(workstation.hasCommand('sh')).toBe(true)
-    expect(workstation.hasCommand('no-such-command')).toBe(false)
-  })
-
-  it('returns what a command printed', () => {
-    expect(workstation.output('echo', 'hello')).toBe('hello\n')
-  })
-
-  it('names a command that fails', () => {
-    expect(() => workstation.output('false')).toThrow(CommandFailedError)
-    expect(() => workstation.output('false')).toThrow(
-      'This command failed: false',
-    )
-  })
-
-  it("reports a command's result", () => {
-    expect(workstation.succeeds('true')).toBe(true)
-    expect(workstation.succeeds('false')).toBe(false)
-    expect(workstation.succeeds('no-such-command')).toBe(false)
-  })
-
-  it('reads the running Node version, without its leading v', () => {
-    expect(workstation.nodeVersion()).toBe(process.version.slice(1))
-  })
-
-  it('reads the required Node version from .nvmrc', () => {
-    const nvmrc = new URL('../../../.nvmrc', import.meta.url)
-
-    expect(workstation.requiredNodeVersion()).toBe(
-      readFileSync(nvmrc, 'utf8').trim(),
-    )
-  })
-})
-
-describe('the script', () => {
-  it('runs directly on Node, with its types stripped', () => {
-    const usage = execFileSync(process.execPath, [SCRIPT, '--help'], {
-      encoding: 'utf8',
-    })
-
-    expect(usage).toContain('Usage:')
-  })
-
-  // It runs before anything is installed, so it can't import a package.
-  it('imports only built-in modules', () => {
-    const imports = [
-      ...readFileSync(SCRIPT, 'utf8').matchAll(/^import .* from '(.+)'$/gm),
-    ].map((match) => match[1])
-
-    expect(imports.length).toBeGreaterThan(0)
-    expect(imports.filter((name) => !name?.startsWith('node:'))).toEqual([])
   })
 })

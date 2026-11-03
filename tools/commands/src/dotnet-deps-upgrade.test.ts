@@ -6,7 +6,7 @@ import {
   main,
   parseOutdatedPackages,
 } from './dotnet-deps-upgrade.ts'
-import { CommandFailedError, type Terminal } from './machine-check.ts'
+import { CommandFailedError, type Terminal } from './workstation.ts'
 
 const SCRIPT = fileURLToPath(new URL('dotnet-deps-upgrade.ts', import.meta.url))
 

@@ -1,6 +1,9 @@
 # Scratch space
 .local
 
+# Each contributor's own settings, over config/local.defaults.json
+/config/local.json
+
 # OS detritus
 .DS_Store
 

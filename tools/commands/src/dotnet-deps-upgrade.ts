@@ -21,7 +21,7 @@ import {
   CommandFailedError,
   hostTerminal,
   type Terminal,
-} from './machine-check.ts'
+} from './workstation.ts'
 
 const USAGE = `Usage: dotnet-deps-upgrade
 

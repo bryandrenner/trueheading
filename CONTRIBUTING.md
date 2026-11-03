@@ -83,7 +83,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just repo-wire
    ```
 
-   This runs `just machine-check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine-check --quiet` first, and stops if that finds a problem. It creates your [local settings](#common-tasks) file, `config/local.json`, if you don't have one. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when both are already done, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -204,6 +204,19 @@ just deps-upgrade
 - **Some .NET packages are held**, and the command says so when one has a newer version. Aspire's move with the Aspire SDK, and ASP.NET Core's move with the API's base image, as [Upgrade .NET or Aspire](#uncommon-tasks) describes.
 - **CSharpier** doesn't move, since it's pinned exactly in [dotnet-tools.json](dotnet-tools.json), for the same reason as Prettier.
 
+**Change a local setting:**
+
+Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. There are no settings yet, so an empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
+
+**Check that the checkout and the session are ready:**
+
+```sh
+npx nx repo-check commands
+npx nx session-check commands
+```
+
+Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `repo-check` reports a missing or invalid `config/local.json`, naming the bad field, and an untrusted HTTPS development certificate, though only on macOS, as off macOS `just repo-wire` may be unable to fix that, and everything still runs. `session-check` reports a container runtime that isn't running.
+
 **Stop the session:**
 
 ```sh
@@ -275,6 +288,7 @@ Tear down `dev`'s network, platform, and deployables' infrastructure when no one
 | [tools/deploy/](tools/deploy)                           | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                |
 | [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine-check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
 | [commands/dev_loop/](commands/dev_loop)                 | The Python scripts not yet moved to `tools/commands/`, in the `python-commands` Nx project.                                                                                                                                                                                                                                                                                                       |
+| [config/](config)                                       | The local configuration's committed defaults and schema, beside each contributor's git-ignored `local.json`. See [Change a local setting](#common-tasks).                                                                                                                                                                                                                                         |
 | [docs/](docs)                                           | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                      |
 | [BannedSymbols.txt](BannedSymbols.txt)                  | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                          |
 | [B2cStarter.slnx](B2cStarter.slnx)                      | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                               |
@@ -295,7 +309,7 @@ Conventions:
 - `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
-- A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules, which its test enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
+- A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - The scripts in [commands/dev_loop/](commands/dev_loop) are still Python, until they move to TypeScript. They use only Python 3.9 and its standard library, and their tests use `unittest`, in a `test_*.py` file beside each. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
 - A just command's name is hyphenated rather than nested, such as `deps-restore`. Each is in a `[group]` for its stage, so that `just` lists them in the order that work happens.
@@ -359,6 +373,12 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 1. Add its command to `TOOLS` in [machine-check.ts](tools/commands/src/machine-check.ts).
 2. Add its command to `EVERY_TOOL` in [machine-check.test.ts](tools/commands/src/machine-check.test.ts).
 3. Add it to the table in [One-time workstation setup](#one-time-workstation-setup).
+
+**Add a local setting:**
+
+1. Add its default to [config/local.defaults.json](config/local.defaults.json).
+2. Declare it in [config/local.schema.json](config/local.schema.json). [json-schema.ts](tools/commands/src/json-schema.ts) validates against that file, and fails on a keyword it doesn't support, so add one there if you need it.
+3. Read it through `readLocalConfig` in [local-config.ts](tools/commands/src/local-config.ts).
 
 **Upgrade Prettier:**
 
