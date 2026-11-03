@@ -8,7 +8,7 @@ Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main
 
 ## Setup
 
-A workstation needs just, Node, and the tools in [One-time workstation setup](../CONTRIBUTING.md#one-time-workstation-setup), which `just machine check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
+A workstation needs just, Node, and the tools in [One-time workstation setup](../CONTRIBUTING.md#one-time-workstation-setup), which `just machine-check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
@@ -16,15 +16,15 @@ A workstation needs just, Node, and the tools in [One-time workstation setup](..
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `brew install just`                                                                       | Installs just, version 1.47 or later, which runs the `just` commands                                                                                                                                                              |
 | `just`                                                                                    | Lists the `just` commands                                                                                                                                                                                                         |
-| `just machine check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, jq, Nx, or Python that's unavailable, and a Podman VM that's missing or has too little memory |
-| `just machine check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                                                      |
+| `just machine-check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, jq, Nx, or Python that's unavailable, and a Podman VM that's missing or has too little memory |
+| `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                                                      |
 | `npm install --global nx`                                                                 | Lets you type `nx`, which runs the repository's own version of Nx                                                                                                                                                                 |
 | `pyenv install`                                                                           | If you use pyenv, installs the Python version in `.python-version`, for the scripts in `commands/dev_loop/`                                                                                                                       |
 | `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before anything else, since the just commands run on it                                                                                                                                    |
-| `just repo wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                                                           |
+| `just repo-wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                                                           |
 | `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                                                                  |
 | `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                                                            |
-| `just repo wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                                                                       |
+| `just repo-wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                                                                       |
 | `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                                                             |
 | `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                                                              |
 
@@ -40,15 +40,16 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
 ### After cloning, at the start of each day, and after switching commits
 
-| Command                                   | What it does                                                                                                                          |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `nvm use`                                 | Selects the Node version in `.nvmrc`, which no `just` command can do for your shell                                                   |
-| `just prep`                               | Runs `just catchup`, `just repo wire`, and `just session up`, after cloning and at the start of each day                              |
-| `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps restore`                             |
-| `just deps restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. Bare `just deps` does the same |
-| `just session up`                         | Starts the Podman VM (macOS), and signs in to AWS if you have the profile and your session has expired                                |
-| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                      |
-| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                                                                                         |
+| Command                                   | What it does                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nvm use`                                 | Selects the Node version in `.nvmrc`, which no `just` command can do for your shell                                                                 |
+| `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                            |
+| `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                           |
+| `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore |
+| `just session-up`                         | Starts the Podman VM (macOS), and signs in to AWS if you have the profile and your session has expired                                              |
+| `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                        |
+| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                    |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                                                                                                       |
 
 ## Everyday development
 
@@ -138,15 +139,18 @@ The commit hook runs `npx lint-staged`, which formats staged files with Prettier
 
 ### Dependencies and upgrades
 
-| Command                                                        | What it does                                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `npm install --save-dev --save-exact prettier@latest`          | Upgrades Prettier; reformat in the same dedicated commit            |
-| `npx nx migrate latest` then `npx nx migrate --run-migrations` | Upgrades Nx                                                         |
-| `npm ls undici`                                                | Checks whether Nx's `undici` pin is patched, so the override can go |
-| `npm install-scripts ls`                                       | Reviews install scripts that `allowScripts` doesn't cover           |
-| `npm outdated` **(likely)**                                    | Lists npm packages with newer versions                              |
-| `dotnet list package --outdated` **(likely)**                  | Lists NuGet packages with newer versions                            |
-| `npm ci` **(likely)**                                          | Clean install from the lockfile, as CI does                         |
+| Command                                                        | What it does                                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `just deps-audit`                                              | Reports advisories and outdated npm and NuGet packages; only reports                |
+| `just deps-upgrade`                                            | Upgrades npm within its ranges and .NET within each major; holds what moves in step |
+| `npm install --save-dev --save-exact prettier@latest`          | Upgrades Prettier; reformat in the same dedicated commit                            |
+| `dotnet tool update --local csharpier`                         | Upgrades CSharpier; reformat in the same dedicated commit                           |
+| `npx nx migrate latest` then `npx nx migrate --run-migrations` | Upgrades Nx                                                                         |
+| `npm ls undici`                                                | Checks whether Nx's `undici` pin is patched, so the override can go                 |
+| `npm install-scripts ls`                                       | Reviews install scripts that `allowScripts` doesn't cover                           |
+| `npm outdated` **(likely)**                                    | Lists npm packages with newer versions                                              |
+| `dotnet list package --outdated` **(likely)**                  | Lists NuGet packages with newer versions                                            |
+| `npm ci` **(likely)**                                          | Clean install from the lockfile, as CI does                                         |
 
 To add a NuGet package, set its version in `Directory.Packages.props`, reference it without a version, then run `just verify` and commit the updated `packages.lock.json` files.
 
@@ -348,7 +352,7 @@ Most failures trace to an expired AWS session, a missing `-var-file`, a missing 
 | The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                             |
 | The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                   |
 | Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it       |
-| Browser warns about the Aspire dashboard                                      | `just repo wire`                                                          |
+| Browser warns about the Aspire dashboard                                      | `just repo-wire`                                                          |
 | Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                      |
 | A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                     |
 

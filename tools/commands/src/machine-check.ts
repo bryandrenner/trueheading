@@ -12,8 +12,8 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     just machine check
- *     just machine check --quiet
+ *     just machine-check
+ *     just machine-check --quiet
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -165,7 +165,7 @@ export class HostWorkstation implements Workstation {
   }
 }
 
-const hostTerminal: Terminal = {
+export const hostTerminal: Terminal = {
   out: (line) => {
     console.log(line)
   },

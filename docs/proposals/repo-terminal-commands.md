@@ -91,7 +91,7 @@ Just invokes Nx only for commands that compose many targets, such as `nx run-man
 
 To see what's available:
 
-- `just --list` lists every recipe, grouped by stage.
+- `just` lists every recipe, grouped by stage, in the order that work happens.
 - `nx show project <project>` lists a project's targets.
 - `nx show projects --with-target <target>` lists the projects that have a target.
 
@@ -307,7 +307,7 @@ It fails early if an incompatible runtime is active, before installing anything,
 
 ### `deps-audit`
 
-Reports security advisories and outdated dependencies, without changing anything.
+Reports security advisories and outdated dependencies, without changing anything. It only reports, so it exits zero whatever it finds. A scan in CI is what fails on an advisory.
 
 - **Usage:** `just deps-audit`
 - **Depends on:** `deps-restore`
@@ -315,7 +315,7 @@ Reports security advisories and outdated dependencies, without changing anything
 
 ### `deps-upgrade`
 
-Upgrades dependencies and updates the lockfiles.
+Upgrades dependencies to the latest versions allowed, and updates the lockfiles. It never moves past an npm range or an exact version. .NET's packages name a minimum that resolves to itself, so they have no range to follow, and .NET has no command to stay within one. So a script moves each to the newest version in its major version, which matches `^`, except for those that move in step with something else, which it reports and holds.
 
 - **Usage:** `just deps-upgrade`
 - **Depends on:** `deps-restore`

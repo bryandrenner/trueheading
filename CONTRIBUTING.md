@@ -23,7 +23,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 1. **Install just.**
 
-   [just](https://just.systems/man/en/) runs the commands that check your workstation and get the repository ready. Install version 1.47 or later, the first that keeps a private module out of its command list, such as with [Homebrew](https://brew.sh):
+   [just](https://just.systems/man/en/) runs the commands that check your workstation and get the repository ready. Install version 1.47 or later, such as with [Homebrew](https://brew.sh):
 
    ```sh
    brew install just
@@ -68,7 +68,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 4. **Check the workstation.**
 
    ```sh
-   just machine check
+   just machine-check
    ```
 
    This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each tool that's unavailable. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
@@ -80,10 +80,10 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. Create it and trust it once per workstation:
 
    ```sh
-   just repo wire
+   just repo-wire
    ```
 
-   This runs `just machine check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   This runs `just machine-check --quiet` first, and stops if that finds a problem. If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step, `just run` tries to trust the certificate itself, and the browser warns about the dashboard until it's trusted. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 6. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
@@ -95,9 +95,9 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 just prep
 ```
 
-This runs `just catchup`, `just repo wire`, and `just session up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
+This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
 
-`just session up` starts the Podman machine (macOS only). If you have the `b2c-starter-dev` AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and your session has expired, it also signs you in, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+`just session-up` starts the Podman machine (macOS only). If you have the `b2c-starter-dev` AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and your session has expired, it also signs you in, which opens your browser. To print nothing when everything is already up, add `--quiet`.
 
 A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands, set `AWS_PROFILE` yourself:
 
@@ -121,7 +121,7 @@ export AWS_PROFILE=b2c-starter-dev
    just catchup
    ```
 
-   This runs `just deps restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
+   This runs `just deps-restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
 
    It stops first if the active Node is incompatible with `engines` in [package.json](package.json), before installing anything, so select the version in [.nvmrc](.nvmrc). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
 
@@ -188,13 +188,37 @@ Without a scope, it runs all three. `just lint` is an alias of `just check`.
 
 It changes no source files, except that a build of the API regenerates its OpenAPI documents (see [Uncommon tasks](#uncommon-tasks)). It doesn't run the checks that need Podman, such as `tflint`, so those wait for `npm run ci`.
 
+**Audit and upgrade dependencies:**
+
+```sh
+just deps-audit
+just deps-upgrade
+```
+
+`just deps-audit` reports security advisories and outdated packages, from npm and NuGet, and changes nothing. It only reports, so it exits zero whatever it finds. The `scan-dependencies` target is what fails CI on an advisory.
+
+`just deps-upgrade` upgrades to the latest versions allowed, and updates the lockfiles, so review what changed in git and run `just verify`. To move past what's allowed, such as to a new major version, change the version by hand, as [Uncommon tasks](#uncommon-tasks) describes.
+
+- **npm's packages** move within the ranges in each `package.json`, such as `^10.0.1`. A package pinned to one exact version doesn't move, such as Prettier, or Nx and its plugins.
+- **.NET's packages** move to the newest version in their major version, which matches `^`. A version in [Directory.Packages.props](Directory.Packages.props) is a minimum that NuGet resolves to itself, so it behaves as a pin until this changes it. .NET has no command for this, so [a script](tools/commands/src/dotnet-deps-upgrade.ts) does it.
+- **Some .NET packages are held**, and the command says so when one has a newer version. Aspire's move with the Aspire SDK, and ASP.NET Core's move with the API's base image, as [Upgrade .NET or Aspire](#uncommon-tasks) describes.
+- **CSharpier** doesn't move, since it's pinned exactly in [dotnet-tools.json](dotnet-tools.json), for the same reason as Prettier.
+
+**Stop the session:**
+
+```sh
+just session-down
+```
+
+This stops the Podman machine, which ends the containers in it. It's safe to rerun, and does nothing on Linux, where Podman has no machine. It doesn't sign you out of AWS.
+
 **Delete build output and clear caches:**
 
 ```sh
 just clean
 ```
 
-This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, `secrets/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `just deps restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
+This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, `secrets/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `just deps-restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
 
 **Clear the Nx cache alone:**
 
@@ -249,14 +273,14 @@ Tear down `dev`'s network, platform, and deployables' infrastructure when no one
 | [infra/platform/](infra/platform)                       | The environment's ECS cluster and its load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it.                                                                                                                                                                                                                                         |
 | [tools/](tools)                                         | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                  |
 | [tools/deploy/](tools/deploy)                           | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                |
-| [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
-| [commands/](commands)                                   | The just commands, with a folder for each group, such as [commands/machine/](commands/machine), which holds `just machine check`. [commands/dev_loop/](commands/dev_loop) holds the Python scripts not yet moved to `tools/commands/`, in the `python-commands` Nx project.                                                                                                                       |
+| [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine-check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
+| [commands/dev_loop/](commands/dev_loop)                 | The Python scripts not yet moved to `tools/commands/`, in the `python-commands` Nx project.                                                                                                                                                                                                                                                                                                       |
 | [docs/](docs)                                           | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                      |
 | [BannedSymbols.txt](BannedSymbols.txt)                  | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                          |
 | [B2cStarter.slnx](B2cStarter.slnx)                      | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                               |
 | [Directory.Build.props](Directory.Build.props)          | Compiler strictness and build settings for every .NET project.                                                                                                                                                                                                                                                                                                                                    |
 | [Directory.Packages.props](Directory.Packages.props)    | Every NuGet package's version, through Central Package Management.                                                                                                                                                                                                                                                                                                                                |
-| [justfile](justfile)                                    | The just commands' entry point. It names each module in [commands/](commands), and holds the commands that span them, such as `just prep`.                                                                                                                                                                                                                                                        |
+| [justfile](justfile)                                    | The just commands, in one flat file, with a group for each stage. Run `just` to list them.                                                                                                                                                                                                                                                                                                        |
 | [nx.json](nx.json)                                      | Nx's settings, including the `@nx/dotnet` plugin, which infers each .NET project's targets.                                                                                                                                                                                                                                                                                                       |
 | [project.json](project.json)                            | The `workspace` Nx project's targets: the checks that cover the whole repository, such as linting and the security scans.                                                                                                                                                                                                                                                                         |
 
@@ -273,7 +297,8 @@ Conventions:
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
 - A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules, which its test enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - The scripts in [commands/dev_loop/](commands/dev_loop) are still Python, until they move to TypeScript. They use only Python 3.9 and its standard library, and their tests use `unittest`, in a `test_*.py` file beside each. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer.
-- Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
+- Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
+- A just command's name is hyphenated rather than nested, such as `deps-restore`. Each is in a `[group]` for its stage, so that `just` lists them in the order that work happens.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `just run` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
@@ -599,7 +624,22 @@ Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and 
 **Upgrade .NET or Aspire:**
 
 - For the .NET SDK, update the version in [global.json](global.json).
-- For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarter.AppHost.csproj). The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
+- For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](Directory.Packages.props), together. The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
+- For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and the `Microsoft.AspNetCore.*` and `Microsoft.Extensions.ApiDescription.Server` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime it ships on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
+
+**Upgrade CSharpier:**
+
+1. Upgrade CSharpier.
+
+   ```sh
+   dotnet tool update --local csharpier
+   ```
+
+2. Reformat all files, in a dedicated commit, as with [Prettier](#uncommon-tasks).
+
+   ```sh
+   dotnet csharpier format .
+   ```
 
 **Upgrade Nx:**
 
@@ -608,7 +648,7 @@ npx nx migrate latest
 npx nx migrate --run-migrations
 ```
 
-See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Then check whether `package.json` still needs its `overrides` entry for `undici`. Nx 24.0.2 pins a vulnerable `undici`, so the entry lifts it to a patched version. Once `npm ls undici` shows that Nx's own pin is patched, remove the entry.
+See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Nx and its plugins move together, only this way, since a new version may need its migrations. So `package.json` pins them all to one exact version, and [a test](tools/commands/src/nx-version-pins.test.ts) fails on a range, or on versions that differ. Then check whether `package.json` still needs its `overrides` entry for `undici`. Nx 24.0.2 pins a vulnerable `undici`, so the entry lifts it to a patched version. Once `npm ls undici` shows that Nx's own pin is patched, remove the entry.
 
 Nx's install script is denied in `package.json`'s `allowScripts`. It only updates the Nx Cloud client, which this repository doesn't use.
 
