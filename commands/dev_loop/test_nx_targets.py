@@ -74,6 +74,52 @@ class NxTargetTests(unittest.TestCase):
                         machine_check, plugin["options"][nx_target]["dependsOn"]
                     )
 
+    def test_a_project_is_tested_by_its_own_name(self) -> None:
+        # A suite in its own project has the real target. The project it tests
+        # delegates to it, so that a contributor needn't know where the suite is.
+        for project, nx_target, suite in (
+            ("api", "test", "api-tests"),
+            ("api", "image-test", "api-image-tests"),
+            ("app-host", "cross-host-test", "app-host-tests"),
+            ("service-defaults", "test", "service-defaults-tests"),
+        ):
+            with self.subTest(project=project, nx_target=nx_target):
+                target = self.projects[project][nx_target]
+                self.assertEqual(target["executor"], "nx:noop")
+                self.assertEqual(
+                    target["dependsOn"], [{"projects": [suite], "target": nx_target}]
+                )
+
+    def test_each_suite_checks_what_it_needs(self) -> None:
+        # So that it fails naming the fix, rather than partway through the suite.
+        for project, nx_target, checks in (
+            ("api-image-tests", "image-test", ("machine", "session")),
+            ("app-host-tests", "cross-host-test", ("machine", "repo", "session")),
+            ("commands", "test", ("machine",)),
+            ("public-website", "image-test", ("machine", "session")),
+            ("public-website", "smoke-test", ("machine",)),
+            ("public-website", "test", ("machine",)),
+            ("python-commands", "test", ("machine",)),
+        ):
+            with self.subTest(project=project, nx_target=nx_target):
+                depends_on = self.projects[project][nx_target]["dependsOn"]
+                for check in checks:
+                    target = f"{check}-check"
+                    self.assertTrue(
+                        target in depends_on
+                        or {"projects": ["commands"], "target": target} in depends_on,
+                        target,
+                    )
+
+    def test_each_inferred_test_target_checks_the_workstation(self) -> None:
+        # Only the first plugin entry's `test` runs as inferred. The others are
+        # renamed, and their projects declare their own `dependsOn`.
+        nx_json = json.loads((REPOSITORY_ROOT / "nx.json").read_text())
+        self.assertIn(
+            {"projects": ["commands"], "target": "machine-check"},
+            nx_json["plugins"][0]["options"]["test"]["dependsOn"],
+        )
+
     def test_each_project_can_be_cleaned(self) -> None:
         # `just clean` runs this target in every project, and `nx run-many`
         # silently skips a project without it, which would leave its output.

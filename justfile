@@ -127,7 +127,7 @@ alias lint := check
 check scope="": (deps-restore "--quiet")
     @npx nx run-many -t {{ if scope == "syntax" { "check-syntax" } else if scope == "types" { "typecheck build" } else if scope == "lint" { "lint build" } else { "check-syntax typecheck lint build" } }} --output-style=static
 
-# One Nx run, rather than `check` then `unit-test`, gives one terminal UI. Its
+# One Nx run, rather than `check` then every `test`, gives one terminal UI. Its
 # targets are `check`'s, plus `test`.
 
 # Runs every check and every fast test suite. Run it before pushing.
@@ -147,38 +147,6 @@ alias run := start
 [no-exit-message]
 start tui="": (deps-restore "--quiet")
     @npx nx start app-host {{ tui }}
-
-alias test := unit-test
-
-# Runs a target's fast tests. Without a target, runs them all.
-[group('dev loop')]
-[no-exit-message]
-unit-test target="": (deps-restore "--quiet")
-    @commands/dev_loop/run_suite.py test {{ target }}
-
-# Builds a target's image, then runs and tests it. Without a target, tests them all.
-[group('dev loop')]
-[no-exit-message]
-image-test target="": (deps-restore "--quiet") (session-up "--quiet")
-    @commands/dev_loop/run_suite.py image-test {{ target }}
-
-# Tests a target's deployment, at DEPLOYED_URL. Without a target, tests them all.
-[group('dev loop')]
-[no-exit-message]
-smoke-test target="": (deps-restore "--quiet")
-    @commands/dev_loop/run_suite.py smoke-test {{ target }}
-
-# Starts the AppHost, and every host it runs, then tests across them.
-[group('dev loop')]
-[no-exit-message]
-cross-host-test target="": (deps-restore "--quiet")
-    @commands/dev_loop/run_suite.py cross-host-test {{ target }}
-
-# Runs a target's end-to-end tests. Without a target, runs them all.
-[group('dev loop')]
-[no-exit-message]
-e2e-test target="": (deps-restore "--quiet")
-    @commands/dev_loop/run_suite.py e2e-test {{ target }}
 
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from

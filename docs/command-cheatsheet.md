@@ -87,14 +87,14 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `npx nx typecheck public-website` **(likely)**              | Runs `astro check` on the website                                                                                                                                          |
 | `npx nx lint workspace`                                     | Lints with ESLint                                                                                                                                                          |
 | `npx nx lint workspace --configuration ci`                  | Lints with zero warnings allowed                                                                                                                                           |
-| `just test`                                                 | Every fast suite: all unit and component tests. Alias of `just unit-test`                                                                                                  |
-| `just test public-website`                                  | One target's unit tests                                                                                                                                                    |
-| `just test api`                                             | The API's component tests, which host it in memory                                                                                                                         |
-| `just test service-defaults`                                | The service defaults' tests                                                                                                                                                |
-| `just test commands`                                        | Tests of the just commands' TypeScript scripts, against a fake workstation                                                                                                 |
+| `npx nx run-many -t test`                                   | Every fast suite: all unit and component tests                                                                                                                             |
+| `npx nx test public-website`                                | One project's unit tests                                                                                                                                                   |
+| `npx nx test api`                                           | The API's component tests, which host it in memory                                                                                                                         |
+| `npx nx test service-defaults`                              | The service defaults' tests                                                                                                                                                |
+| `npx nx test commands`                                      | Tests of the just commands' TypeScript scripts, against a fake workstation                                                                                                 |
 | `npx nx test python-commands`                               | Tests of the Python scripts in `commands/dev_loop/`                                                                                                                        |
-| `npx nx test api-tests -c ci`                               | Also writes a Cobertura coverage report to the project's `TestResults/`                                                                                                    |
-| `just cross-host-test`                                      | Cross-host tests, which start the AppHost; never cached                                                                                                                    |
+| `npx nx test api -c ci`                                     | Also writes a Cobertura coverage report to the test project's `TestResults/`                                                                                               |
+| `npx nx cross-host-test app-host`                           | Cross-host tests, which start the AppHost; never cached                                                                                                                    |
 | `npx nx check-openapi api`                                  | Fails if the API's generated OpenAPI documents differ from what git has staged                                                                                             |
 | `npx vitest run test/<file>.test.ts` **(likely)**           | One test file, from `apps/public-website/`                                                                                                                                 |
 | `npx vitest --project unit` **(likely)**                    | Unit tests in watch mode, from `apps/public-website/`                                                                                                                      |
@@ -109,24 +109,24 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 
 ### Images and scans
 
-| Command                                                                       | What it does                                                                         |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npx nx package public-website`                                               | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
-| `just image-test`                                                             | Starts Podman if needed, then builds, runs, and tests every deployable's image       |
-| `just image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
-| `npx nx scan-image public-website`                                            | Builds the image and scans its packages with OSV-Scanner                             |
-| `npx nx push-image public-website`                                            | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials             |
-| `npx nx roll-out public-website --environment=dev`                            | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
-| `DEPLOYED_URL=https://b2cstarter.drenner.tech just smoke-test public-website` | Checks that the deployed homepage is served                                          |
-| `npx nx package api`                                                          | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
-| `just image-test api`                                                         | Builds, runs, and tests the API's image                                              |
-| `npx nx scan-image api`                                                       | Builds the API's image and scans its packages with OSV-Scanner                       |
-| `npx nx push-image api`                                                       | Builds, tests, scans, and pushes the API's image to ECR; needs AWS credentials       |
-| `npx nx roll-out api --environment=dev`                                       | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes      |
-| `npx nx scan-secrets workspace`                                               | gitleaks over every commit (not uncommitted changes)                                 |
-| `npx nx scan-dependencies workspace`                                          | OSV-Scanner over every tracked lockfile                                              |
-| `podman images --filter reference='b2c-starter-*'` **(likely)**               | Lists built images                                                                   |
-| `podman image prune` **(likely)**                                             | Frees disk from old untagged images                                                  |
+| Command                                                                         | What it does                                                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npx nx package public-website`                                                 | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
+| `npx nx run-many -t image-test`                                                 | Builds, runs, and tests every deployable's image; needs Podman running               |
+| `npx nx image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
+| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                             |
+| `npx nx push-image public-website`                                              | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials             |
+| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
+| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                          |
+| `npx nx package api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
+| `npx nx image-test api`                                                         | Builds, runs, and tests the API's image                                              |
+| `npx nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                       |
+| `npx nx push-image api`                                                         | Builds, tests, scans, and pushes the API's image to ECR; needs AWS credentials       |
+| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes      |
+| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
+| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |
+| `podman images --filter reference='b2c-starter-*'` **(likely)**                 | Lists built images                                                                   |
+| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                                  |
 
 ### Format
 

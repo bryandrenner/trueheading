@@ -27,6 +27,7 @@
     "test": {
       "command": "vitest run",
       "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["machine-check"],
       "inputs": [
         "default",
         "{workspaceRoot}/package.json",

@@ -460,6 +460,8 @@ Each runs a project's slow tests of one kind. Nx fails if the project doesn't ha
 - **Usage:** `nx <target> <project>` · all: `nx run-many -t <target>`
 - **Similar:** .NET `dotnet test --filter` · Node `nx e2e`, `playwright test` · Other `cargo test --test`
 
+A delegating target declares no checks, since it runs nothing. Its suite's target declares them, and they run all the same.
+
 A suite that lives in its own project, such as `web-ui-e2e`, has the real target. The project it tests gets a target of the same name that delegates to it, so a project can always be tested by its own name:
 
 ```json

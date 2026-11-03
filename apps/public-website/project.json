@@ -27,7 +27,11 @@
     "image-test": {
       "command": "vitest run --project image",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["package"],
+      "dependsOn": [
+        "package",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
       "cache": false
     },
     "package": {
@@ -46,6 +50,7 @@
     "smoke-test": {
       "command": "vitest run --project smoke",
       "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": false
     },
     "start": {
@@ -61,7 +66,8 @@
     },
     "test": {
       "command": "vitest run --project unit",
-      "options": { "cwd": "{projectRoot}" }
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }]
     },
     "typecheck": {
       "command": "astro check",

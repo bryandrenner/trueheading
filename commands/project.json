@@ -5,6 +5,7 @@
     "clean": {},
     "test": {
       "command": "python3 -m unittest discover --start-directory commands",
+      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "inputs": ["default", "{workspaceRoot}/.python-version"]
     }
   }

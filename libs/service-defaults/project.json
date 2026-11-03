@@ -2,6 +2,12 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "service-defaults",
   "targets": {
-    "clean": {}
+    "clean": {},
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["service-defaults-tests"], "target": "test" }
+      ]
+    }
   }
 }

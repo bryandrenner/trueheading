@@ -305,10 +305,10 @@ Conventions:
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
-- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `just verify`. Its `project.json` makes it depend on the deployable's `image` target, and the deployable's `push-image` on it, as [apps/api/project.json](apps/api/project.json) does.
+- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
 - A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `machine-check`, `repo-check`, and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
-- The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
+- A suite in its own project has the real target. The project it tests gets a target of the same name, with the `nx:noop` executor, that depends on it, as [apps/api/project.json](apps/api/project.json) does, so that a project is always tested by its own name. The delegating target declares no checks, since it runs nothing, and the suite's target declares them.
 - A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - The scripts in [commands/dev_loop/](commands/dev_loop) are still Python, until they move to TypeScript. They use only Python 3.9 and its standard library, and their tests use `unittest`, in a `test_*.py` file beside each. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
@@ -427,24 +427,24 @@ This is performed as a part of `npm run ci`.
 
 **Run a kind of test:**
 
-Each kind of test has a command, which restores dependencies first. Without a target, it runs every suite of that kind. A target is named for what's tested, whichever project holds the tests, so `just test api` runs `api-tests`. A command fails if it finds no such tests, since `nx run-many` would otherwise pass with nothing run.
+Each kind of test is an Nx target, which you run by naming the project under test, whichever project holds its tests, so `npx nx test api` runs `api-tests`. `npx nx run-many -t <target>` runs every suite of that kind. It exits zero if no project has that target, so check that a mistyped name ran what you meant.
 
-| Command                         | Runs                                                   | Nx target         |
-| ------------------------------- | ------------------------------------------------------ | ----------------- |
-| `just unit-test [target]`       | Unit and component tests                               | `test`            |
-| `just image-test [target]`      | Image tests, starting Podman                           | `image-test`      |
-| `just smoke-test [target]`      | Smoke tests, at `DEPLOYED_URL`                         | `smoke-test`      |
-| `just cross-host-test [target]` | Cross-host tests                                       | `cross-host-test` |
-| `just e2e-test [target]`        | End-to-end tests. Fails until the first of them exists | `e2e-test`        |
+| Command                           | Runs                                                   | Checks first                                   |
+| --------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| `npx nx test <project>`           | Unit and component tests                               | `machine-check`                                |
+| `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
+| `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
+| `npx nx cross-host-test app-host` | Cross-host tests                                       | `machine-check`, `repo-check`, `session-check` |
+| `npx nx e2e <project>`            | End-to-end tests. Fails until the first of them exists | `machine-check`, `repo-check`, `session-check` |
 
-`just test` is an alias of `just unit-test`, so bare `just test` runs every fast suite. The sections below say more about each kind.
+These don't restore dependencies, or start anything. If a check fails, it names the fix, such as `just session-up`. After pulling or switching branches, run `just catchup` first. The sections below say more about each kind.
 
 **Run the unit and component tests:**
 
 ```sh
-just test
-just test public-website
-just test api
+npx nx run-many -t test
+npx nx test public-website
+npx nx test api
 ```
 
 These are performed as a part of `just verify` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
@@ -452,13 +452,13 @@ These are performed as a part of `just verify` and `npm run ci`. In VS Code, the
 With `-c ci`, as in `npm run ci`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
 
 ```sh
-npx nx test api-tests -c ci
+npx nx test api -c ci
 ```
 
 **Run the tests of the just commands' scripts:**
 
 ```sh
-just test commands
+npx nx test commands
 npx nx test python-commands
 ```
 
@@ -467,7 +467,7 @@ These are performed as a part of `just verify` and `npm run ci`. The first runs 
 **Run the cross-host tests:**
 
 ```sh
-just cross-host-test
+npx nx cross-host-test app-host
 ```
 
 This is performed as a part of `npm run ci`, but not `just verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
@@ -523,7 +523,7 @@ npx nx image-test public-website
 npx nx scan-image public-website
 
 npx nx package api
-npx nx image-test api-image-tests
+npx nx image-test api
 npx nx scan-image api
 ```
 

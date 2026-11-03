@@ -9,6 +9,10 @@
     },
     "clean": {},
     "debug": {},
+    "image-test": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["api-image-tests"], "target": "image-test" }]
+    },
     "package": {
       "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
@@ -19,15 +23,7 @@
       ],
       "cache": false
     },
-    "push-image": {
-      "dependsOn": [
-        {
-          "projects": ["api-image-tests"],
-          "target": "image-test"
-        },
-        "scan-image"
-      ]
-    },
+    "push-image": {},
     "roll-out": {},
     "scan-image": {},
     "start": {
@@ -44,6 +40,10 @@
       ],
       "cache": false,
       "continuous": true
+    },
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["api-tests"], "target": "test" }]
     }
   }
 }

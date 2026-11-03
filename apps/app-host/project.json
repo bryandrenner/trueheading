@@ -3,6 +3,12 @@
   "name": "app-host",
   "targets": {
     "clean": {},
+    "cross-host-test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["app-host-tests"], "target": "cross-host-test" }
+      ]
+    },
     "debug": {},
     "start": {
       "command": "dotnet watch",

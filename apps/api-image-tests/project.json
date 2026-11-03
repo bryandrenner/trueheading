@@ -4,7 +4,12 @@
   "targets": {
     "clean": {},
     "image-test": {
-      "dependsOn": ["build", { "projects": ["api"], "target": "package" }]
+      "dependsOn": [
+        "build",
+        { "projects": ["api"], "target": "package" },
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ]
     }
   }
 }

@@ -99,6 +99,10 @@
           }
         },
         "test": {
+          "dependsOn": [
+            "build",
+            { "projects": ["commands"], "target": "machine-check" }
+          ],
           "configurations": {
             "ci": {
               "args": [
