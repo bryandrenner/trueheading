@@ -10,6 +10,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 - [Deployables](#deployables)
 - [Instances](#instances)
 - [Codebase tour](#codebase-tour)
+- [Target environment](#target-environment)
 - [Secrets](#secrets)
 - [Continuous integration](#continuous-integration)
   - [One-time repository setup](#one-time-repository-setup)
@@ -41,7 +42,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 3. **Install the tools.**
 
-   Install each of these however you like, such as with a package manager or the tool's own installer.
+   Install each of these however you like, such as with a package manager or the tool's own installer. If you won't deploy, you can skip the AWS CLI, SOPS, GitHub CLI, and jq.
 
    | Tool                                                     | What needs it                                                                                                                                                                                     | Required version                                                                                       |
    | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -70,9 +71,9 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just machine-check
    ```
 
-   This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each tool that's unavailable. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
+   This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each of Nx, Podman, the .NET SDK, and OpenTofu that's unavailable. The tools that only deploying needs are checked by `ops-check`, as [Target environment](#target-environment) describes. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
 
-   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself. `build`, `restore`, and `package` run it first too, as an Nx task, which prints only problems. In CI, it doesn't require OpenTofu or SOPS, which CI's runners don't have, and CI doesn't need yet.
+   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself. `build`, `restore`, and `package` run it first too, as an Nx task, which prints only problems.
 
 5. **Trust the HTTPS development certificate.**
 
@@ -96,9 +97,9 @@ just prep
 
 This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
 
-`just session-up` starts the Podman machine (macOS only). If you have the `b2c-starter-dev` AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and your session has expired, it also signs you in, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+`just session-up` starts the Podman machine (macOS only). If you have an `ops` section in `config/local.json`, as [Target environment](#target-environment) describes, and your session has expired, it also signs you in to its AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
 
-A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands, set `AWS_PROFILE` yourself:
+A command can't change your shell, so select Node first, as below, and to run AWS CLI or OpenTofu commands yourself, rather than through Nx, set `AWS_PROFILE`:
 
 ```sh
 export AWS_PROFILE=b2c-starter-dev
@@ -202,7 +203,7 @@ just deps-upgrade
 
 **Change a local setting:**
 
-Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. There are no settings yet, so an empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
+Edit `config/local.json`, which git ignores, and which `just repo-wire` creates if it's missing, and never changes after that. It holds only what you change. Scripts read it merged over the committed [config/local.defaults.json](config/local.defaults.json), so a new default reaches you when it's committed. [config/local.schema.json](config/local.schema.json) gives your editor completion. The only settings so far are the optional `ops` section, as [Target environment](#target-environment) describes, so an otherwise empty file is normal. Secrets don't belong in either file; see [Secrets](#secrets).
 
 **Check that the checkout and the session are ready:**
 
@@ -315,6 +316,29 @@ Conventions:
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
 - A test of a behavior that spans hosts goes in [apps/app-host-tests/](apps/app-host-tests), where it starts the AppHost through [AppHostFixture](apps/app-host-tests/AppHostFixture.cs), as [ApiTests](apps/app-host-tests/ApiTests.cs) does. It calls each host's `http` endpoint, and so does each health check in the AppHost, since the HTTPS development certificate isn't trusted on Linux, such as on CI's runners.
 
+## Target environment
+
+Commands that act on deployed infrastructure act on the target environment, which you select for the whole repository. To deploy, add an `ops` section to `config/local.json`, with your AWS profile, from [docs/bootstrap.md](docs/bootstrap.md), and the environment:
+
+```json
+{
+  "ops": { "awsProfile": "b2c-starter-dev", "environment": "dev" }
+}
+```
+
+Having this section is what marks you as someone who deploys. Without it, everything else works, and `just session-up` doesn't touch AWS. With it, `just session-up` signs you in to the profile, and `just session-down` signs you out, of every AWS SSO session on your workstation, since that's the only way the AWS CLI offers.
+
+```sh
+just env-show
+just env-switch dev
+```
+
+`just env-switch` changes only the `environment` field, though it may reformat the file's whitespace, and refuses an environment that has no `.tfvars` file. Setting `DEPLOY_ENV` overrides the field for one command. In CI, `DEPLOY_ENV` is the only source.
+
+To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a missing `ops` section, a missing AWS CLI or SOPS, a missing [secrets file](#secrets), and an expired sign-in, naming the fix for each. Every ops target runs it first. In CI, it needs `DEPLOY_ENV`, the AWS CLI, and jq, and checks that the session is that environment's deploy role.
+
+To change the shared infrastructure, see [Applying a configuration](docs/infrastructure.md#applying-a-configuration).
+
 ## Secrets
 
 Secrets never enter the repository. A secret that a command on your workstation needs, such as the passphrase that encrypts OpenTofu's state, lives in a secrets file for its environment, `secrets/<environment>.enc.yaml`, such as `secrets/dev.enc.yaml`. The `secrets/` folder is git-ignored. Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as [an age key in a macOS keychain](docs/how-tos/sops-age-setup.md) or a password manager's. How you configure SOPS is up to you; the repository doesn't depend on it.
@@ -364,8 +388,8 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 
 **Add a workstation tool:**
 
-1. Add its command to `TOOLS` in [machine-check.ts](tools/commands/src/machine-check.ts).
-2. Add its command to `EVERY_TOOL` in [machine-check.test.ts](tools/commands/src/machine-check.test.ts).
+1. Add its command to `TOOLS` in [machine-check.ts](tools/commands/src/machine-check.ts), or, if only deploying needs it, to `LOCAL_TOOLS` in [ops-check.ts](tools/commands/src/ops-check.ts).
+2. Add its command to the tests beside it, such as `EVERY_TOOL` in [machine-check.test.ts](tools/commands/src/machine-check.test.ts).
 3. Add it to the table in [One-time workstation setup](#one-time-workstation-setup).
 
 **Add a local setting:**

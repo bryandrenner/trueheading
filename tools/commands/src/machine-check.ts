@@ -36,21 +36,9 @@ Reports whether this workstation has what the repository needs, without changing
 // of memory in the virtual machine's default 2 GiB.
 const PODMAN_MACHINE_MEMORY_MIB = 4096
 
-// The command of each tool that the repository needs.
-const TOOLS = [
-  'podman',
-  'dotnet',
-  'tofu',
-  'aws',
-  'sops',
-  'gh',
-  'jq',
-  'nx',
-] as const
-
-// CI's runners don't have it, and it has no use for it yet, since it reads no
-// secrets.
-const TOOLS_THAT_CI_LACKS: readonly string[] = ['sops']
+// The command of each tool that every contributor needs. ops-check.ts covers the
+// tools that only deploying needs.
+const TOOLS = ['podman', 'dotnet', 'tofu', 'nx'] as const
 
 /** Checks this workstation, and returns the process's exit code. */
 export function main(
@@ -90,10 +78,7 @@ function checkNodeVersion(workstation: Workstation): Finding {
 }
 
 function* checkTools(workstation: Workstation): Generator<Finding> {
-  const tools = workstation.isContinuousIntegration()
-    ? TOOLS.filter((command) => !TOOLS_THAT_CI_LACKS.includes(command))
-    : TOOLS
-  for (const command of tools) {
+  for (const command of TOOLS) {
     yield workstation.hasCommand(command)
       ? fine(`${command} is available`)
       : problem(`${command} is unavailable`)

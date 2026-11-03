@@ -2,7 +2,16 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "infra-network",
   "targets": {
+    "apply": {
+      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+    },
     "clean": {},
+    "destroy": {
+      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+    },
+    "plan": {
+      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+    },
     "tflint": {
       "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
     },

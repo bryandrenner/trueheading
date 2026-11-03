@@ -73,7 +73,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db-create` creates the database only if it's missing, and seeds upsert rather than insert.
 - **Prerequisites.** Just recipes run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
 - **Quiet prerequisites.** Just recipes that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
-- **Explicit destruction.** Commands that destroy say so: `db-drop`, `db-recreate`, `db-reset`, `undeploy`, `nuke`.
+- **Explicit destruction.** Commands that destroy say so: `db-drop`, `db-recreate`, `db-reset`, `destroy`, `undeploy`, `nuke`.
 - **CI-aware.** Commands may behave differently when the `CI` environment variable is set, such as failing on warnings or never prompting. Each command's section says how.
 - **Side effects are never cached.** Every target that changes or reads state outside the repository sets `cache: false`.
 
@@ -117,20 +117,20 @@ Other projects' targets depend on these to fail fast with a useful message. Nx r
 
 A check exists only where the failure it catches would otherwise surface late in a task graph or with an unclear error. For example, without `machine-check`, `nx deploy api` could build and package for minutes before failing on a missing CLI.
 
-| Target          | Passes when                                                                                                                                                                                                            | Fails naming                                                     | Targets that depend on it                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                              | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
-| `repo-check`    | Dev certificates are trusted, on macOS, local server routes are registered, and the [local configuration](#local-configuration) exists and is valid                                                                    | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
-| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                 | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
-| `ops-check`     | The local configuration has an `ops` section, every CLI that deployment needs is installed, such as the AWS CLI and OpenTofu, the secret files that deployment needs exist, and the section's AWS profile is signed in | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
+| Target          | Passes when                                                                                                                                                                                                                                                                                       | Fails naming                                                     | Targets that depend on it                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                                                                                                         | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
+| `repo-check`    | Dev certificates are trusted, on macOS, local server routes are registered, and the [local configuration](#local-configuration) exists and is valid                                                                                                                                               | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
+| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                            | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
+| `ops-check`     | The local configuration has an `ops` section, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the secret files that deployment needs exist, and the section's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
 
 `repo-check` requires a trusted certificate only on macOS. Elsewhere, trust varies by distribution, so `repo-wire` may be unable to provide it, and everything still runs, with the browser warning about the dashboard.
 
-`ops-check` is separate from the others so that a contributor who never deploys can build, test, and run everything without deployment tools or AWS access. `machine-check` stays unaware of ops, so a deploying contributor missing OpenTofu can still run `nx test web-ui`.
+`ops-check` is separate from the others so that a contributor who never deploys can build, test, and run everything without deployment tools or AWS access. `machine-check` stays unaware of ops, so a contributor missing the AWS CLI can still run `nx test web-ui`. OpenTofu is the exception. It stays in `machine-check`, since the commit hook and `check-syntax` need it.
 
 #### Ops targets
 
-`plan`, `apply`, `deploy`, `undeploy`, `apply-infra`, and `deploy-code` are **ops targets**, and each depends on `ops-check`. A `deploy` that only composes other targets, with `nx:noop`, gets it through its steps. An ops target doesn't also need `session-check`: `package` declares it where an image is built.
+`plan`, `apply`, `destroy`, `deploy`, `undeploy`, `apply-infra`, and `deploy-code` are **ops targets**, and each depends on `ops-check`. A `deploy` that only composes other targets, with `nx:noop`, gets it through its steps. An ops target doesn't also need `session-check`: `package` declares it where an image is built.
 
 #### Declaring checks
 
@@ -193,7 +193,7 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | `package`                                                   | Deployables and publishable libraries                        | `build`                                   | `machine-check`, plus `session-check` where it builds an image |
 | `db-create`, `db-drop`, `db-migrate`, `db-seed`, `db-prep`  | Projects that own a database schema                          | See [Database targets](#database-targets) | `machine-check`                                                |
 | `db-recreate`, `db-reset`                                   | Projects that own a database schema                          | Run other targets in sequence             | `machine-check`                                                |
-| `plan`, `apply`                                             | `foundation`                                                 | —                                         | `ops-check`                                                    |
+| `plan`, `apply`, `destroy`                                  | Each shared root (`infra-*`)                                 | —                                         | `ops-check`                                                    |
 | `deploy`                                                    | Apps and services                                            | `package`, `^deploy`                      | `ops-check`, directly or through its steps                     |
 | `apply-infra`, `deploy-code`                                | Deployables that use two deployment tools                    | See [`deploy`](#deploy)                   | `ops-check`                                                    |
 | `undeploy`                                                  | Apps and services                                            | —                                         | `ops-check`                                                    |
@@ -243,8 +243,6 @@ It compares only the running Node version, down to the patch, so it doesn't care
 It finds CLIs by looking them up on the `PATH` rather than running them, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
 
 With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
-
-In CI, it doesn't require SOPS, since runners don't have it, and CI reads no secrets. That exception ends when SOPS moves to `ops-check`.
 
 - **Usage:** `just machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
 - **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
@@ -517,7 +515,7 @@ A resource that exactly one app or service uses belongs in that app's or service
 
 ### Target environment
 
-Deployment targets act on the target environment, which is selected for the whole repository, so it's managed by just. The selection is the `environment` field of the local configuration's [`ops` section](#the-ops-section). When the `DEPLOY_ENV` environment variable is set, as in CI, it overrides the field.
+Deployment targets act on the target environment, which is selected for the whole repository, so it's managed by just. The selection is the `environment` field of the local configuration's [`ops` section](#the-ops-section). When the `DEPLOY_ENV` environment variable is set, it overrides the field. CI has no local configuration, so `DEPLOY_ENV` is its only source.
 
 #### `env-show`
 
@@ -528,30 +526,40 @@ Shows the target environment.
 
 #### `env-switch`
 
-Selects the target environment, by setting the `ops` section's `environment` field. It fails without an `ops` section, naming the section to add.
+Selects the target environment, by setting the `ops` section's `environment` field. It fails without an `ops` section, naming the section to add, and refuses an environment with no `.tfvars` file.
 
 - **Usage:** `just env-switch <name>`
 - **Similar:** Pulumi `pulumi stack select` · Terraform `terraform workspace select` · Kubernetes `kubectl config use-context`
 
 ### Foundation
 
-The foundation is one OpenTofu root module, composed of child modules, in one Nx project. It isn't part of the deployment graph: no project depends on it, and it has no `deploy` target, so `nx run-many -t deploy` and `nx affected -t deploy` never include it. Its static checks, such as `syntax-check` and `lint`, run alongside every other project's.
+The foundation is the tier of shared infrastructure. It's several OpenTofu root modules, each with its own state and Nx project, named `infra-*`, so that the layers charged by the hour can be destroyed without touching the rest. It isn't part of the deployment graph: no project depends on it, and it has no `deploy` target, so `nx run-many -t deploy` and `nx affected -t deploy` never include it. Its static checks, such as `check-syntax` and `lint`, run alongside every other project's.
+
+Each root has the targets below, which run from a workstation. They run through one script, which initializes OpenTofu first, and passes the target environment's variables, and its secrets where the root needs them. `infra-bootstrap` has none of them, since its first run uses a local backend, and keeps a documented manual flow.
 
 #### `plan`
 
-Shows the changes `apply` would make to the target environment's foundation, without making them. When `CI` is set, it saves the plan as a file for `apply`.
+Shows the changes `apply` would make to the target environment, without making them.
 
-- **Usage:** `nx plan foundation`
+- **Usage:** `nx plan infra-dns`
 - **Checks:** [`ops-check`](#ops-targets)
 - **Similar:** OpenTofu `tofu plan` · Terraform `terraform plan` · Pulumi `pulumi preview` · AWS CDK `cdk diff`
 
 #### `apply`
 
-Applies the foundation to the target environment. Locally, it shows the plan and asks for confirmation. When `CI` is set, it applies the plan file that `plan` saved, without asking.
+Applies a root to the target environment. It shows the plan and asks for confirmation, and nothing approves it automatically. Pass `--no-tui` to answer by typing. In Nx's terminal UI, which holds the keys, press Enter, then `i`, then answer. Where `CI` is set, it passes `-input=false`, so it fails rather than wait for an answer.
 
-- **Usage:** `nx apply foundation`
+- **Usage:** `nx apply infra-dns --no-tui`
 - **Checks:** [`ops-check`](#ops-targets)
 - **Similar:** OpenTofu `tofu apply` · Terraform `terraform apply` · Pulumi `pulumi up`
+
+#### `destroy`
+
+Destroys a root's resources in the target environment. It asks first, as `apply` does.
+
+- **Usage:** `nx destroy infra-network --no-tui`
+- **Checks:** [`ops-check`](#ops-targets)
+- **Similar:** OpenTofu `tofu destroy` · Terraform `terraform destroy` · Pulumi `pulumi destroy`
 
 #### Foundation interface
 

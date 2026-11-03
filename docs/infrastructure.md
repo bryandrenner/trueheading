@@ -76,16 +76,26 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. From the repository's root, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, add the `ops` section that selects your AWS profile and the [target environment](../CONTRIBUTING.md#target-environment), and sign in with `just session-up`. Then, using `dns` as the example:
+
+```sh
+npx nx plan infra-dns
+npx nx apply infra-dns --no-tui
+```
+
+Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the environment's variables and secrets. Nothing approves a change for you.
+
+> [!IMPORTANT]
+> `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
+
+`bootstrap` keeps [its own manual flow](bootstrap.md), and each deployable's configuration has no targets yet, so run `tofu` directly for those, or for anything else, such as `output` or `-replace`:
 
 ```sh
 aws sso login --sso-session b2c-starter
 export AWS_PROFILE=b2c-starter-dev
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns apply -var-file=dev.tfvars'
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=apps/api/infra init -var-file=dev.tfvars'
+sops exec-env secrets/dev.enc.yaml 'tofu -chdir=apps/api/infra apply -var-file=dev.tfvars'
 ```
-
-Review the plan, then answer `yes`.
 
 Pass `-var-file` to every `tofu` command for a configuration, including `init` and `output`, not only `plan` and `apply`. Each configuration's backend names the state bucket from the environment's variables, so any command that reads the state needs them. To check that a configuration matches what's deployed, plan it with `-detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
 
@@ -156,10 +166,10 @@ Its status becomes `ISSUED`. Until then, it's `PENDING_VALIDATION`. The configur
 ### 5. Confirm that a second apply changes nothing
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns plan -var-file=dev.tfvars -detailed-exitcode'
+npx nx plan infra-dns
 ```
 
-It reports `No changes`, and exits with `0`.
+It reports `No changes`.
 
 ## Setting up the cost alerts
 
@@ -187,8 +197,7 @@ TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
 Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration):
 
 ```sh
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts init -var-file=dev.tfvars'
-sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/cost-alerts apply -var-file=dev.tfvars'
+npx nx apply infra-cost-alerts --no-tui
 ```
 
 If it asks for `var.alert_emails`, your secrets file is missing `TF_VAR_alert_emails` (see [step 1](#1-add-the-alert-addresses-to-your-secrets-file)).
@@ -241,13 +250,13 @@ Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its c
 
 ### 1. Apply the network
 
-Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `-chdir=infra/network`. It takes a few minutes, mostly for the NAT gateway.
+Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `npx nx apply infra-network --no-tui`. It takes a few minutes, mostly for the NAT gateway.
 
 ### 2. Apply the platform, then each deployable's configuration
 
-Apply `platform` the same way, with `-chdir=infra/platform`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
+Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-Then apply each deployable's configuration the same way, with `-chdir=apps/api/infra` and `-chdir=apps/public-website/infra`. Each looks up the cluster and the network by name, and the public website also looks up the load balancer. So each fails to plan until `platform` is applied.
+Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, with `-chdir=apps/api/infra` and `-chdir=apps/public-website/infra`. Each looks up the cluster and the network by name, and the public website also looks up the load balancer. So each fails to plan until `platform` is applied.
 
 ### 3. Roll out the deployables
 
@@ -311,7 +320,7 @@ It answers `HTTP/2 404`, with `Not found`, from the public load balancer.
 
 ### 6. Confirm that a second apply of each changes nothing
 
-Plan each with `-detailed-exitcode`, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing). Each reports `No changes`, and exits with `0`.
+Plan each, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing), or with `-detailed-exitcode` for each deployable's configuration. Each reports `No changes`.
 
 ## Checking the per-IP rate limit
 
@@ -390,7 +399,7 @@ Apply `platform` again, without `-var`, as in [Applying a configuration](#applyi
 
 ## Tearing down
 
-Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above.
+Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `tofu destroy -var-file=dev.tfvars`, through `sops exec-env` as above, where there's no target. OpenTofu shows what it would destroy, and asks first.
 
 To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, each deployable's configuration, `platform`, and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 

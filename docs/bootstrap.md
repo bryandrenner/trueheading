@@ -100,6 +100,8 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
+   To use this profile through the repository's commands, add it to the `ops` section of `config/local.json`, as [Target environment](../CONTRIBUTING.md#target-environment) describes.
+
    Its `Account` should be the new account's ID.
 
 When your session expires, sign in again with `aws sso login --sso-session b2c-starter`.

@@ -12,22 +12,22 @@ A workstation needs just, Node, and the tools in [One-time workstation setup](..
 
 ### Once per workstation
 
-| Command                                                                                   | What it does                                                                                                                                                                                                              |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `brew install just`                                                                       | Installs just, version 1.47 or later, which runs the `just` commands                                                                                                                                                      |
-| `just`                                                                                    | Lists the `just` commands                                                                                                                                                                                                 |
-| `just machine-check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, the AWS CLI, SOPS, gh, jq, or Nx that's unavailable, and a Podman VM that's missing or has too little memory |
-| `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                                              |
-| `npx nx repo-check commands`                                                              | Reports an invalid or missing `config/local.json`, and an untrusted HTTPS dev cert on macOS, each with its fix                                                                                                            |
-| `npx nx session-check commands`                                                           | Reports a container runtime that isn't running, naming `just session-up`                                                                                                                                                  |
-| `npm install --global nx`                                                                 | Lets you type `nx`, which runs the repository's own version of Nx                                                                                                                                                         |
-| `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before anything else, since the just commands run on it                                                                                                                            |
-| `just repo-wire --quiet`                                                                  | Prints nothing if `config/local.json` exists and the HTTPS dev cert is already trusted                                                                                                                                    |
-| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                                                          |
-| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                                                    |
-| `just repo-wire`                                                                          | Creates `config/local.json` if it's missing, and creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                              |
-| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                                                     |
-| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                                                      |
+| Command                                                                                   | What it does                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brew install just`                                                                       | Installs just, version 1.47 or later, which runs the `just` commands                                                                                                                           |
+| `just`                                                                                    | Lists the `just` commands                                                                                                                                                                      |
+| `just machine-check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, or Nx that's unavailable, and a Podman VM that's missing or has too little memory |
+| `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                   |
+| `npx nx repo-check commands`                                                              | Reports an invalid or missing `config/local.json`, and an untrusted HTTPS dev cert on macOS, each with its fix                                                                                 |
+| `npx nx session-check commands`                                                           | Reports a container runtime that isn't running, naming `just session-up`                                                                                                                       |
+| `npm install --global nx`                                                                 | Lets you type `nx`, which runs the repository's own version of Nx                                                                                                                              |
+| `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before anything else, since the just commands run on it                                                                                                 |
+| `just repo-wire --quiet`                                                                  | Prints nothing if `config/local.json` exists and the HTTPS dev cert is already trusted                                                                                                         |
+| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                               |
+| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                         |
+| `just repo-wire`                                                                          | Creates `config/local.json` if it's missing, and creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                   |
+| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                          |
+| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                           |
 
 ### Secrets with SOPS
 
@@ -47,7 +47,9 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 | `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                            |
 | `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                           |
 | `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore |
-| `just session-up`                         | Starts the Podman VM (macOS), and signs in to AWS if you have the profile and your session has expired                                              |
+| `just session-up`                         | Starts the Podman VM (macOS), and signs in to the AWS profile in `config/local.json`'s `ops` section, if you have one and your session has expired  |
+| `just env-show`                           | Shows the target environment, and where it comes from                                                                                               |
+| `just env-switch dev`                     | Selects the target environment, in `config/local.json`                                                                                              |
 | `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                        |
 | `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                    |
 | `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI and OpenTofu commands at `dev`                                                                                                       |
@@ -206,6 +208,17 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 | `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`     |
 
 ### Any configuration (`dns` as the example)
+
+`infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform` have these targets. They use the `ops` section's AWS profile and target environment, and their secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
+
+```sh
+npx nx ops-check commands
+npx nx plan infra-dns
+npx nx apply infra-dns --no-tui
+npx nx destroy infra-dns --no-tui
+```
+
+Every configuration, directly:
 
 ```sh
 sops exec-env secrets/dev.enc.yaml 'tofu -chdir=infra/dns init -var-file=dev.tfvars'

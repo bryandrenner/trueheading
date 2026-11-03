@@ -15,11 +15,12 @@ const TYPES = ['object', 'string'] as const
 // These describe a schema, and don't affect what it accepts.
 const ANNOTATIONS = ['$schema', '$id', 'title', 'description']
 
-const CONSTRAINTS = ['type', 'properties', 'additionalProperties']
+const CONSTRAINTS = ['type', 'properties', 'required', 'additionalProperties']
 
 interface JsonSchema {
   readonly type?: (typeof TYPES)[number]
   readonly properties?: Readonly<Record<string, JsonSchema>>
+  readonly required?: readonly string[]
   readonly additionalProperties?: false
 }
 
@@ -52,7 +53,7 @@ function parseSchema(schema: JsonObject): JsonSchema {
     }
   }
 
-  const { type, properties, additionalProperties } = schema
+  const { type, properties, required, additionalProperties } = schema
   if (type !== undefined && !TYPES.some((name) => name === type)) {
     throw new UnsupportedSchemaError(`type ${JSON.stringify(type)}`)
   }
@@ -63,6 +64,16 @@ function parseSchema(schema: JsonObject): JsonSchema {
   }
   if (properties !== undefined && !isJsonObject(properties)) {
     throw new UnsupportedSchemaError(`properties ${JSON.stringify(properties)}`)
+  }
+
+  if (
+    required !== undefined &&
+    !(
+      Array.isArray(required) &&
+      required.every((name) => typeof name === 'string')
+    )
+  ) {
+    throw new UnsupportedSchemaError(`required ${JSON.stringify(required)}`)
   }
 
   for (const property of Object.values(properties ?? {})) {
@@ -87,9 +98,15 @@ function issuesIn(value: unknown, schema: JsonSchema, path: string): string[] {
     return []
   }
 
+  const pathTo = (name: string): string =>
+    path === '' ? name : `${path}.${name}`
+  const missing = (schema.required ?? [])
+    .filter((name) => !Object.hasOwn(value, name))
+    .map((name) => `${pathTo(name)} is required`)
+
   const properties = schema.properties ?? {}
-  return Object.entries(value).flatMap(([name, property]) => {
-    const propertyPath = path === '' ? name : `${path}.${name}`
+  const present = Object.entries(value).flatMap(([name, property]) => {
+    const propertyPath = pathTo(name)
     const propertySchema = Object.hasOwn(properties, name)
       ? properties[name]
       : undefined
@@ -100,6 +117,7 @@ function issuesIn(value: unknown, schema: JsonSchema, path: string): string[] {
       ? [`${propertyPath} isn't a known setting`]
       : []
   })
+  return [...missing, ...present]
 }
 
 function describe(path: string): string {

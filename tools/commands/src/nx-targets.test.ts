@@ -203,6 +203,53 @@ describe('what needs containers', () => {
   )
 })
 
+describe('the ops targets', () => {
+  const ROOTS = [
+    'infra-cost-alerts',
+    'infra-dns',
+    'infra-network',
+    'infra-platform',
+  ]
+  const ACTIONS = ['plan', 'apply', 'destroy']
+
+  it.each(ROOTS.flatMap((root) => ACTIONS.map((action) => [root, action])))(
+    '%s checks access before its %s',
+    (root = '', action = '') => {
+      expect(target(root, action).dependsOn).toEqual([check('ops-check')])
+    },
+  )
+
+  // Its first run uses a local backend, so it keeps its documented manual flow.
+  // Each deployable's configuration is applied through its own deploy.
+  it.each(['infra-bootstrap', 'infra-api', 'infra-public-website'])(
+    '%s has none of them',
+    (project) => {
+      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toEqual(
+        expect.arrayContaining(['plan']),
+      )
+      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toContain('apply')
+      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toContain('destroy')
+    },
+  )
+
+  it.each(ACTIONS)(
+    'runs %s through its script, and never caches it',
+    (action) => {
+      const defaults = (
+        NX_JSON.targetDefaults as unknown as Record<
+          string,
+          { command: string; cache: boolean }
+        >
+      )[action]
+
+      expect(defaults?.cache).toBe(false)
+      expect(defaults?.command).toBe(
+        `node tools/commands/src/tofu.ts ${action} {projectRoot} --secrets`,
+      )
+    },
+  )
+})
+
 describe('the clean target', () => {
   // `just clean` runs this target in every project, and `nx run-many` silently
   // skips a project without it, which would leave its output.

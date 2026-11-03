@@ -16,6 +16,10 @@
       "command": "node {projectRoot}/src/machine-check.ts --quiet",
       "cache": false
     },
+    "ops-check": {
+      "command": "node {projectRoot}/src/ops-check.ts",
+      "cache": false
+    },
     "repo-check": {
       "command": "node {projectRoot}/src/repo-check.ts",
       "cache": false

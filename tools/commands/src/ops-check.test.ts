@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest'
+import { check, main, type OpsInputs } from './ops-check.ts'
+import {
+  CommandFailedError,
+  type Terminal,
+  type Workstation,
+} from './workstation.ts'
+
+const ROLE_ARN =
+  'arn:aws:sts::227855172567:assumed-role/b2c-starter-dev-deploy/GitHubActions\n'
+
+interface State {
+  isContinuousIntegration?: boolean
+  commands?: readonly string[]
+  signedIn?: boolean
+  arn?: string
+  cannotReachAws?: boolean
+}
+
+class FakeWorkstation implements Workstation {
+  readonly calls: string[] = []
+  private readonly state: State
+
+  constructor(state: State = {}) {
+    this.state = state
+  }
+
+  operatingSystem(): string {
+    return 'darwin'
+  }
+
+  isContinuousIntegration(): boolean {
+    return this.state.isContinuousIntegration ?? false
+  }
+
+  nodeVersion(): string {
+    return '26.12.1'
+  }
+
+  requiredNodeVersion(): string {
+    return '26.12.1'
+  }
+
+  hasCommand(command: string): boolean {
+    return (this.state.commands ?? ['aws', 'sops', 'jq']).includes(command)
+  }
+
+  output(...command: readonly string[]): string {
+    this.calls.push(command.join(' '))
+    if (this.state.cannotReachAws) {
+      throw new CommandFailedError(command)
+    }
+    return this.state.arn ?? ROLE_ARN
+  }
+
+  succeeds(...command: readonly string[]): boolean {
+    this.calls.push(command.join(' '))
+    return this.state.signedIn ?? true
+  }
+}
+
+function inputs(overrides: Partial<OpsInputs> = {}): OpsInputs {
+  return {
+    localConfig: {
+      status: 'valid',
+      settings: { ops: { awsProfile: 'acme-dev', environment: 'dev' } },
+    },
+    deployEnv: undefined,
+    hasFile: () => true,
+    ...overrides,
+  }
+}
+
+function problems(workstation: Workstation, opsInputs: OpsInputs): string[] {
+  return [...check(workstation, opsInputs)]
+    .filter(({ isProblem }) => isProblem)
+    .map(({ message }) => message)
+}
+
+describe('on a workstation', () => {
+  it('has no problems when everything is ready', () => {
+    expect(problems(new FakeWorkstation(), inputs())).toEqual([])
+  })
+
+  it('names the section to add, and looks no further, without one', () => {
+    const workstation = new FakeWorkstation()
+
+    const found = problems(
+      workstation,
+      inputs({ localConfig: { status: 'valid', settings: {} } }),
+    )
+
+    expect(found).toHaveLength(1)
+    expect(found[0]).toContain('"ops":')
+    expect(workstation.calls).toEqual([])
+  })
+
+  it.each(['aws', 'sops'])('names %s when it is missing', (tool) => {
+    const found = problems(
+      new FakeWorkstation({
+        commands: ['aws', 'sops'].filter((name) => name !== tool),
+      }),
+      inputs(),
+    )
+
+    expect(found).toEqual([expect.stringContaining(`${tool} is unavailable`)])
+  })
+
+  it('does not need jq', () => {
+    expect(
+      problems(new FakeWorkstation({ commands: ['aws', 'sops'] }), inputs()),
+    ).toEqual([])
+  })
+
+  it('names the secrets file of the target environment', () => {
+    const found = problems(
+      new FakeWorkstation(),
+      inputs({ deployEnv: 'staging', hasFile: () => false }),
+    )
+
+    expect(found).toEqual([expect.stringContaining('secrets/staging.enc.yaml')])
+  })
+
+  it('checks the profile, and names session-up if it has expired', () => {
+    const workstation = new FakeWorkstation({ signedIn: false })
+
+    expect(problems(workstation, inputs())).toEqual([
+      "The AWS profile acme-dev isn't signed in. Sign in with: just session-up",
+    ])
+    expect(workstation.calls).toEqual([
+      'aws sts get-caller-identity --profile acme-dev',
+    ])
+  })
+
+  it('reports missing aws once, and never runs it', () => {
+    const workstation = new FakeWorkstation({ commands: ['sops'] })
+
+    expect(problems(workstation, inputs())).toHaveLength(1)
+    expect(workstation.calls).toEqual([])
+  })
+})
+
+describe('in CI', () => {
+  const ci = inputs({ localConfig: { status: 'missing' }, deployEnv: 'dev' })
+
+  function inCi(state: State = {}): FakeWorkstation {
+    return new FakeWorkstation({ isContinuousIntegration: true, ...state })
+  }
+
+  it('has no problems as the environment’s deploy role', () => {
+    expect(problems(inCi({ commands: ['aws', 'jq'] }), ci)).toEqual([])
+  })
+
+  it('needs DEPLOY_ENV', () => {
+    expect(problems(inCi(), { ...ci, deployEnv: undefined })).toEqual([
+      expect.stringContaining('DEPLOY_ENV'),
+    ])
+  })
+
+  it('needs jq', () => {
+    expect(problems(inCi({ commands: ['aws'] }), ci)).toEqual([
+      expect.stringContaining('jq is unavailable'),
+    ])
+  })
+
+  it('needs no secrets file', () => {
+    expect(problems(inCi(), { ...ci, hasFile: () => false })).toEqual([])
+  })
+
+  it('refuses another environment’s role', () => {
+    const found = problems(
+      inCi({
+        arn: 'arn:aws:sts::1:assumed-role/b2c-starter-prod-deploy/GitHubActions',
+      }),
+      ci,
+    )
+
+    expect(found).toEqual([
+      expect.stringContaining('rather than b2c-starter-dev-deploy'),
+    ])
+  })
+
+  it('refuses a role whose name only starts the same way', () => {
+    expect(
+      problems(
+        inCi({
+          arn: 'arn:aws:sts::1:assumed-role/b2c-starter-dev-deploy-old/s',
+        }),
+        ci,
+      ),
+    ).toHaveLength(1)
+  })
+
+  it('says so when it is not signed in', () => {
+    expect(problems(inCi({ cannotReachAws: true }), ci)).toEqual([
+      "CI isn't signed in to AWS, as b2c-starter-dev-deploy.",
+    ])
+  })
+})
+
+describe('main', () => {
+  function run(
+    workstation: Workstation,
+    opsInputs: OpsInputs,
+    ...args: string[]
+  ): { exitCode: number; stdout: string; stderr: string } {
+    const out: string[] = []
+    const err: string[] = []
+    const terminal: Terminal = {
+      out: (line) => out.push(line),
+      err: (line) => err.push(line),
+    }
+    const exitCode = main(args, workstation, () => opsInputs, terminal)
+    return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+  }
+
+  it('exits zero when everything is ready', () => {
+    expect(run(new FakeWorkstation(), inputs()).exitCode).toBe(0)
+  })
+
+  it('prints nothing with --quiet when everything is ready', () => {
+    expect(run(new FakeWorkstation(), inputs(), '--quiet')).toEqual({
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+    })
+  })
+
+  it('exits nonzero, naming the fix', () => {
+    const result = run(new FakeWorkstation({ signedIn: false }), inputs())
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('just session-up')
+  })
+})

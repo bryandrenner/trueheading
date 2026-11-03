@@ -68,6 +68,37 @@ describe('validate', () => {
     ])
   })
 
+  it('names each required property that is missing', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        ops: {
+          type: 'object',
+          required: ['awsProfile', 'environment'],
+          properties: {
+            awsProfile: { type: 'string' },
+            environment: { type: 'string' },
+          },
+        },
+      },
+    }
+
+    expect(validate({}, schema)).toEqual([])
+    expect(validate({ ops: { awsProfile: 'a' } }, schema)).toEqual([
+      'ops.environment is required',
+    ])
+    expect(validate({ ops: {} }, schema)).toEqual([
+      'ops.awsProfile is required',
+      'ops.environment is required',
+    ])
+  })
+
+  it('names a required property at the top level', () => {
+    expect(validate({}, { type: 'object', required: ['name'] })).toEqual([
+      'name is required',
+    ])
+  })
+
   it('sees a property named __proto__', () => {
     const value: unknown = JSON.parse('{ "__proto__": "a" }')
 
@@ -75,7 +106,13 @@ describe('validate', () => {
   })
 
   it.each([
-    ['a keyword it does not know', { required: ['name'] }, 'required'],
+    ['a keyword it does not know', { minimum: 1 }, 'minimum'],
+    ['required that is not a list of names', { required: 'a' }, 'required "a"'],
+    [
+      'a required list holding other than names',
+      { required: [1] },
+      'required [1]',
+    ],
     ['a type it does not know', { type: 'number' }, 'number'],
     ['a schema for additional properties', { additionalProperties: {} }, '{}'],
     [

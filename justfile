@@ -70,16 +70,19 @@ deps-upgrade: (deps-restore "--quiet")
     @npm update --no-audit --no-fund
     @node tools/commands/src/dotnet-deps-upgrade.ts
 
-# Starts Podman and signs in to AWS, unless they already are. --quiet prints nothing if they are.
+# Starts Podman, and signs in to AWS if you deploy, unless they already are. --quiet prints nothing if they are.
 [group('session')]
 [no-exit-message]
 session-up *flags: (machine-check "--quiet") start-podman sign-in-to-aws
     @[ "{{ flags }}" = --quiet ] || echo "==> The session is up"
 
-# Stops the Podman machine, which ends the containers in it.
+# Failing to sign out doesn't stop this from stopping the Podman machine.
+
+# Signs out of AWS, and stops the Podman machine, which ends the containers in it.
 [group('session')]
 [no-exit-message]
 session-down:
+    -@node tools/commands/src/aws-session.ts sign-out
     @[ "$(uname)" != Darwin ] \
         || ! podman --version | grep -q '^podman' \
         || [ "$(podman machine inspect --format '{{{{.State}}')" != running ] \
@@ -95,14 +98,11 @@ start-podman:
         || [ "$(podman machine inspect --format '{{{{.State}}')" = running ] \
         || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
 
-# Only operators have this profile, so it's not a problem to be without it. See
-# docs/bootstrap.md.
+# Only for a contributor with an `ops` section in config/local.json.
 [private]
 [no-exit-message]
 sign-in-to-aws:
-    @! aws configure list-profiles | grep -qx b2c-starter-dev \
-        || aws sts get-caller-identity --profile b2c-starter-dev >/dev/null 2>&1 \
-        || aws sso login --sso-session b2c-starter
+    @node tools/commands/src/aws-session.ts sign-in
 
 # Brings dependencies up to date, after pulling or switching branches. --quiet prints nothing if they are.
 [group('entry points')]
@@ -134,6 +134,18 @@ alias run := start
 [no-exit-message]
 start tui="": (deps-restore "--quiet")
     @npx nx start app-host {{ tui }}
+
+# Shows the target environment.
+[group('target environment')]
+[no-exit-message]
+env-show:
+    @node tools/commands/src/target-environment.ts show
+
+# Selects the target environment, changing only its field in config/local.json.
+[group('target environment')]
+[no-exit-message]
+env-switch name:
+    @node tools/commands/src/target-environment.ts switch {{ name }}
 
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from

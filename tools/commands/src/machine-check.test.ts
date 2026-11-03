@@ -7,9 +7,9 @@ import {
 } from './workstation.ts'
 
 // Spelled out, rather than imported, so that dropping a tool fails.
-const EVERY_TOOL = ['podman', 'dotnet', 'tofu', 'aws', 'sops', 'gh', 'jq', 'nx']
+const EVERY_TOOL = ['podman', 'dotnet', 'tofu', 'nx']
 
-const ALL_BUT_GH = EVERY_TOOL.filter((tool) => tool !== 'gh')
+const ALL_BUT_NX = EVERY_TOOL.filter((tool) => tool !== 'nx')
 
 interface PodmanMachine {
   State: string
@@ -139,49 +139,12 @@ describe('the tools', () => {
 
   it('reports only the tools that are missing', () => {
     const workstation = new FakeWorkstation({
-      commands: ALL_BUT_GH,
+      commands: ALL_BUT_NX,
       machine: podmanMachine(),
     })
 
-    expect(problemsOn(workstation)).toEqual(['gh is unavailable'])
+    expect(problemsOn(workstation)).toEqual(['nx is unavailable'])
   })
-})
-
-describe('the tools in CI', () => {
-  const ALL_BUT_WHAT_CI_LACKS = EVERY_TOOL.filter((tool) => tool !== 'sops')
-
-  it('does not need SOPS', () => {
-    const findings = [
-      ...check(
-        new FakeWorkstation({
-          operatingSystem: 'linux',
-          isContinuousIntegration: true,
-          commands: ALL_BUT_WHAT_CI_LACKS,
-        }),
-      ),
-    ]
-
-    expect(findings.filter(({ isProblem }) => isProblem)).toEqual([])
-  })
-
-  it.each(ALL_BUT_WHAT_CI_LACKS)(
-    'still reports %s when it is missing',
-    (tool) => {
-      const findings = [
-        ...check(
-          new FakeWorkstation({
-            operatingSystem: 'linux',
-            isContinuousIntegration: true,
-            commands: ALL_BUT_WHAT_CI_LACKS.filter((other) => other !== tool),
-          }),
-        ),
-      ]
-
-      expect(findings.filter(({ isProblem }) => isProblem)).toEqual([
-        { message: `${tool} is unavailable`, isProblem: true },
-      ])
-    },
-  )
 })
 
 describe('the Podman machine', () => {
@@ -216,7 +179,7 @@ describe('the Podman machine', () => {
   })
 
   it('reports missing Podman once, and never runs it', () => {
-    const workstation = new FakeWorkstation({ commands: ['gh'] })
+    const workstation = new FakeWorkstation({ commands: ['nx'] })
 
     expect(
       problemsOn(workstation).filter((problem) =>
@@ -258,7 +221,7 @@ describe('main', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Node 26.12.1 is active')
-    expect(result.stdout).toContain('gh is available')
+    expect(result.stdout).toContain('nx is available')
     expect(result.stdout).toContain('The Podman machine has enough memory')
     expect(result.stdout).toContain('No problems found')
     expect(result.stderr).toBe('')
@@ -276,24 +239,24 @@ describe('main', () => {
 
   it('prints a problem among the rest, and exits nonzero', () => {
     const result = run(
-      new FakeWorkstation({ commands: ALL_BUT_GH, machine: podmanMachine() }),
+      new FakeWorkstation({ commands: ALL_BUT_NX, machine: podmanMachine() }),
     )
 
     expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('jq is available')
+    expect(result.stdout).toContain('tofu is available')
     expect(result.stdout).not.toContain('No problems found')
-    expect(result.stderr).toContain('Problem: gh is unavailable')
+    expect(result.stderr).toContain('Problem: nx is unavailable')
   })
 
   it('prints only the problem with --quiet, and exits nonzero', () => {
     const result = run(
-      new FakeWorkstation({ commands: ALL_BUT_GH, machine: podmanMachine() }),
+      new FakeWorkstation({ commands: ALL_BUT_NX, machine: podmanMachine() }),
       '--quiet',
     )
 
     expect(result.exitCode).toBe(1)
     expect(result.stdout).toBe('')
-    expect(result.stderr).toContain('Problem: gh is unavailable')
+    expect(result.stderr).toContain('Problem: nx is unavailable')
     expect(result.stderr).toContain('CONTRIBUTING.md')
   })
 
