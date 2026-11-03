@@ -15,7 +15,7 @@ export interface RunningContainer {
 }
 
 /**
- * The local image that `nx image <project>` builds: named for the project
+ * The local image that `nx package <project>` builds: named for the project
  * with the `b2c-starter-` prefix, and tagged with `HEAD`'s full SHA.
  */
 export async function localImage(project: string): Promise<string> {
@@ -69,7 +69,7 @@ async function assertImageExists(image: string): Promise<void> {
     await podman('image', 'exists', image)
   } catch (error) {
     throw new Error(
-      `Podman has no image ${image}. Build it with \`npx nx image <project>\`, and check that Podman is running.`,
+      `Podman has no image ${image}. Build it with \`npx nx package <project>\`, and check that Podman is running.`,
       { cause: error },
     )
   }

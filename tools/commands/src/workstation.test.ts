@@ -1,9 +1,23 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CommandFailedError, HostWorkstation } from './workstation.ts'
 
 describe('HostWorkstation', () => {
   const workstation = new HostWorkstation()
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['true', true],
+    ['1', true],
+    ['', false],
+  ])('treats CI set to "%s" as CI: %s', (value, expected) => {
+    vi.stubEnv('CI', value)
+
+    expect(workstation.isContinuousIntegration()).toBe(expected)
+  })
 
   it('finds commands on the PATH', () => {
     expect(workstation.hasCommand('sh')).toBe(true)

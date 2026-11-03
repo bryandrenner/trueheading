@@ -10,7 +10,7 @@
     <OpenApiGenerateDocumentsOptions>--file-name api</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <!--
-    The image, which `nx image api` publishes to Podman, tagged with the
+    The image, which `nx package api` publishes to Podman, tagged with the
     commit's SHA. The base image is chiseled, so it has no shell or package
     manager, and runs as the non-root `app` user. It's pinned by tag and
     digest, so update both together. Chiseled images have no ICU, so the API

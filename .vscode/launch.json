@@ -25,11 +25,11 @@
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
-      // use C# Dev Kit's gutter icons, after `npx nx image api`.
+      // use C# Dev Kit's gutter icons, after `npx nx package api`.
       "name": "api: image tests",
       "type": "dotnet",
       "request": "launch",
-      "preLaunchTask": "api: image",
+      "preLaunchTask": "api: package",
       "projectPath": "${workspaceFolder}/apps/api-image-tests/B2cStarter.Api.Image.Tests.csproj"
     },
     {
@@ -80,7 +80,7 @@
       "name": "public-website: image tests",
       "type": "node",
       "request": "launch",
-      "preLaunchTask": "public-website: image",
+      "preLaunchTask": "public-website: package",
       "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
       "args": ["run", "--project", "image"],
       "cwd": "${workspaceFolder}/apps/public-website",
@@ -105,7 +105,7 @@
     {
       // Runs the test file open in the editor. To debug the test at the
       // cursor, use the Vitest extension's gutter icons instead. An image
-      // test needs the image built first, by `npx nx image public-website`.
+      // test needs the image built first, by `npx nx package public-website`.
       "name": "public-website: tests in current file",
       "type": "node",
       "request": "launch",

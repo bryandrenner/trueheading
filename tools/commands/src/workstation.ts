@@ -15,6 +15,7 @@ export const MACOS = 'darwin'
 /** The workstation. It only reads, so that a check can't change it. */
 export interface Workstation {
   operatingSystem(): string
+  isContinuousIntegration(): boolean
   nodeVersion(): string
   requiredNodeVersion(): string
   hasCommand(command: string): boolean
@@ -38,6 +39,10 @@ export class CommandFailedError extends Error {
 export class HostWorkstation implements Workstation {
   operatingSystem(): string {
     return process.platform
+  }
+
+  isContinuousIntegration(): boolean {
+    return (process.env['CI'] ?? '') !== ''
   }
 
   nodeVersion(): string {

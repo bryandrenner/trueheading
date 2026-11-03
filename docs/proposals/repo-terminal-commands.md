@@ -246,7 +246,9 @@ It compares only the running Node version, down to the patch, so it doesn't care
 
 It finds CLIs by looking them up on the `PATH` rather than running them, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
 
-With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this.
+With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
+
+In CI, it doesn't require OpenTofu or SOPS, since runners don't have them, and CI doesn't use them yet. It runs OpenTofu in a container, and reads no secrets. OpenTofu's exception ends when CI runs `syntax-check`, which needs it, and SOPS's when it moves to `ops-check`.
 
 - **Usage:** `just machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
 - **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
@@ -488,8 +490,10 @@ Compiles or transpiles a project, after building the projects it depends on.
 
 Creates a deployment artifact or a publishable package.
 
+In this repository, each deployable's is its image, tagged with `HEAD`'s full SHA. The API's depends on `restore` rather than `build`, since `dotnet publish` compiles it again, in Release, and wouldn't use a Debug build.
+
 - **Usage:** `nx package <project>` · all: `nx run-many -t package`
-- **Depends on:** `build`
+- **Depends on:** `build`, or `restore` where packaging compiles
 - **Similar:** .NET `dotnet publish`, `dotnet pack` · Node `npm pack`, esbuild bundles · Python `python -m build`, `uv build` · Rust `cargo package` · Go `goreleaser` · Containers `podman build`, `docker build`
 
 ## Database targets

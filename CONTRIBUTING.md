@@ -73,7 +73,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each tool that's unavailable. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
 
-   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself.
+   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself. `build`, `restore`, and `package` run it first too, as an Nx task, which prints only problems. In CI, it doesn't require OpenTofu or SOPS, which CI's runners don't have, and CI doesn't need yet.
 
 5. **Trust the HTTPS development certificate.**
 
@@ -518,18 +518,18 @@ This is performed as a part of `just verify` and `npm run ci`.
 **Build, test, and scan a deployable's image:**
 
 ```sh
-npx nx image public-website
+npx nx package public-website
 npx nx image-test public-website
 npx nx scan-image public-website
 
-npx nx image api
+npx nx package api
 npx nx image-test api-image-tests
 npx nx scan-image api
 ```
 
 These are performed as a part of `npm run ci`, and need Podman running.
 
-- `image` builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's is published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
+- `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's is published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
 - `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's are in [apps/api-image-tests](apps/api-image-tests). In VS Code, the **public-website: image tests** and **api: image tests** configurations build the image, then debug these tests.
 - `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it. It's defined once, in `targetDefaults` in [nx.json](nx.json).
 

@@ -14,7 +14,7 @@ export default getViteConfig({
         },
       },
       {
-        // Runs the image built by `nx image public-website`, with Podman.
+        // Runs the image built by `nx package public-website`, with Podman.
         extends: true,
         test: {
           name: 'image',

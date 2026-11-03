@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Tests the API's image, as `nx image api` builds it, by running it with
+    Tests the API's image, as `nx package api` builds it, by running it with
     Podman. It references no project, since it only calls the container.
   -->
   <PropertyGroup>

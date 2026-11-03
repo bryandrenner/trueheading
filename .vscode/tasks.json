@@ -4,15 +4,15 @@
   // until you quit it, so these skip the UI.
   "tasks": [
     {
-      "label": "api: image",
+      "label": "api: package",
       "type": "shell",
-      "command": "npx nx image api --no-tui",
+      "command": "npx nx package api --no-tui",
       "problemMatcher": []
     },
     {
-      "label": "public-website: image",
+      "label": "public-website: package",
       "type": "shell",
-      "command": "npx nx image public-website --no-tui",
+      "command": "npx nx package public-website --no-tui",
       "problemMatcher": []
     }
   ]

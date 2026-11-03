@@ -32,6 +32,7 @@ function podmanMachine(memoryMib = 4096, state = 'stopped'): PodmanMachine {
 
 interface WorkstationState {
   operatingSystem?: string
+  isContinuousIntegration?: boolean
   nodeVersion?: string
   commands?: readonly string[]
   podmanVersion?: string
@@ -50,6 +51,10 @@ class FakeWorkstation implements Workstation {
 
   operatingSystem(): string {
     return this.state.operatingSystem ?? 'darwin'
+  }
+
+  isContinuousIntegration(): boolean {
+    return this.state.isContinuousIntegration ?? false
   }
 
   nodeVersion(): string {
@@ -150,6 +155,45 @@ describe('the tools', () => {
 
     expect(problemsOn(workstation)).toEqual(['gh is unavailable'])
   })
+})
+
+describe('the tools in CI', () => {
+  const ALL_BUT_WHAT_CI_LACKS = EVERY_TOOL.filter(
+    (tool) => tool !== 'tofu' && tool !== 'sops',
+  )
+
+  it('does not need OpenTofu or SOPS', () => {
+    const findings = [
+      ...check(
+        new FakeWorkstation({
+          operatingSystem: 'linux',
+          isContinuousIntegration: true,
+          commands: ALL_BUT_WHAT_CI_LACKS,
+        }),
+      ),
+    ]
+
+    expect(findings.filter(({ isProblem }) => isProblem)).toEqual([])
+  })
+
+  it.each(ALL_BUT_WHAT_CI_LACKS)(
+    'still reports %s when it is missing',
+    (tool) => {
+      const findings = [
+        ...check(
+          new FakeWorkstation({
+            operatingSystem: 'linux',
+            isContinuousIntegration: true,
+            commands: ALL_BUT_WHAT_CI_LACKS.filter((other) => other !== tool),
+          }),
+        ),
+      ]
+
+      expect(findings.filter(({ isProblem }) => isProblem)).toEqual([
+        { message: `${tool} is unavailable`, isProblem: true },
+      ])
+    },
+  )
 })
 
 describe('the Podman machine', () => {

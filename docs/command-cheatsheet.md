@@ -111,14 +111,14 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 
 | Command                                                                       | What it does                                                                         |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npx nx image public-website`                                                 | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
+| `npx nx package public-website`                                               | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
 | `just image-test`                                                             | Starts Podman if needed, then builds, runs, and tests every deployable's image       |
 | `just image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
 | `npx nx scan-image public-website`                                            | Builds the image and scans its packages with OSV-Scanner                             |
 | `npx nx push-image public-website`                                            | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials             |
 | `npx nx roll-out public-website --environment=dev`                            | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
 | `DEPLOYED_URL=https://b2cstarter.drenner.tech just smoke-test public-website` | Checks that the deployed homepage is served                                          |
-| `npx nx image api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
+| `npx nx package api`                                                          | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
 | `just image-test api`                                                         | Builds, runs, and tests the API's image                                              |
 | `npx nx scan-image api`                                                       | Builds the API's image and scans its packages with OSV-Scanner                       |
 | `npx nx push-image api`                                                       | Builds, tests, scans, and pushes the API's image to ECR; needs AWS credentials       |

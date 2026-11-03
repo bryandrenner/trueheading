@@ -9,10 +9,14 @@
     },
     "clean": {},
     "debug": {},
-    "image": {
+    "package": {
       "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["restore"],
+      "dependsOn": [
+        "restore",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
       "cache": false
     },
     "push-image": {

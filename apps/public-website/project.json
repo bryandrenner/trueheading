@@ -5,6 +5,7 @@
     "build": {
       "command": "astro build",
       "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": true,
       "inputs": ["production"],
       "outputs": ["{projectRoot}/dist"]
@@ -23,16 +24,20 @@
       ],
       "continuous": true
     },
-    "image": {
-      "command": "podman build --file Containerfile --tag b2c-starter-{projectName}:$(git rev-parse HEAD) .",
-      "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["build"],
-      "cache": false
-    },
     "image-test": {
       "command": "vitest run --project image",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["image"],
+      "dependsOn": ["package"],
+      "cache": false
+    },
+    "package": {
+      "command": "podman build --file Containerfile --tag b2c-starter-{projectName}:$(git rev-parse HEAD) .",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
       "cache": false
     },
     "push-image": {},

@@ -1,7 +1,7 @@
 namespace B2cStarter.Api.Image.Tests;
 
 /// <summary>
-/// Runs the API's image, as <c>nx image api</c> built it for <c>HEAD</c>, in a
+/// Runs the API's image, as <c>nx package api</c> built it for <c>HEAD</c>, in a
 /// container, once for a test class, and removes the container after its last
 /// test. The container gets only the settings that the task definition in
 /// <c>apps/api/infra/service.tf</c> sets, and publishes its port on loopback.
@@ -91,7 +91,7 @@ public sealed class ApiContainerFixture : IAsyncLifetime
         }
     }
 
-    // Named as `nx image api` tags it.
+    // Named as `nx package api` tags it.
     private static async Task<string> LocalImageAsync(CancellationToken cancellationToken)
     {
         var commit = (
@@ -107,7 +107,7 @@ public sealed class ApiContainerFixture : IAsyncLifetime
         if (exists.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"Podman has no image {image}. Build it with `npx nx image api`, and check that Podman is running."
+                $"Podman has no image {image}. Build it with `npx nx package api`, and check that Podman is running."
             );
         }
 

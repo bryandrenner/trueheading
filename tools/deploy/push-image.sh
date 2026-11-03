@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pushes a deployable's image, as `nx image` built it for HEAD, to the
+# Pushes a deployable's image, as `nx package` built it for HEAD, to the
 # deployable's registry in the environment's account, tagged with HEAD's full
 # SHA. Tags are immutable, so if the registry already has the tag, it pushes
 # nothing. The `push-image` Nx target runs it, after testing and scanning the
@@ -24,7 +24,7 @@ main() {
 
   cd "$(dirname "$0")/../.."
 
-  # `nx image` includes uncommitted changes, though the tag names only HEAD.
+  # `nx package` includes uncommitted changes, though the tag names only HEAD.
   # Once pushed, the tag would name those changes for good.
   if [[ -n $(git status --porcelain) ]]; then
     fail "The working tree has uncommitted changes, which the image may include. Commit or stash them, then build the image again."
@@ -36,7 +36,7 @@ main() {
 
   local architecture
   architecture=$(podman image inspect --format '{{.Architecture}}' "$local_image") ||
-    fail "Podman has no image ${local_image}. Build it with: npx nx image ${deployable}"
+    fail "Podman has no image ${local_image}. Build it with: npx nx package ${deployable}"
   # The services run on x86-64 (see each deployable's infra/ folder), which
   # CI's runners build for. An image built on an Arm workstation would never start.
   if [[ $architecture != amd64 ]]; then

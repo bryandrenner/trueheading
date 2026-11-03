@@ -1,5 +1,5 @@
 # Serves the static site that `nx build public-website` writes to `dist/`.
-# Built from this folder, with any OCI builder, by `nx image public-website`.
+# Built from this folder, with any OCI builder, by `nx package public-website`.
 #
 # nginx's mainline line, which nginx recommends over its stable line, pinned by
 # digest, so a moved tag can't change what's built. Update the tag and digest

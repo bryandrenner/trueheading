@@ -51,6 +51,29 @@ class NxTargetTests(unittest.TestCase):
                 depends_on = self.projects[host][nx_target]["dependsOn"]
                 self.assertLessEqual(checks, {json.dumps(d) for d in depends_on})
 
+    def test_a_package_checks_the_workstation_and_the_session(self) -> None:
+        # So that it fails naming the fix, rather than partway through a build.
+        for host in ("api", "public-website"):
+            with self.subTest(host=host):
+                depends_on = self.projects[host]["package"]["dependsOn"]
+                for check in ("machine-check", "session-check"):
+                    self.assertIn(
+                        {"projects": ["commands"], "target": check}, depends_on
+                    )
+
+    def test_each_build_and_restore_checks_the_workstation(self) -> None:
+        machine_check = {"projects": ["commands"], "target": "machine-check"}
+        self.assertIn(
+            machine_check, self.projects["public-website"]["build"]["dependsOn"]
+        )
+        nx_json = json.loads((REPOSITORY_ROOT / "nx.json").read_text())
+        for plugin in nx_json["plugins"]:
+            for nx_target in ("restore", "build"):
+                with self.subTest(include=plugin.get("include"), nx_target=nx_target):
+                    self.assertIn(
+                        machine_check, plugin["options"][nx_target]["dependsOn"]
+                    )
+
     def test_each_project_can_be_cleaned(self) -> None:
         # `just clean` runs this target in every project, and `nx run-many`
         # silently skips a project without it, which would leave its output.

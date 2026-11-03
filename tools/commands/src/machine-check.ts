@@ -50,6 +50,10 @@ const TOOLS = [
   'python3',
 ] as const
 
+// CI's runners don't have these, and it has no use for them yet, since it runs
+// OpenTofu in a container, and reads no secrets.
+const TOOLS_THAT_CI_LACKS: readonly string[] = ['tofu', 'sops']
+
 /** Checks this workstation, and returns the process's exit code. */
 export function main(
   args: readonly string[],
@@ -88,7 +92,10 @@ function checkNodeVersion(workstation: Workstation): Finding {
 }
 
 function* checkTools(workstation: Workstation): Generator<Finding> {
-  for (const command of TOOLS) {
+  const tools = workstation.isContinuousIntegration()
+    ? TOOLS.filter((command) => !TOOLS_THAT_CI_LACKS.includes(command))
+    : TOOLS
+  for (const command of tools) {
     yield workstation.hasCommand(command)
       ? fine(`${command} is available`)
       : problem(`${command} is unavailable`)
