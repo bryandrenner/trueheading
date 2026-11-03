@@ -117,9 +117,22 @@
       "console": "integratedTerminal"
     },
     {
-      // To debug the test at the cursor, use the Python extension's gutter
+      // To debug the test at the cursor, use the Vitest extension's gutter
       // icons instead.
       "name": "commands: tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run"],
+      "cwd": "${workspaceFolder}/tools/commands",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // To debug the test at the cursor, use the Python extension's gutter
+      // icons instead.
+      "name": "python-commands: tests",
       "type": "debugpy",
       "request": "launch",
       "module": "unittest",

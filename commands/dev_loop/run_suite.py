@@ -6,8 +6,7 @@ otherwise look like a passing test run.
 
 A target is named for what's tested, whichever project holds its tests, so a
 project needn't be registered here, as long as it follows the naming convention.
-See CONTRIBUTING.md. Each recipe's prerequisites have already run `just machine
-check`, so this needn't check the version of Python, as check.py does.
+See CONTRIBUTING.md.
 
 Usage, through the root justfile:
 

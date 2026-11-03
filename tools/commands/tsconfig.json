@@ -1,0 +1,10 @@
+{
+  // Only for type-checking. Node runs these scripts directly, stripping their
+  // types, and ignores this file.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["*.ts", "src/**/*.ts"]
+}

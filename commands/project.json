@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/nx/schemas/project-schema.json",
-  "name": "commands",
+  "name": "python-commands",
   "targets": {
     "clean": {},
     "test": {

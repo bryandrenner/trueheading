@@ -121,7 +121,7 @@ A check exists only where the failure it catches would otherwise surface late in
 
 | Target          | Passes when                                                                                                                                                              | Fails naming                                                     | Targets that depend on it                                                                                      |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `machine-check` | The running Node version matches `.nvmrc`, and every CLI contributors need is installed, including global npm packages such as Nx                                        | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
+| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
 | `repo-check`    | Dev certificates are trusted, local server routes are registered, and the [local configuration](#local-configuration) and local secret files exist and are valid         | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
 | `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                   | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
 | `ops-check`     | The local configuration has an `ops` section, every CLI that deployment needs is installed, such as the AWS CLI and OpenTofu, and the section's AWS profile is signed in | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
@@ -147,7 +147,7 @@ A target declares each check in its own `dependsOn`, even where that repeats acr
 
 Scripts are TypeScript, run directly by Node, which strips the types without compiling them. Node is the repository's one root prerequisite: without it, every command fails immediately, so no check is needed for its absence.
 
-- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `.nvmrc` pins a version that supports it. On an older Node, a script fails with an unknown file extension error rather than `machine-check`'s version message.
+- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `.nvmrc` pins an exact version that supports it. On an older Node, a script fails with an unknown file extension error rather than `machine-check`'s version message.
 - **Erasable syntax only.** Node removes types but doesn't transform code, so scripts can't use enums, namespaces with runtime code, parameter properties, or import aliases. The project's `tsconfig.json` sets `erasableSyntaxOnly` and `verbatimModuleSyntax`, so `typecheck` catches these, and type-only imports use `import type`.
 - **Explicit extensions.** Relative imports name the `.ts` file, such as `import { findCli } from './cli.ts'`, which `allowImportingTsExtensions` lets `tsc` accept.
 - **Bootstrap scripts.** Scripts that run before `deps-restore`, such as `machine-check`, import only Node's built-in modules, since no packages are installed yet.
@@ -233,18 +233,17 @@ Each scope runs a script in the [`commands` project](#commands-project). The `ma
 
 Reports whether the workstation has the tools every contributor needs, without changing anything. There are too many reasonable ways to install each tool for the repository to choose one, so contributors install them however they like. Tools that only deployment needs are checked by `ops-check` instead.
 
-| Finding                                                                                                   | Severity | Exit code  |
-| --------------------------------------------------------------------------------------------------------- | -------- | ---------- |
-| The running Node version doesn't match `.nvmrc`                                                           | Problem  | Nonzero    |
-| A CLI, global npm package, or container runtime (for example, Nx, the .NET SDK, or Podman) is unavailable | Problem  | Nonzero    |
-| The container runtime is misconfigured, such as with too little memory for the workload                   | Problem  | Nonzero    |
-| No runtime version manager (for example, nvm or mise) was found                                           | Warning  | Unaffected |
+| Finding                                                                                                   | Severity | Exit code |
+| --------------------------------------------------------------------------------------------------------- | -------- | --------- |
+| The running Node version doesn't exactly match `.nvmrc`                                                   | Problem  | Nonzero   |
+| A CLI, global npm package, or container runtime (for example, Nx, the .NET SDK, or Podman) is unavailable | Problem  | Nonzero   |
+| The container runtime is misconfigured, such as with too little memory for the workload                   | Problem  | Nonzero   |
 
-A missing version manager is only a warning, since a contributor may use one the check doesn't recognize, or manage the runtime some other way. Where a command fixes a finding, the report names it. When `CI` is set, it skips the version manager check.
+It compares only the running Node version, down to the patch, so it doesn't care how that version was installed or selected, and doesn't look for a version manager. `engines` in `package.json` names the same version, so npm and this check agree, and CI's workflows read `.nvmrc` themselves. A test keeps `engines` and every image with a Node base in step with `.nvmrc`. Where a command fixes a finding, the report names it.
 
-It finds CLIs by looking them up on the `PATH` rather than running them, so it stays quick enough to run at the head of every task graph. It inspects the container runtime's configuration only when the runtime is running, and doesn't start it.
+It finds CLIs by looking them up on the `PATH` rather than running them, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
 
-With `--quiet`, it prints only warnings and problems, so a healthy workstation prints nothing. Recipes that depend on it use this.
+With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this.
 
 - **Usage:** `just machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
 - **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`

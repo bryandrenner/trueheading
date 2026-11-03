@@ -23,6 +23,7 @@ class NxTargetTests(unittest.TestCase):
                 "commands",
                 "infra/*",
                 "libs/*",
+                "tools/commands",
             )
             for path in REPOSITORY_ROOT.glob(f"{pattern}/project.json")
             for project in [json.loads(path.read_text())]

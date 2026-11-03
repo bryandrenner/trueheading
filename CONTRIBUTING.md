@@ -31,20 +31,29 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    Homebrew also runs on Linux. To use another package manager, see [just's list of packages](https://just.systems/man/en/packages.html), and check that its version is recent enough, since some distributions' are older. To list the commands, run `just` with no arguments.
 
-2. **Install the tools.**
+2. **Install Node.**
+
+   Install the version in [.nvmrc](.nvmrc) however you like. The just commands run on it, so it comes first. [nvm](https://github.com/nvm-sh/nvm), fnm, and mise all read that file:
+
+   ```sh
+   nvm install
+   ```
+
+3. **Install the tools.**
 
    Install each of these however you like, such as with a package manager or the tool's own installer.
 
-   | Tool                                                     | What needs it                                                                                            | Required version                                                                                       |
-   | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-   | [nvm](https://github.com/nvm-sh/nvm)                     | Node. Or use fnm or mise, which also read `.nvmrc`.                                                      | Node's is in [.nvmrc](.nvmrc)                                                                          |
-   | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images                     |                                                                                                        |
-   | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                   | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
-   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just check`, and applying infrastructure | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
-   | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                   | 2                                                                                                      |
-   | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                                   |                                                                                                        |
-   | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                              |                                                                                                        |
-   | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                                    |                                                                                                        |
+   | Tool                                                     | What needs it                                                                                                                                                                                     | Required version                                                                                       |
+   | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+   | [Nx](https://nx.dev/docs/getting-started/installation)   | Running a project's commands as `nx <target> <project>`. Install it with `npm install --global nx`, again after changing Node with a version manager. It runs the repository's own version of Nx. | Any recent version                                                                                     |
+   | Python, as `python3`                                     | The scripts in [commands/dev_loop/](commands/dev_loop). Apple's Command Line Tools include it, and so do most current Linux distributions.                                                        | See [.python-version](.python-version)                                                                 |
+   | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images                                                                                                              |                                                                                                        |
+   | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                                                                                                            | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
+   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just check`, and applying infrastructure                                                                                          | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
+   | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                                                                                                            | 2                                                                                                      |
+   | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                                                                                                                            |                                                                                                        |
+   | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                                                                                                                       |                                                                                                        |
+   | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                                                                                                                             |                                                                                                        |
 
    On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
 
@@ -56,27 +65,15 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
-3. **Check the workstation.**
+4. **Check the workstation.**
 
    ```sh
    just machine check
    ```
 
-   This reports each tool that's unavailable as a problem. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem.
+   This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each tool that's unavailable. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
 
-   If it can't find nvm, fnm, or mise, it prints a warning, which doesn't affect its exit code, so you can use another Node version manager, or none. To print only warnings and problems, add `--quiet`.
-
-   It changes nothing, so it's safe to rerun, such as when a new tool is added here. It doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself.
-
-   It needs Python 3.9 or later, as `python3`. Apple's Command Line Tools include it, and so do most current Linux distributions. If you use [pyenv](https://github.com/pyenv/pyenv), [.python-version](.python-version) selects 3.9 in this repository, so install it first, with `pyenv install`. [uv](https://docs.astral.sh/uv/) reads that file too.
-
-4. **Install Node.**
-
-   If you just installed nvm, open a new shell first. Then install the version in [.nvmrc](.nvmrc):
-
-   ```sh
-   nvm install
-   ```
+   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself.
 
 5. **Trust the HTTPS development certificate.**
 
@@ -252,7 +249,8 @@ Tear down `dev`'s network, platform, and deployables' infrastructure when no one
 | [infra/platform/](infra/platform)                       | The environment's ECS cluster and its load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it.                                                                                                                                                                                                                                         |
 | [tools/](tools)                                         | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                  |
 | [tools/deploy/](tools/deploy)                           | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                |
-| [commands/](commands)                                   | The just commands, with a folder for each group, such as [commands/machine/](commands/machine), which holds `just machine check`, the Python script behind it, and that script's tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                            |
+| [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
+| [commands/](commands)                                   | The just commands, with a folder for each group, such as [commands/machine/](commands/machine), which holds `just machine check`. [commands/dev_loop/](commands/dev_loop) holds the Python scripts not yet moved to `tools/commands/`, in the `python-commands` Nx project.                                                                                                                       |
 | [docs/](docs)                                           | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                      |
 | [BannedSymbols.txt](BannedSymbols.txt)                  | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                          |
 | [B2cStarter.slnx](B2cStarter.slnx)                      | The .NET solution. Add each new .NET project to it.                                                                                                                                                                                                                                                                                                                                               |
@@ -273,7 +271,8 @@ Conventions:
 - `just run` and `just debug` find a host by its Nx target's name, so a new host needs no other registration. It has a `dev` target, to start alone and reload on changes, and a `debug` target. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration. Only `app-host` has a `start` target, since it starts every other host.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - The test commands find a suite by its project's name, too, so a new suite needs no other registration. For a target `X`, they look for the kind's Nx target in the projects named `X`, `X-tests`, `X-image-tests`, and `X-e2e-tests`. A new kind of test needs one recipe in the [justfile](justfile).
-- A just recipe stays inline until it needs real control flow, and then calls a Python script beside it, in [commands/](commands). The script uses only Python 3.9 and its standard library, since it may run before anything else is installed. Its tests use `unittest`, in a `test_*.py` file beside it. Its folder has an empty `__init__.py`, so that `unittest` discovers its tests from [commands/](commands), and is named so that Python can import it, with underscores rather than hyphens. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer. To raise the minimum, update that file and `MINIMUM_PYTHON` in [check.py](commands/machine/check.py), which a test keeps in step.
+- A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules, which its test enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
+- The scripts in [commands/dev_loop/](commands/dev_loop) are still Python, until they move to TypeScript. They use only Python 3.9 and its standard library, and their tests use `unittest`, in a `test_*.py` file beside each. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`. just can't depend on a recipe in a sibling module, so a module that needs one also declares that module as a private submodule, as [commands/repo/mod.just](commands/repo/mod.just) does.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `just run` runs everything.
@@ -332,8 +331,8 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 
 **Add a workstation tool:**
 
-1. Add its command to `TOOLS` in [commands/machine/check.py](commands/machine/check.py).
-2. Add its command to `EVERY_TOOL` in [commands/machine/test_check.py](commands/machine/test_check.py).
+1. Add its command to `TOOLS` in [machine-check.ts](tools/commands/src/machine-check.ts).
+2. Add its command to `EVERY_TOOL` in [machine-check.test.ts](tools/commands/src/machine-check.test.ts).
 3. Add it to the table in [One-time workstation setup](#one-time-workstation-setup).
 
 **Upgrade Prettier:**
@@ -415,9 +414,10 @@ npx nx test api-tests -c ci
 
 ```sh
 just test commands
+npx nx test python-commands
 ```
 
-This is performed as a part of `just verify` and `npm run ci`, and needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Python extension.
+These are performed as a part of `just verify` and `npm run ci`. The first runs the TypeScript scripts' tests, and the second the Python scripts', which needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** and **python-commands: tests** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Vitest or Python extension.
 
 **Run the cross-host tests:**
 
@@ -586,6 +586,15 @@ CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files auto
 1. Set its version in [Directory.Packages.props](Directory.Packages.props), with a `PackageVersion` item.
 2. Reference it, without a version, from each project that uses it, with a `PackageReference` item.
 3. Run `just verify`. Its restore updates each affected project's `packages.lock.json`. Commit those with the change, since CI restores in locked mode, and fails if they're stale.
+
+**Upgrade Node or npm:**
+
+Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and [a test](tools/commands/src/node-version-pins.test.ts) fails if anything that names one disagrees.
+
+1. Update [.nvmrc](.nvmrc), which CI's workflows read.
+2. Update `engines` in [package.json](package.json), with the npm version that this Node includes, and run `npm install` to update the lockfile.
+3. Update the tag and digest of each image with a Node base, together.
+4. After pulling the change, each contributor installs that Node version, and, under a version manager that keeps globals per Node version, such as nvm, reinstalls Nx with `npm install --global nx`.
 
 **Upgrade .NET or Aspire:**
 

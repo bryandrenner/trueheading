@@ -1,0 +1,34 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "commands",
+  "targets": {
+    "clean": {},
+    "lint": {
+      "command": "eslint {projectRoot}",
+      "configurations": {
+        "ci": {
+          "env": { "CI": "true" },
+          "args": "--max-warnings 0"
+        }
+      }
+    },
+    "machine-check": {
+      "command": "node {projectRoot}/src/machine-check.ts",
+      "cache": false
+    },
+    "test": {
+      "command": "vitest run",
+      "options": { "cwd": "{projectRoot}" },
+      "inputs": [
+        "default",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/**/*Containerfile*",
+        "{workspaceRoot}/**/*Dockerfile*"
+      ]
+    },
+    "typecheck": {
+      "command": "tsc",
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}
