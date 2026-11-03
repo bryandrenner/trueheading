@@ -32,12 +32,11 @@ Reports whether this workstation has what the repository needs, without changing
 
   --quiet  print only what's wrong, if anything`
 
-// `npm run ci` runs several containers at once, and the OpenTofu checks run out
+// `CI=true just verify` runs several containers at once, and the OpenTofu checks run out
 // of memory in the virtual machine's default 2 GiB.
 const PODMAN_MACHINE_MEMORY_MIB = 4096
 
-// The command of each tool that the repository needs. python3 is for the scripts
-// in commands/dev_loop/.
+// The command of each tool that the repository needs.
 const TOOLS = [
   'podman',
   'dotnet',
@@ -47,12 +46,11 @@ const TOOLS = [
   'gh',
   'jq',
   'nx',
-  'python3',
 ] as const
 
-// CI's runners don't have these, and it has no use for them yet, since it runs
-// OpenTofu in a container, and reads no secrets.
-const TOOLS_THAT_CI_LACKS: readonly string[] = ['tofu', 'sops']
+// CI's runners don't have it, and it has no use for it yet, since it reads no
+// secrets.
+const TOOLS_THAT_CI_LACKS: readonly string[] = ['sops']
 
 /** Checks this workstation, and returns the process's exit code. */
 export function main(

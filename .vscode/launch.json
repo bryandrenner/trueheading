@@ -128,17 +128,6 @@
       "autoAttachChildProcesses": true,
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
       "console": "integratedTerminal"
-    },
-    {
-      // To debug the test at the cursor, use the Python extension's gutter
-      // icons instead.
-      "name": "python-commands: tests",
-      "type": "debugpy",
-      "request": "launch",
-      "module": "unittest",
-      "args": ["discover", "--start-directory", "commands"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal"
     }
   ]
 }

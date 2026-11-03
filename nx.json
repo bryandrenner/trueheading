@@ -20,7 +20,7 @@
       "cache": true
     },
     "clean": {
-      "command": "rm -rf .astro .local/image.tar TestResults artifacts bin dist obj __pycache__ */__pycache__ node_modules/.astro node_modules/.vite node_modules/.vite-temp node_modules/.vitest-cache",
+      "command": "rm -rf .astro .local/image.tar TestResults artifacts bin dist obj node_modules/.astro node_modules/.vite node_modules/.vite-temp node_modules/.vitest-cache",
       "options": { "cwd": "{projectRoot}" },
       "cache": false
     },

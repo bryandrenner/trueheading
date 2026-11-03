@@ -1,0 +1,256 @@
+/**
+ * Tests of the Nx targets that the commands rely on, by convention.
+ */
+
+import { execSync } from 'node:child_process'
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+interface Target {
+  executor?: string
+  command?: string
+  dependsOn?: unknown[]
+}
+
+interface NxJson {
+  targetDefaults: { clean: { command: string } }
+  plugins: { options: Record<string, { dependsOn: unknown[] }> }[]
+}
+
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(join(REPOSITORY_ROOT, path), 'utf8'))
+}
+
+// Not `**/project.json`, since a .NET build copies the file into `bin/`.
+const PROJECTS = new Map(
+  ['.', 'apps/*', 'apps/*/infra', 'infra/*', 'libs/*', 'tools/commands']
+    .flatMap((pattern) =>
+      globSync(`${pattern}/project.json`, { cwd: REPOSITORY_ROOT }),
+    )
+    .map((path) => {
+      const project = readJson(path) as {
+        name: string
+        targets?: Record<string, Target>
+      }
+      return [project.name, project.targets ?? {}] as const
+    }),
+)
+
+const NX_JSON = readJson('nx.json') as NxJson
+
+function target(project: string, name: string): Target {
+  const found = PROJECTS.get(project)?.[name]
+  if (found === undefined) {
+    throw new Error(`${project} has no ${name} target`)
+  }
+  return found
+}
+
+function check(name: string): unknown {
+  return { projects: ['commands'], target: name }
+}
+
+function checks(...names: string[]): unknown[] {
+  return names.map((name) => check(name))
+}
+
+describe('each host', () => {
+  it.each(['api', 'app-host', 'public-website'])(
+    '%s can start alone, and be debugged',
+    (host) => {
+      expect(Object.keys(PROJECTS.get(host) ?? {})).toEqual(
+        expect.arrayContaining(['start', 'debug']),
+      )
+    },
+  )
+
+  // So that it fails naming the fix, rather than partway through starting.
+  it.each([
+    ['api', 'start'],
+    ['app-host', 'start'],
+    ['public-website', 'start'],
+    ['public-website', 'debug'],
+  ])('%s checks everything before its %s', (host, name) => {
+    expect(target(host, name).dependsOn).toEqual(
+      expect.arrayContaining(
+        checks('machine-check', 'repo-check', 'session-check'),
+      ),
+    )
+  })
+})
+
+describe('building', () => {
+  // So that it fails naming the fix, rather than partway through a build.
+  it.each(['api', 'public-website'])(
+    '%s checks the workstation and the session before it packages',
+    (host) => {
+      expect(target(host, 'package').dependsOn).toEqual(
+        expect.arrayContaining(checks('machine-check', 'session-check')),
+      )
+    },
+  )
+
+  it('checks the workstation for the website', () => {
+    expect(target('public-website', 'build').dependsOn).toContainEqual(
+      check('machine-check'),
+    )
+  })
+
+  it.each(NX_JSON.plugins.flatMap((_, index) => [index]))(
+    'checks the workstation for each inferred .NET target, in entry %i',
+    (index) => {
+      const options = NX_JSON.plugins[index]?.options
+      expect(options?.['restore']?.dependsOn).toContainEqual(
+        check('machine-check'),
+      )
+      expect(options?.['build']?.dependsOn).toContainEqual(
+        check('machine-check'),
+      )
+    },
+  )
+})
+
+describe('testing', () => {
+  // A suite in its own project has the real target. The project it tests
+  // delegates to it, so that a contributor needn't know where the suite is.
+  it.each([
+    ['api', 'test', 'api-tests'],
+    ['api', 'image-test', 'api-image-tests'],
+    ['app-host', 'cross-host-test', 'app-host-tests'],
+    ['service-defaults', 'test', 'service-defaults-tests'],
+  ])('%s has a %s that delegates to %s', (project, name, suite) => {
+    expect(target(project, name)).toEqual({
+      executor: 'nx:noop',
+      dependsOn: [{ projects: [suite], target: name }],
+    })
+  })
+
+  // So that it fails naming the fix, rather than partway through the suite.
+  it.each([
+    ['api-image-tests', 'image-test', ['machine-check', 'session-check']],
+    [
+      'app-host-tests',
+      'cross-host-test',
+      ['machine-check', 'repo-check', 'session-check'],
+    ],
+    ['public-website', 'image-test', ['machine-check', 'session-check']],
+    ['public-website', 'smoke-test', ['machine-check']],
+    ['public-website', 'test', ['machine-check']],
+  ])('%s runs the checks that its %s needs', (project, name, needed) => {
+    expect(target(project, name).dependsOn).toEqual(
+      expect.arrayContaining(checks(...needed)),
+    )
+  })
+
+  it('checks the workstation before the commands tests', () => {
+    expect(target('commands', 'test').dependsOn).toContain('machine-check')
+  })
+
+  // Only the first plugin entry's `test` runs as inferred. The others are
+  // renamed, and their projects declare their own `dependsOn`.
+  it('checks the workstation before each inferred test', () => {
+    expect(NX_JSON.plugins[0]?.options['test']?.dependsOn).toContainEqual(
+      check('machine-check'),
+    )
+  })
+})
+
+describe('what needs containers', () => {
+  const infrastructure = [...PROJECTS.keys()].filter((name) =>
+    name.startsWith('infra-'),
+  )
+
+  it('covers the infrastructure', () => {
+    expect(infrastructure.length).toBeGreaterThan(0)
+  })
+
+  it.each(infrastructure)('%s checks the session first', (project) => {
+    for (const name of ['tflint', 'tofu-check']) {
+      expect(target(project, name).dependsOn).toEqual([check('session-check')])
+    }
+  })
+
+  it.each(['scan-dependencies', 'scan-secrets'])(
+    'the workspace checks the session before %s',
+    (name) => {
+      expect(target('workspace', name).dependsOn).toEqual([
+        check('session-check'),
+      ])
+    },
+  )
+
+  it.each(['api', 'public-website'])(
+    '%s checks the session before it scans its image',
+    (project) => {
+      expect(target(project, 'scan-image').dependsOn).toEqual([
+        'package',
+        check('session-check'),
+      ])
+    },
+  )
+})
+
+describe('the clean target', () => {
+  // `just clean` runs this target in every project, and `nx run-many` silently
+  // skips a project without it, which would leave its output.
+  it.each([...PROJECTS.keys()])('%s can be cleaned', (project) => {
+    expect(Object.keys(PROJECTS.get(project) ?? {})).toContain('clean')
+  })
+
+  const GENERATED = [
+    '.astro/types.d.ts',
+    '.local/image.tar',
+    'TestResults/coverage.cobertura.xml',
+    'artifacts/api.nupkg',
+    'bin/Debug/api.dll',
+    'bin/Release/api.dll',
+    'dist/index.html',
+    'obj/project.assets.json',
+    'node_modules/.astro/cache',
+    'node_modules/.vite/cache',
+    'node_modules/.vite-temp/cache',
+    'node_modules/.vitest-cache/cache',
+  ]
+  const KEPT = [
+    '.env',
+    '.local/notes.md',
+    '.terraform/providers/provider',
+    'node_modules/nx/index.js',
+    'openapi/api_public.json',
+    'secrets/dev.enc.yaml',
+    'src/index.ts',
+    'terraform.tfstate',
+  ]
+
+  it('deletes only generated files, through its real command', () => {
+    const root = mkdtempSync(join(tmpdir(), 'nx-clean-'))
+    try {
+      for (const path of [...GENERATED, ...KEPT]) {
+        mkdirSync(dirname(join(root, path)), { recursive: true })
+        writeFileSync(join(root, path), '')
+      }
+
+      execSync(NX_JSON.targetDefaults.clean.command, { cwd: root })
+
+      expect(GENERATED.filter((path) => existsSync(join(root, path)))).toEqual(
+        [],
+      )
+      expect(KEPT.filter((path) => !existsSync(join(root, path)))).toEqual([])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})

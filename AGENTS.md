@@ -27,7 +27,7 @@ This file points to the repository's docs. They're written for every contributor
 
 - `npm install`
 - `just verify`
-- `npm run ci`
+- `CI=true just verify`
 
 ## Keeping the docs current
 

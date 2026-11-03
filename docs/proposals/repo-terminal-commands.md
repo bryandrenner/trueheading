@@ -33,15 +33,13 @@ This proposal defines a small, consistent set of commands for each stage of a co
     - [`catchup`](#catchup)
     - [`prep`](#prep)
   - [Workflows](#workflows)
-    - [`check`](#check)
-    - [`fix`](#fix)
     - [`verify`](#verify)
   - [Dev loop targets](#dev-loop-targets)
     - [`start`](#start)
     - [`debug`](#debug)
     - [`test`](#test)
     - [`image-test`, `smoke-test`, `cross-host-test`, `e2e`](#image-test-smoke-test-cross-host-test-e2e)
-    - [`syntax-check`, `typecheck`, `lint`, `fix`](#syntax-check-typecheck-lint-fix)
+    - [`check-syntax`, `typecheck`, `lint`](#check-syntax-typecheck-lint)
   - [Build and package targets](#build-and-package-targets)
     - [`build`](#build)
     - [`package`](#package)
@@ -71,7 +69,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **Split by scope.** Work on a project is an Nx target. Work on the workstation or the repository as a whole is a just recipe. package.json scripts are reserved for npm's own lifecycle. See [Command surfaces](#command-surfaces).
 - **Least surprising names.** Nx targets are invoked as `nx <target> <project>`, and just recipes as `just <recipe>`. Each name is what a newcomer would type first, such as `build`, `test`, `lint`, and `start`, and is invented only where no convention exists, such as `image-test`. Names of more than one word are hyphenated: `deps-restore`, `db-migrate`.
 - **No aliases.** Each command has one name.
-- **One meaning per verb.** `start` and `debug` start an app or service, and never run tests. Each kind of test has its own target. `check` reads and reports. `fix` changes files.
+- **One meaning per verb.** `start` and `debug` start an app or service, and never run tests. Each kind of test has its own target.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db-create` creates the database only if it's missing, and seeds upsert rather than insert.
 - **Prerequisites.** Just recipes run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
 - **Quiet prerequisites.** Just recipes that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
@@ -173,9 +171,7 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | `session-down`      | —          | —                                    |
 | `catchup`           | —          | `deps-restore`, then all `db-prep`   |
 | `prep`              | —          | `catchup`, `repo-wire`, `session-up` |
-| `check [scope]`     | All scopes | `deps-restore`                       |
-| `fix`               | —          | `deps-restore`                       |
-| `verify`            | —          | `check`, then all `test`             |
+| `verify`            | —          | `deps-restore`                       |
 | `start` (or `run`)  | —          | `deps-restore`                       |
 | `env-show`          | —          | —                                    |
 | `env-switch <name>` | —          | —                                    |
@@ -184,24 +180,24 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 
 **Nx targets**
 
-| Target                                                      | Projects that have it                                             | Depends on                                | Checks                                                         |
-| ----------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
-| `machine-check`, `repo-check`, `session-check`, `ops-check` | `commands`                                                        | —                                         | —                                                              |
-| `start`, and a `debug` that starts something                | Apps and services                                                 | —                                         | `machine-check`, `repo-check`, `session-check`                 |
-| `test`                                                      | Projects with fast tests                                          | —                                         | `machine-check`                                                |
-| `image-test`                                                | Deployables with image tests                                      | `package`                                 | `machine-check`, `session-check`                               |
-| `smoke-test`                                                | Projects with smoke suites                                        | —                                         | `machine-check`                                                |
-| `cross-host-test`, `e2e`                                    | Projects with that kind of suite                                  | —                                         | `machine-check`, `repo-check`, `session-check`                 |
-| `syntax-check`, `typecheck`, `lint`, `fix`                  | Projects with source files, including `foundation` and `commands` | —                                         | `machine-check`                                                |
-| `build`                                                     | Projects that compile or transpile                                | `^build`                                  | `machine-check`                                                |
-| `package`                                                   | Deployables and publishable libraries                             | `build`                                   | `machine-check`, plus `session-check` where it builds an image |
-| `db-create`, `db-drop`, `db-migrate`, `db-seed`, `db-prep`  | Projects that own a database schema                               | See [Database targets](#database-targets) | `machine-check`                                                |
-| `db-recreate`, `db-reset`                                   | Projects that own a database schema                               | Run other targets in sequence             | `machine-check`                                                |
-| `plan`, `apply`                                             | `foundation`                                                      | —                                         | `ops-check`                                                    |
-| `deploy`                                                    | Apps and services                                                 | `package`, `^deploy`                      | `ops-check`, directly or through its steps                     |
-| `apply-infra`, `deploy-code`                                | Deployables that use two deployment tools                         | See [`deploy`](#deploy)                   | `ops-check`                                                    |
-| `undeploy`                                                  | Apps and services                                                 | —                                         | `ops-check`                                                    |
-| `clean`                                                     | Projects with build output                                        | —                                         | —                                                              |
+| Target                                                      | Projects that have it                                        | Depends on                                | Checks                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------- |
+| `machine-check`, `repo-check`, `session-check`, `ops-check` | `commands`                                                   | —                                         | —                                                              |
+| `start`, and a `debug` that starts something                | Apps and services                                            | —                                         | `machine-check`, `repo-check`, `session-check`                 |
+| `test`                                                      | Projects with fast tests                                     | —                                         | `machine-check`                                                |
+| `image-test`                                                | Deployables with image tests                                 | `package`                                 | `machine-check`, `session-check`                               |
+| `smoke-test`                                                | Projects with smoke suites                                   | —                                         | `machine-check`                                                |
+| `cross-host-test`, `e2e`                                    | Projects with that kind of suite                             | —                                         | `machine-check`, `repo-check`, `session-check`                 |
+| `check-syntax`, `typecheck`, `lint`                         | Projects with source files; `check-syntax` is on `workspace` | —                                         | `machine-check`                                                |
+| `build`                                                     | Projects that compile or transpile                           | `^build`                                  | `machine-check`                                                |
+| `package`                                                   | Deployables and publishable libraries                        | `build`                                   | `machine-check`, plus `session-check` where it builds an image |
+| `db-create`, `db-drop`, `db-migrate`, `db-seed`, `db-prep`  | Projects that own a database schema                          | See [Database targets](#database-targets) | `machine-check`                                                |
+| `db-recreate`, `db-reset`                                   | Projects that own a database schema                          | Run other targets in sequence             | `machine-check`                                                |
+| `plan`, `apply`                                             | `foundation`                                                 | —                                         | `ops-check`                                                    |
+| `deploy`                                                    | Apps and services                                            | `package`, `^deploy`                      | `ops-check`, directly or through its steps                     |
+| `apply-infra`, `deploy-code`                                | Deployables that use two deployment tools                    | See [`deploy`](#deploy)                   | `ops-check`                                                    |
+| `undeploy`                                                  | Apps and services                                            | —                                         | `ops-check`                                                    |
+| `clean`                                                     | Projects with build output                                   | —                                         | —                                                              |
 
 Every target needs `deps-restore`, since Nx loads its plugins from installed packages. Database targets need their database server running, and fail fast on their own without it. The just table omits `--quiet`, which [Design principles](#design-principles) describes.
 
@@ -248,7 +244,7 @@ It finds CLIs by looking them up on the `PATH` rather than running them, so it s
 
 With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
 
-In CI, it doesn't require OpenTofu or SOPS, since runners don't have them, and CI doesn't use them yet. It runs OpenTofu in a container, and reads no secrets. OpenTofu's exception ends when CI runs `syntax-check`, which needs it, and SOPS's when it moves to `ops-check`.
+In CI, it doesn't require SOPS, since runners don't have it, and CI reads no secrets. That exception ends when SOPS moves to `ops-check`.
 
 - **Usage:** `just machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
 - **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
@@ -379,42 +375,16 @@ Starts every app and service, by restoring dependencies, then running [`nx start
 - **Depends on:** `deps-restore`
 - **Similar:** Node `npm start` · Other `docker compose up`, `foreman start`
 
-### `check`
-
-Reports problems without changing files: syntax errors, type errors, and violations of the repository's static analysis rules.
-
-| Scope    | Checks                                 | Runs                                                                |
-| -------- | -------------------------------------- | ------------------------------------------------------------------- |
-| `syntax` | Files parse                            | `nx run-many -t syntax-check`                                       |
-| `types`  | Type checking passes                   | `nx run-many -t typecheck build`                                    |
-| `lint`   | Opinionated static analysis rules pass | `nx run-many -t lint build`, then the [command checks](#guardrails) |
-
-- **Usage:** `just check [syntax|types|lint]`
-- **Default:** all scopes
-- **Depends on:** `deps-restore`
-- **Similar:** .NET `dotnet build`, Roslyn analyzers · Node `tsc --noEmit`, `eslint`, `biome lint` · Python `python -m py_compile`, `mypy`, `pyright`, `ruff check` · Rust `cargo check`, `cargo clippy` · Go `go build ./...`, `go vet`, `golangci-lint` · OpenTofu `tofu validate`, `tflint`
-
-`syntax-check` asks each formatter to parse its files, and ignores whether they're formatted. `types` and `lint` include `build`, since .NET's compiler and analyzers run only in a build. A build of the API regenerates its OpenAPI documents, so that's the one source file `check` can change.
-
-Lint rules that need a container runtime, such as `tflint` on `foundation`, run only when `CI` is set, since `check` doesn't depend on `session-up`. When `CI` is set, warnings are errors.
-
-> [!NOTE]
-> Other ecosystems use `check` more narrowly or more broadly: `cargo check` only type-checks, and GNU `make check` runs the test suite.
-
-### `fix`
-
-Formats files and applies safe automatic fixes: runs `nx run-many -t fix`, then formats files that belong to no project, such as root configuration and documentation.
-
-- **Usage:** `just fix`
-- **Depends on:** `deps-restore`
-- **Similar:** .NET `dotnet format` · Node `prettier --write`, `eslint --fix`, `biome check --write`, `nx format:write` · Python `ruff format`, `ruff check --fix` · Rust `cargo fmt`, `cargo clippy --fix` · Go `go fmt`, `goimports -w` · OpenTofu `tofu fmt`
-
 ### `verify`
 
-The gate to pass before pushing: runs `check`, then `nx run-many -t test`. The CI pipeline runs it too, where `CI` makes `check` stricter, so `CI=true just verify` reproduces the pipeline's verification locally, given a running session.
+The gate to pass before pushing. It runs `nx run-many -t check-syntax typecheck lint build test`, in one Nx run, so that they share one terminal UI. `check-syntax` asks each formatter to parse its files, and ignores whether they're formatted. `build` is included since .NET's compiler and analyzers run only in a build.
+
+The CI pipeline runs it too. When `CI` is set, warnings are errors, and it adds what's slow or needs a container runtime: `cross-host-test`, `check-openapi`, `image-test`, `scan-image`, `tofu-check`, `tflint`, `scan-secrets`, and `scan-dependencies`. So `CI=true just verify` reproduces the pipeline's verification locally, given a running session.
+
+There are no separate `check` or `fix` recipes. To run one step, use its Nx target, and the commit hook formats files.
 
 - **Usage:** `just verify`
-- **Depends on:** `check`, then every project's `test`
+- **Depends on:** `deps-restore`
 - **Similar:** GNU `make check` · Maven `verify` · Python `tox`, `nox` · Scripts to Rule Them All `script/cibuild` · Other `pre-commit run --all-files`
 
 ## Dev loop targets
@@ -472,11 +442,11 @@ A suite that lives in its own project, such as `web-ui-e2e`, has the real target
 }
 ```
 
-### `syntax-check`, `typecheck`, `lint`, `fix`
+### `check-syntax`, `typecheck`, `lint`
 
-The per-project steps of the [`check`](#check) and [`fix`](#fix) workflows. `foundation` has them too, so its OpenTofu modules are checked alongside apps and services.
+The steps of [`verify`](#verify) that read source files, without changing them. `check-syntax` covers the whole repository, from the `workspace` project.
 
-- **Usage:** `nx <target> <project>`
+- **Usage:** `nx check-syntax workspace` · `nx typecheck <project>` · `nx lint <project>`
 
 ## Build and package targets
 
@@ -681,7 +651,7 @@ Returns the repository to nearly a fresh clone: runs `clean`, drops every local 
 | Consumers deploy in the wrong order                                               | `^deploy`, with runtime dependencies declared in `implicitDependencies`                                                                                             |
 | A resource is managed by two tools                                                | Code review, against [State and tool ownership](#state-and-tool-ownership)                                                                                          |
 
-The checks run in `just check lint`, and so in `verify`.
+The checks run in `verify`.
 
 ## Accepted trade-offs
 

@@ -3,7 +3,11 @@
   "name": "infra-dns",
   "targets": {
     "clean": {},
-    "tflint": {},
-    "tofu-check": {}
+    "tflint": {
+      "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
+    },
+    "tofu-check": {
+      "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
+    }
   }
 }

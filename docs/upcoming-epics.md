@@ -80,7 +80,7 @@ What each consumer can do once the epic is done.
 Contributors, human or agent:
 
 - After cloning, follow the one-time setup in [CONTRIBUTING.md](../CONTRIBUTING.md), then run `just run` to start everything locally: PostgreSQL, the API, the web client's BFF and its Vite dev server, the public website's Astro dev server, and the Aspire dashboard.
-- Run the quick checks with `just verify`, and all checks with `npm run ci`. Both go through Nx, the same way locally and in CI.
+- Run the quick checks with `just verify`, and all checks with `CI=true just verify`. Both go through Nx, the same way locally and in CI.
 - Debug each host and each test suite, and run a single focused test, from VS Code.
 - Copy a working example of each test level when writing new tests.
 - Find the product and engineering docs from an agent instruction file that points to them (see [Agent-readiness](product-vision.md#agent-readiness)).
@@ -101,7 +101,7 @@ Visitors:
 Workspace and build (see [Workspace and build](technical-spec.md#workspace-and-build) and [Static analysis and formatting](technical-spec.md#static-analysis-and-formatting)):
 
 - A `.slnx` solution with Central Package Management, NuGet lock files, and `Directory.Build.props` setting compiler strictness: `Nullable`, `AnalysisLevel` set to `latest-recommended`, `EnforceCodeStyleInBuild`, and warnings as errors in CI.
-- Nx with the `@nx/dotnet` plugin, over npm workspaces. `just verify` and `npm run ci` delegate to Nx targets, and `just run` runs the Aspire AppHost.
+- Nx with the `@nx/dotnet` plugin, over npm workspaces. `just verify` delegates to Nx targets, and `just run` runs the Aspire AppHost.
 - Projects named per the [naming convention](technical-spec.md#conventions-at-one-way-doors), such as the `B2cStarter.Api` namespace.
 - CSharpier added to lint-staged. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
 - VS Code launch and task configurations for each host, each test suite, and the focused test.
@@ -166,7 +166,7 @@ Docs (see [Contributor docs](product-vision.md#contributor-docs)):
 
 Each is atomic and verified, and leaves `main` deployable once deployment exists. `CONTRIBUTING.md` is updated in each one, rather than at the end. [Upcoming stories](upcoming-stories.md) breaks these into stories, and notes where it departs from them.
 
-1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `just verify` and `npm run ci`, and a CI workflow that runs them.
+1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `just verify` and `CI=true just verify`, and a CI workflow that runs them.
 2. **Placeholder homepage and local orchestration.** The public website's placeholder page and its image, the Aspire AppHost, and `just run`.
 3. **First deployment.** The infrastructure bootstrap, the Route 53 zone delegated from Cloudflare, the `dev` environment, and the deploy workflow. Ends with the placeholder homepage live at `b2cstarter.drenner.tech`.
 4. **API and service defaults,** with unit, component, and cross-host tests, and the VS Code configurations.

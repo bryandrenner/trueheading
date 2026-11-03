@@ -7,17 +7,7 @@ import {
 } from './workstation.ts'
 
 // Spelled out, rather than imported, so that dropping a tool fails.
-const EVERY_TOOL = [
-  'podman',
-  'dotnet',
-  'tofu',
-  'aws',
-  'sops',
-  'gh',
-  'jq',
-  'nx',
-  'python3',
-]
+const EVERY_TOOL = ['podman', 'dotnet', 'tofu', 'aws', 'sops', 'gh', 'jq', 'nx']
 
 const ALL_BUT_GH = EVERY_TOOL.filter((tool) => tool !== 'gh')
 
@@ -158,11 +148,9 @@ describe('the tools', () => {
 })
 
 describe('the tools in CI', () => {
-  const ALL_BUT_WHAT_CI_LACKS = EVERY_TOOL.filter(
-    (tool) => tool !== 'tofu' && tool !== 'sops',
-  )
+  const ALL_BUT_WHAT_CI_LACKS = EVERY_TOOL.filter((tool) => tool !== 'sops')
 
-  it('does not need OpenTofu or SOPS', () => {
+  it('does not need SOPS', () => {
     const findings = [
       ...check(
         new FakeWorkstation({

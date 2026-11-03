@@ -1,7 +1,8 @@
 # The commands for working on the workstation, and on the repository as a whole.
 # Each is a recipe in this one file, in a group for its stage. See CONTRIBUTING.md.
 
-# Set in CI, where these commands fail rather than change a lockfile.
+# Set in CI, where these commands fail rather than change a lockfile, and `verify`
+# runs everything.
 ci := env("CI", "")
 
 # Lists the commands.
@@ -114,27 +115,13 @@ catchup *flags: (deps-restore flags)
 prep: (catchup "--quiet") (repo-wire "--quiet") (session-up "--quiet")
     @echo "==> Ready"
 
-alias lint := check
+# In CI, warnings are errors, and it adds what's slow, or needs containers.
 
-# `build` is in both `types` and `lint`, since .NET's compiler and analyzers run
-# only as part of a build. --output-style=static prints each task's warnings,
-# which Nx otherwise hides when a task passes.
-
-# Reports syntax errors, type errors, and static analysis violations. A scope checks only syntax, types, or lint.
-[arg("scope", pattern="|syntax|types|lint")]
-[group('workflows')]
-[no-exit-message]
-check scope="": (deps-restore "--quiet")
-    @npx nx run-many -t {{ if scope == "syntax" { "check-syntax" } else if scope == "types" { "typecheck build" } else if scope == "lint" { "lint build" } else { "check-syntax typecheck lint build" } }} --output-style=static
-
-# One Nx run, rather than `check` then every `test`, gives one terminal UI. Its
-# targets are `check`'s, plus `test`.
-
-# Runs every check and every fast test suite. Run it before pushing.
+# Runs every check and every fast test suite. Run it often. With CI=true, it runs everything CI runs, so run that before pushing.
 [group('workflows')]
 [no-exit-message]
 verify: (deps-restore "--quiet")
-    @npx nx run-many -t check-syntax typecheck lint build test
+    @npx nx run-many -t check-syntax typecheck lint build test {{ if ci != "" { "cross-host-test check-openapi image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci" } else { "" } }}
 
 alias run := start
 

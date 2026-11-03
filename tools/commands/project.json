@@ -31,6 +31,8 @@
       "inputs": [
         "default",
         "{workspaceRoot}/package.json",
+        "{workspaceRoot}/**/project.json",
+        "{workspaceRoot}/.github/actions/setup/action.yml",
         "{workspaceRoot}/config/local.defaults.json",
         "{workspaceRoot}/config/local.schema.json",
         "{workspaceRoot}/**/*Containerfile*",

@@ -7,8 +7,7 @@
     "npm": "11.20.0"
   },
   "scripts": {
-    "prepare": "husky",
-    "ci": "nx run-many -t typecheck lint build test cross-host-test check-openapi package image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci"
+    "prepare": "husky"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

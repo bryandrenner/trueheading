@@ -44,7 +44,7 @@ Besides its own acceptance scenarios, each story:
 - Updates the [technical spec](technical-spec.md) if it changes a decision recorded there.
 - Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.
 - Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
-- Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `npm run ci` runs everything.
+- Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `CI=true just verify` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
 - Defines infrastructure only in OpenTofu, so that applying twice changes nothing the second time.
 - Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `secrets/<environment>.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
@@ -97,19 +97,19 @@ Besides its own acceptance scenarios, each story:
 
 ### 3. Run the checks through Nx
 
-✅ Done: `just verify` and `npm run ci` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan.
+✅ Done: `just verify` and `CI=true just verify` run Nx targets on a root `workspace` project, and unchanged checks replay from the local cache. markdownlint-cli2 was dropped from the plan.
 
 ### 4. Verify every pull request in CI
 
-✅ Done: the [CI workflow](../.github/workflows/ci.yml) runs `npm run ci` on each pull request and each commit to `main`. Requiring its **Verify** check is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
+✅ Done: the [CI workflow](../.github/workflows/ci.yml) runs `CI=true just verify` on each pull request and each commit to `main`. Requiring its **Verify** check is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 5. Scan for leaked secrets and vulnerable dependencies
 
-✅ Done: gitleaks and OSV-Scanner run as Nx targets in `npm run ci`, from upstream images pinned by digest, with Podman. Turning on push protection is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
+✅ Done: gitleaks and OSV-Scanner run as Nx targets in `CI=true just verify`, from upstream images pinned by digest, with Podman. Turning on push protection is a manual step, in [`CONTRIBUTING.md`](../CONTRIBUTING.md#one-time-repository-setup).
 
 ### 6. Build .NET strictly and start it with one command
 
-✅ Done: `just run` runs the Aspire AppHost, the .NET build fails on warnings in CI and `npm run ci`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
+✅ Done: `just run` runs the Aspire AppHost, the .NET build fails on warnings in CI and `CI=true just verify`, and CSharpier formats on commit. The directory layout, `apps/`, `libs/`, and `infra/`, is in the [codebase tour](../CONTRIBUTING.md#codebase-tour).
 
 ## Placeholder homepage
 
@@ -119,13 +119,13 @@ Besides its own acceptance scenarios, each story:
 
 ### 8. Package the homepage as an image
 
-✅ Done: the `image`, `image-test`, and `scan-image` targets build the homepage's image on `nginx-unprivileged`, run it to test its non-root user and security headers, and scan it with OSV-Scanner, in `npm run ci`. The build upgrades Alpine's packages and removes curl, so the scan passes without waiting for nginx to republish its image.
+✅ Done: the `image`, `image-test`, and `scan-image` targets build the homepage's image on `nginx-unprivileged`, run it to test its non-root user and security headers, and scan it with OSV-Scanner, in `CI=true just verify`. The build upgrades Alpine's packages and removes curl, so the scan passes without waiting for nginx to republish its image.
 
 ## First deployment
 
 ### 9. Bootstrap the infrastructure
 
-✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `npm run ci` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
+✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's state bucket, with native locking and client-side encryption, and a deploy role, that only `main` may assume through GitHub's OIDC provider, which an operator adds by hand. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `CI=true just verify` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
 
 ### 10. Delegate the base domain to Route 53
 
@@ -147,15 +147,15 @@ Besides its own acceptance scenarios, each story:
 
 ### 14. Run the API locally on service defaults
 
-✅ Done: `just run` runs the API, in [`apps/api`](../apps/api), on [`libs/service-defaults`](../libs/service-defaults): OpenTelemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable camelCase `code` and a `traceId`, restrictive security headers, an injected `TimeProvider`, and `AddValidatedOptions`. A host refuses to start without `OTEL_SERVICE_NAME`. The build bans the static clocks, through `BannedSymbols.txt`. A unit test, of the problem codes, and `WebApplicationFactory` component tests, of the API, run in `just verify`, and `npm run ci` writes their coverage through `coverlet.MTP`.
+✅ Done: `just run` runs the API, in [`apps/api`](../apps/api), on [`libs/service-defaults`](../libs/service-defaults): OpenTelemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable camelCase `code` and a `traceId`, restrictive security headers, an injected `TimeProvider`, and `AddValidatedOptions`. A host refuses to start without `OTEL_SERVICE_NAME`. The build bans the static clocks, through `BannedSymbols.txt`. A unit test, of the problem codes, and `WebApplicationFactory` component tests, of the API, run in `just verify`, and `CI=true just verify` writes their coverage through `coverlet.MTP`.
 
 ### 15. Publish the API's contract
 
-✅ Done: each build of the API writes its `public` and `internal` OpenAPI documents to [`apps/api/openapi`](../apps/api/openapi), and `npm run ci`'s `check-openapi` target fails if they differ from what git has. An operation joins a document by its route group's `WithGroupName`. The placeholder internal operation, `GET /internal/greeting`, returns the server's current time in RFC 3339, with no text, since the web client words and localizes the greeting. The generator starts the host, so `AddValidatedOptions` skips validating at startup while it runs.
+✅ Done: each build of the API writes its `public` and `internal` OpenAPI documents to [`apps/api/openapi`](../apps/api/openapi), and `CI=true just verify`'s `check-openapi` target fails if they differ from what git has. An operation joins a document by its route group's `WithGroupName`. The placeholder internal operation, `GET /internal/greeting`, returns the server's current time in RFC 3339, with no text, since the web client words and localizes the greeting. The generator starts the host, so `AddValidatedOptions` skips validating at startup while it runs.
 
 ### 16. Test across hosts
 
-✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `cross-host-test` target, uncached, runs in `npm run ci` but not `just verify`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
+✅ Done: [`apps/app-host-tests`](../apps/app-host-tests) starts the AppHost with `Aspire.Hosting.Testing`, through a shared `AppHostFixture`, and checks the API's `/health`. Its `cross-host-test` target, uncached, runs in `CI=true just verify` but not `just verify`, through a second `@nx/dotnet` plugin entry that renames its `test` target. Tests and the AppHost's health checks call each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux, and a `dev-cert` target creates it where it's missing, such as on CI's runners. It grows to go through the BFF when the [web client calls the API](#23-show-api-content-through-the-bff).
 
 ### 17. Roll out the API to dev
 
@@ -262,7 +262,7 @@ As a contributing developer, I want a Playwright test, with accessibility checks
 Acceptance:
 
 - A Playwright test opens the homepage, then opens the web client and sees the API's content. `@axe-core/playwright` reports no violations on either page.
-- It runs against the locally started system in `npm run ci` and in CI.
+- It runs against the locally started system in `CI=true just verify` and in CI.
 - Its base URLs are configurable, so the same test can run against a deployed environment.
 
 ### 25. Publish the web client

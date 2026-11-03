@@ -10,9 +10,6 @@
 # Node
 node_modules/
 
-# Python
-**/__pycache__/
-
 # Nx
 .nx/cache/
 .nx/workspace-data/

@@ -46,16 +46,15 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    | Tool                                                     | What needs it                                                                                                                                                                                     | Required version                                                                                       |
    | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
    | [Nx](https://nx.dev/docs/getting-started/installation)   | Running a project's commands as `nx <target> <project>`. Install it with `npm install --global nx`, again after changing Node with a version manager. It runs the repository's own version of Nx. | Any recent version                                                                                     |
-   | Python, as `python3`                                     | The scripts in [commands/dev_loop/](commands/dev_loop). Apple's Command Line Tools include it, and so do most current Linux distributions.                                                        | See [.python-version](.python-version)                                                                 |
-   | [Podman](https://podman.io/docs/installation)            | `npm run ci`, which runs the security scanners and OpenTofu checks from their images                                                                                                              |                                                                                                        |
+   | [Podman](https://podman.io/docs/installation)            | `CI=true just verify`, which runs the security scanners and OpenTofu checks from their images                                                                                                     |                                                                                                        |
    | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                                                                                                            | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
-   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just check`, and applying infrastructure                                                                                          | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
+   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just verify`, and applying infrastructure                                                                                         | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
    | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                                                                                                            | 2                                                                                                      |
    | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                                                                                                                            |                                                                                                        |
    | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                                                                                                                       |                                                                                                        |
    | [jq](https://jqlang.org/)                                | The `roll-out` target                                                                                                                                                                             |                                                                                                        |
 
-   On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `npm run ci` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
+   On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `CI=true just verify` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
 
    ```sh
    podman machine init --memory 4096
@@ -153,17 +152,17 @@ These checks run fast and are suitable to run frequently during development.
 just verify
 ```
 
-This restores dependencies, then runs everything in `just check`, which includes type-checking, linting, and building every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `npm run ci` can still fail on one.
+This restores dependencies, then checks that every file parses, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true just verify` can still fail on one.
 
 **Run all checks:**
 
 These checks are more thorough, run more slowly, and are suitable to run before pushing.
 
 ```sh
-npm run ci
+CI=true just verify
 ```
 
-This includes type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax check, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -172,21 +171,18 @@ Format-checking is omitted, because formatting runs automatically on commit.
 **Check without testing:**
 
 ```sh
-just check
-just check syntax
-just check types
-just check lint
+npx nx check-syntax workspace
+npx nx run-many -t typecheck build
+npx nx run-many -t lint build
 ```
 
-Without a scope, it runs all three. `just lint` is an alias of `just check`.
+| Nx targets        | Reports                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `check-syntax`    | Any file that doesn't parse, through Prettier, `tofu fmt`, CSharpier, and Bash. Formatting aside. |
+| `typecheck build` | Type errors, in TypeScript, Astro, and C#                                                         |
+| `lint build`      | ESLint's rules and .NET's analyzers, which run only in a build                                    |
 
-| Scope    | Nx targets        | Reports                                                                                                   |
-| -------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| `syntax` | `check-syntax`    | Any file that doesn't parse, through Prettier, `tofu fmt`, CSharpier, Python, and Bash. Formatting aside. |
-| `types`  | `typecheck build` | Type errors, in TypeScript, Astro, and C#                                                                 |
-| `lint`   | `lint build`      | ESLint's rules and .NET's analyzers, which run only in a build                                            |
-
-It changes no source files, except that a build of the API regenerates its OpenAPI documents (see [Uncommon tasks](#uncommon-tasks)). It doesn't run the checks that need Podman, such as `tflint`, so those wait for `npm run ci`.
+To print each task's warnings, which Nx otherwise hides when a task passes, add `--output-style=static`. A build of the API regenerates its OpenAPI documents (see [Uncommon tasks](#uncommon-tasks)). The checks that need Podman, such as `tflint`, are in `CI=true just verify`.
 
 **Audit and upgrade dependencies:**
 
@@ -287,7 +283,6 @@ Tear down `dev`'s network, platform, and deployables' infrastructure when no one
 | [tools/](tools)                                         | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                  |
 | [tools/deploy/](tools/deploy)                           | The scripts behind the `push-image` and `roll-out` targets, which the deploy workflow runs. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                |
 | [tools/commands/](tools/commands)                       | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine-check`, and their tests. See [One-time workstation setup](#one-time-workstation-setup).                                                                                                                                         |
-| [commands/dev_loop/](commands/dev_loop)                 | The Python scripts not yet moved to `tools/commands/`, in the `python-commands` Nx project.                                                                                                                                                                                                                                                                                                       |
 | [config/](config)                                       | The local configuration's committed defaults and schema, beside each contributor's git-ignored `local.json`. See [Change a local setting](#common-tasks).                                                                                                                                                                                                                                         |
 | [docs/](docs)                                           | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                      |
 | [BannedSymbols.txt](BannedSymbols.txt)                  | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                          |
@@ -305,12 +300,11 @@ Conventions:
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
-- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `npm run ci`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
+- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
 - A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `machine-check`, `repo-check`, and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - A suite in its own project has the real target. The project it tests gets a target of the same name, with the `nx:noop` executor, that depends on it, as [apps/api/project.json](apps/api/project.json) does, so that a project is always tested by its own name. The delegating target declares no checks, since it runs nothing, and the suite's target declares them.
 - A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
-- The scripts in [commands/dev_loop/](commands/dev_loop) are still Python, until they move to TypeScript. They use only Python 3.9 and its standard library, and their tests use `unittest`, in a `test_*.py` file beside each. CI runs them on the version in [.python-version](.python-version), so it fails on anything newer.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
 - A just command's name is hyphenated rather than nested, such as `deps-restore`. Each is in a `[group]` for its stage, so that `just` lists them in the order that work happens.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
@@ -343,7 +337,7 @@ The docs for each command that needs a secret name its variable, and say where i
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs `npm run ci` on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
+The [CI workflow](.github/workflows/ci.yml) runs `just verify`, where `CI` is set, on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
 
 The checkout includes every commit, since the secret scan covers the whole history.
 
@@ -407,7 +401,7 @@ An administrator also turns on push protection, so that GitHub rejects a push co
 npx nx typecheck workspace
 ```
 
-This is performed as a part of `just verify` and `npm run ci`.
+This is performed as a part of `just verify` and `CI=true just verify`.
 
 **Lint:**
 
@@ -423,7 +417,7 @@ Strict:
 npx nx lint workspace --configuration ci
 ```
 
-This is performed as a part of `npm run ci`.
+This is performed as a part of `CI=true just verify`.
 
 **Run a kind of test:**
 
@@ -447,9 +441,9 @@ npx nx test public-website
 npx nx test api
 ```
 
-These are performed as a part of `just verify` and `npm run ci`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
+These are performed as a part of `just verify` and `CI=true just verify`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
 
-With `-c ci`, as in `npm run ci`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
+With `-c ci`, as in `CI=true just verify`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
 
 ```sh
 npx nx test api -c ci
@@ -459,10 +453,9 @@ npx nx test api -c ci
 
 ```sh
 npx nx test commands
-npx nx test python-commands
 ```
 
-These are performed as a part of `just verify` and `npm run ci`. The first runs the TypeScript scripts' tests, and the second the Python scripts', which needs `python3`, version 3.9 or later. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** and **python-commands: tests** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Vitest or Python extension.
+These are performed as a part of `just verify` and `CI=true just verify`. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
 
 **Run the cross-host tests:**
 
@@ -470,7 +463,7 @@ These are performed as a part of `just verify` and `npm run ci`. The first runs 
 npx nx cross-host-test app-host
 ```
 
-This is performed as a part of `npm run ci`, but not `just verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
+This is performed as a part of `CI=true just verify`, but not `just verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
 
 Its `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, such as on a CI runner, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
 
@@ -486,7 +479,7 @@ The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, whi
 
 **Change the API's contract:**
 
-Every build of the API, such as in `just verify`, regenerates its OpenAPI documents in [apps/api/openapi/](apps/api/openapi): `api_public.json`, for outside consumers, and `api_internal.json`, for the product's own clients. Review what changed in them, then commit them with the change. `npm run ci` runs the `check-openapi` target, which fails if they differ from what git has staged.
+Every build of the API, such as in `just verify`, regenerates its OpenAPI documents in [apps/api/openapi/](apps/api/openapi): `api_public.json`, for outside consumers, and `api_internal.json`, for the product's own clients. Review what changed in them, then commit them with the change. `CI=true just verify` runs the `check-openapi` target, which fails if they differ from what git has staged.
 
 ```sh
 npx nx check-openapi api
@@ -510,7 +503,7 @@ To build the static site into `apps/public-website/dist/`:
 npx nx build public-website
 ```
 
-This is performed as a part of `just verify` and `npm run ci`.
+This is performed as a part of `just verify` and `CI=true just verify`.
 
 > [!NOTE]
 > When Astro detects an AI agent, `astro dev` starts the server in the background and exits, unless it's given `--ignore-lock`. The website's `dev` script, which the AppHost runs, and its `start` and `debug` Nx targets, pass it, so that the AppHost or Nx keeps control of the server. If you run `astro dev` yourself, as an agent, pass it too, or stop the background server afterward with `npx astro dev stop`.
@@ -527,7 +520,7 @@ npx nx image-test api
 npx nx scan-image api
 ```
 
-These are performed as a part of `npm run ci`, and need Podman running.
+These are performed as a part of `CI=true just verify`, and need Podman running.
 
 - `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's is published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
 - `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's are in [apps/api-image-tests](apps/api-image-tests). In VS Code, the **public-website: image tests** and **api: image tests** configurations build the image, then debug these tests.
@@ -573,7 +566,7 @@ npx nx tofu-check infra-dns
 npx nx tflint infra-dns
 ```
 
-These are performed as a part of `npm run ci`, and need Podman running.
+These are performed as a part of `CI=true just verify`, and need Podman running.
 
 - `tofu-check` runs `tofu fmt -check`, `tofu validate`, and `tofu test`, whose tests, in each configuration's `tests/` folder, plan against a mocked AWS provider, so they need no AWS credentials.
 - `tflint` runs [TFLint](https://github.com/terraform-linters/tflint), with the AWS ruleset. It downloads the ruleset from GitHub, so set `GITHUB_TOKEN` if GitHub rate-limits you, such as with `GITHUB_TOKEN=$(gh auth token)`.
@@ -599,7 +592,7 @@ npx nx scan-secrets workspace
 npx nx scan-dependencies workspace
 ```
 
-These are performed as a part of `npm run ci`, and need Podman running.
+These are performed as a part of `CI=true just verify`, and need Podman running.
 
 - `scan-secrets` runs [gitleaks](https://github.com/gitleaks/gitleaks) over every commit in the local repository, so it catches a secret that was committed and later deleted. It doesn't scan uncommitted changes.
 - `scan-dependencies` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile that git doesn't ignore.

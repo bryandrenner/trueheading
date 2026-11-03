@@ -1,0 +1,40 @@
+# What every workflow needs before it runs the repository's commands, at the
+# versions that the repository pins. It runs from a checkout. Pin every action by
+# commit SHA, since tags can be moved.
+name: Set up
+description: Installs Node, .NET, just, OpenTofu, and global Nx.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: '**/packages.lock.json'
+
+    - name: Set up just
+      uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      with:
+        just-version: 1.59.0
+
+    # The commit hook isn't in CI, but the syntax check is, and it asks `tofu fmt`
+    # to parse. A test keeps this version in step with the `tofu-check` target's.
+    - name: Set up OpenTofu
+      uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+      with:
+        tofu_version: 1.13.2
+        tofu_wrapper: false
+
+    # It runs the repository's own Nx, so this only has to be on the PATH, which
+    # machine-check looks for. Otherwise it follows package.json.
+    - name: Install global Nx
+      shell: bash
+      run: npm install --global --no-audit --no-fund "nx@$(node --print "require('./package.json').devDependencies.nx")"

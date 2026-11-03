@@ -1,4 +1,4 @@
-# Keep build logic in npm scripts and Nx targets, so this workflow ports to
+# Keep build logic in just recipes and Nx targets, so this workflow ports to
 # other CI services. Pin every action by commit SHA, since tags can be moved.
 name: CI
 
@@ -30,35 +30,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - name: Set up
+        uses: ./.github/actions/setup
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: '**/packages.lock.json'
-
-      # The oldest Python that the just commands' scripts support, so that CI
-      # fails if they use anything newer.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version-file: .python-version
-
-      - name: Install dependencies
-        run: npm ci
-
-      # The cross-host tests' repo-check needs it, though CI changes no setting.
-      - name: Create the local settings file
-        run: echo '{}' > config/local.json
+      # The cross-host tests' repo-check needs what it sets up.
+      - name: Wire the repository
+        run: just repo-wire
 
       - name: Run all checks
-        run: npm run ci
+        run: just verify
         env:
           # TFLint downloads its AWS ruleset from GitHub, which rate-limits
           # anonymous requests from shared runners.

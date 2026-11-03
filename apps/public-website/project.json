@@ -46,7 +46,12 @@
     },
     "push-image": {},
     "roll-out": {},
-    "scan-image": {},
+    "scan-image": {
+      "dependsOn": [
+        "package",
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    },
     "smoke-test": {
       "command": "vitest run --project smoke",
       "options": { "cwd": "{projectRoot}" },
