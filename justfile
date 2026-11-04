@@ -149,6 +149,18 @@ env-show:
 env-switch name:
     @node tools/commands/src/target-environment.ts switch {{ name }}
 
+# Applies the named environment's hourly-charged configurations, each in its turn. OpenTofu asks before changing anything. Then roll out main.
+[group('target environment')]
+[no-exit-message]
+env-up name:
+    @node tools/commands/src/environment-up-down.ts up {{ name }}
+
+# Destroys the named environment's hourly-charged configurations, each in its turn. OpenTofu asks before changing anything.
+[group('target environment')]
+[no-exit-message]
+env-down name:
+    @node tools/commands/src/environment-up-down.ts down {{ name }}
+
 # Runs any OpenTofu command on a configuration, with the target environment's settings and secrets. To plan or apply one with a target, use Nx.
 [group('target environment')]
 [no-exit-message]

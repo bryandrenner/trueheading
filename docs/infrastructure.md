@@ -64,7 +64,7 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 2. In it, name the Nx project `infra-<deployable>` in `project.json`, and set the state's `key` in `versions.tf` and the `Stack` tag in `providers.tf`.
 3. Keep the names that the deploy workflow expects: the service and the task definition's family, `b2c-starter-<environment>-<deployable>`, the registry, `b2c-starter-<deployable>`, and the container, `<deployable>`. The task execution role's name must end in `-task-execution`, the only roles the deploy role may pass to ECS.
 4. Leave `priority` unset on a rule on the shared HTTPS listener. Each deployable's rule comes from its own configuration, so nothing would catch two choosing the same one before an apply.
-5. Add the folder to `hourly_charged_configurations` in [infra/environment.sh](../infra/environment.sh), after `infra/platform`, and add a row to the table above.
+5. Add the folder to `HOURLY_CHARGED_CONFIGURATIONS` in [environment-up-down.ts](../tools/commands/src/environment-up-down.ts), after `infra/platform`, and to `APPLY_ORDER` in its test, and add a row to the table above.
 6. For a .NET host, exclude `infra/**` from the default items in its `.csproj`, as [the API's](../apps/api/B2cStarter.Api.csproj) does, to keep the folder's files out of its image. For an image built from a `Containerfile`, check its `.containerignore`.
 
 ## How the configurations connect
@@ -401,17 +401,17 @@ Destroy configurations in the reverse of the order in [The configurations](#the-
 
 To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, each deployable's configuration, `platform`, and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
-[infra/environment.sh](../infra/environment.sh) does this in one command, destroying each deployable's configuration, then `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
+`just env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
 just session-up
-infra/environment.sh down dev
+just env-down dev
 ```
 
 To bring them back, applying `network`, then `platform`, then each deployable's configuration, then roll out `main`:
 
 ```sh
-infra/environment.sh up dev
+just env-up dev
 gh workflow run deploy.yml --ref main
 ```
 

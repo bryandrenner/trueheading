@@ -255,7 +255,7 @@ The API has no host yet, until [personal API keys](docs/upcoming-epics.md#person
 
 Each commit on `main` is rolled out to `dev` once its checks pass, by the [deploy workflow](#continuous-integration). Its infrastructure isn't: an operator applies it from their workstation, one OpenTofu configuration at a time, in order, as [docs/infrastructure.md](docs/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
-Tear down `dev`'s network, platform, and deployables' infrastructure when no one's using it, since they're charged by the hour, with `infra/environment.sh down dev`, and bring them back with `infra/environment.sh up dev` (see [Tearing down](docs/infrastructure.md#tearing-down)). The deployables come back with empty registries, so then roll out `main` again, with `gh workflow run deploy.yml --ref main`. Until then, the public website answers with a `503`. Each evening at 7 p.m. Central, an email reminds you if either is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
+Tear down `dev`'s network, platform, and deployables' infrastructure when no one's using it, since they're charged by the hour, with `just env-down dev`, and bring them back with `just env-up dev` (see [Tearing down](docs/infrastructure.md#tearing-down)). The deployables come back with empty registries, so then roll out `main` again, with `gh workflow run deploy.yml --ref main`. Until then, the public website answers with a `503`. Each evening at 7 p.m. Central, an email reminds you if either is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
 
 ## Codebase tour
 
@@ -376,7 +376,7 @@ The [CI workflow](.github/workflows/ci.yml) runs `just verify`, where `CI` is se
 
 The checkout includes every commit, since the secret scan covers the whole history.
 
-The [deploy workflow](.github/workflows/deploy.yml) runs when CI passes for a commit on `main`. It builds, tests, scans, and pushes each deployable's image, rolls it out to `dev`, and smoke-tests it. Rollouts run one at a time, in the order the commits landed. If a rollout's tasks keep failing, ECS rolls the service back to the previous version, which keeps serving, and the workflow fails. To roll out `main` again, such as after `infra/environment.sh up dev`, run the workflow by hand: `gh workflow run deploy.yml --ref main`. Rolling out a commit that's already running changes nothing.
+The [deploy workflow](.github/workflows/deploy.yml) runs when CI passes for a commit on `main`. It builds, tests, scans, and pushes each deployable's image, rolls it out to `dev`, and smoke-tests it. Rollouts run one at a time, in the order the commits landed. If a rollout's tasks keep failing, ECS rolls the service back to the previous version, which keeps serving, and the workflow fails. To roll out `main` again, such as after `just env-up dev`, run the workflow by hand: `gh workflow run deploy.yml --ref main`. Rolling out a commit that's already running changes nothing.
 
 The deploy workflow signs in to AWS as the `dev` environment's deploy role, through GitHub's OIDC provider, so the repository holds no AWS keys. The role trusts only runs for `main`, and may only push images and roll out services (see [infra/bootstrap/deploy_permissions.tf](infra/bootstrap/deploy_permissions.tf)).
 

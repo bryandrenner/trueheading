@@ -177,7 +177,7 @@ Notes:
 
 - The instance goes in a new `infra/database` configuration (see [The configurations](infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
 - Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness).
-- The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `infra/database` after `infra/platform`, before the deployables' configurations, in [`infra/environment.sh`](../infra/environment.sh)'s list.
+- The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `infra/database` after `infra/platform`, before the deployables' configurations, in [`environment-up-down.ts`](../tools/commands/src/environment-up-down.ts)'s list.
 
 ### 19. Migrate before every start and rollout
 

@@ -4,7 +4,7 @@ Nov 1, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
-Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [infra/environment.sh](https://github.com/bryandrenner/b2c-starter/blob/main/infra/environment.sh), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
+Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [justfile](https://github.com/bryandrenner/b2c-starter/blob/main/justfile), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
 
 ## Setup
 
@@ -202,14 +202,14 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Daily operator commands
 
-| Command                                                                                                  | What it does                                                                           |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `infra/environment.sh down dev`                                                                          | Destroys `platform`, then `network` (about $3 a day). Asks before each destroy         |
-| `infra/environment.sh up dev`                                                                            | Applies `network`, then `platform`; then roll out `main`, as below                     |
-| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `environment.sh up` |
-| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                             |
-| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `environment.sh` once a session expires                        |
-| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`     |
+| Command                                                                                                  | What it does                                                                                                         |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `just env-down dev`                                                                                      | Destroys each deployable's configuration, then `platform`, then `network` (about $3 a day). Asks before each destroy |
+| `just env-up dev`                                                                                        | Applies `network`, then `platform`, then each deployable's configuration; then roll out `main`, as below             |
+| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `just env-up`                                     |
+| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                                                           |
+| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `just env-up` or `just env-down` once a session expires                                      |
+| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`                                   |
 
 ### Any configuration (`dns` as the example)
 
@@ -363,7 +363,7 @@ Most failures trace to an expired AWS session, a missing file in `envs/`, a miss
 | A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                                  |
 | The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                                           |
 | A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`                               |
-| The deploy workflow says there's no service                                   | `infra/environment.sh up dev`                                                              |
+| The deploy workflow says there's no service                                   | `just env-up dev`                                                                          |
 | The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                                    |
 | Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it                        |
 | Browser warns about the Aspire dashboard                                      | `just repo-wire`                                                                           |
