@@ -19,7 +19,7 @@ variable "environment" {
 }
 
 variable "github_subject_prefix" {
-  description = "The prefix of the `sub` claim in the OIDC tokens of the GitHub repository whose workflows may deploy to the environment, as GitHub's API reports it, such as `repo:owner@123/name@456` with immutable subjects, or `repo:owner/name` without (see docs/bootstrap.md)."
+  description = "The prefix of the `sub` claim in the OIDC tokens of the GitHub repository whose workflows may deploy to the environment, as GitHub's API reports it, such as `repo:owner@123/name@456` with immutable subjects, or `repo:owner/name` without."
   type        = string
 
   validation {

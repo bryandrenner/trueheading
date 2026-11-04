@@ -1,5 +1,5 @@
 # What this configuration uses from the ones applied before it, found by name
-# rather than by reading their state (see docs/infrastructure.md). If one of
+# rather than by reading their state (see docs/engineering/how-tos/infrastructure.md). If one of
 # them hasn't been applied, the plan fails here, naming what's missing.
 
 # From the platform configuration.

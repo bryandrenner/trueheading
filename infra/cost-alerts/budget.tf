@@ -4,7 +4,7 @@
 # after.
 #
 # It counts only resources tagged with the project, so it needs `Project`
-# turned on as a cost allocation tag, by hand (see docs/infrastructure.md).
+# turned on as a cost allocation tag, by hand (see docs/engineering/how-tos/infrastructure.md).
 # Until then, it counts nothing, and never alerts.
 resource "aws_budgets_budget" "daily" {
   budget_type  = "COST"

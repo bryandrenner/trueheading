@@ -128,7 +128,7 @@ function rollOut(
   const running = describeService(rollout, host)
   if (running === undefined) {
     terminal.err(
-      `There's no service ${service} in the cluster ${cluster}. Apply apps/${deployable}/infra first (see docs/infrastructure.md).`,
+      `There's no service ${service} in the cluster ${cluster}. Apply apps/${deployable}/infra first.`,
     )
     return 1
   }

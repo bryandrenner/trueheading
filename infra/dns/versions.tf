@@ -2,7 +2,7 @@
 # certificate that every host under it serves. It's its own configuration
 # because recreating the zone gives it new name servers, which means redoing
 # the manual delegation, so it outlives teardowns of the layers after it. See
-# docs/infrastructure.md.
+# docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -14,7 +14,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "dns.tfstate"

@@ -2,7 +2,7 @@
 # image, register task definitions, and roll out the environment's services.
 # Each statement is scoped to the environment's own resources, by the names
 # that each deployable's configuration gives them, since nothing else limits
-# the role (see docs/account-split-plan.md).
+# the role (see docs/engineering/proposals/account-split-plan.md).
 
 data "aws_iam_policy_document" "deploy" {
   statement {

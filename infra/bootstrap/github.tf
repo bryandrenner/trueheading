@@ -3,7 +3,7 @@
 
 # An account has at most one provider for GitHub's issuer, shared by every
 # repository that deploys to the account from GitHub Actions. So an operator
-# creates it by hand (see docs/bootstrap.md), rather than this repository
+# creates it by hand (see docs/engineering/how-tos/bootstrap.md), rather than this repository
 # owning what other repositories depend on, and the bootstrap fails if it's
 # missing.
 data "aws_iam_openid_connect_provider" "github" {

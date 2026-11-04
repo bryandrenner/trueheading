@@ -4,4 +4,4 @@ What only the public website needs: its ECR repository, its ECS service, its tas
 
 It looks up what the [platform](../../../infra/platform) and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
 
-An operator applies it from their workstation, after the platform, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/infrastructure.md](../../../docs/infrastructure.md) for the steps.
+An operator applies it from their workstation, after the platform, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/engineering/how-tos/infrastructure.md](../../../docs/engineering/how-tos/infrastructure.md) for the steps.

@@ -9,17 +9,17 @@ This file points to the repository's docs. They're written for every contributor
 
 ## Read for the task at hand
 
-| Document                                                         | Read it when you're                                                                                                                                         |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/product-vision.md](docs/product-vision.md)                 | deciding what a feature should do, and for whom                                                                                                             |
-| [docs/engineering-principles.md](docs/engineering-principles.md) | designing, implementing, or reviewing a change, or weighing a trade-off                                                                                     |
-| [docs/technical-spec.md](docs/technical-spec.md)                 | choosing a tool or library, or following a convention, such as names, hostnames, identifiers, or errors                                                     |
-| [docs/upcoming-epics.md](docs/upcoming-epics.md)                 | working out what's being built now and next, and why                                                                                                        |
-| [docs/upcoming-stories.md](docs/upcoming-stories.md)             | implementing a story. Its "Every story" section applies to each one.                                                                                        |
-| [docs/bootstrap.md](docs/bootstrap.md)                           | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account                                                    |
-| [docs/command-cheatsheet.md](docs/command-cheatsheet.md)         | doing a quick lookup of a CLI command                                                                                                                       |
-| [docs/infrastructure.md](docs/infrastructure.md)                 | adding to, changing, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
-| [docs/account-split-plan.md](docs/account-split-plan.md)         | adding anything to `dev` while it's in the management account, or moving it into its own account                                                            |
+| Document                                                                                             | Read it when you're                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/product/product-vision.md](docs/product/product-vision.md)                                     | deciding what a feature should do, and for whom                                                                                                             |
+| [docs/engineering/engineering-principles.md](docs/engineering/engineering-principles.md)             | designing, implementing, or reviewing a change, or weighing a trade-off                                                                                     |
+| [docs/engineering/technical-spec.md](docs/engineering/technical-spec.md)                             | choosing a tool or library, or following a convention, such as names, hostnames, identifiers, or errors                                                     |
+| [docs/upcoming-epics.md](docs/upcoming-epics.md)                                                     | working out what's being built now and next, and why                                                                                                        |
+| [docs/upcoming-stories.md](docs/upcoming-stories.md)                                                 | implementing a story. Its "Every story" section applies to each one.                                                                                        |
+| [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md)                       | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account                                                    |
+| [docs/engineering/command-cheatsheet.md](docs/engineering/command-cheatsheet.md)                     | doing a quick lookup of a CLI command                                                                                                                       |
+| [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md)             | adding to, changing, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
+| [docs/engineering/proposals/account-split-plan.md](docs/engineering/proposals/account-split-plan.md) | adding anything to `dev` while it's in the management account, or moving it into its own account                                                            |
 
 ## Commands
 

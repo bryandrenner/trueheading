@@ -1,7 +1,7 @@
 # The environment's platform: the ECS cluster that runs every deployable, and
 # the load balancer that routes every host under the base domain. It's its own
 # configuration because every deployable's configuration builds on it, and it
-# outlives any one of them. See docs/infrastructure.md.
+# outlives any one of them. See docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -13,7 +13,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "platform.tfstate"

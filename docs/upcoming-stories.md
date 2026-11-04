@@ -41,14 +41,14 @@ Besides its own acceptance scenarios, each story:
 
 - Updates tests for what it changes, and passes all checks, with warnings treated as errors in CI. Once deployment exists ([story 12](#12-publish-the-homepage-on-every-merge)), it reaches `dev` on merge.
 - Updates `CONTRIBUTING.md` wherever it changes setup, commands, deployables, instances, the codebase tour, or gotchas.
-- Updates the [technical spec](technical-spec.md) if it changes a decision recorded there.
+- Updates the [technical spec](engineering/technical-spec.md) if it changes a decision recorded there.
 - Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.
 - Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
 - Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `CI=true just verify` runs everything.
 - Tags each new image with the full commit SHA, scans it with OSV-Scanner, and adds it to the deploy workflow once there is one.
-- Defines infrastructure only in OpenTofu, other than what the [bootstrap](bootstrap.md) creates by hand, so that applying twice changes nothing the second time.
+- Defines infrastructure only in OpenTofu, other than what the [bootstrap](engineering/how-tos/bootstrap.md) creates by hand, so that applying twice changes nothing the second time.
 - Keeps secrets out of the repository. Locally, they live in each contributor's SOPS-encrypted `envs/<environment>/workstation-secrets.enc.yaml`, which is git-ignored (see [Secrets](../CONTRIBUTING.md#secrets)); in `dev`, in Secrets Manager.
-- Until `dev` has its own AWS account, follows the [account split plan's rules](account-split-plan.md#rules-until-the-split), so that `dev`'s footprint in the management account stays easy to remove.
+- Until `dev` has its own AWS account, follows the [account split plan's rules](engineering/proposals/account-split-plan.md#rules-until-the-split), so that `dev`'s footprint in the management account stays easy to remove.
 
 ## The sequence
 
@@ -93,7 +93,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 2. Spike the Nx .NET plugin
 
-✅ Done: the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](technical-spec.md#nx-and-net)).
+✅ Done: the plugin is kept, with workarounds that stories 3 and 6 apply (see [Nx and .NET](engineering/technical-spec.md#nx-and-net)).
 
 ### 3. Run the checks through Nx
 
@@ -125,15 +125,15 @@ Besides its own acceptance scenarios, each story:
 
 ### 9. Bootstrap the infrastructure
 
-✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's deploy role, that only `main` may assume through GitHub's OIDC provider. An operator adds the provider by hand, and the state bucket, with native locking and client-side encryption. [`docs/bootstrap.md`](bootstrap.md) walks through it, and `CI=true just verify` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](account-split-plan.md)).
+✅ Done: [`infra/bootstrap`](../infra/bootstrap) creates an environment's deploy role, that only `main` may assume through GitHub's OIDC provider. An operator adds the provider by hand, and the state bucket, with native locking and client-side encryption. [`docs/engineering/how-tos/bootstrap.md`](engineering/how-tos/bootstrap.md) walks through it, and `CI=true just verify` checks it with `tofu test` and TFLint. `dev` lives temporarily in the management account (see the [account split plan](engineering/proposals/account-split-plan.md)).
 
 ### 10. Delegate the base domain to Route 53
 
-✅ Done: [`infra/dns`](../infra/dns) creates the Route 53 zone for the base domain, a variable, and outputs its name servers, and an ACM certificate for the base domain and its subdomains, validated through a record in the zone. [`docs/infrastructure.md`](infrastructure.md) walks through delegating the base domain from Cloudflare, and sets out the environment's configurations by lifecycle, in the order they're applied: `dns`, then `network`, `platform`, and `database`.
+✅ Done: [`infra/dns`](../infra/dns) creates the Route 53 zone for the base domain, a variable, and outputs its name servers, and an ACM certificate for the base domain and its subdomains, validated through a record in the zone. [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md) walks through delegating the base domain from Cloudflare, and sets out the environment's configurations by lifecycle, in the order they're applied: `dns`, then `network`, `platform`, and `database`.
 
 ### 11. Stand up the dev environment
 
-✅ Done: [`infra/network`](../infra/network) creates a VPC across two availability zones, with public and private subnets, one NAT gateway, and a free S3 gateway endpoint for ECR's layers. [`infra/platform`](../infra/platform) creates the ECS cluster on Fargate, an ECR repository with immutable tags for each deployable, named for its image, and an ALB that redirects HTTP to HTTPS and answers an unknown host with a `404`. It also points the base domain and a wildcard for its subdomains at the ALB. `CONTRIBUTING.md` lists the instances, and [`docs/infrastructure.md`](infrastructure.md) walks through applying and checking both.
+✅ Done: [`infra/network`](../infra/network) creates a VPC across two availability zones, with public and private subnets, one NAT gateway, and a free S3 gateway endpoint for ECR's layers. [`infra/platform`](../infra/platform) creates the ECS cluster on Fargate, an ECR repository with immutable tags for each deployable, named for its image, and an ALB that redirects HTTP to HTTPS and answers an unknown host with a `404`. It also points the base domain and a wildcard for its subdomains at the ALB. `CONTRIBUTING.md` lists the instances, and [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md) walks through applying and checking both.
 
 ### 12. Publish the homepage on every merge
 
@@ -141,7 +141,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 13. Rate-limit each IP at the edge
 
-✅ Done: [`infra/platform`](../infra/platform)'s WAF web ACL, on the load balancer, answers an IP address with a `429` while it's over `rate_limit_per_ip` requests in 5 minutes, 3,000 by default, across every host. Blocked requests show in WAF's own metrics. [`docs/infrastructure.md`](infrastructure.md#checking-the-per-ip-rate-limit) walks through checking it against `dev` with a lowered limit.
+✅ Done: [`infra/platform`](../infra/platform)'s WAF web ACL, on the load balancer, answers an IP address with a `429` while it's over `rate_limit_per_ip` requests in 5 minutes, 3,000 by default, across every host. Blocked requests show in WAF's own metrics. [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md#checking-the-per-ip-rate-limit) walks through checking it against `dev` with a lowered limit.
 
 ## API and service defaults
 
@@ -175,7 +175,7 @@ Acceptance:
 
 Notes:
 
-- The instance goes in a new `infra/database` configuration (see [The configurations](infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
+- The instance goes in a new `infra/database` configuration (see [The configurations](engineering/how-tos/infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
 - Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness).
 - The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `infra/database` after `infra/platform`, before the deployables' configurations, in [`environment-up-down.ts`](../tools/commands/src/environment-up-down.ts)'s list.
 
@@ -194,7 +194,7 @@ Acceptance:
 
 Notes:
 
-- Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering-principles.md#backward-compatibility-by-default)).
+- Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering/engineering-principles.md#backward-compatibility-by-default)).
 - `just db reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
 
 ### 20. Cover the database in the API's health
@@ -279,7 +279,7 @@ Acceptance:
 
 Notes:
 
-- The web client's infrastructure goes in its own configuration, in an `infra/` folder beside its code (see [Adding a deployable](infrastructure.md#adding-a-deployable)). With three deployables, consider extracting what they repeat into a module.
+- The web client's infrastructure goes in its own configuration, in an `infra/` folder beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With three deployables, consider extracting what they repeat into a module.
 - The BFF calls the API through the internal load balancer, at the `internal_load_balancer_dns_name` output of [the API's configuration](../apps/api/infra). Narrow the internal load balancer's ingress from the whole VPC to the web client's security group: remove the VPC rule from the API's configuration, and add a rule for the web client's security group to the web client's, so that it goes when the web client does.
 - The homepage image is built once for every environment, so the link's host can't be baked into the build. nginx can fill it in at startup from an environment variable, using its templates feature.
 
@@ -340,7 +340,7 @@ Acceptance:
 
 - Renovate covers npm, NuGet, container images, OpenTofu providers, and GitHub Actions, updating the actions' pinned SHAs. Container images include the scanners' images, pinned by tag and digest in the root `project.json`, and the OpenTofu and TFLint images, pinned the same way in `nx.json`, which need a custom manager.
 - Updates are grouped per ecosystem, and majors arrive in dedicated pull requests.
-- The [version constraints](technical-spec.md#version-policy) hold: TypeScript stays on 6.x, PostgreSQL follows RDS's GA major, and xUnit stays on the `xunit.v3` packages.
+- The [version constraints](engineering/technical-spec.md#version-policy) hold: TypeScript stays on 6.x, PostgreSQL follows RDS's GA major, and xUnit stays on the `xunit.v3` packages.
 - Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`.
 - CI validates Renovate's configuration.
 

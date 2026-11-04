@@ -56,7 +56,7 @@ CI shouldn't be affected, since its runners don't use a Podman machine or its pr
 
 ### Stale-layer scan failure
 
-The [Containerfile](../../apps/public-website/Containerfile) runs `apk upgrade`, so that the image picks up Alpine's patches. But Podman reuses a cached result of that step for as long as the step's text and the layers beneath it are unchanged. It never asks whether Alpine has published anything new.
+The [Containerfile](../../../apps/public-website/Containerfile) runs `apk upgrade`, so that the image picks up Alpine's patches. But Podman reuses a cached result of that step for as long as the step's text and the layers beneath it are unchanged. It never asks whether Alpine has published anything new.
 
 So a local image can keep old packages indefinitely. On 2026-11-03:
 
@@ -71,7 +71,7 @@ That has three consequences:
 - Local image tests can run against older packages than the ones deployed.
 - A commit's local image and its CI image can differ, since `apk upgrade` installs whatever is newest at build time.
 
-CI should build fresh each time, since neither [ci.yml](../../.github/workflows/ci.yml) nor [deploy.yml](../../.github/workflows/deploy.yml) restores a Podman layer cache.
+CI should build fresh each time, since neither [ci.yml](../../../.github/workflows/ci.yml) nor [deploy.yml](../../../.github/workflows/deploy.yml) restores a Podman layer cache.
 
 ### How they're connected
 
@@ -258,7 +258,7 @@ The catch is that Podman judges a step by its text, not by what it would do toda
 
 `--dns=1.1.1.1` tells a container, "don't use this computer's usual phone book, ask Cloudflare's." `1.1.1.1` is a free service that anyone on the internet can use, which is what makes it a public resolver.
 
-Passing that flag once on your own machine is a harmless workaround. Writing it into [project.json](../../apps/public-website/project.json) is different, since every contributor's every build would then do it, whether or not they have this problem:
+Passing that flag once on your own machine is a harmless workaround. Writing it into [project.json](../../../apps/public-website/project.json) is different, since every contributor's every build would then do it, whether or not they have this problem:
 
 - **A third party learns what the build looks up.** Here that's only names like Alpine's package server, so little is revealed. But it would be everyone's, and no one chose it.
 - **It can break builds that work today.** A company network or VPN may block outside DNS, or a package mirror's name may only resolve on the local resolver.

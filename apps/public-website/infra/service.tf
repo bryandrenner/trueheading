@@ -113,7 +113,7 @@ resource "aws_ecs_service" "public_website" {
 # Its image is a placeholder tag, which no build pushes, so until the first
 # rollout after this configuration is applied, the service's tasks fail to
 # start, and the base domain answers with a 503. So applying this configuration
-# is followed by a rollout (see docs/infrastructure.md).
+# is followed by a rollout (see docs/engineering/how-tos/infrastructure.md).
 resource "aws_ecs_task_definition" "public_website" {
   cpu                      = 256
   execution_role_arn       = aws_iam_role.public_website_task_execution.arn

@@ -1,7 +1,7 @@
 # The environment's cost alerts: a nightly email while its most expensive
 # layers are still up, and a daily budget as a backstop. It's its own
 # configuration because it must outlive teardowns of those layers. See
-# docs/infrastructure.md.
+# docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -13,7 +13,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "cost-alerts.tfstate"

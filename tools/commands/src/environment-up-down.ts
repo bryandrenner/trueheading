@@ -3,7 +3,7 @@
  * turn, so that tearing them down while no one's using the environment is one
  * command. The ones before them, such as dns and cost-alerts, are left alone.
  * OpenTofu still shows each plan, and asks before changing anything. See
- * docs/infrastructure.md.
+ * docs/engineering/how-tos/infrastructure.md.
  *
  * Usage, from anywhere in the repository:
  *

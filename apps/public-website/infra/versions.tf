@@ -1,6 +1,6 @@
 # What only the public website needs. It's its own configuration, beside the
 # website's code, so that the website's changes never touch the platform's
-# state, and deleting the website removes it too. See docs/infrastructure.md.
+# state, and deleting the website removes it too. See docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -12,7 +12,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "public-website.tfstate"

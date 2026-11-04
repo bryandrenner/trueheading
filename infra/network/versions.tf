@@ -2,7 +2,7 @@
 # subnets for the load balancer and the NAT gateway, and private subnets for
 # tasks and, later, the database. It's its own configuration because it rarely
 # changes, and both the platform and the database sit in it. See
-# docs/infrastructure.md.
+# docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -14,7 +14,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "network.tfstate"

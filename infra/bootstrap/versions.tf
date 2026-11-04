@@ -1,5 +1,5 @@
 # The bootstrap creates CI's way into the environment's AWS account: the role
-# that the deploy workflow assumes. See docs/bootstrap.md.
+# that the deploy workflow assumes. See docs/engineering/how-tos/bootstrap.md.
 
 terraform {
   required_version = "~> 1.13"
@@ -11,7 +11,7 @@ terraform {
     }
   }
 
-  # The bucket that an operator creates by hand (see docs/bootstrap.md).
+  # The bucket that an operator creates by hand (see docs/engineering/how-tos/bootstrap.md).
   backend "s3" {
     bucket       = var.state_bucket
     key          = "bootstrap.tfstate"

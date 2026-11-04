@@ -4,11 +4,11 @@ Nov 1, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
-Sources: [CONTRIBUTING.md](https://github.com/bryandrenner/b2c-starter/blob/main/CONTRIBUTING.md), [docs/bootstrap.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/bootstrap.md), [docs/infrastructure.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/infrastructure.md), [docs/account-split-plan.md](https://github.com/bryandrenner/b2c-starter/blob/main/docs/account-split-plan.md), [nx.json](https://github.com/bryandrenner/b2c-starter/blob/main/nx.json), [.vscode/launch.json](https://github.com/bryandrenner/b2c-starter/blob/main/.vscode/launch.json), [justfile](https://github.com/bryandrenner/b2c-starter/blob/main/justfile), and [package.json](https://github.com/bryandrenner/b2c-starter/blob/main/package.json).
+Sources: [CONTRIBUTING.md](../../CONTRIBUTING.md), [docs/engineering/how-tos/bootstrap.md](how-tos/bootstrap.md), [docs/engineering/how-tos/infrastructure.md](how-tos/infrastructure.md), [docs/engineering/proposals/account-split-plan.md](proposals/account-split-plan.md), [nx.json](../../nx.json), [.vscode/launch.json](../../.vscode/launch.json), [justfile](../../justfile), and [package.json](../../package.json).
 
 ## Setup
 
-A workstation needs just, Node, and the tools in [One-time workstation setup](../CONTRIBUTING.md#one-time-workstation-setup), which `just machine-check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
+A workstation needs just, Node, and the tools in [One-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup), which `just machine-check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
@@ -160,7 +160,7 @@ To add a NuGet package, set its version in `Directory.Packages.props`, reference
 
 ## Bootstrap
 
-The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. An operator creates the state bucket by hand, and OpenTofu creates the deploy role. Full steps: docs/bootstrap.md.
+The bootstrap runs once per environment, when the deploy role's permissions change, or to rebuild from nothing. An operator creates the state bucket by hand, and OpenTofu creates the deploy role. Full steps: docs/engineering/how-tos/bootstrap.md.
 
 ### Check the account
 
@@ -175,7 +175,7 @@ The bootstrap runs once per environment, when the deploy role's permissions chan
 
 ### Create the state bucket, by hand
 
-The bucket's settings are in docs/bootstrap.md, step 7.
+The bucket's settings are in docs/engineering/how-tos/bootstrap.md, step 7.
 
 ```sh
 aws sts get-caller-identity --query Account --output text   # confirm the account first
@@ -199,7 +199,7 @@ After a change to `infra/bootstrap/` lands on `main`, run `npx nx plan infra-boo
 
 ## Environment infrastructure
 
-Apply configurations in order — bootstrap, cost-alerts, dns, network, platform — and destroy in reverse. Run OpenTofu through `just tofu`, or the Nx targets below, since each needs the settings in `envs/dev/live-config.yaml`. Full steps: docs/infrastructure.md.
+Apply configurations in order — bootstrap, cost-alerts, dns, network, platform — and destroy in reverse. Run OpenTofu through `just tofu`, or the Nx targets below, since each needs the settings in `envs/dev/live-config.yaml`. Full steps: docs/engineering/how-tos/infrastructure.md.
 
 ### Daily operator commands
 
@@ -282,7 +282,7 @@ The `-replace` line resends an expired subscription confirmation. The last line 
 
 ### Confirm the API is healthy, and private
 
-From docs/infrastructure.md:
+From docs/engineering/how-tos/infrastructure.md:
 
 ```sh
 target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2c-starter-dev-api --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
@@ -293,7 +293,7 @@ curl --include https://api.b2cstarter.drenner.tech/health   # HTTP/2 404: no pub
 
 ### Check the per-IP rate limit
 
-From docs/infrastructure.md, in order:
+From docs/engineering/how-tos/infrastructure.md, in order:
 
 ```sh
 just tofu infra/platform apply -var=rate_limit_per_ip=10
@@ -307,7 +307,7 @@ just tofu infra/platform apply   # restore the limit
 
 ### Moving dev out of the management account
 
-From docs/account-split-plan.md, in order:
+From docs/engineering/proposals/account-split-plan.md, in order:
 
 ```sh
 gh workflow disable deploy.yml

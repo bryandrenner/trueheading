@@ -3,7 +3,7 @@
 How an operator prepares an environment's AWS account so that OpenTofu and CI can manage it. The steps use the `dev` environment as their example. Another environment repeats them with its own name.
 
 > [!NOTE]
-> Until AWS allows another account in the organization, `dev` lives temporarily in the management account. See the [account split plan](account-split-plan.md) for how these steps differ until then.
+> Until AWS allows another account in the organization, `dev` lives temporarily in the management account. See the [account split plan](../proposals/account-split-plan.md) for how these steps differ until then.
 
 - [What the bootstrap creates](#what-the-bootstrap-creates)
 - [When to run it](#when-to-run-it)
@@ -22,9 +22,9 @@ How an operator prepares an environment's AWS account so that OpenTofu and CI ca
 
 ## What the bootstrap creates
 
-The OpenTofu configuration in [infra/bootstrap/](../infra/bootstrap) creates one thing, in the environment's account:
+The OpenTofu configuration in [infra/bootstrap/](../../../infra/bootstrap) creates one thing, in the environment's account:
 
-- **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf).
+- **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../../../infra/bootstrap/deploy_permissions.tf).
 
 Everything else is created by hand:
 
@@ -46,11 +46,11 @@ Everything else is created by hand:
 On your workstation, install:
 
 - [The AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), version 2.
-- [OpenTofu](https://opentofu.org/docs/intro/install/). See `required_version` in [versions.tf](../infra/bootstrap/versions.tf).
+- [OpenTofu](https://opentofu.org/docs/intro/install/). See `required_version` in [versions.tf](../../../infra/bootstrap/versions.tf).
 - [The GitHub CLI](https://cli.github.com/).
-- [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends.
+- [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends.
 
-[`just machine-check`](../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
+[`just machine-check`](../../../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
 
 You'll also need administrator access to the AWS account that manages your organization, or that will.
 
@@ -104,7 +104,7 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
-   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Target environment](../CONTRIBUTING.md#target-environment) describes.
+   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Target environment](../../../CONTRIBUTING.md#target-environment) describes.
 
    Its `Account` should be the new account's ID.
 
@@ -148,7 +148,7 @@ GitHub Actions workflows sign in to AWS through the account's OIDC provider for 
 
 ## 5. Create the state passphrase
 
-OpenTofu encrypts the state of each of the environment's configurations with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. OpenTofu doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
+OpenTofu encrypts the state of each of the environment's configurations with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. OpenTofu doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
 
 > [!CAUTION]
 > Losing the passphrase loses the state. Keep a copy in your password manager, since that file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.
@@ -159,7 +159,7 @@ OpenTofu encrypts the state of each of the environment's configurations with one
    openssl rand -base64 32
    ```
 
-2. Add it to the environment's `workstation-secrets.enc.yaml`, in its folder in `envs/`. To start a new file, copy [the example](../envs/example/workstation-secrets.enc.yaml), change its value, and encrypt it with `sops encrypt --in-place`. To change an existing one:
+2. Add it to the environment's `workstation-secrets.enc.yaml`, in its folder in `envs/`. To start a new file, copy [the example](../../../envs/example/workstation-secrets.enc.yaml), change its value, and encrypt it with `sops encrypt --in-place`. To change an existing one:
 
    ```sh
    sops edit envs/dev/workstation-secrets.enc.yaml
@@ -173,9 +173,9 @@ OpenTofu encrypts the state of each of the environment's configurations with one
 
 ## 6. Name the account in the configuration
 
-In the environment's `live-config.yaml`, in `envs/`, copying [the example](../envs/example/live-config.yaml) if need be, set `awsAccountId` to the new account's ID. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one. Set `stateBucket` too, to the name the bucket will have, such as `b2c-starter-dev-opentofu-state-<account ID>`, and `region` and `baseDomain`.
+In the environment's `live-config.yaml`, in `envs/`, copying [the example](../../../envs/example/live-config.yaml) if need be, set `awsAccountId` to the new account's ID. The AWS provider refuses to change any other account, so a stale profile can't apply the bootstrap to the wrong one. Set `stateBucket` too, to the name the bucket will have, such as `b2c-starter-dev-opentofu-state-<account ID>`, and `region` and `baseDomain`.
 
-In [infra/bootstrap/dev.tfvars](../infra/bootstrap/dev.tfvars), set `github_subject_prefix` to the start of the `sub` claim in the repository's OIDC tokens, which the deploy role trusts. Ask GitHub for it, with your repository's owner and name:
+In [infra/bootstrap/dev.tfvars](../../../infra/bootstrap/dev.tfvars), set `github_subject_prefix` to the start of the `sub` claim in the repository's OIDC tokens, which the deploy role trusts. Ask GitHub for it, with your repository's owner and name:
 
 ```sh
 gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix
@@ -259,7 +259,7 @@ npx nx apply infra-bootstrap --no-tui
 
 Review the plan, then answer `yes`. It creates the deploy role, and keeps its state in the bucket, as `bootstrap.tfstate`.
 
-Then set the role's ARN as `role-to-assume` in [the deploy workflow](../.github/workflows/deploy.yml):
+Then set the role's ARN as `role-to-assume` in [the deploy workflow](../../../.github/workflows/deploy.yml):
 
 ```sh
 just tofu infra/bootstrap output deploy_role_arn
@@ -275,7 +275,7 @@ It reports `No changes`, and exits with `0`. Exit code `2` means the plan has ch
 
 ## Changing the bootstrap later
 
-After a change to [infra/bootstrap/](../infra/bootstrap) lands on `main`, an operator applies it. So merge a change to the deploy role's permissions on its own, before what needs it:
+After a change to [infra/bootstrap/](../../../infra/bootstrap) lands on `main`, an operator applies it. So merge a change to the deploy role's permissions on its own, before what needs it:
 
 ```sh
 just session-up

@@ -39,20 +39,20 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 ## The configurations
 
-An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order. They all keep their state in the bucket that an operator creates by hand, in the [bootstrap](bootstrap.md).
+An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../../../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order. They all keep their state in the bucket that an operator creates by hand, in the [bootstrap](bootstrap.md).
 
-| Order | Configuration                                  | What it holds                                                              | Why it's separate                                                                                                                          |
-| ----- | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | [bootstrap](../infra/bootstrap)                | CI's deploy role                                                           | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                         |
-| 2     | [cost-alerts](../infra/cost-alerts)            | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
-| 3     | [dns](../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
-| 4     | [network](../infra/network)                    | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
-| 5     | [platform](../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                           | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                     |
-| 6     | `database` (story 18)                          | The RDS instance                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
-| 7     | [api](../apps/api/infra)                       | The API's ECR repository, its service, and the internal ALB                | Only the API needs them. It's applied after the database, which its health check covers.                                                   |
-| 7     | [public-website](../apps/public-website/infra) | The public website's ECR repository, and its service                       | Only the public website needs them.                                                                                                        |
+| Order | Configuration                                        | What it holds                                                              | Why it's separate                                                                                                                          |
+| ----- | ---------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | [bootstrap](../../../infra/bootstrap)                | CI's deploy role                                                           | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                         |
+| 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
+| 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
+| 4     | [network](../../../infra/network)                    | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
+| 5     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                           | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                     |
+| 6     | `database` (story 18)                                | The RDS instance                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
+| 7     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, and the internal ALB                | Only the API needs them. It's applied after the database, which its health check covers.                                                   |
+| 7     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                       | Only the public website needs them.                                                                                                        |
 
-The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](upcoming-stories.md#26-run-the-grafana-stack-in-dev). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
+The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](../../upcoming-stories.md#26-run-the-grafana-stack-in-dev). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
 
 ### Where a resource belongs
 
@@ -60,12 +60,12 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 
 ### Adding a deployable
 
-1. Copy [apps/public-website/infra](../apps/public-website/infra) to an `infra/` folder beside the deployable's code.
+1. Copy [apps/public-website/infra](../../../apps/public-website/infra) to an `infra/` folder beside the deployable's code.
 2. In it, name the Nx project `infra-<deployable>` in `project.json`, and set the state's `key` in `versions.tf` and the `Stack` tag in `providers.tf`.
 3. Keep the names that the deploy workflow expects: the service and the task definition's family, `b2c-starter-<environment>-<deployable>`, the registry, `b2c-starter-<deployable>`, and the container, `<deployable>`. The task execution role's name must end in `-task-execution`, the only roles the deploy role may pass to ECS.
 4. Leave `priority` unset on a rule on the shared HTTPS listener. Each deployable's rule comes from its own configuration, so nothing would catch two choosing the same one before an apply.
-5. Add the folder to `HOURLY_CHARGED_CONFIGURATIONS` in [environment-up-down.ts](../tools/commands/src/environment-up-down.ts), after `infra/platform`, and to `APPLY_ORDER` in its test, and add a row to the table above.
-6. For a .NET host, exclude `infra/**` from the default items in its `.csproj`, as [the API's](../apps/api/B2cStarter.Api.csproj) does, to keep the folder's files out of its image. For an image built from a `Containerfile`, check its `.containerignore`.
+5. Add the folder to `HOURLY_CHARGED_CONFIGURATIONS` in [environment-up-down.ts](../../../tools/commands/src/environment-up-down.ts), after `infra/platform`, and to `APPLY_ORDER` in its test, and add a row to the table above.
+6. For a .NET host, exclude `infra/**` from the default items in its `.csproj`, as [the API's](../../../apps/api/B2cStarter.Api.csproj) does, to keep the folder's files out of its image. For an image built from a `Containerfile`, check its `.containerignore`.
 
 ## How the configurations connect
 
@@ -76,7 +76,7 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `just session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `just session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
 npx nx plan infra-dns
@@ -101,7 +101,7 @@ Each configuration's backend reads the state bucket from those settings, so run 
 
 The environment's base domain, such as `b2cstarter.drenner.tech`, is served from a Route 53 zone in the environment's account. Its parent domain, such as `drenner.tech`, may be registered and hosted elsewhere, such as in Cloudflare, so it delegates the base domain to the zone by hand, with NS records. Only the base domain is delegated. The parent's other subdomains are left alone, so other products can use them, each delegating its own subdomain the same way.
 
-The base domain is `baseDomain` in the environment's [live-config.yaml](../envs/dev/live-config.yaml).
+The base domain is `baseDomain` in the environment's [live-config.yaml](../../../envs/dev/live-config.yaml).
 
 ### 1. Apply the DNS configuration
 
@@ -180,7 +180,7 @@ Set it up after the [bootstrap](bootstrap.md), and before the network and platfo
 
 ### 1. Add the alert addresses to the environment's obfuscated file
 
-They aren't secret, but they shouldn't be readable at a glance. In the environment's `live-obfuscated.enc.yaml` (see [Secrets](../CONTRIBUTING.md#secrets)), add `TF_VAR_alert_emails`, as a list in OpenTofu's syntax, with up to 10 addresses:
+They aren't secret, but they shouldn't be readable at a glance. In the environment's `live-obfuscated.enc.yaml` (see [Secrets](../../../CONTRIBUTING.md#secrets)), add `TF_VAR_alert_emails`, as a list in OpenTofu's syntax, with up to 10 addresses:
 
 ```sh
 sops edit envs/dev/live-obfuscated.enc.yaml
@@ -208,7 +208,7 @@ The budget's alerts need no confirmation.
 
 ### 4. Turn on the `Project` cost allocation tag
 
-The budget counts only resources tagged `Project` `b2c-starter`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
+The budget counts only resources tagged `Project` `b2c-starter`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](../proposals/account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
 
 A tag can only be turned on once it appears in billing data, up to 24 hours after a resource with it is first charged. Check:
 
@@ -242,7 +242,7 @@ The platform is the ECS cluster, and the load balancer, which every host under t
 
 The API's configuration also has an internal load balancer, reachable only from inside the VPC, through which the environment's own hosts, such as the web client's BFF, call the API. It's there, rather than in the platform, since the API is its only host. It listens for plain HTTP, since its traffic never leaves the VPC, and forwards every request to the API. Each API task takes requests only once it passes the load balancer's health check, on `/health`, so a rollout completes only once the API reports healthy. It's a load balancer of its own, rather than a listener on the public one, since a task calling the public one would reach it through the NAT gateway, from an address that the public one's security group can't tell apart from the internet's.
 
-Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
+Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../../../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
 Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its certificate issued.
 
@@ -265,7 +265,7 @@ gh workflow run deploy.yml --ref main
 gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
-The first time, or after a change to [infra/bootstrap/deploy_permissions.tf](../infra/bootstrap/deploy_permissions.tf), apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later) first, so that the deploy role has the permissions the rollout needs.
+The first time, or after a change to [infra/bootstrap/deploy_permissions.tf](../../../infra/bootstrap/deploy_permissions.tf), apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later) first, so that the deploy role has the permissions the rollout needs.
 
 ### 4. Confirm that the load balancer answers
 
@@ -322,7 +322,7 @@ Plan each, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing), o
 
 ## Checking the per-IP rate limit
 
-The platform's web ACL counts each IP address's requests to any host under the base domain, over the last 5 minutes. While an address's count is over `rate_limit_per_ip`, a variable in [infra/platform/variables.tf](../infra/platform/variables.tf), its requests get a `429` with `Too many requests`, and other addresses' requests are unaffected. The limit is generous by default, so to see it work, lower it for a while, then restore it. The steps take about 15 minutes.
+The platform's web ACL counts each IP address's requests to any host under the base domain, over the last 5 minutes. While an address's count is over `rate_limit_per_ip`, a variable in [infra/platform/variables.tf](../../../infra/platform/variables.tf), its requests get a `429` with `Too many requests`, and other addresses' requests are unaffected. The limit is generous by default, so to see it work, lower it for a while, then restore it. The steps take about 15 minutes.
 
 WAF counts approximately, so it starts and stops blocking an address a little after the address crosses the limit, usually within 30 seconds, but sometimes after several minutes. See [WAF's caveats for rate-based rules](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-caveats.html).
 
@@ -461,8 +461,8 @@ So `dev`'s fixed cost is about $101 a month, almost all of it in `network`, `pla
   aws logs tail /ecs/b2c-starter-dev-public-website --since 1h
   ```
 
-- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../CONTRIBUTING.md#uncommon-tasks)).
-- **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME`** in their log group: its task definition lost the variable, which [apps/api/infra/service.tf](../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
+- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../../../CONTRIBUTING.md#uncommon-tasks)).
+- **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME`** in their log group: its task definition lost the variable, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
 - **The deploy workflow fails, saying there's no service:** the deployable's configuration isn't applied, or was torn down. Bring it back, as in [Tearing down](#tearing-down).
 - **The public website answers with a `503`:** its service has no healthy task, such as after its configuration is applied, before a rollout. Roll out `main`, as in [step 3 of standing up the platform](#3-roll-out-the-deployables).
 - **Requests get a `429`, with `Too many requests`:** their IP address passed the platform's per-IP rate limit, and is blocked until its rate drops, within about 5 minutes. [Step 2 of checking the rate limit](#2-exceed-it-from-your-address) lists the addresses being blocked. If real use passes the limit, such as from many people behind one address, raise it by setting `rate_limit_per_ip` in the platform's `.tfvars` file, and apply the platform.

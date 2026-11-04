@@ -116,7 +116,7 @@ resource "aws_ecs_service" "api" {
 # Its image is a placeholder tag, which no build pushes, so until the first
 # rollout after this configuration is applied, the service's tasks fail to
 # start. So applying this configuration is followed by a rollout (see
-# docs/infrastructure.md).
+# docs/engineering/how-tos/infrastructure.md).
 resource "aws_ecs_task_definition" "api" {
   cpu                      = 256
   execution_role_arn       = aws_iam_role.api_task_execution.arn

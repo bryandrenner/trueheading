@@ -9,7 +9,7 @@ on:
     types: [completed]
     branches: [main]
   # Rolls out `main` again, such as after its platform is torn down and
-  # brought back, which empties the registries (see docs/infrastructure.md).
+  # brought back, which empties the registries (see docs/engineering/how-tos/infrastructure.md).
   workflow_dispatch:
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
       - name: Sign in to AWS
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          # The bootstrap's `deploy_role_arn` output (see docs/bootstrap.md).
+          # The bootstrap's `deploy_role_arn` output (see docs/engineering/how-tos/bootstrap.md).
           role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-dev-deploy
           aws-region: us-east-1
 

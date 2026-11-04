@@ -6,7 +6,7 @@
 stateBucket: b2c-starter-dev-opentofu-state-227855172567
 
 # Temporarily the organization's management account, until dev can have its own.
-# See docs/account-split-plan.md.
+# See docs/engineering/proposals/account-split-plan.md.
 awsAccountId: '227855172567'
 
 region: us-east-1
