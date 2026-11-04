@@ -3,8 +3,13 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-import { main, type RollOutHost } from './roll-out.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  hostOfThisProcess,
+  main,
+  type RollOutHost,
+  type RollOutInputs,
+} from './roll-out.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
 const COMMIT = 'abc123'
@@ -113,18 +118,43 @@ function hostIn(state: HostState = {}): {
   }
 }
 
+const ON_A_WORKSTATION: RollOutInputs = {
+  isContinuousIntegration: false,
+  read: () => 'awsProfile: acme-dev\n',
+}
+
 function run(
   host: RollOutHost,
   args: readonly string[] = ['api', 'dev'],
-): { exitCode: number; stdout: string; stderr: string } {
+  inputs: RollOutInputs = ON_A_WORKSTATION,
+): {
+  exitCode: number
+  stdout: string
+  stderr: string
+  awsProfiles: (string | undefined)[]
+} {
   const out: string[] = []
   const err: string[] = []
+  const awsProfiles: (string | undefined)[] = []
   const terminal: Terminal = {
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, () => host, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+  const exitCode = main(
+    args,
+    () => inputs,
+    (awsProfile) => {
+      awsProfiles.push(awsProfile)
+      return host
+    },
+    terminal,
+  )
+  return {
+    exitCode,
+    stdout: out.join('\n'),
+    stderr: err.join('\n'),
+    awsProfiles,
+  }
 }
 
 function subcommands(calls: readonly (readonly string[])[]): string[] {
@@ -564,30 +594,127 @@ describe('main', () => {
   })
 })
 
+describe('the AWS credentials', () => {
+  it('are the workstation’s profile for the environment it names', () => {
+    const { host } = hostIn()
+    const read = vi.fn((path: string) =>
+      path === 'envs/staging/workstation-config.yaml'
+        ? 'awsProfile: acme-staging\n'
+        : undefined,
+    )
+
+    const result = run(host, ['api', 'staging'], {
+      isContinuousIntegration: false,
+      read,
+    })
+
+    expect(result.awsProfiles).toEqual(['acme-staging'])
+  })
+
+  it.each([
+    ['is missing', undefined, "doesn't exist"],
+    ['is invalid', 'other: value\n', 'awsProfile'],
+  ])(
+    'stop the rollout, reaching no AWS, if the workstation config %s',
+    (_, contents, expected) => {
+      const { host, calls } = hostIn()
+
+      const result = run(host, ['api', 'dev'], {
+        isContinuousIntegration: false,
+        read: () => contents,
+      })
+
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr).toContain('envs/dev/workstation-config.yaml')
+      expect(result.stderr).toContain(expected)
+      expect(result.awsProfiles).toEqual([])
+      expect(calls).toEqual([])
+    },
+  )
+
+  it('are the process’s in CI, which needs no workstation config', () => {
+    const { host } = hostIn()
+
+    const result = run(host, ['api', 'dev'], {
+      isContinuousIntegration: true,
+      read: () => undefined,
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.awsProfiles).toEqual([undefined])
+  })
+})
+
+// The stand-in comes first on the PATH, so that this reaches no AWS account.
+function withStandInAws<T>(script: string, use: (path: string) => T): T {
+  const folder = mkdtempSync(join(tmpdir(), 'roll-out-'))
+  try {
+    const aws = join(folder, 'aws')
+    writeFileSync(aws, `#!/bin/sh\n${script}\n`)
+    chmodSync(aws, 0o755)
+    return use(`${folder}${delimiter}${process.env['PATH'] ?? ''}`)
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
+}
+
+describe('the AWS CLI, on this host', () => {
+  const PRINT_PROFILE = 'printf \'"%s"\' "$AWS_PROFILE"'
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('runs as the profile, over one that the shell has set', () => {
+    vi.stubEnv('AWS_PROFILE', 'from-the-shell')
+
+    const profile = withStandInAws(PRINT_PROFILE, (path) => {
+      vi.stubEnv('PATH', path)
+      return hostOfThisProcess('from-the-config').aws('sts', 'whoami')
+    })
+
+    expect(profile).toBe('from-the-config')
+  })
+
+  it('leaves the process’s credentials alone without a profile', () => {
+    vi.stubEnv('AWS_PROFILE', 'from-the-shell')
+
+    const profile = withStandInAws(PRINT_PROFILE, (path) => {
+      vi.stubEnv('PATH', path)
+      return hostOfThisProcess(undefined).aws('sts', 'whoami')
+    })
+
+    expect(profile).toBe('from-the-shell')
+  })
+})
+
 describe('the script', () => {
   const SCRIPT = fileURLToPath(new URL('./roll-out.ts', import.meta.url))
 
-  // The stand-in comes first on the PATH, so that this reaches no AWS account.
+  // CI's rules, since the workstation config is git-ignored, so may not exist.
   function runWithStandInAws(script: string): {
     status: number | null
     stderr: string
   } {
-    const folder = mkdtempSync(join(tmpdir(), 'roll-out-'))
-    try {
-      const aws = join(folder, 'aws')
-      writeFileSync(aws, `#!/bin/sh\n${script}\n`)
-      chmodSync(aws, 0o755)
-      return spawnSync(process.execPath, [SCRIPT, 'api', 'dev'], {
+    return withStandInAws(script, (path) =>
+      spawnSync(process.execPath, [SCRIPT, 'api', 'dev'], {
         encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${folder}${delimiter}${process.env['PATH'] ?? ''}`,
-        },
-      })
-    } finally {
-      rmSync(folder, { recursive: true })
-    }
+        env: { ...process.env, CI: 'true', PATH: path },
+      }),
+    )
   }
+
+  it('reaches the real workstation config for the environment it names', () => {
+    const result = withStandInAws('exit 255', (path) =>
+      spawnSync(process.execPath, [SCRIPT, 'api', 'nosuchenv'], {
+        encoding: 'utf8',
+        env: { ...process.env, CI: '', PATH: path },
+      }),
+    )
+
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('envs/nosuchenv/workstation-config.yaml')
+  })
 
   it('names the subcommand that failed, and leaves the CLI’s own message', () => {
     const result = runWithStandInAws('echo "the CLI says why" >&2; exit 255')

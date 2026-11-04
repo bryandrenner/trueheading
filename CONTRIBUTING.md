@@ -578,7 +578,7 @@ npx nx push-image api
 npx nx roll-out api --environment=dev
 ```
 
-The deploy workflow runs these, so you needn't, except to troubleshoot it. Each needs AWS credentials for the environment, such as `AWS_PROFILE=b2c-starter-dev`, and the first two need Podman running.
+The deploy workflow runs these, so you needn't, except to troubleshoot it. The first two need Podman running. `push-image` needs AWS credentials for the environment, such as `AWS_PROFILE=b2c-starter-dev`. `roll-out`'s own step uses the AWS profile in the environment's `workstation-config.yaml`, and fails without one, but it pushes the image first, so set the variable for it too.
 
 - `push-image` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
 - `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.

@@ -53,7 +53,7 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 | `just tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the target environment's settings and secrets                                                                                |
 | `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                                                    |
 | `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                |
-| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `just tofu` and Nx don't need it                                                                                                              |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `just tofu` and OpenTofu's Nx targets don't need it, but `nx push-image` and `nx roll-out` do, for the push                                   |
 
 ## Everyday development
 
