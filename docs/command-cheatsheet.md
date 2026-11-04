@@ -53,7 +53,7 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 | `just tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the target environment's settings and secrets                                                                                |
 | `just session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                                                    |
 | `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                |
-| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `just tofu` and OpenTofu's Nx targets don't need it, but `nx push-image` and `nx roll-out` do, for the push                                   |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `just tofu` and Nx don't need it                                                                                                              |
 
 ## Everyday development
 
@@ -116,13 +116,13 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 | `npx nx run-many -t image-test`                                                 | Builds, runs, and tests every deployable's image; needs Podman running               |
 | `npx nx image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
 | `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                             |
-| `npx nx push-image public-website`                                              | Builds, tests, scans, and pushes the image to ECR; needs AWS credentials             |
+| `npx nx push-image public-website --environment=dev`                            | Builds, tests, scans, and pushes the image to `dev`'s ECR registry                   |
 | `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
 | `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                          |
 | `npx nx package api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
 | `npx nx image-test api`                                                         | Builds, runs, and tests the API's image                                              |
 | `npx nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                       |
-| `npx nx push-image api`                                                         | Builds, tests, scans, and pushes the API's image to ECR; needs AWS credentials       |
+| `npx nx push-image api --environment=dev`                                       | Builds, tests, scans, and pushes the API's image to `dev`'s ECR registry             |
 | `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes      |
 | `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
 | `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |

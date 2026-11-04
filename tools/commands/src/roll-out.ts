@@ -12,23 +12,22 @@
  * If the rollout's tasks keep failing, ECS rolls the service back to the last
  * version that completed, which keeps serving, and this fails.
  *
- * On a workstation, it uses the AWS profile in the environment's
- * workstation-config.yaml, and fails without one, rather than falling back on
- * whichever credentials the shell has, which could be another account's. CI signs
- * in as a role, and has no such file, so there it uses the process's credentials.
+ * deploy-runner.ts says which AWS credentials this uses.
  *
  * Usage, from anywhere in the repository:
  *
  *     npx nx roll-out public-website --environment=dev
  */
 
-import { spawnSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 import {
-  loadWorkstationConfig,
-  type ReadFile,
-  readRepositoryFile,
-} from './environment-files.ts'
+  awsJson,
+  type DeployInputs,
+  type DeployTarget,
+  hostDeployInputs,
+  PROJECT,
+  runDeployCommand,
+} from './deploy-runner.ts'
 import { isJsonObject, type JsonObject } from './json-schema.ts'
 import {
   CommandFailedError,
@@ -41,12 +40,6 @@ const USAGE = `Usage: roll-out <deployable> <environment>
 
 Rolls out HEAD's image of the deployable to its service in the environment, and
 waits until the service is stable.`
-
-const DEPLOYABLE_NAME = /^[a-z][a-z0-9-]*$/
-
-const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
-
-const PROJECT = 'b2c-starter'
 
 const TIMEOUT_SECONDS = 900
 
@@ -66,12 +59,6 @@ const READ_ONLY_FIELDS: readonly string[] = [
   'registeredBy',
   'deregisteredAt',
 ]
-
-/** What decides the AWS credentials, which tests can replace. */
-export interface RollOutInputs {
-  readonly isContinuousIntegration: boolean
-  readonly read: ReadFile
-}
 
 /** What this runs and waits on, which tests can replace. */
 export interface RollOutHost {
@@ -104,64 +91,29 @@ interface ServiceState {
 /** Rolls out the deployable, and returns the process's exit code. */
 export function main(
   args: readonly string[],
-  loadInputs: () => RollOutInputs = hostInputs,
+  loadInputs: () => DeployInputs = hostDeployInputs,
   hostAs: (awsProfile: string | undefined) => RollOutHost = hostOfThisProcess,
   terminal: Terminal = hostTerminal,
 ): number {
-  if (args[0] === '--help') {
-    terminal.out(USAGE)
-    return 0
-  }
+  return runDeployCommand(
+    {
+      usage: USAGE,
+      run: (target, awsProfile) =>
+        rollOut(rolloutOf(target), hostAs(awsProfile), terminal),
+    },
+    args,
+    loadInputs,
+    terminal,
+  )
+}
 
-  const [deployable, environment, ...rest] = args
-  if (
-    deployable === undefined ||
-    environment === undefined ||
-    rest.length > 0
-  ) {
-    terminal.err(USAGE)
-    return 2
-  }
-  if (!DEPLOYABLE_NAME.test(deployable)) {
-    terminal.err(
-      "The deployable's name must be its Nx project's name, such as public-website.",
-    )
-    return 2
-  }
-  // Also catches the target's placeholder, which Nx leaves as it is when the
-  // command has no --environment.
-  if (!ENVIRONMENT_NAME.test(environment)) {
-    terminal.err(
-      "The environment's name must be lowercase letters and digits, starting with a letter, such as dev.",
-    )
-    return 2
-  }
-
-  const inputs = loadInputs()
-  const config = inputs.isContinuousIntegration
-    ? undefined
-    : loadWorkstationConfig(environment, inputs.read)
-  if (config?.status === 'unavailable') {
-    terminal.err(config.problem)
-    return 1
-  }
-
+function rolloutOf({ deployable, environment }: DeployTarget): Rollout {
   const cluster = `${PROJECT}-${environment}`
-  const rollout = {
+  return {
     deployable,
     environment,
     cluster,
     service: `${cluster}-${deployable}`,
-  }
-
-  try {
-    return rollOut(rollout, hostAs(config?.values.awsProfile), terminal)
-  } catch (error) {
-    if (error instanceof CommandFailedError) {
-      terminal.err(error.message)
-      return 1
-    }
-    throw error
   }
 }
 
@@ -467,51 +419,17 @@ function stringFrom(value: unknown, command: readonly string[]): string {
   return value
 }
 
-function hostInputs(): RollOutInputs {
-  return {
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
-    read: readRepositoryFile,
-  }
-}
-
 /** Runs the AWS CLI as the profile, or as the process, if there's no profile. */
 export function hostOfThisProcess(awsProfile: string | undefined): RollOutHost {
   return {
     headCommit: () =>
       new HostWorkstation().output('git', 'rev-parse', 'HEAD').trim(),
-    aws: (...args) => runAws(args, awsProfile),
+    aws: (...args) => awsJson(args, awsProfile),
     now: () => Date.now(),
     // Blocks, as spawnSync does, since these scripts have nothing else to do.
     sleep: (milliseconds) => {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds)
     },
-  }
-}
-
-// Inherits stderr, so that the AWS CLI says what went wrong. Names only the
-// subcommand if it fails, since the rest can hold a whole task definition.
-function runAws(
-  args: readonly string[],
-  awsProfile: string | undefined,
-): unknown {
-  const failed = new CommandFailedError(['aws', ...args.slice(0, 2)])
-  const result = spawnSync('aws', [...args, '--output', 'json'], {
-    encoding: 'utf8',
-    env:
-      awsProfile === undefined
-        ? process.env
-        : { ...process.env, AWS_PROFILE: awsProfile },
-    stdio: ['inherit', 'pipe', 'inherit'],
-  })
-  if (result.error !== undefined || result.status !== 0) {
-    throw failed
-  }
-
-  const printed = result.stdout.trim()
-  try {
-    return printed === '' ? null : (JSON.parse(printed) as unknown)
-  } catch {
-    throw failed
   }
 }
 

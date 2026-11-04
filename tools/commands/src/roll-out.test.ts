@@ -4,12 +4,8 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  hostOfThisProcess,
-  main,
-  type RollOutHost,
-  type RollOutInputs,
-} from './roll-out.ts'
+import type { DeployInputs } from './deploy-runner.ts'
+import { hostOfThisProcess, main, type RollOutHost } from './roll-out.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
 const COMMIT = 'abc123'
@@ -118,7 +114,7 @@ function hostIn(state: HostState = {}): {
   }
 }
 
-const ON_A_WORKSTATION: RollOutInputs = {
+const ON_A_WORKSTATION: DeployInputs = {
   isContinuousIntegration: false,
   read: () => 'awsProfile: acme-dev\n',
 }
@@ -126,7 +122,7 @@ const ON_A_WORKSTATION: RollOutInputs = {
 function run(
   host: RollOutHost,
   args: readonly string[] = ['api', 'dev'],
-  inputs: RollOutInputs = ON_A_WORKSTATION,
+  inputs: DeployInputs = ON_A_WORKSTATION,
 ): {
   exitCode: number
   stdout: string

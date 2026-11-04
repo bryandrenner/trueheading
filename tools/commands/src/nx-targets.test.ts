@@ -24,7 +24,11 @@ interface Target {
 }
 
 interface NxJson {
-  targetDefaults: { clean: { command: string } }
+  targetDefaults: {
+    clean: { command: string }
+    'push-image': { command: string }
+    'roll-out': { command: string; dependsOn: unknown[] }
+  }
   plugins: { options: Record<string, { dependsOn: unknown[] }> }[]
 }
 
@@ -315,5 +319,24 @@ describe('the clean target', () => {
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
+  })
+})
+
+describe('the deploy targets', () => {
+  it.each(['push-image', 'roll-out'] as const)(
+    '%s acts on the environment it is given',
+    (name) => {
+      expect(NX_JSON.targetDefaults[name].command).toContain(
+        '{projectName} {args.environment}',
+      )
+    },
+  )
+
+  // Otherwise a rollout could push with one environment's credentials, and roll
+  // out to another.
+  it('roll-out gives push-image its environment', () => {
+    expect(NX_JSON.targetDefaults['roll-out'].dependsOn).toEqual([
+      { target: 'push-image', params: 'forward' },
+    ])
   })
 })

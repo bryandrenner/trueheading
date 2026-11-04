@@ -44,13 +44,13 @@
       "cache": false
     },
     "push-image": {
-      "command": "tools/deploy/push-image.sh {projectName}",
+      "command": "node tools/commands/src/push-image.ts {projectName} {args.environment}",
       "dependsOn": ["image-test", "scan-image"],
       "cache": false
     },
     "roll-out": {
       "command": "node tools/commands/src/roll-out.ts {projectName} {args.environment}",
-      "dependsOn": ["push-image"],
+      "dependsOn": [{ "target": "push-image", "params": "forward" }],
       "cache": false
     },
     "scan-image": {
