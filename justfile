@@ -129,7 +129,7 @@ verify: (deps-restore "--quiet")
 [group('workflows')]
 [no-exit-message]
 validate-links: (deps-restore "--quiet")
-    @npx nx validate-links workspace --output-style=static
+    @npx nx validate-links workspace
 
 alias run := start
 
