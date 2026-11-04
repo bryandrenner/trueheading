@@ -141,12 +141,18 @@ export function spawnAws(
 ): SpawnSyncReturns<string> {
   return spawnSync('aws', args, {
     encoding: 'utf8',
-    env:
-      awsProfile === undefined
-        ? process.env
-        : { ...process.env, AWS_PROFILE: awsProfile },
+    env: awsEnvironment(awsProfile),
     stdio: ['inherit', 'pipe', stderr],
   })
+}
+
+/** What the AWS CLI runs with. Without a profile, it's the process's credentials. */
+export function awsEnvironment(
+  awsProfile: string | undefined,
+): NodeJS.ProcessEnv {
+  return awsProfile === undefined
+    ? process.env
+    : { ...process.env, AWS_PROFILE: awsProfile }
 }
 
 // Names only the subcommand, since the rest can hold a whole task definition.

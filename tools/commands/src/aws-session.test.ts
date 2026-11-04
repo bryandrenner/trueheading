@@ -45,23 +45,78 @@ function run(
   args: readonly string[],
   aws: AwsCli,
   overrides: Partial<SessionInputs> = {},
-): { exitCode: number; stderr: string } {
+): { exitCode: number; stdout: string; stderr: string } {
+  const out: string[] = []
   const err: string[] = []
   const terminal: Terminal = {
-    out: () => undefined,
+    out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
   const inputs: SessionInputs = {
     deployEnv: undefined,
     knownEnvironments: ['dev', 'staging'],
     read: without(),
+    shellAwsProfile: undefined,
     ...overrides,
   }
   return {
     exitCode: main(args, aws, () => inputs, terminal),
+    stdout: out.join('\n'),
     stderr: err.join('\n'),
   }
 }
+
+describe('the shell’s AWS_PROFILE, after signing in', () => {
+  it.each([
+    ['signing in', false],
+    ['already signed in', true],
+  ])('gets a command to copy when it is unset, %s', (_, signedIn) => {
+    const result = run(['sign-in'], new FakeAws(signedIn))
+
+    expect(result.stdout).toContain('export AWS_PROFILE=acme-dev')
+    expect(result.stderr).toBe('')
+  })
+
+  it('follows the target environment', () => {
+    const result = run(['sign-in'], new FakeAws(true), {
+      deployEnv: 'staging',
+    })
+
+    expect(result.stdout).toContain('export AWS_PROFILE=acme-staging')
+  })
+
+  it('gets a warning when it is another profile', () => {
+    const result = run(['sign-in'], new FakeAws(true), {
+      shellAwsProfile: 'acme-other',
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stderr).toContain('AWS_PROFILE is acme-other')
+    expect(result.stderr).toContain('export AWS_PROFILE=acme-dev')
+  })
+
+  it('gets nothing when it is already right', () => {
+    const result = run(['sign-in'], new FakeAws(true), {
+      shellAwsProfile: 'acme-dev',
+    })
+
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toBe('')
+  })
+
+  it('gets nothing if signing in fails', () => {
+    const result = run(['sign-in'], new FakeAws(false, true))
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout).toBe('')
+  })
+
+  it('gets nothing when signing out', () => {
+    const result = run(['sign-out'], new FakeAws())
+
+    expect(result.stdout).toBe('')
+  })
+})
 
 describe('sign-in', () => {
   it('signs in to the profile for the target environment', () => {

@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { type JsonObject, validate } from './json-schema.ts'
+import type { Terminal } from './workstation.ts'
 
 const ENVS_FOLDER = 'envs'
 
@@ -123,6 +124,27 @@ export function loadWorkstationConfig(
     read,
     `Create it from ${workstationConfigPath(TEMPLATE_ENVIRONMENT)}.`,
   )
+}
+
+/**
+ * Says how to set AWS_PROFILE, unless the shell already has the right one. This
+ * only matters to AWS CLI commands that a contributor runs directly, since the
+ * repository's own commands find the profile themselves, and ignore the variable.
+ */
+export function reportShellAwsProfile(
+  shellAwsProfile: string | undefined,
+  awsProfile: string,
+  terminal: Terminal,
+): void {
+  if (shellAwsProfile === undefined || shellAwsProfile === '') {
+    terminal.out(
+      `==> To run AWS CLI commands yourself: just aws <command>, or export AWS_PROFILE=${awsProfile}`,
+    )
+  } else if (shellAwsProfile !== awsProfile) {
+    terminal.err(
+      `Warning: Your shell's AWS_PROFILE is ${shellAwsProfile}, rather than ${awsProfile}, so AWS CLI commands you run directly use that profile. To change it: export AWS_PROFILE=${awsProfile}`,
+    )
+  }
 }
 
 export function loadLiveConfig(

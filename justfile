@@ -66,7 +66,7 @@ deps-upgrade: (deps-restore "--quiet")
     @npm update --no-audit --no-fund
     @node tools/commands/src/dotnet-deps-upgrade.ts
 
-# Starts Podman, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. --quiet prints only what it changes.
+# Starts Podman, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. It says how to set AWS_PROFILE, unless your shell has the right one. --quiet otherwise prints only what it changes.
 [group('session')]
 [no-exit-message]
 session-up *flags: (machine-check "--quiet") start-podman select-environment sign-in-to-aws
@@ -143,7 +143,7 @@ start tui="": (deps-restore "--quiet")
 env-show:
     @node tools/commands/src/target-environment.ts show
 
-# Selects the target environment, in .env. It fails if its folder in envs/ doesn't exist.
+# Selects the target environment, in .env. It fails if its folder in envs/ doesn't exist, and says how to set AWS_PROFILE, unless your shell has the right one.
 [group('target environment')]
 [no-exit-message]
 env-switch name:
@@ -167,6 +167,13 @@ env-down name:
 [positional-arguments]
 tofu configuration *args:
     @node tools/commands/src/tofu.ts run "$@"
+
+# Runs any AWS CLI command with AWS_PROFILE set to the target environment's AWS profile.
+[group('target environment')]
+[no-exit-message]
+[positional-arguments]
+aws *args:
+    @node tools/commands/src/aws-command.ts "$@"
 
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from

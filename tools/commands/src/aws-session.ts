@@ -18,6 +18,7 @@ import {
   loadWorkstationConfig,
   type ReadFile,
   readRepositoryFile,
+  reportShellAwsProfile,
   workstationConfigPath,
 } from './environment-files.ts'
 import { resolveTargetEnvironment } from './target-environment.ts'
@@ -43,6 +44,7 @@ export interface SessionInputs {
   readonly deployEnv: string | undefined
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
+  readonly shellAwsProfile: string | undefined
 }
 
 /** Runs a command, and returns the process's exit code. */
@@ -95,6 +97,11 @@ export function main(
     if (!aws.isSignedIn(config.values.awsProfile)) {
       aws.signIn(config.values.awsProfile)
     }
+    reportShellAwsProfile(
+      inputs.shellAwsProfile,
+      config.values.awsProfile,
+      terminal,
+    )
     return 0
   } catch (error) {
     if (error instanceof CommandFailedError) {
@@ -131,6 +138,7 @@ function hostInputs(): SessionInputs {
     deployEnv: process.env['DEPLOY_ENV'],
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
+    shellAwsProfile: process.env['AWS_PROFILE'],
   }
 }
 

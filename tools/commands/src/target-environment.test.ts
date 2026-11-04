@@ -166,6 +166,7 @@ function hostWith(
   return {
     ...local,
     read: () => file,
+    shellAwsProfile: undefined,
     writeSelectionFile: (contents) => {
       written = contents
     },
@@ -310,6 +311,62 @@ describe('switch', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.stderr).toContain('still act on staging')
+  })
+
+  describe('the shell’s AWS_PROFILE', () => {
+    function withProfile(
+      shellAwsProfile: string | undefined,
+      overrides: Partial<TargetEnvironmentHost> = {},
+    ): TargetEnvironmentHost {
+      return hostWith(undefined, {
+        shellAwsProfile,
+        read: (path) =>
+          path === 'envs/staging/workstation-config.yaml'
+            ? 'awsProfile: acme-staging\n'
+            : undefined,
+        ...overrides,
+      })
+    }
+
+    it('gets a command to copy when it is unset', () => {
+      const result = run(['switch', 'staging'], withProfile(undefined))
+
+      expect(result.stdout).toContain('export AWS_PROFILE=acme-staging')
+      expect(result.stderr).toBe('')
+    })
+
+    it('gets a warning when it names the previous environment’s', () => {
+      const result = run(['switch', 'staging'], withProfile('acme-dev'))
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr).toContain('AWS_PROFILE is acme-dev')
+      expect(result.stderr).toContain('export AWS_PROFILE=acme-staging')
+    })
+
+    it('gets nothing when it is already right', () => {
+      const result = run(['switch', 'staging'], withProfile('acme-staging'))
+
+      expect(result.stdout).not.toContain('AWS_PROFILE')
+      expect(result.stderr).toBe('')
+    })
+
+    it('gets nothing without a config, since that contributor doesn’t deploy', () => {
+      const result = run(['switch', 'dev'], withProfile('anything'))
+
+      expect(result.exitCode).toBe(0)
+      expect(result.stdout).not.toContain('AWS_PROFILE')
+      expect(result.stderr).toBe('')
+    })
+
+    it('gets nothing when DEPLOY_ENV still decides the environment', () => {
+      const result = run(
+        ['switch', 'staging'],
+        withProfile(undefined, { deployEnv: 'dev' }),
+      )
+
+      expect(result.stdout).not.toContain('AWS_PROFILE')
+      expect(result.stderr).toContain('still act on dev')
+    })
   })
 })
 

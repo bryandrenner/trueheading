@@ -21,9 +21,11 @@ import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   knownEnvironments,
+  loadWorkstationConfig,
   missingEnvironmentProblem,
   type ReadFile,
   readRepositoryFile,
+  reportShellAwsProfile,
 } from './environment-files.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
@@ -87,6 +89,7 @@ export function resolveTargetEnvironment({
 
 /** What selecting an environment touches, which tests can replace. */
 export interface TargetEnvironmentHost extends TargetEnvironmentInputs {
+  readonly shellAwsProfile: string | undefined
   writeSelectionFile(contents: string): void
 }
 
@@ -176,6 +179,17 @@ function switchTo(
     terminal.err(
       `Warning: The DEPLOY_ENV variable is set, so ops targets in this shell still act on ${deployEnv}.`,
     )
+    return 0
+  }
+
+  // A contributor with no config for the environment doesn't deploy to it.
+  const config = loadWorkstationConfig(name, host.read)
+  if (config.status === 'loaded') {
+    reportShellAwsProfile(
+      host.shellAwsProfile,
+      config.values.awsProfile,
+      terminal,
+    )
   }
   return 0
 }
@@ -228,6 +242,7 @@ function hostOfThisProcess(): TargetEnvironmentHost {
     isContinuousIntegration: (process.env['CI'] ?? '') !== '',
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
+    shellAwsProfile: process.env['AWS_PROFILE'],
     writeSelectionFile: (contents) => {
       writeFileSync(`${REPOSITORY_ROOT}${SELECTION_FILE}`, contents)
     },

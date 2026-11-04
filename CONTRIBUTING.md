@@ -96,11 +96,12 @@ just prep
 
 This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which checks the workstation first, and stops if it finds a problem. `just catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
 
-`just session-up` starts the Podman machine (macOS only), and selects the `dev` [target environment](#target-environment) if none is selected, which it says loudly, even with `--quiet`. If you've set up that environment's `workstation-config.yaml`, and your session has expired, it also signs you in to its AWS profile, which opens your browser. To print nothing when everything is already up, add `--quiet`.
+`just session-up` starts the Podman machine (macOS only), and selects the `dev` [target environment](#target-environment) if none is selected, which it says loudly, even with `--quiet`. If you've set up that environment's `workstation-config.yaml`, and your session has expired, it also signs you in to its AWS profile, which opens your browser, and says how to set `AWS_PROFILE`, unless your shell already has that profile. Otherwise, to print nothing when everything is already up, add `--quiet`.
 
-A command can't change your shell, so select Node first, as below, and to run AWS CLI commands yourself, set `AWS_PROFILE`:
+A command can't change your shell, so select Node first, as below. To run AWS CLI commands yourself, use `just aws`, which runs them from the repository's root, with `AWS_PROFILE` set to the target environment's AWS profile. Or set `AWS_PROFILE`, and run the AWS CLI directly:
 
 ```sh
+just aws sts get-caller-identity
 export AWS_PROFILE=b2c-starter-dev
 ```
 
@@ -320,7 +321,7 @@ just env-switch prod
 export DEPLOY_ENV=prod
 ```
 
-`just session-up` selects `dev` if none is selected, and says so. `just env-switch` selects another, and fails if `envs/<name>/` doesn't exist. Each writes `DEPLOY_ENV` to `.env`, which git ignores, since a command can't change the variables of the shell that ran it, so the selection lasts until you change it. A `DEPLOY_ENV` that you export takes priority over that file, for that shell. In CI, the variable is the only source, and it never defaults.
+`just session-up` selects `dev` if none is selected, and says so. `just env-switch` selects another, fails if `envs/<name>/` doesn't exist, and says how to set `AWS_PROFILE`, unless your shell already has that environment's profile. Each writes `DEPLOY_ENV` to `.env`, which git ignores, since a command can't change the variables of the shell that ran it, so the selection lasts until you change it. A `DEPLOY_ENV` that you export takes priority over that file, for that shell. In CI, the variable is the only source, and it never defaults.
 
 Each environment has a folder in [envs/](envs), and these commands load what they need from it:
 
@@ -335,7 +336,7 @@ Each environment has a folder in [envs/](envs), and these commands load what the
 
 The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. `live-config.yaml` holds what every OpenTofu configuration shares, such as the account ID and the region. What only one needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](infra/network/dev.tfvars).
 
-To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. Every ops target runs it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `just session-up` and `just session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
+To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. It doesn't look at your shell's `AWS_PROFILE`, since the repository's own commands find the profile themselves. The `plan`, `apply`, and `destroy` targets, `just env-up`, and `just env-down` run it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `just session-up` and `just session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
 
 To change the shared infrastructure, see [Applying a configuration](docs/infrastructure.md#applying-a-configuration). To run any other OpenTofu command on a configuration, with those same settings and secrets, use `just tofu`, such as `just tofu infra/dns output name_servers`.
 
