@@ -34,6 +34,8 @@
       "dependsOn": ["machine-check"],
       "inputs": [
         "default",
+        "{workspaceRoot}/.remarkrc.json",
+        "{workspaceRoot}/justfile",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/**/project.json",
         "{workspaceRoot}/.github/actions/setup/action.yml",

@@ -153,7 +153,7 @@ These checks run fast and are suitable to run frequently during development.
 just verify
 ```
 
-This restores dependencies, then checks that every file parses, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true just verify` can still fail on one.
+This restores dependencies, then checks that every file parses, and that every Markdown link to a local file or heading resolves, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true just verify` can still fail on one.
 
 **Run all checks:**
 
@@ -163,7 +163,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax check, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -173,6 +173,7 @@ Format-checking is omitted, because formatting runs automatically on commit.
 
 ```sh
 npx nx check-syntax workspace
+just validate-links
 npx nx run-many -t typecheck build
 npx nx run-many -t lint build
 ```
@@ -180,8 +181,11 @@ npx nx run-many -t lint build
 | Nx targets        | Reports                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------- |
 | `check-syntax`    | Any file that doesn't parse, through Prettier, `tofu fmt`, CSharpier, and Bash. Formatting aside. |
+| `validate-links`  | Any broken Markdown link to a file or heading in the repository, through `remark-validate-links`  |
 | `typecheck build` | Type errors, in TypeScript, Astro, and C#                                                         |
 | `lint build`      | ESLint's rules and .NET's analyzers, which run only in a build                                    |
+
+`validate-links` covers every `.md` and `.markdown` file that `.gitignore` doesn't exclude, including in hidden folders. It reads the `origin` remote to recognize GitHub URLs to this repository, and checks those as local files, so it fails in a checkout with no `origin`. It doesn't check external URLs, or file paths in plain text or code comments. If it fails in `just verify`, run `just validate-links` to print each broken link.
 
 To print each task's warnings, which Nx otherwise hides when a task passes, add `--output-style=static`. A build of the API regenerates its OpenAPI documents (see [Uncommon tasks](#uncommon-tasks)). The checks that need Podman, such as `tflint`, are in `CI=true just verify`.
 

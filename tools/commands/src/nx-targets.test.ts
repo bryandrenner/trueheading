@@ -2,14 +2,16 @@
  * Tests of the Nx targets that the commands rely on, by convention.
  */
 
-import { execSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import {
+  copyFileSync,
   existsSync,
   globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -319,6 +321,89 @@ describe('the clean target', () => {
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
+  })
+})
+
+describe('the link check', () => {
+  /** Runs the target's real command on a repository of the given files. */
+  function exitCodeOfLinkCheck(files: Record<string, string>): number | null {
+    const root = mkdtempSync(join(tmpdir(), 'validate-links-'))
+    try {
+      execSync('git init --quiet .', { cwd: root })
+      execSync(
+        'git remote add origin https://github.com/example/repository.git',
+        { cwd: root },
+      )
+      // remark loads the plugins that its configuration names from here.
+      symlinkSync(
+        join(REPOSITORY_ROOT, 'node_modules'),
+        join(root, 'node_modules'),
+      )
+      copyFileSync(
+        join(REPOSITORY_ROOT, '.remarkrc.json'),
+        join(root, '.remarkrc.json'),
+      )
+      const contents = {
+        '.gitignore': 'node_modules/\nignored/\n',
+        'README.md': '# Title\n',
+        ...files,
+      }
+      for (const [path, content] of Object.entries(contents)) {
+        mkdirSync(dirname(join(root, path)), { recursive: true })
+        writeFileSync(join(root, path), content)
+      }
+
+      const command = target('workspace', 'validate-links').command ?? ''
+      const bin = join(REPOSITORY_ROOT, 'node_modules', '.bin')
+      return spawnSync(command, {
+        cwd: root,
+        shell: true,
+        env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}` },
+      }).status
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+
+  it.each([
+    ['a file', '[link](../README.md)'],
+    ['a heading in a file', '[link](../README.md#title)'],
+    ['a folder', '[link](../tools/)'],
+    ['a file that is not Markdown', '[link](../tools/script.sh)'],
+    ['an external URL', '[link](https://example.com/missing)'],
+  ])('passes on a link to %s', (_, link) => {
+    expect(
+      exitCodeOfLinkCheck({ 'tools/script.sh': '', 'docs/page.md': link }),
+    ).toBe(0)
+  })
+
+  it.each([
+    ['a missing file', { 'docs/page.md': '[link](missing.md)' }],
+    ['a missing heading', { 'docs/page.md': '[link](../README.md#missing)' }],
+    ['a missing heading in itself', { 'docs/page.md': '[link](#missing)' }],
+    [
+      'a GitHub URL to a file missing from this repository',
+      {
+        'docs/page.md':
+          '[link](https://github.com/example/repository/blob/main/missing.md)',
+      },
+    ],
+    ['a hidden folder', { '.github/page.md': '[link](missing.md)' }],
+    ['a .markdown file', { 'docs/page.markdown': '[link](missing.md)' }],
+  ])('fails on %s', (_, files) => {
+    expect(exitCodeOfLinkCheck(files)).toBe(1)
+  })
+
+  it('skips what Git ignores', () => {
+    expect(
+      exitCodeOfLinkCheck({ 'ignored/page.md': '[link](missing.md)' }),
+    ).toBe(0)
+  })
+
+  it('is a part of `just verify`', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+
+    expect(justfile).toMatch(/^verify:.*\n.*run-many -t [^{]*validate-links /m)
   })
 })
 

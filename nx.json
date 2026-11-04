@@ -73,6 +73,9 @@
     },
     "typecheck": {
       "cache": true
+    },
+    "validate-links": {
+      "cache": true
     }
   },
   "tui": {

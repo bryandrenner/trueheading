@@ -39,6 +39,9 @@
         "{projectRoot}/tsconfig.json",
         "sharedGlobals"
       ]
+    },
+    "validate-links": {
+      "command": "remark . --frail --quiet --no-stdout --ignore-path .gitignore"
     }
   }
 }
