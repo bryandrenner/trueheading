@@ -42,7 +42,7 @@ class FakeWorkstation implements Workstation {
   }
 
   hasCommand(command: string): boolean {
-    return (this.state.commands ?? ['aws', 'sops', 'jq']).includes(command)
+    return (this.state.commands ?? ['aws', 'sops']).includes(command)
   }
 
   output(...command: readonly string[]): string {
@@ -118,12 +118,6 @@ describe('on a workstation', () => {
     expect(found).toEqual([expect.stringContaining(`${tool} is unavailable`)])
   })
 
-  it('does not need jq', () => {
-    expect(
-      problems(new FakeWorkstation({ commands: ['aws', 'sops'] }), inputs()),
-    ).toEqual([])
-  })
-
   it('names the secrets file of the target environment', () => {
     const found = problems(
       new FakeWorkstation(),
@@ -193,7 +187,7 @@ describe('in CI', () => {
   }
 
   it('has no problems as the environment’s deploy role', () => {
-    expect(problems(inCi({ commands: ['aws', 'jq'] }), ci)).toEqual([])
+    expect(problems(inCi({ commands: ['aws'] }), ci)).toEqual([])
   })
 
   it('needs DEPLOY_ENV', () => {
@@ -202,9 +196,9 @@ describe('in CI', () => {
     ])
   })
 
-  it('needs jq', () => {
-    expect(problems(inCi({ commands: ['aws'] }), ci)).toEqual([
-      expect.stringContaining('jq is unavailable'),
+  it('needs the AWS CLI', () => {
+    expect(problems(inCi({ commands: [] }), ci)).toEqual([
+      expect.stringContaining('aws is unavailable'),
     ])
   })
 

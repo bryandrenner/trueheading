@@ -49,7 +49,7 @@
       "cache": false
     },
     "roll-out": {
-      "command": "tools/deploy/roll-out.sh {projectName} {args.environment}",
+      "command": "node tools/commands/src/roll-out.ts {projectName} {args.environment}",
       "dependsOn": ["push-image"],
       "cache": false
     },

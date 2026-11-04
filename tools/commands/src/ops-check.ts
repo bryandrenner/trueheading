@@ -39,7 +39,7 @@ Reports whether you can act on the target environment, without changing anything
 
 const LOCAL_TOOLS = ['aws', 'sops'] as const
 
-const CI_TOOLS = ['aws', 'jq'] as const
+const CI_TOOLS = ['aws'] as const
 
 const SEE_TOOLS = 'See One-time workstation setup, in CONTRIBUTING.md.'
 
