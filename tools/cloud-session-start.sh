@@ -8,6 +8,9 @@
 set -euo pipefail
 
 readonly SETUP_LOG=/tmp/cloud-setup.log
+readonly DOCKERD_LOG=/tmp/dockerd.log
+readonly DOCKERD_ATTEMPTS=3
+readonly DOCKER_WAIT_SECONDS=90
 
 main() {
   if [[ ${CLAUDE_CODE_REMOTE:-} != true ]]; then
@@ -28,18 +31,37 @@ main() {
   just catchup --quiet
 }
 
+# After a VM restart, containerd can take longer to start than dockerd's
+# 15-second limit, and dockerd exits. Once containerd is up, a fresh dockerd
+# reuses it and starts at once, so a dockerd that exits is started again, up to
+# DOCKERD_ATTEMPTS times, within DOCKER_WAIT_SECONDS in all.
 start_docker() {
   if docker info >/dev/null 2>&1; then
     return
   fi
-  (setsid dockerd >/tmp/dockerd.log 2>&1 </dev/null &)
-  for _ in {1..30}; do
+  local attempts=0 deadline=$((SECONDS + DOCKER_WAIT_SECONDS))
+  : >"$DOCKERD_LOG"
+  while ((SECONDS < deadline)); do
+    if ! dockerd_alive; then
+      if ((attempts == DOCKERD_ATTEMPTS)); then
+        break
+      fi
+      attempts=$((attempts + 1))
+      echo "==> Starting dockerd, attempt $attempts of $DOCKERD_ATTEMPTS, at $(date -u +%FT%TZ)" >>"$DOCKERD_LOG"
+      (setsid dockerd >>"$DOCKERD_LOG" 2>&1 </dev/null &)
+    fi
+    sleep 0.5
     if docker info >/dev/null 2>&1; then
       return
     fi
-    sleep 0.5
   done
-  echo "Warning: Docker didn't start, so checks that need containers will fail. See /tmp/dockerd.log." >&2
+  echo "Warning: Docker didn't start, so checks that need containers will fail. See $DOCKERD_LOG." >&2
+}
+
+# The VM's init doesn't reap orphans promptly, so a dockerd that has exited can
+# linger as a zombie. Only a live state counts.
+dockerd_alive() {
+  pgrep -x --runstates D,I,R,S dockerd >/dev/null
 }
 
 fail() {
