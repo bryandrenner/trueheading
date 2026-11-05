@@ -26,7 +26,12 @@ export default mergeConfig(
               enabled: true,
               headless: true,
               instances: [{ browser: 'chromium' }],
-              provider: playwright(),
+              // Chromium writes each frame's console to stderr, which Playwright
+              // shows only when DEBUG includes `pw:browser`, as `CI=true just
+              // verify` sets.
+              provider: playwright({
+                launchOptions: { args: ['--enable-logging=stderr'] },
+              }),
               // Visual regression waits for the first real UI, so a failure's
               // output says enough for now.
               screenshotFailures: false,

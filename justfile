@@ -117,13 +117,17 @@ catchup *flags: (deps-restore flags)
 prep: (catchup "--quiet") (repo-wire "--quiet") (session-up "--quiet")
     @echo "==> Ready"
 
-# In CI, warnings are errors, and it adds what's slow, or needs containers.
+# In CI, warnings are errors, and it adds what's slow, or needs containers. It
+# also logs the browser's console, each request that fails, and when Vite
+# pre-bundles dependencies, which reloads the page if it's partway through a run,
+# in the output of the browser tests. Nx shows that output only for a task that fails, and a test file whose
+# page never starts has no other way to say why.
 
 # Runs every check and every fast test suite. Run it often. With CI=true, it runs everything CI runs, so run that before pushing.
 [group('workflows')]
 [no-exit-message]
 verify: (deps-restore "--quiet")
-    @npx nx run-many -t check-syntax validate-links typecheck lint build test {{ if ci != "" { "story-test component-test database-test cross-host-test check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci" } else { "" } }}
+    @{{ if ci != "" { "DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 " } else { "" } }}npx nx run-many -t check-syntax validate-links typecheck lint build test {{ if ci != "" { "story-test component-test database-test cross-host-test check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci" } else { "" } }}
 
 # Fails on any link in the repository's Markdown to a file or heading in the repository that doesn't exist.
 [group('workflows')]
