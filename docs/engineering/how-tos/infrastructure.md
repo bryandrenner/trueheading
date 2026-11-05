@@ -56,7 +56,7 @@ An environment's infrastructure is split into layers by lifecycle: how often eac
 | 8     | [db-migrator](../../../apps/db-migrator/infra)       | The DB migrator's ECR repository, its task definition's shape, and its access to the database | Only the DB migrator needs them. It's applied after the database, which it looks up. It costs nothing by the hour, but goes with the other deployables', so that its registry doesn't outlive theirs. |
 | 8     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                                          | Only the public website needs them.                                                                                                                                                                   |
 
-The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](../../upcoming-stories.md#26-run-the-grafana-stack-in-dev). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
+The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with the [walking skeleton fast-follow](../../upcoming-epics.md#walking-skeleton-fast-follow). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
 
 ### Where a resource belongs
 

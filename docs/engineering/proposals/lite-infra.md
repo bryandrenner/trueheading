@@ -462,22 +462,22 @@ That move matters because both workflows need `id-token: write`, and the role ch
 
 ## From AWS to lite
 
-| Need              | `full`                                 | `lite`                                                                                                |
-| ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Containers        | ECS on Fargate                         | Docker, managed by Coolify                                                                            |
-| Images            | ECR                                    | Private GHCR                                                                                          |
-| Routing           | ALB, by host                           | Traefik, by host. HTTP redirects to HTTPS, and an unknown host gets a `404`.                          |
-| Certificates      | ACM                                    | Let's Encrypt, through Traefik                                                                        |
-| DNS               | Route 53, delegated from Cloudflare    | Cloudflare                                                                                            |
-| Per-IP rate limit | WAF                                    | None. The tailnet is the "related or additional protective practice" that the vision allows.          |
-| The API's privacy | The internal ALB, inside the VPC       | Reachable only from the tailnet                                                                       |
-| Database          | RDS, with story 18                     | PostgreSQL in Coolify, on the volume, at the same major version                                       |
-| Runtime secrets   | Secrets Manager                        | Coolify's environment variables, set by OpenTofu, whose state is encrypted                            |
-| Email             | SES, when email arrives                | Mailpit, since no one off the tailnet could follow a link anyway                                      |
-| Logs              | CloudWatch                             | Docker's rotated logs, in Coolify's log view                                                          |
-| Telemetry         | The Grafana stack, with story 26       | The same stack, on a CX33. Hosts already skip exporting while `OTEL_EXPORTER_OTLP_ENDPOINT` is unset. |
-| Rollback          | ECS's circuit breaker                  | The rollout restores the previous tag                                                                 |
-| Cost alerts       | A nightly reminder, and a daily budget | None. The cost is nearly flat.                                                                        |
+| Need              | `full`                                  | `lite`                                                                                                |
+| ----------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Containers        | ECS on Fargate                          | Docker, managed by Coolify                                                                            |
+| Images            | ECR                                     | Private GHCR                                                                                          |
+| Routing           | ALB, by host                            | Traefik, by host. HTTP redirects to HTTPS, and an unknown host gets a `404`.                          |
+| Certificates      | ACM                                     | Let's Encrypt, through Traefik                                                                        |
+| DNS               | Route 53, delegated from Cloudflare     | Cloudflare                                                                                            |
+| Per-IP rate limit | WAF                                     | None. The tailnet is the "related or additional protective practice" that the vision allows.          |
+| The API's privacy | The internal ALB, inside the VPC        | Reachable only from the tailnet                                                                       |
+| Database          | RDS, with story 18                      | PostgreSQL in Coolify, on the volume, at the same major version                                       |
+| Runtime secrets   | Secrets Manager                         | Coolify's environment variables, set by OpenTofu, whose state is encrypted                            |
+| Email             | SES, when email arrives                 | Mailpit, since no one off the tailnet could follow a link anyway                                      |
+| Logs              | CloudWatch                              | Docker's rotated logs, in Coolify's log view                                                          |
+| Telemetry         | The Grafana stack, with the fast-follow | The same stack, on a CX33. Hosts already skip exporting while `OTEL_EXPORTER_OTLP_ENDPOINT` is unset. |
+| Rollback          | ECS's circuit breaker                   | The rollout restores the previous tag                                                                 |
+| Cost alerts       | A nightly reminder, and a daily budget  | None. The cost is nearly flat.                                                                        |
 
 The application code needs no change: it uses no cloud SDK, and reads its settings from environment variables.
 
