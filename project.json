@@ -10,6 +10,7 @@
       "command": "eslint",
       "inputs": [
         "{workspaceRoot}/**/*.ts",
+        "{workspaceRoot}/**/*.tsx",
         "{workspaceRoot}/**/tsconfig.json",
         "{projectRoot}/eslint.config.ts",
         "{projectRoot}/.gitignore",

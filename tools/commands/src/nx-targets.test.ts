@@ -162,12 +162,19 @@ describe('testing', () => {
       ['machine-check', 'session-check'],
     ],
     ['public-website', 'image-test', ['machine-check', 'session-check']],
+    ['ui', 'story-test', ['machine-check']],
     ['public-website', 'smoke-test', ['machine-check']],
     ['public-website', 'test', ['machine-check']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
     expect(target(project, name).dependsOn).toEqual(
       expect.arrayContaining(checks(...needed)),
     )
+  })
+
+  // So that a fresh clone gets the browser that these need, rather than failing
+  // partway through the suite.
+  it('installs the browser before the story tests', () => {
+    expect(target('ui', 'story-test').dependsOn).toContain('browsers')
   })
 
   it('checks the workstation before the commands tests', () => {
@@ -299,6 +306,7 @@ describe('the clean target', () => {
     'bin/Release/api.dll',
     'dist/index.html',
     'obj/project.assets.json',
+    'storybook-static/index.html',
     'node_modules/.astro/cache',
     'node_modules/.vite/cache',
     'node_modules/.vite-temp/cache',

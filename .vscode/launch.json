@@ -85,6 +85,40 @@
       "projectPath": "${workspaceFolder}/libs/service-defaults-tests/B2cStarter.ServiceDefaults.Tests.csproj"
     },
     {
+      // The component catalog, at http://localhost:6006.
+      "name": "ui: Storybook",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npx storybook dev --port 6006",
+      "cwd": "${workspaceFolder}/libs/ui"
+    },
+    {
+      // Each story, as a test, in a headless browser, which `npx nx browsers ui`
+      // installs. To debug the test at the cursor, use the Vitest extension's
+      // gutter icons instead.
+      "name": "ui: story tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run"],
+      "cwd": "${workspaceFolder}/libs/ui",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Runs the story file open in the editor.
+      "name": "ui: story tests in current file",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}/libs/ui",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
       // The Astro dev server alone, without the AppHost. Debugs the pages'
       // server-side code, such as their frontmatter.
       "name": "public-website",

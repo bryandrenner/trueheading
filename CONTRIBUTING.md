@@ -171,7 +171,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories, which run in a browser, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -290,6 +290,7 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [apps/public-website/infra/](apps/public-website/infra)       | What only the public website needs: its registry and its service.                                                                                                                                                                                                                                                                                                                                                     |
 | [libs/](libs)                                                 | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                                                   |
 | [libs/database/](libs/database)                               | The product's database: [ProductDbContext](libs/database/ProductDbContext.cs), and its migrations, in `Migrations/`.                                                                                                                                                                                                                                                                                                  |
+| [libs/ui/](libs/ui)                                           | Every GUI's shared parts: design tokens, in `src/styles/globals.css`, components, in `src/components/`, and Storybook, in `.storybook/`. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                       |
 | [libs/service-defaults/](libs/service-defaults)               | What every .NET host shares: telemetry, `/health` and `/alive`, HTTP resilience, problem details with a stable `code`, security headers, the clock, and options validated at startup.                                                                                                                                                                                                                                 |
 | [infra/](infra)                                               | OpenTofu code for what's shared across deployables: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl). What only one deployable needs is in an `infra/` folder beside its code, an Nx project named `infra-<deployable>`. See [Where a resource belongs](docs/engineering/how-tos/infrastructure.md#where-a-resource-belongs). |
 | [infra/bootstrap/](infra/bootstrap)                           | CI's deploy role. An operator creates the state bucket by hand first. See [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md).                                                                                                                                                                                                                                                             |
@@ -325,6 +326,7 @@ Conventions:
 - A just recipe stays inline until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [machine-check.ts](tools/commands/src/machine-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - Most just commands that others depend on accept `--quiet`, which prints only warnings and problems. A command's prerequisites are recipe dependencies, with `--quiet`.
 - A just command's name is hyphenated rather than nested, such as `deps-restore`. Each is in a `[group]` for its stage, so that `just` lists them in the order that work happens.
+- A UI component has a story, in a `.stories.tsx` file beside it, which is also its test, and an accessibility violation fails it. A test that isn't a story, in `libs/ui/test/`, ends in `.test.tsx`, and runs in a browser too.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `just start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
@@ -477,6 +479,7 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | Command                           | Runs                                                   | Checks first                                   |
 | --------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | `npx nx test <project>`           | Unit and component tests                               | `machine-check`                                |
+| `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests      | `machine-check`                                |
 | `npx nx database-test <project>`  | Tests against a real database                          | `machine-check`, `session-check`               |
 | `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
 | `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
@@ -509,6 +512,26 @@ npx nx test commands
 ```
 
 These are performed as a part of `just verify` and `CI=true just verify`. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
+
+**Work on the UI library:**
+
+```sh
+npx nx storybook ui
+npx nx story-test ui
+```
+
+`storybook` starts [Storybook](https://storybook.js.org/docs) at `http://localhost:6006`, where each component's **Accessibility** panel shows what axe found. It isn't a host, so `just start` doesn't start it. In VS Code, the **ui: Storybook** configuration starts it.
+
+`story-test` is performed as a part of `CI=true just verify`, but not `just verify`, since it runs each story as a test in a real browser, which color contrast and focus can't be checked without. Its `browsers` target installs that browser first, with Playwright, outside the repository, and does nothing once it's there. In VS Code, the **ui: story tests** and **ui: story tests in current file** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
+
+To add a component from [shadcn/ui's registry](https://ui.shadcn.com/docs/components), on its React Aria base, then give it a story:
+
+```sh
+cd libs/ui
+npx shadcn@latest add <component>
+```
+
+Review what it changes, since it may also add dependencies and tokens. A GUI imports `@bryandrenner/ui/globals.css` once, from its own stylesheet, and each component from `@bryandrenner/ui/components/<component>`. To restyle the product, change the tokens in [globals.css](libs/ui/src/styles/globals.css), rather than a component.
 
 **Run the API's database tests:**
 
@@ -772,8 +795,10 @@ npx nx migrate --run-migrations
 
 See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Nx and its plugins move together, only this way, since a new version may need its migrations. So `package.json` pins them all to one exact version, and [a test](tools/commands/src/nx-version-pins.test.ts) fails on a range, or on versions that differ. Then check whether `package.json` still needs its `overrides` entry for `undici`. Nx 24.0.2 pins a vulnerable `undici`, so the entry lifts it to a patched version. Once `npm ls undici` shows that Nx's own pin is patched, remove the entry.
 
+`package.json` also overrides `eslint-plugin-jsx-a11y`'s peer dependency on ESLint, whose latest release declares support only up to ESLint 9. Once a release declares support for the ESLint in use, remove the entry.
+
 Nx's install script is denied in `package.json`'s `allowScripts`. It only updates the Nx Cloud client, which this repository doesn't use.
 
 **Respond to an install script warning:**
 
-npm runs a package's install scripts only if `package.json`'s `allowScripts` allows them, and warns about any that it doesn't cover. Run `npm install-scripts ls` to review them, then allow or deny each in `allowScripts`, and say why in the commit. Deny a script that the package works without. For example, `fsevents` ships a prebuilt binary, so its script, which would only rebuild it, is denied.
+npm runs a package's install scripts only if `package.json`'s `allowScripts` allows them, and warns about any that it doesn't cover. Run `npm install-scripts ls` to review them, then allow or deny each in `allowScripts`, and say why in the commit. Deny a script that the package works without. For example, `fsevents` ships a prebuilt binary, so its script, which would only rebuild it, is denied. So is `esbuild`'s, which only checks the binary from its platform's package.

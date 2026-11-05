@@ -74,7 +74,7 @@ Besides its own acceptance scenarios, each story:
 | 18  | ✅ Done: [Provision the dev database](#18-provision-the-dev-database)                                                  | Operators                          | 11         |
 | 19  | ✅ Done: [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                          | Contributing developers, operators | 17, 18     |
 | 20  | ✅ Done: [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                           | Operators                          | 19         |
-| 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                                   | Contributing developers            | 3          |
+| 21  | ✅ Done: [Share accessible UI components](#21-share-accessible-ui-components)                                          | Contributing developers            | 3          |
 | 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                                       | Contributing developers            | 14, 21     |
 | 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                               | Visitors                           | 15, 22     |
 | 24  | [Test the journey end to end](#24-test-the-journey-end-to-end)                                                         | Contributing developers            | 23         |
@@ -179,19 +179,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 21. Share accessible UI components
 
-As a contributing developer, I want a `ui` library with design tokens, a first component, and Storybook, so that every GUI is built from the same accessible parts.
-
-Acceptance:
-
-- Design tokens are CSS custom properties, used through Tailwind CSS.
-- One shadcn/ui component on the React Aria base, such as a button, has a story.
-- When I start Storybook through Nx, then it shows the component, and `addon-a11y` reports no violations.
-- Stories run as tests through `addon-vitest`, and an accessibility violation fails them.
-- ESLint gains `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y`.
-
-Notes:
-
-- Visual regression screenshots wait for the first real UI.
+✅ Done: [`libs/ui`](../libs/ui) has design tokens, as CSS custom properties used through Tailwind CSS, in `src/styles/globals.css`, and shadcn/ui's button on its React Aria base, in the registry's `aria-vega` style. `npx nx storybook ui` starts Storybook. The `story-test` target runs each story as a test in a real browser, in `CI=true just verify` but not `just verify`, and an accessibility violation fails it, which [a test](../libs/ui/test/accessibility-gate.test.tsx) holds in place. ESLint gained `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y`. Visual regression screenshots wait for the first real UI.
 
 ### 22. Serve the web client locally
 
@@ -205,6 +193,10 @@ Acceptance:
 - Outside development, the BFF serves the SPA's production build, and unknown client routes fall back to the SPA.
 - Responses carry restrictive security headers, including a Content Security Policy. Any relaxation the Vite dev server needs applies in development only.
 - A Vitest unit test and a Vitest browser-mode component test serve as working examples to copy.
+
+Notes:
+
+- `ui`'s `browsers` target already installs the browser that browser mode needs.
 
 ### 23. Show API content through the BFF
 

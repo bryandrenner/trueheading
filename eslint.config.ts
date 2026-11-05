@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url'
 import js from '@eslint/js'
 import globals from 'globals'
 import prettier from 'eslint-config-prettier/flat'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
+import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 import { defineConfig, includeIgnoreFile } from 'eslint/config'
 
@@ -10,7 +12,7 @@ const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 export default defineConfig([
   includeIgnoreFile(gitignorePath, { gitignoreResolution: true }),
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -42,6 +44,11 @@ export default defineConfig([
       '@typescript-eslint/no-unused-vars':
         process.env['CI'] === 'true' ? 'warn' : 'off',
     },
+  },
+  {
+    files: ['**/*.tsx'],
+    extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
+    languageOptions: { globals: globals.browser },
   },
   prettier,
 ])
