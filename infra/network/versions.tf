@@ -1,7 +1,8 @@
 # The environment's network: a VPC across availability zones, with public
 # subnets for the load balancer and the NAT gateway, and private subnets for
-# tasks and, later, the database. It's its own configuration because it rarely
-# changes, and both the platform and the database sit in it. See
+# tasks and the database. It's its own configuration because it rarely changes,
+# and everything else sits in it. Nothing here is charged by the hour, so it
+# stays up, with the database, when the environment is torn down. See
 # docs/engineering/how-tos/infrastructure.md.
 
 terraform {

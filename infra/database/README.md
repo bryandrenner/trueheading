@@ -6,7 +6,9 @@ Its security group admits nothing by itself. A deployable that uses the database
 
 It looks up what the [network](../network) creates by name, in [lookups.tf](lookups.tf).
 
-An operator applies it from their workstation, after the [platform](../platform), and before each deployable's configuration, with the settings in the environment's `live-config.yaml`, in `envs/`, and what only it needs in a `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/engineering/how-tos/infrastructure.md](../../docs/engineering/how-tos/infrastructure.md) for the steps.
+An operator applies it from their workstation, after the [network](../network), and before each deployable's configuration, with the settings in the environment's `live-config.yaml`, in `envs/`, and what only it needs in a `.tfvars` file per environment, such as [dev.tfvars](dev.tfvars). See [docs/engineering/how-tos/infrastructure.md](../../docs/engineering/how-tos/infrastructure.md) for the steps.
+
+`just env-down` leaves it up, so its data survives a teardown, and it goes on costing about $14 a month.
 
 > [!CAUTION]
-> Destroying this configuration deletes the instance's data and its automated backups, with no final snapshot. `just env-down` does that too.
+> Destroying this configuration by hand deletes the instance's data and its automated backups, with no final snapshot.

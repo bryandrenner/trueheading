@@ -55,7 +55,7 @@ variable "region" {
 }
 
 variable "reminder_hour" {
-  description = "The hour of the day, from 0 to 23, in `reminder_time_zone`, at which the environment is checked, and a reminder emailed if its network, platform, or database is still up."
+  description = "The hour of the day, from 0 to 23, in `reminder_time_zone`, at which the environment is checked, and a reminder emailed if its NAT gateway or load balancer is still up."
   type        = number
 
   validation {

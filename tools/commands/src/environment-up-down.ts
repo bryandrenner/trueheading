@@ -1,8 +1,9 @@
 /**
- * Brings an environment's hourly-charged configurations up or down, each in its
- * turn, so that tearing them down while no one's using the environment is one
- * command. The ones before them, such as dns and cost-alerts, are left alone.
- * OpenTofu still shows each plan, and asks before changing anything. See
+ * Brings an environment's disposable, hourly-charged configurations up or down,
+ * each in its turn, so that tearing them down while no one's using the environment
+ * is one command. The ones before them, such as dns, cost-alerts, network, and
+ * database, are left alone, so the database's data survives. OpenTofu still shows
+ * each plan, and asks before changing anything. See
  * docs/engineering/how-tos/infrastructure.md.
  *
  * Usage, from anywhere in the repository:
@@ -22,12 +23,15 @@ turn. OpenTofu shows each plan, and asks before changing anything.`
 
 // In the order they're applied, and the reverse of the order they're destroyed.
 // Each deployable's configuration uses the platform's resources, and its rules
-// reference the platform's and the database's security groups, so it's applied
-// after both, and destroyed before them.
+// reference the platform's security groups, so it's applied after the platform,
+// and destroyed before it.
+//
+// The database is charged by the hour too, but it isn't here, since destroying it
+// would delete its data. It keeps the network's VPC and subnets in use, so the
+// network isn't here either.
 const HOURLY_CHARGED_CONFIGURATIONS: readonly string[] = [
-  'infra/network',
+  'infra/egress',
   'infra/platform',
-  'infra/database',
   'apps/api/infra',
   'apps/public-website/infra',
 ]

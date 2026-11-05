@@ -1,9 +1,11 @@
 # A nightly reminder to tear down the environment's most expensive layers. At
-# `reminder_hour`, a schedule starts a state machine, which looks for the
-# network's NAT gateway, the platform's load balancer, and the database's
-# instance, by the names those configurations give them. If any is up, it emails
-# the alert addresses. If the check itself fails, it emails them that, rather
-# than failing quietly.
+# `reminder_hour`, a schedule starts a state machine, which looks for the egress
+# configuration's NAT gateway and the platform's load balancer, by the names those
+# configurations give them. If either is up, it emails the alert addresses.
+# If the check itself fails, it emails them that, rather than failing quietly.
+#
+# It doesn't look for the database, which stays up on purpose, so that its data
+# survives a teardown. The daily budget still counts its cost.
 #
 # The state machine calls the AWS APIs directly, so there's no code to build
 # or maintain. Each run is a handful of state transitions, well within Step
@@ -14,7 +16,7 @@ locals {
   # each `{% %}` expression. See
   # https://docs.aws.amazon.com/step-functions/latest/dg/transforming-data.html.
   teardown_reminder_definition = jsonencode({
-    Comment       = "Emails a reminder if the ${var.environment} environment's network, platform, or database is still up."
+    Comment       = "Emails a reminder if the ${var.environment} environment's NAT gateway or load balancer is still up."
     QueryLanguage = "JSONata"
     StartAt       = "FindNatGateway"
 
@@ -46,26 +48,6 @@ locals {
           loadBalancerCount = "{% $count($states.result.LoadBalancers[LoadBalancerName = '${local.name_prefix}']) %}"
         }
         Catch = [local.teardown_reminder_catch]
-        Next  = "FindDatabase"
-      }
-
-      FindDatabase = {
-        Type     = "Task"
-        Resource = "arn:aws:states:::aws-sdk:rds:describeDBInstances"
-        # Asking for the instance by its identifier fails when it's missing, so
-        # this filters by it instead.
-        Arguments = {
-          Filters = [
-            { Name = "db-instance-id", Values = [local.name_prefix] },
-          ]
-        }
-        # `DbInstances`, as Step Functions spells it, rather than `DBInstances`,
-        # as RDS's own API does. Counting a misspelled field gives 0, with no
-        # error, so the reminder would never mention the instance.
-        Assign = {
-          databaseCount = "{% $count($states.result.DbInstances) %}"
-        }
-        Catch = [local.teardown_reminder_catch]
         Next  = "IsAnythingUp"
       }
 
@@ -73,7 +55,7 @@ locals {
         Type = "Choice"
         Choices = [
           {
-            Condition = "{% $natGatewayCount > 0 or $loadBalancerCount > 0 or $databaseCount > 0 %}"
+            Condition = "{% $natGatewayCount > 0 or $loadBalancerCount > 0 %}"
             Next      = "Remind"
           },
         ]
@@ -86,7 +68,7 @@ locals {
         Arguments = {
           TopicArn = aws_sns_topic.teardown_reminder.arn
           Subject  = "b2c-starter: ${var.environment} is still up"
-          Message  = "{% 'The ${var.environment} environment is still up, and charged by the hour. NAT gateways: ' & $natGatewayCount & '. Load balancers: ' & $loadBalancerCount & '. Databases: ' & $databaseCount & '.\\n\\nIf no one is using it, tear down its database, platform, and network.' %}"
+          Message  = "{% 'The ${var.environment} environment is still up, and charged by the hour. NAT gateways: ' & $natGatewayCount & '. Load balancers: ' & $loadBalancerCount & '.\\n\\nIf no one is using it, tear it down with just env-down ${var.environment}.' %}"
         }
         End = true
       }
@@ -127,12 +109,10 @@ data "aws_iam_policy_document" "teardown_reminder_check" {
   statement {
     sid    = "FindTheExpensiveResources"
     effect = "Allow"
-    # The first two don't support resource-level permissions, and the third names
-    # no single instance, since it filters rather than asking for one.
+    # Neither action supports resource-level permissions.
     actions = [
       "ec2:DescribeNatGateways",
       "elasticloadbalancing:DescribeLoadBalancers",
-      "rds:DescribeDBInstances",
     ]
     resources = ["*"]
   }

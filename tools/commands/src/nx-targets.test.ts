@@ -214,6 +214,7 @@ describe('the ops targets', () => {
     'infra-cost-alerts',
     'infra-database',
     'infra-dns',
+    'infra-egress',
     'infra-network',
     'infra-platform',
   ]

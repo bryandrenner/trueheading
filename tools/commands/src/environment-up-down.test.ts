@@ -12,9 +12,8 @@ interface CommandsState {
 }
 
 const APPLY_ORDER = [
-  'infra/network',
+  'infra/egress',
   'infra/platform',
-  'infra/database',
   'apps/api/infra',
   'apps/public-website/infra',
 ]
@@ -82,7 +81,7 @@ describe('bringing an environment up', () => {
     expect(result.stdout).toBe('')
     expect(runs).toEqual([
       'ops-check dev',
-      'apply infra/network dev',
+      'apply infra/egress dev',
       'apply infra/platform dev',
     ])
   })
@@ -100,6 +99,15 @@ describe('bringing an environment down', () => {
         (configuration) => `destroy ${configuration} dev`,
       ),
     ])
+  })
+
+  it('leaves the database, and the network it sits in, so its data survives', () => {
+    const { commands, runs } = commandsIn()
+
+    run(['down', 'dev'], commands)
+
+    expect(runs).not.toContain('destroy infra/database dev')
+    expect(runs).not.toContain('destroy infra/network dev')
   })
 
   it('stops at a failure, leaving what the others rely on', () => {

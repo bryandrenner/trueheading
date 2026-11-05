@@ -165,7 +165,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 18. Provision the dev database
 
-✅ Done: [`infra/database`](../infra/database) creates an RDS for PostgreSQL instance, at major 18, in the private subnets, with encrypted storage and 7 days of automated backups. RDS generates its master credentials, and keeps them in Secrets Manager. Its security group admits nothing by itself, so [the API's configuration](../apps/api/infra) adds the rule that lets its tasks in. `just env-down` destroys it with no final snapshot, and the nightly teardown reminder looks for it. Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness). [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md#6-confirm-that-the-database-is-private-encrypted-and-backed-up) walks through checking it.
+✅ Done: [`infra/database`](../infra/database) creates an RDS for PostgreSQL instance, at major 18, in the private subnets, with encrypted storage and 7 days of automated backups. RDS generates its master credentials, and keeps them in Secrets Manager. Its security group admits nothing by itself, so [the API's configuration](../apps/api/infra) adds the rule that lets its tasks in. `just env-down` leaves it up, so its data survives, and with it [`infra/network`](../infra/network), which it keeps in use. So the NAT gateway moved to [`infra/egress`](../infra/egress), which `just env-down` destroys. Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness). [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md#6-confirm-that-the-database-is-private-encrypted-and-backed-up) walks through checking it.
 
 ### 19. Migrate before every start and rollout
 
@@ -185,7 +185,6 @@ Notes:
 - Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering/engineering-principles.md#backward-compatibility-by-default)).
 - `just db reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
 - The database's security group admits only what a deployable's configuration adds, so the migrator's task needs a rule of its own, as [the API's](../apps/api/infra/service.tf) has.
-- `just env-down` deletes the database, so the first rollout after `just env-up` migrates an empty one.
 - RDS rotates the master password every 7 days by default, in the secret that the `master_user_secret_arn` output of [`infra/database`](../infra/database) names. A one-off task reads it fresh at each start. Don't hand it to a long-running host.
 - RDS refuses connections without TLS, so the connection string needs to allow it.
 

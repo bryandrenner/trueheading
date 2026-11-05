@@ -2,22 +2,9 @@
 # these run offline, with no AWS credentials.
 
 mock_provider "aws" {
-  mock_resource "aws_eip" {
-    defaults = {
-      id        = "eipalloc-0123456789abcdef0"
-      public_ip = "203.0.113.10"
-    }
-  }
-
   mock_resource "aws_internet_gateway" {
     defaults = {
       id = "igw-0123456789abcdef0"
-    }
-  }
-
-  mock_resource "aws_nat_gateway" {
-    defaults = {
-      id = "nat-0123456789abcdef0"
     }
   }
 
@@ -124,22 +111,14 @@ run "routes_the_public_subnets_through_the_internet_gateway" {
   }
 }
 
-run "routes_the_private_subnets_through_one_nat_gateway" {
+# The egress configuration looks up this route table by its name, and adds its
+# route to the NAT gateway.
+run "shares_one_route_table_among_the_private_subnets" {
   command = apply
 
   assert {
-    condition     = aws_nat_gateway.main.subnet_id == aws_subnet.public["us-east-1a"].id
-    error_message = "The NAT gateway should be in the first zone's public subnet."
-  }
-
-  assert {
-    condition     = aws_nat_gateway.main.allocation_id == "eipalloc-0123456789abcdef0"
-    error_message = "The NAT gateway should use its own Elastic IP address."
-  }
-
-  assert {
-    condition     = aws_route.private_internet.destination_cidr_block == "0.0.0.0/0" && aws_route.private_internet.nat_gateway_id == "nat-0123456789abcdef0"
-    error_message = "The private route table should send traffic for the internet through the NAT gateway."
+    condition     = aws_route_table.private.tags.Name == "b2c-starter-dev-private"
+    error_message = "The private route table should be named for the environment, so the egress configuration can look it up."
   }
 
   assert {
@@ -168,15 +147,6 @@ run "strips_the_default_security_groups_rules" {
   assert {
     condition     = length(aws_default_security_group.main.ingress) == 0 && length(aws_default_security_group.main.egress) == 0
     error_message = "The default security group should allow no traffic."
-  }
-}
-
-run "outputs_the_nat_gateways_public_ip" {
-  command = apply
-
-  assert {
-    condition     = output.nat_public_ip == "203.0.113.10"
-    error_message = "The NAT gateway's public IP address should be an output, for allowlisting."
   }
 }
 

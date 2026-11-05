@@ -30,8 +30,9 @@ resource "aws_db_instance" "main" {
   backup_retention_period = var.backup_retention_days
   copy_tags_to_snapshot   = true
 
-  # Nothing in this environment is worth keeping, and it's torn down whenever no
-  # one's using it, so a destroy leaves nothing behind in the account (see
+  # `just env-down` leaves this configuration up, so its data survives a teardown.
+  # Destroying it takes a deliberate command, such as to move the environment to
+  # its own account, and leaves nothing behind in the account (see
   # docs/engineering/proposals/account-split-plan.md). An environment with real
   # users' data needs the opposite, which launch readiness decides (see
   # docs/upcoming-epics.md).

@@ -182,8 +182,8 @@ run "keeps_automated_backups" {
   }
 }
 
-# The environment is torn down whenever no one's using it, and whatever a destroy
-# left behind would stay in the account, and go on being charged.
+# Only a deliberate destroy reaches this, since `just env-down` leaves it up.
+# Whatever that left behind would stay in the account, and go on being charged.
 run "leaves_nothing_behind_when_destroyed" {
   command = plan
 

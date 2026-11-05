@@ -1,11 +1,6 @@
 # Each availability zone has a public and a private subnet. The private
-# subnets share one route table, since they share one NAT gateway.
-
-resource "aws_route" "private_internet" {
-  destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.main.id
-  route_table_id         = aws_route_table.private.id
-}
+# subnets share one route table, since they share one NAT gateway, in the egress
+# configuration, which adds their route to the internet.
 
 resource "aws_route" "public_internet" {
   destination_cidr_block = "0.0.0.0/0"
@@ -43,7 +38,7 @@ resource "aws_route_table_association" "public" {
   subnet_id      = each.value.id
 }
 
-# Tasks, and later the database, sit in the private subnets, unreachable from
+# Tasks and the database sit in the private subnets, unreachable from
 # the internet.
 resource "aws_subnet" "private" {
   for_each = local.zone_indexes

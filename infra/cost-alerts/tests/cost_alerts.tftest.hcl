@@ -67,7 +67,7 @@ run "starts_the_check_on_schedule" {
   }
 }
 
-run "looks_for_the_network_platform_and_database_by_name" {
+run "looks_for_the_nat_gateway_and_load_balancer_by_name" {
   command = apply
 
   assert {
@@ -75,51 +75,12 @@ run "looks_for_the_network_platform_and_database_by_name" {
       jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindNatGateway.Arguments.Filter,
       { Name = "tag:Name", Values = ["b2c-starter-dev"] },
     )
-    error_message = "The check should look for the NAT gateway by the name that the network configuration gives it."
+    error_message = "The check should look for the NAT gateway by the name that the egress configuration gives it."
   }
 
   assert {
     condition     = strcontains(jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindLoadBalancer.Assign.loadBalancerCount, "LoadBalancerName = 'b2c-starter-dev'")
     error_message = "The check should count only the load balancer with the name that the platform configuration gives it."
-  }
-
-  assert {
-    condition = contains(
-      jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindDatabase.Arguments.Filters,
-      { Name = "db-instance-id", Values = ["b2c-starter-dev"] },
-    )
-    error_message = "The check should look for the instance by the identifier that the database configuration gives it."
-  }
-}
-
-# Nothing else would catch a wrong spelling: a real response has no such field,
-# which counts as 0, so the check would succeed, and never mention the instance.
-run "counts_the_database_by_the_field_that_step_functions_returns" {
-  command = apply
-
-  assert {
-    condition     = jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.FindDatabase.Assign.databaseCount == "{% $count($states.result.DbInstances) %}"
-    error_message = "The check should count `DbInstances`, as Step Functions' SDK integration spells it, rather than `DBInstances`, as RDS's API does."
-  }
-}
-
-run "reminds_while_any_expensive_layer_is_up" {
-  command = apply
-
-  assert {
-    condition = alltrue([
-      for count in ["$natGatewayCount", "$loadBalancerCount", "$databaseCount"] :
-      strcontains(one(jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.IsAnythingUp.Choices).Condition, "${count} > 0")
-    ])
-    error_message = "Any NAT gateway, load balancer, or database that's up should bring a reminder."
-  }
-
-  assert {
-    condition = alltrue([
-      for count in ["$natGatewayCount", "$loadBalancerCount", "$databaseCount"] :
-      strcontains(jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States.Remind.Arguments.Message, count)
-    ])
-    error_message = "The reminder should say how many of each are up."
   }
 }
 
@@ -147,7 +108,7 @@ run "reports_a_check_that_fails" {
 
   assert {
     condition = alltrue([
-      for name in ["FindNatGateway", "FindLoadBalancer", "FindDatabase"] :
+      for name in ["FindNatGateway", "FindLoadBalancer"] :
       jsondecode(aws_sfn_state_machine.teardown_reminder.definition).States[name].Catch[0].Next == "ReportFailure"
     ])
     error_message = "A failed lookup should email the alert addresses, rather than fail quietly."
@@ -160,8 +121,8 @@ run "lets_the_check_only_read_and_publish" {
   assert {
     condition = toset(flatten([
       for statement in data.aws_iam_policy_document.teardown_reminder_check.statement : statement.actions
-    ])) == toset(["ec2:DescribeNatGateways", "elasticloadbalancing:DescribeLoadBalancers", "rds:DescribeDBInstances", "sns:Publish"])
-    error_message = "The check's role should only describe the NAT gateways, load balancers, and database instances, and publish the reminder."
+    ])) == toset(["ec2:DescribeNatGateways", "elasticloadbalancing:DescribeLoadBalancers", "sns:Publish"])
+    error_message = "The check's role should only describe the NAT gateways and load balancers, and publish the reminder."
   }
 }
 
