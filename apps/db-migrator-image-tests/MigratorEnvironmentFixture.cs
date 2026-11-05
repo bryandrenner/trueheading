@@ -8,7 +8,8 @@ public sealed record MigratorRun(int ExitCode, string Output);
 /// required, and runs the DB migrator's image against it, as
 /// <c>nx package db-migrator</c> built it for <c>HEAD</c>, with the settings that
 /// the task definition in <c>apps/db-migrator/infra/task.tf</c> sets. Each test
-/// takes a database of its own.
+/// takes a product database of its own, and an identity database named for it, which
+/// the migrator creates.
 /// </summary>
 /// <example>
 /// <code>
@@ -45,6 +46,12 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     /// one without quoting it.
     /// </summary>
     public const string ApiRolePassword = "f;g=h i'j";
+
+    /// <summary>The name of the role that the identity host connects as.</summary>
+    public const string IdentityRole = "b2c_starter_identity";
+
+    /// <summary>Its password, which has what would break a statement, too.</summary>
+    public const string IdentityRolePassword = "p;q=r s't";
 
     // Long enough for a cold pull of the image on a CI runner.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(2);
@@ -94,7 +101,13 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
         await WaitUntilReadyAsync(timeout.Token);
     }
 
-    /// <summary>Creates an empty database, and returns its name.</summary>
+    /// <summary>
+    /// The identity database that goes with a product database from
+    /// <see cref="CreateDatabaseAsync"/>, which the migrator creates.
+    /// </summary>
+    public static string IdentityDatabaseFor(string database) => $"{database}_identity";
+
+    /// <summary>Creates an empty product database, and returns its name.</summary>
     public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
     {
         var name = $"test_{Interlocked.Increment(ref _databaseCount)}";
@@ -122,11 +135,29 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     /// Runs SQL in the database as the API's role, signing in with the password, over
     /// TCP, as the API does, and returns how that went.
     /// </summary>
-    internal async Task<ExternalCommand.Result> QueryAsApiRoleAsync(
+    internal Task<ExternalCommand.Result> QueryAsApiRoleAsync(
         string database,
         string sql,
         CancellationToken cancellationToken,
         string password = ApiRolePassword
+    ) => QueryAsRoleAsync(database, ApiRole, password, sql, cancellationToken);
+
+    /// <summary>
+    /// Runs SQL in the database as the identity host's role, as
+    /// <see cref="QueryAsApiRoleAsync"/> does as the API's.
+    /// </summary>
+    internal Task<ExternalCommand.Result> QueryAsIdentityRoleAsync(
+        string database,
+        string sql,
+        CancellationToken cancellationToken
+    ) => QueryAsRoleAsync(database, IdentityRole, IdentityRolePassword, sql, cancellationToken);
+
+    private async Task<ExternalCommand.Result> QueryAsRoleAsync(
+        string database,
+        string role,
+        string password,
+        string sql,
+        CancellationToken cancellationToken
     ) =>
         await ExternalCommand.RunAsync(
             "podman",
@@ -139,7 +170,7 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
                 "--host",
                 "127.0.0.1",
                 "-U",
-                ApiRole,
+                role,
                 "-d",
                 database,
                 "-v",
@@ -175,6 +206,8 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
                 "--env",
                 $"ConnectionStrings__database=Host=localhost;Port=5432;Database={database};SSL Mode=Require;GSS Encryption Mode=Disable",
                 "--env",
+                $"ConnectionStrings__identityDatabase=Host=localhost;Port=5432;Database={IdentityDatabaseFor(database)};SSL Mode=Require;GSS Encryption Mode=Disable",
+                "--env",
                 $"PGUSER={Username}",
                 "--env",
                 $"PGPASSWORD={password}",
@@ -182,6 +215,10 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
                 $"ApiDatabaseRole__Username={ApiRole}",
                 "--env",
                 $"ApiDatabaseRole__Password={apiRolePassword}",
+                "--env",
+                $"IdentityDatabaseRole__Username={IdentityRole}",
+                "--env",
+                $"IdentityDatabaseRole__Password={IdentityRolePassword}",
                 MigratorImage,
             ],
             cancellationToken

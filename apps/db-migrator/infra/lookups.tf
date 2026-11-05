@@ -16,6 +16,10 @@ data "aws_secretsmanager_secret" "api_role" {
   name = "${local.name_prefix}-api-database-role"
 }
 
+data "aws_secretsmanager_secret" "identity_role" {
+  name = "${local.name_prefix}-identity-database-role"
+}
+
 # From the network configuration.
 data "aws_vpc" "main" {
   tags = {

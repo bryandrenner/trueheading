@@ -77,6 +77,14 @@ mock_provider "aws" {
   }
 }
 
+# The mock gives every secret the same ARN, so this tells the identity role's apart.
+override_data {
+  target = data.aws_secretsmanager_secret.identity_role
+  values = {
+    arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-identity-database-role-GhIjKl"
+  }
+}
+
 variables {
   aws_account_id   = "123456789012"
   environment      = "dev"
@@ -102,13 +110,18 @@ run "looks_up_the_database_by_name" {
 }
 
 # A rename in the database configuration can't fail these, since its resources are
-# mocked, so this pins the name that its secret is looked up by.
-run "looks_up_the_api_roles_secret_by_name" {
+# mocked, so this pins the names that its secrets are looked up by.
+run "looks_up_the_roles_secrets_by_name" {
   command = plan
 
   assert {
     condition     = data.aws_secretsmanager_secret.api_role.name == "b2c-starter-dev-api-database-role"
-    error_message = "The secret should be looked up by the name that the database configuration gives it."
+    error_message = "The API role's secret should be looked up by the name that the database configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_secretsmanager_secret.identity_role.name == "b2c-starter-dev-identity-database-role"
+    error_message = "The identity role's secret should be looked up by the name that the database configuration gives it."
   }
 }
 
@@ -189,10 +202,11 @@ run "connects_over_tls_with_no_credentials_in_the_connection_string" {
       for variable in one(jsondecode(aws_ecs_task_definition.db_migrator.container_definitions)).environment :
       variable.name => variable.value
       } == {
-      ConnectionStrings__database = "Host=b2c-starter-dev.abc123.us-east-1.rds.amazonaws.com;Port=5432;Database=b2c_starter;SSL Mode=Require;GSS Encryption Mode=Disable"
-      OTEL_SERVICE_NAME           = "db-migrator"
+      ConnectionStrings__database         = "Host=b2c-starter-dev.abc123.us-east-1.rds.amazonaws.com;Port=5432;Database=b2c_starter;SSL Mode=Require;GSS Encryption Mode=Disable"
+      ConnectionStrings__identityDatabase = "Host=b2c-starter-dev.abc123.us-east-1.rds.amazonaws.com;Port=5432;Database=b2c_starter_identity;SSL Mode=Require;GSS Encryption Mode=Disable"
+      OTEL_SERVICE_NAME                   = "db-migrator"
     }
-    error_message = "The connection string should name the instance, require TLS, which RDS insists on, and hold no credentials, and the container should name the migrator in its telemetry, without which it refuses to start."
+    error_message = "Each connection string should name the instance and its database, require TLS, which RDS insists on, and hold no credentials, and the container should name the migrator in its telemetry, without which it refuses to start."
   }
 }
 
@@ -204,12 +218,14 @@ run "reads_the_credentials_from_rdss_secret_when_each_task_starts" {
       for secret in one(jsondecode(aws_ecs_task_definition.db_migrator.container_definitions)).secrets :
       secret.name => secret.valueFrom
       } == {
-      ApiDatabaseRole__Password = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:password::"
-      ApiDatabaseRole__Username = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:username::"
-      PGPASSWORD                = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:password::"
-      PGUSER                    = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:username::"
+      ApiDatabaseRole__Password      = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:password::"
+      ApiDatabaseRole__Username      = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:username::"
+      IdentityDatabaseRole__Password = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-identity-database-role-GhIjKl:password::"
+      IdentityDatabaseRole__Username = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-identity-database-role-GhIjKl:username::"
+      PGPASSWORD                     = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:password::"
+      PGUSER                         = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:username::"
     }
-    error_message = "ECS should inject the master user's credentials under the names that Npgsql reads, and the API role's under the names that the migrator's options read."
+    error_message = "ECS should inject the master user's credentials under the names that Npgsql reads, and the API's and identity host's roles' under the names that the migrator's options read."
   }
 }
 
@@ -229,9 +245,10 @@ run "lets_ecs_start_the_task_and_nothing_more" {
       "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-db-migrator",
       "${aws_cloudwatch_log_group.db_migrator.arn}:*",
       "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf",
+      "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-identity-database-role-GhIjKl",
       "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf",
     ])
-    error_message = "The task execution role should reach only the DB migrator's registry and log group, and the database's secret."
+    error_message = "The task execution role should reach only the DB migrator's registry and log group, and the secrets of the database and its roles."
   }
 
   assert {

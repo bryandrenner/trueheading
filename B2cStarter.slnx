@@ -27,6 +27,18 @@
   <Folder Name="/apps/web-client/">
     <Project Path="apps/web-client/B2cStarter.WebClient.csproj" />
   </Folder>
+  <Folder Name="/apps/identity-database-tests/">
+    <Project Path="apps/identity-database-tests/B2cStarter.Identity.Database.Tests.csproj" />
+  </Folder>
+  <Folder Name="/apps/identity-image-tests/">
+    <Project Path="apps/identity-image-tests/B2cStarter.Identity.Image.Tests.csproj" />
+  </Folder>
+  <Folder Name="/apps/identity-tests/">
+    <Project Path="apps/identity-tests/B2cStarter.Identity.Tests.csproj" />
+  </Folder>
+  <Folder Name="/apps/identity/">
+    <Project Path="apps/identity/B2cStarter.Identity.csproj" />
+  </Folder>
   <Folder Name="/apps/web-client-image-tests/">
     <Project Path="apps/web-client-image-tests/B2cStarter.WebClient.Image.Tests.csproj" />
   </Folder>
@@ -42,6 +54,12 @@
   </Folder>
   <Folder Name="/libs/service-defaults/">
     <Project Path="libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/libs/identity-store-tests/">
+    <Project Path="libs/identity-store-tests/B2cStarter.IdentityStore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/libs/identity-store/">
+    <Project Path="libs/identity-store/B2cStarter.IdentityStore.csproj" />
   </Folder>
   <Folder Name="/libs/service-defaults-tests/">
     <Project Path="libs/service-defaults-tests/B2cStarter.ServiceDefaults.Tests.csproj" />

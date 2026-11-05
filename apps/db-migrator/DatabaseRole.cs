@@ -1,23 +1,27 @@
 using System.Data.Common;
-using B2cStarter.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace B2cStarter.DbMigrator;
 
 /// <summary>
-/// Creates the role that the API connects as, or brings it up to date, so that the
-/// role's password follows its secret, and the role can use each table that the
-/// migrations add. Row-level security doesn't apply to a table's owner, and the
-/// tables' owner is the role that runs the migrations, so the API needs another.
+/// Creates the role that a host connects to its database as, or brings it up to date,
+/// so that the role's password follows its secret, and the role can use each table that
+/// the migrations add. Row-level security doesn't apply to a table's owner, and the
+/// tables' owner is the role that runs the migrations, so each host needs another.
 /// </summary>
-internal static class ApiDatabaseRole
+/// <remarks>
+/// A role belongs to the whole server, but what it's granted here applies only in the
+/// database that <paramref name="context"/> connects to, so that the API's role can't
+/// read the identity host's tables, nor the identity host's the API's.
+/// </remarks>
+internal static class DatabaseRole
 {
     // PostgreSQL takes no parameters in these statements, so `format` quotes the name
     // and the password. It's the server's quoting, so no password's characters can
     // break it. `ALTER DEFAULT PRIVILEGES` covers what this same role creates later,
-    // so that a migration's new table needs no grant of its own. The migrations'
-    // history is the DB migrator's alone.
+    // in this database, so that a migration's new table needs no grant of its own. The
+    // migrations' history is the DB migrator's alone.
     private const string StatementsForRole = """
         SELECT format(
             CASE WHEN EXISTS (SELECT FROM pg_roles WHERE rolname = @name)
@@ -34,9 +38,14 @@ internal static class ApiDatabaseRole
         )
         """;
 
+    /// <summary>
+    /// Creates or updates the role, and grants it the use of the tables in the database
+    /// that <paramref name="context"/> connects to.
+    /// </summary>
     public static async Task EnsureAsync(
-        ProductDbContext context,
-        ApiDatabaseRoleOptions role,
+        DbContext context,
+        string username,
+        string password,
         CancellationToken cancellationToken
     )
     {
@@ -46,7 +55,12 @@ internal static class ApiDatabaseRole
         await context.Database.OpenConnectionAsync(cancellationToken);
         try
         {
-            var statements = await StatementsAsync(connection, role, cancellationToken);
+            var statements = await StatementsAsync(
+                connection,
+                username,
+                password,
+                cancellationToken
+            );
             await using var command = connection.CreateCommand();
             command.CommandText = statements;
             await command.ExecuteNonQueryAsync(cancellationToken);
@@ -59,14 +73,15 @@ internal static class ApiDatabaseRole
 
     private static async Task<string> StatementsAsync(
         DbConnection connection,
-        ApiDatabaseRoleOptions role,
+        string username,
+        string password,
         CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.CommandText = StatementsForRole;
-        command.Parameters.Add(new NpgsqlParameter("name", role.Username));
-        command.Parameters.Add(new NpgsqlParameter("password", role.Password));
+        command.Parameters.Add(new NpgsqlParameter("name", username));
+        command.Parameters.Add(new NpgsqlParameter("password", password));
 
         return (string)(await command.ExecuteScalarAsync(cancellationToken))!;
     }

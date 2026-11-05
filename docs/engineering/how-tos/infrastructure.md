@@ -270,7 +270,7 @@ Apply `egress`, with `npx nx apply infra-egress --no-tui`. It looks up the publi
 
 Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database, its security group, and the API role's secret, and the DB migrator looks up the same three. So each fails to plan until what it looks up is applied.
+Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database, its security group, and the API role's secret, and the DB migrator looks up the same three, and the identity role's secret. So each fails to plan until what it looks up is applied.
 
 ### 3. Roll out the deployables
 

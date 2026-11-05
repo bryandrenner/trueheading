@@ -68,6 +68,27 @@ run "keeps_the_api_roles_credentials_in_a_secret" {
   }
 }
 
+# The DB migrator looks the secret up by this name, and the password must stay out of
+# the state, as the API role's must.
+run "keeps_the_identity_roles_credentials_in_a_secret" {
+  command = plan
+
+  assert {
+    condition     = aws_secretsmanager_secret.identity_role.name == "b2c-starter-dev-identity-database-role"
+    error_message = "The secret should be named for the environment, so that the DB migrator's configuration can look it up."
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret.identity_role.recovery_window_in_days == 0
+    error_message = "The secret should be deleted at once, so that applying the configuration again can reuse its name."
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret_version.identity_role.secret_string == null
+    error_message = "The credentials should be written only through the write-only attribute, so that they stay out of the state."
+  }
+}
+
 # A rename in the network configuration can't fail these, since its resources are
 # mocked, so this pins the names they're looked up by.
 run "looks_up_the_network_by_name" {

@@ -33,6 +33,7 @@ describe('PostgreSQL', () => {
     'apps/api-database-tests/ApiDatabaseFixture.cs',
     'apps/api-image-tests/ApiContainerFixture.cs',
     'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
+    'apps/identity-database-tests/IdentityDatabaseFixture.cs',
   ])('is the same image locally and in %s', (tests) => {
     expect(readRepositoryFile(tests)).toContain(
       `postgres:${tag}@sha256:${digest}`,
@@ -67,6 +68,7 @@ describe('dotnet ef', () => {
 describe('each .NET host’s base image', () => {
   it.each([
     'apps/db-migrator/B2cStarter.DbMigrator.csproj',
+    'apps/identity/B2cStarter.Identity.csproj',
     'apps/web-client/B2cStarter.WebClient.csproj',
   ])('in %s is the API’s', (project) => {
     const baseImage = /<ContainerBaseImage>([^<]+)</

@@ -16,22 +16,24 @@ public sealed class DatabaseTests(AppHostFixture appHost) : IClassFixture<AppHos
         Assert.Equal(0, migrator.ExitCode);
     }
 
-    // Aspire's timestamps can put the API's start just before the migrator's stop,
+    // Aspire's timestamps can put a host's start just before the migrator's stop,
     // within the same second, even when its own log shows them in order. So this
-    // allows a second, which still fails an API that doesn't wait, since the
+    // allows a second, which still fails a host that doesn't wait, since the
     // migrator runs for much longer than that.
     private static readonly TimeSpan TimeStampTolerance = TimeSpan.FromSeconds(1);
 
-    [Fact]
-    public async Task Api_StartsOnlyOnceTheMigratorHasFinished()
+    [Theory]
+    [InlineData("api")]
+    [InlineData("identity")]
+    public async Task Host_StartsOnlyOnceTheMigratorHasFinished(string host)
     {
         var migrator = await appHost.WaitUntilFinishedAsync("db-migrator", CancellationToken);
 
-        var api = await appHost.WaitUntilHealthyAsync("api", CancellationToken);
+        var started = await appHost.WaitUntilHealthyAsync(host, CancellationToken);
 
         Assert.True(
-            api.StartTimeStamp >= migrator.StopTimeStamp - TimeStampTolerance,
-            $"The API started at {api.StartTimeStamp:O}, and the migrator stopped at {migrator.StopTimeStamp:O}."
+            started.StartTimeStamp >= migrator.StopTimeStamp - TimeStampTolerance,
+            $"The {host} host started at {started.StartTimeStamp:O}, and the migrator stopped at {migrator.StopTimeStamp:O}."
         );
     }
 }

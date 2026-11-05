@@ -333,11 +333,15 @@ People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tec
 
 - **Publish the web client.**
   - The BFF's image includes the SPA's production build. The deploy workflow rolls it out, and the ALB routes `app.` to it. Its infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module.
-  - It runs as two tasks. An antiforgery token or session cookie issued by one is accepted by the other, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`ApiDatabaseRole`](../apps/db-migrator/ApiDatabaseRole.cs) creates the API's, with only what it needs.
+  - It runs as two tasks. An antiforgery token or session cookie issued by one is accepted by the other, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs) creates the API's and the identity host's, with only what it needs.
   - It honors the load balancer's `X-Forwarded-Proto`, since TLS ends there. Without it, the BFF sees plain HTTP, and antiforgery, whose cookie is `Secure` outside Development, refuses every call that changes state.
   - It calls the API through the internal load balancer, at the URL in `Api__Url`. Narrow that load balancer's ingress from the whole VPC to the web client's security group, with the rule in the web client's configuration, so that it goes when the web client does.
   - The homepage links to the web client. Its image is built once for every environment, so nginx fills in the link's host at startup from an environment variable, using its templates feature.
-- **Publish the identity host** at `auth.`, as two tasks, with its database on the RDS instance, its OIDC signing and encryption certificates from Secrets Manager, and redirect URIs derived from the base domain.
+- **Publish the identity host** at `auth.`, as two tasks, connecting as `b2c_starter_identity`, whose secret `infra/database` already holds, to the identity database that each rollout's DB migrator already creates and migrates.
+  - Its signing and encryption certificates come from Secrets Manager, as `OidcCertificates__Signing` and `OidcCertificates__Encryption`, which it refuses to start without outside Development. Decide how they're made and rotated: OpenIddict publishes every valid signing key, so a new one can be added before the old one is retired.
+  - It honors the load balancer's `X-Forwarded-Proto`, as the BFF does. OpenIddict otherwise refuses every OIDC request as plain HTTP, and its discovery document names `http://` endpoints.
+  - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in Secrets Manager.
+  - Its task definition sets `initProcessEnabled`, as the other hosts' then do too (see [debt](engineering/debt.md)).
 - **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53, and SMTP credentials in Secrets Manager. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic.
 - **Check the edge's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
 - **Prove each rollout end to end.** The Playwright test runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
@@ -381,7 +385,7 @@ Comes before the staff console, which requires MFA.
 The shared event stream and the worker (see [Events, audit, and notifications](product/product-vision.md#events-audit-and-notifications)).
 
 - An outbox written in the same transaction as each change, and an immutable audit table.
-- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the BusinessItem trash and identities that never finished joining.
+- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the BusinessItem trash, identities that never finished joining, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
 - Business events exported as metrics.
 
 ### Staff console

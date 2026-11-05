@@ -13,12 +13,27 @@ var postgres = builder
 
 var database = postgres.AddDatabase("database", databaseName: "b2c_starter");
 
-// The role that the API connects as, which the DB migrator creates, as when deployed,
-// so that the API can't do anything here that it couldn't do there. Superusers and
-// tables' owners skip row-level security, which would hide a missing policy.
+// The identity host's own database, on the same server, so that the product's holds no
+// credentials.
+var identityDatabase = postgres.AddDatabase(
+    "identity-database",
+    databaseName: "b2c_starter_identity"
+);
+
+// The roles that the API and the identity host connect as, which the DB migrator
+// creates, as when deployed, so that neither can do anything here that it couldn't do
+// there. Superusers and tables' owners skip row-level security, which would hide a
+// missing policy.
 const string apiDatabaseRole = "b2c_starter_api";
 var apiDatabaseRolePassword = builder.AddParameter(
     "api-database-role-password",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true
+);
+const string identityDatabaseRole = "b2c_starter_identity";
+var identityDatabaseRolePassword = builder.AddParameter(
+    "identity-database-role-password",
     new GenerateParameterDefault { MinLength = 32, Special = false },
     secret: true,
     persist: true
@@ -30,24 +45,32 @@ var apiDatabaseRolePassword = builder.AddParameter(
 var migrator = builder
     .AddProject<Projects.B2cStarter_DbMigrator>("db-migrator")
     .WithReference(database)
+    .WithReference(identityDatabase, connectionName: "identityDatabase")
     .WithEnvironment("ApiDatabaseRole__Username", apiDatabaseRole)
     .WithEnvironment("ApiDatabaseRole__Password", apiDatabaseRolePassword)
-    .WaitFor(database);
-
-// With no credentials in it, as when deployed, and not `WithReference`, which would
-// give the API the master user's.
-var endpoint = postgres.Resource.PrimaryEndpoint;
-var apiConnectionString = ReferenceExpression.Create(
-    $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName}"
-);
+    .WithEnvironment("IdentityDatabaseRole__Username", identityDatabaseRole)
+    .WithEnvironment("IdentityDatabaseRole__Password", identityDatabaseRolePassword)
+    .WaitFor(database)
+    .WaitFor(identityDatabase);
 
 // The health check calls the `http` endpoint, since on Linux, such as on a CI
 // runner, the HTTPS development certificate isn't trusted.
 var api = builder
     .AddProject<Projects.B2cStarter_Api>("api")
-    .WithEnvironment("ConnectionStrings__database", apiConnectionString)
+    .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
     .WithEnvironment("PGUSER", apiDatabaseRole)
     .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitForCompletion(migrator);
+
+builder
+    .AddProject<Projects.B2cStarter_Identity>("identity")
+    .WithEnvironment(
+        "ConnectionStrings__identityDatabase",
+        ConnectionStringWithoutCredentials(identityDatabase)
+    )
+    .WithEnvironment("PGUSER", identityDatabaseRole)
+    .WithEnvironment("PGPASSWORD", identityDatabaseRolePassword)
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator);
 
@@ -82,3 +105,15 @@ builder
     .WaitFor(webClientSpa);
 
 builder.Build().Run();
+
+// For a host that connects as its own role, given in `PGUSER` and `PGPASSWORD`, as when
+// deployed, rather than through `WithReference`, which would give it the master user's.
+ReferenceExpression ConnectionStringWithoutCredentials(
+    IResourceBuilder<PostgresDatabaseResource> database
+)
+{
+    var endpoint = postgres.Resource.PrimaryEndpoint;
+    return ReferenceExpression.Create(
+        $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName}"
+    );
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "identity-database-tests",
+  "targets": {
+    "clean": {},
+    "database-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    }
+  }
+}

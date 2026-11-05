@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "identity-store",
+  "targets": {
+    "clean": {},
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["identity-store-tests"], "target": "test" }]
+    }
+  }
+}

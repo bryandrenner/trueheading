@@ -7,8 +7,9 @@
 # revision of the family's latest task definition with only the image changed.
 
 # What ECS needs to start the tasks: to pull the image, to read the database's
-# credentials and the API's role's, and to send the tasks' output to their log group. The tasks
-# themselves get no role, since the migrator calls no AWS APIs.
+# credentials and those of the API's and the identity host's roles, and to send the
+# tasks' output to their log group. The tasks themselves get no role, since the
+# migrator calls no AWS APIs.
 data "aws_iam_policy_document" "db_migrator_task_execution" {
   statement {
     # ECR's authorization token isn't scoped to a repository.
@@ -39,9 +40,13 @@ data "aws_iam_policy_document" "db_migrator_task_execution" {
   # Encrypted with Secrets Manager's AWS-managed key, which needs no permission
   # of its own.
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    effect    = "Allow"
-    resources = [local.master_user_secret_arn, data.aws_secretsmanager_secret.api_role.arn]
+    actions = ["secretsmanager:GetSecretValue"]
+    effect  = "Allow"
+    resources = [
+      local.master_user_secret_arn,
+      data.aws_secretsmanager_secret.api_role.arn,
+      data.aws_secretsmanager_secret.identity_role.arn,
+    ]
   }
 }
 
@@ -86,8 +91,9 @@ resource "aws_ecs_task_definition" "db_migrator" {
       image     = "${aws_ecr_repository.db_migrator.repository_url}:not-yet-deployed"
       name      = local.db_migrator_name
 
-      # The migrator refuses to start without a name for its telemetry, or the
-      # connection string.
+      # The migrator refuses to start without a name for its telemetry, or either
+      # connection string. The identity database's is on the same instance, and the
+      # migrator creates it if it doesn't exist.
       #
       # `SSL Mode=Require`, since RDS refuses connections without TLS. It doesn't
       # check who signed RDS's certificate, which would need RDS's certificate
@@ -103,6 +109,10 @@ resource "aws_ecs_task_definition" "db_migrator" {
           name  = "ConnectionStrings__database"
           value = "Host=${data.aws_db_instance.main.address};Port=${data.aws_db_instance.main.port};Database=${data.aws_db_instance.main.db_name};SSL Mode=Require;GSS Encryption Mode=Disable"
         },
+        {
+          name  = "ConnectionStrings__identityDatabase"
+          value = "Host=${data.aws_db_instance.main.address};Port=${data.aws_db_instance.main.port};Database=${local.identity_database_name};SSL Mode=Require;GSS Encryption Mode=Disable"
+        },
       ]
 
       # ECS reads these when each task starts, so a task always gets the current
@@ -111,8 +121,9 @@ resource "aws_ecs_task_definition" "db_migrator" {
       # characters could break. Since this is the master user, keep this task
       # one-off: a long-running host would hold on to a rotated password.
       #
-      # The API's role goes by the names that the migrator's options read, since it
-      # creates that role, and gives it that password, on each run.
+      # The API's and the identity host's roles go by the names that the migrator's
+      # options read, since it creates those roles, and gives them those passwords, on
+      # each run.
       secrets = [
         {
           name      = "ApiDatabaseRole__Password"
@@ -121,6 +132,14 @@ resource "aws_ecs_task_definition" "db_migrator" {
         {
           name      = "ApiDatabaseRole__Username"
           valueFrom = "${data.aws_secretsmanager_secret.api_role.arn}:username::"
+        },
+        {
+          name      = "IdentityDatabaseRole__Password"
+          valueFrom = "${data.aws_secretsmanager_secret.identity_role.arn}:password::"
+        },
+        {
+          name      = "IdentityDatabaseRole__Username"
+          valueFrom = "${data.aws_secretsmanager_secret.identity_role.arn}:username::"
         },
         {
           name      = "PGPASSWORD"

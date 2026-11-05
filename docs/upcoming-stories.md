@@ -86,7 +86,7 @@ Sign-up, sign-in, and tenancy, locally:
 
 | #   | Story                                                                                                        | For                                | Depends on |
 | --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ---------- |
-| 24  | [Run the identity host locally](#24-run-the-identity-host-locally)                                           | Contributing developers            | 19         |
+| 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                  | Contributing developers            | 19         |
 | 25  | [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                                 | Contributing developers            | 14         |
 | 26  | [Prove an email with a link or a code](#26-prove-an-email-with-a-link-or-a-code)                             | Visitors                           | 21, 24, 25 |
 | 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 23, 26     |
@@ -226,22 +226,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 24. Run the identity host locally
 
-As a contributing developer, I want the identity host running under `just start`, with its own database and an OIDC provider, so that sign-in has a home before any flow uses it.
-
-Acceptance:
-
-- When I run `just start`, then the AppHost starts the identity host, in `apps/identity`, on the service defaults, once the DB migrator has succeeded. Its `/health` covers its database.
-- The DB migrator also creates and migrates the identity database, from `libs/identity-database`: ASP.NET Core Identity's tables, OpenIddict's, and the identity host's data protection keys. The identity host connects as a role of its own, made the way the API's is (see [story 20](#20-cover-the-database-in-the-apis-health)).
-- The identity host publishes OIDC discovery and its signing keys, and supports the authorization code flow with PKCE, and refresh tokens. Locally, its signing and encryption keys are development certificates.
-- OIDC clients are registered from configuration, idempotently, so that every environment gets them without the seeder.
-- In `CI=true just verify` and in CI, the identity host's image builds, its image tests show it runs as non-root with restrictive security headers, and OSV-Scanner passes it. It isn't rolled out.
-- In `dev`, each merge's DB migrator run creates and migrates the identity database too, so rollouts keep succeeding.
-
-Notes:
-
-- The migrator's change in `dev` is this epic's only infrastructure change: the identity database's connection string, and the identity role's secret in [`infra/database`](../infra/database), as the API's is.
-- The identity host's UI arrives with [story 26](#26-prove-an-email-with-a-link-or-a-code).
-- Identity's tables are team-independent, so they go on the allowlist when [story 32](#32-isolate-each-teams-data-in-the-database) adds it.
+✅ Done: `just start` runs the identity host, in [`apps/identity`](../apps/identity), on the service defaults, once the DB migrator has succeeded, connecting as `b2c_starter_identity`, and its `/health` covers its database. The identity database, `b2c_starter_identity`, has its context and migrations in [`libs/identity-store`](../libs/identity-store), renamed from the planned `libs/identity-database`, whose tests' Nx name would have clashed with the identity host's database tests'. The DB migrator creates it if it's missing, migrates it, and creates the identity host's role as it does the API's, through [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs). Each role can use only its own host's database. OpenIddict publishes discovery and the signing keys, and offers only the authorization code flow, with PKCE and only `S256`, and refresh tokens. OIDC clients are registered from `OidcClients__…` settings as the identity host starts, and the AppHost registers none yet. Outside Development, the identity host refuses to start without its signing and encryption certificates, from `OidcCertificates__…` settings. In `dev`, the DB migrator's task creates and migrates the identity database too, with the identity role's secret in [`infra/database`](../infra/database). The image is built, tested, and scanned in CI, but not rolled out. Its image tests found that a .NET host that fails at startup never exits as PID 1, which the API's image shares (see [debt](engineering/debt.md)).
 
 #### 25. Send email locally through Mailpit
 
@@ -282,6 +267,7 @@ Notes:
 - Build the link and the code on Identity's token providers (see [Back end](engineering/technical-spec.md#back-end)).
 - Binding the code to the browser that asked, through a cookie set when it asked, makes a code worthless to anyone who reads it over my shoulder without that browser.
 - Without a client asking it to sign someone in, the identity host shows a plain "You're signed in" page. The web client becomes that client in the next story.
+- A signed-out authorization request is already sent to `/sign-in`, with the request to return to, by [`IdentityStoreExtensions.SignInPath`](../apps/identity/IdentityStoreExtensions.cs). Until this story, the identity host's database tests stand in for signing in with [`TestSignIn`](../apps/identity-database-tests/TestSignIn.cs), which the real sign-in can then replace in the tests that use it.
 
 #### 27. Sign in to the web client
 
@@ -296,6 +282,10 @@ Acceptance:
 - Signing out ends both the web client's session and the identity host's, and lands on a signed-out page.
 - The SPA learns who's signed in from the BFF, never from a token.
 - The [cross-host test](#16-test-across-hosts) shows a signed-out request for a route that needs sign-in being sent to the identity host.
+
+Notes:
+
+- The AppHost registers the web client as an OIDC client through the identity host's `OidcClients__web-client__…` settings, with a generated secret, which it gives the BFF too (see [OidcClientOptions.cs](../apps/identity/OidcClientOptions.cs)).
 
 #### 28. Test the sign-in journey end to end
 

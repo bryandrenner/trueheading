@@ -77,6 +77,7 @@ describe('each host', () => {
   it.each([
     'api',
     'app-host',
+    'identity',
     'public-website',
     'web-client',
     'web-client-spa',
@@ -90,6 +91,7 @@ describe('each host', () => {
   it.each([
     ['api', 'start'],
     ['app-host', 'start'],
+    ['identity', 'start'],
     ['public-website', 'start'],
     ['public-website', 'debug'],
     ['web-client', 'start'],
@@ -105,7 +107,7 @@ describe('each host', () => {
 
 describe('building', () => {
   // So that it fails naming the fix, rather than partway through a build.
-  it.each(['api', 'db-migrator', 'public-website', 'web-client'])(
+  it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
     '%s checks the workstation and the session before it packages',
     (host) => {
       expect(target(host, 'package').dependsOn).toEqual(
@@ -292,7 +294,7 @@ describe('what needs containers', () => {
     },
   )
 
-  it.each(['api', 'db-migrator', 'public-website', 'web-client'])(
+  it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
     '%s checks the session before it scans its image',
     (project) => {
       expect(target(project, 'scan-image').dependsOn).toEqual([

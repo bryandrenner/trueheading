@@ -1,12 +1,14 @@
 using B2cStarter.Database;
+using B2cStarter.IdentityStore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace B2cStarter.DbMigrator;
 
 /// <summary>
-/// Applies the migrations that the database lacks, and brings the API's role up to
-/// date, then returns the process's exit code, which is what stops a rollout, or the hosts that wait for this locally.
+/// Applies the migrations that each database lacks, and brings each host's role up to
+/// date, then returns the process's exit code, which is what stops a rollout, or the
+/// hosts that wait for this locally.
 /// </summary>
 internal static partial class DatabaseMigration
 {
@@ -28,15 +30,28 @@ internal static partial class DatabaseMigration
             await host.StartAsync(stopping);
 
             await using var scope = host.Services.CreateAsyncScope();
-            var context = scope.ServiceProvider.GetRequiredService<ProductDbContext>();
-            await context.Database.MigrateAsync(stopping);
-            await ApiDatabaseRole.EnsureAsync(
-                context,
-                host.Services.GetRequiredService<IOptions<ApiDatabaseRoleOptions>>().Value,
+            var services = scope.ServiceProvider;
+
+            var apiRole = services.GetRequiredService<IOptions<ApiDatabaseRoleOptions>>().Value;
+            await MigrateAsync(
+                services.GetRequiredService<ProductDbContext>(),
+                apiRole.Username,
+                apiRole.Password,
                 stopping
             );
+            LogDatabaseUpToDate(logger, "product");
 
-            LogDatabaseUpToDate(logger);
+            var identityRole = services
+                .GetRequiredService<IOptions<IdentityDatabaseRoleOptions>>()
+                .Value;
+            await MigrateAsync(
+                services.GetRequiredService<IdentityStoreDbContext>(),
+                identityRole.Username,
+                identityRole.Password,
+                stopping
+            );
+            LogDatabaseUpToDate(logger, "identity");
+
             await host.StopAsync(CancellationToken.None);
             return Succeeded;
         }
@@ -47,17 +62,30 @@ internal static partial class DatabaseMigration
         }
     }
 
+    // `MigrateAsync` creates the database first if it doesn't exist, such as the
+    // identity database on a server that so far has only the product's.
+    private static async Task MigrateAsync(
+        DbContext context,
+        string roleUsername,
+        string rolePassword,
+        CancellationToken cancellationToken
+    )
+    {
+        await context.Database.MigrateAsync(cancellationToken);
+        await DatabaseRole.EnsureAsync(context, roleUsername, rolePassword, cancellationToken);
+    }
+
     [LoggerMessage(
         EventId = 1,
         Level = LogLevel.Information,
-        Message = "The database is up to date."
+        Message = "The {Database} database is up to date."
     )]
-    private static partial void LogDatabaseUpToDate(ILogger logger);
+    private static partial void LogDatabaseUpToDate(ILogger logger, string database);
 
     [LoggerMessage(
         EventId = 2,
         Level = LogLevel.Critical,
-        Message = "The database couldn't be migrated."
+        Message = "The databases couldn't be migrated."
     )]
     private static partial void LogMigrationFailed(ILogger logger, Exception exception);
 }

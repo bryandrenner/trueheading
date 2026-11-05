@@ -1,0 +1,55 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "identity",
+  "targets": {
+    "clean": {},
+    "database-test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["identity-database-tests"], "target": "database-test" }
+      ]
+    },
+    "debug": {},
+    "image-test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["identity-image-tests"], "target": "image-test" }
+      ]
+    },
+    "package": {
+      "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        "restore",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false
+    },
+    "scan-image": {
+      "dependsOn": [
+        "package",
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    },
+    "start": {
+      "command": "dotnet watch",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
+      },
+      "dependsOn": [
+        "restore",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "repo-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false,
+      "continuous": true
+    },
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["identity-tests"], "target": "test" }]
+    }
+  }
+}

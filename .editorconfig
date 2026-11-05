@@ -14,5 +14,11 @@ trim_trailing_whitespace = false
 [*.cs]
 indent_size = 4
 
+# EF Core's migrations, which `dotnet ef` writes, and nothing edits by hand, so the
+# analyzers' advice can't be acted on there, such as CA1861's on a composite index's
+# columns.
+[**/Migrations/*.cs]
+generated_code = true
+
 [*.py]
 indent_size = 4

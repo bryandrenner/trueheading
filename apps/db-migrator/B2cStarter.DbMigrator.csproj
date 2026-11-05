@@ -23,6 +23,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../libs/database/B2cStarter.Database.csproj" />
+    <ProjectReference Include="../../libs/identity-store/B2cStarter.IdentityStore.csproj" />
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

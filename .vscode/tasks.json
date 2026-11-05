@@ -16,6 +16,12 @@
       "problemMatcher": []
     },
     {
+      "label": "identity: package",
+      "type": "shell",
+      "command": "npx nx package identity --no-tui",
+      "problemMatcher": []
+    },
+    {
       "label": "public-website: package",
       "type": "shell",
       "command": "npx nx package public-website --no-tui",

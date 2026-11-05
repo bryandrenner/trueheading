@@ -31,6 +31,25 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         );
     }
 
+    // On a server that so far has only the product's database, as `dev`'s had.
+    [Fact]
+    public async Task ServerWithoutTheIdentityDatabase_GetsItCreated_AndMigrated()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+
+        var result = await environment.RunMigratorAsync(database, CancellationToken);
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Equal(
+            "identities",
+            await environment.QueryAsync(
+                MigratorEnvironmentFixture.IdentityDatabaseFor(database),
+                "SELECT to_regclass('public.identities')",
+                CancellationToken
+            )
+        );
+    }
+
     [Fact]
     public async Task SecondRun_AppliesNothing()
     {
@@ -169,6 +188,81 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         Assert.Contains(refusal, result.Error);
     }
 
+    [Fact]
+    public async Task IdentityRole_CanUseTheIdentityTables_AndSkipsNoRowLevelSecurity()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+        var identityDatabase = MigratorEnvironmentFixture.IdentityDatabaseFor(database);
+
+        var used = await environment.QueryAsIdentityRoleAsync(
+            identityDatabase,
+            """
+            INSERT INTO data_protection_keys (friendly_name, xml) VALUES ('key', '<key />');
+            DELETE FROM data_protection_keys;
+            """,
+            CancellationToken
+        );
+        var role = await environment.QueryAsIdentityRoleAsync(
+            identityDatabase,
+            """
+            SELECT rolsuper, rolbypassrls, pg_has_role(current_user, tableowner, 'USAGE')
+            FROM pg_roles, pg_tables
+            WHERE rolname = current_user AND tablename = 'identities'
+            """,
+            CancellationToken
+        );
+
+        Assert.True(used.ExitCode == 0, used.Error);
+        Assert.True(role.ExitCode == 0, role.Error);
+        Assert.Equal("f|f|f", role.Output.Trim());
+    }
+
+    // Each role is granted what it may use only in its own host's database, so the
+    // product's database holds no credentials that the API could read, nor the identity
+    // database anything of the product's.
+    [Fact]
+    public async Task ApiRole_CannotReadTheIdentityTables()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+
+        var result = await environment.QueryAsApiRoleAsync(
+            MigratorEnvironmentFixture.IdentityDatabaseFor(database),
+            "SELECT * FROM identities",
+            CancellationToken
+        );
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("permission denied for table", result.Error);
+    }
+
+    [Fact]
+    public async Task IdentityRole_CannotReadTheProductTables()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+
+        var result = await environment.QueryAsIdentityRoleAsync(
+            database,
+            "SELECT * FROM data_protection_keys",
+            CancellationToken
+        );
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains("permission denied for table", result.Error);
+    }
+
+    [Fact]
+    public async Task Output_HasNoIdentityRolePassword()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+
+        var result = await environment.RunMigratorAsync(database, CancellationToken);
+
+        Assert.DoesNotContain(MigratorEnvironmentFixture.IdentityRolePassword, result.Output);
+    }
+
     // So that a new password in the secret reaches the role with the next rollout.
     [Fact]
     public async Task SecondRun_GivesTheApiRoleItsNewPassword()
@@ -211,41 +305,37 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
     }
 
     [Theory]
-    [InlineData("ApiDatabaseRole__Password=secret", "ApiDatabaseRole__Username")]
-    [InlineData("ApiDatabaseRole__Username=someone", "ApiDatabaseRole__Password")]
-    public async Task MissingApiRoleSetting_ExitsNonzero_NamingIt(string given, string missing)
+    [InlineData("OTEL_SERVICE_NAME")]
+    [InlineData("ConnectionStrings__database")]
+    [InlineData("ConnectionStrings__identityDatabase")]
+    [InlineData("ApiDatabaseRole__Username")]
+    [InlineData("ApiDatabaseRole__Password")]
+    [InlineData("IdentityDatabaseRole__Username")]
+    [InlineData("IdentityDatabaseRole__Password")]
+    public async Task MissingSetting_ExitsNonzero_NamingIt(string missing)
     {
+        string[] every =
+        [
+            "OTEL_SERVICE_NAME=db-migrator",
+            "ConnectionStrings__database=Host=localhost",
+            "ConnectionStrings__identityDatabase=Host=localhost",
+            "ApiDatabaseRole__Username=someone",
+            "ApiDatabaseRole__Password=secret",
+            "IdentityDatabaseRole__Username=someone-else",
+            "IdentityDatabaseRole__Password=another-secret",
+        ];
+
         var result = await environment.RunMigratorWithSettingsAsync(
-            ["OTEL_SERVICE_NAME=db-migrator", "ConnectionStrings__database=Host=localhost", given],
+            [
+                .. every.Where(setting =>
+                    !setting.StartsWith(missing + "=", StringComparison.Ordinal)
+                ),
+            ],
             CancellationToken
         );
 
         Assert.NotEqual(0, result.ExitCode);
         Assert.Contains(missing, result.Output);
-    }
-
-    [Fact]
-    public async Task MissingConnectionString_ExitsNonzero_NamingTheSetting()
-    {
-        var result = await environment.RunMigratorWithSettingsAsync(
-            ["OTEL_SERVICE_NAME=db-migrator"],
-            CancellationToken
-        );
-
-        Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("ConnectionStrings__database", result.Output);
-    }
-
-    [Fact]
-    public async Task MissingServiceName_ExitsNonzero_NamingTheSetting()
-    {
-        var result = await environment.RunMigratorWithSettingsAsync(
-            ["ConnectionStrings__database=Host=localhost"],
-            CancellationToken
-        );
-
-        Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("OTEL_SERVICE_NAME", result.Output);
     }
 
     [Fact]

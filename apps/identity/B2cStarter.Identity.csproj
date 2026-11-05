@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The image, which `nx package identity` publishes to Podman, tagged with the
+    commit's SHA. As the API's: chiseled, running as the non-root `app` user, and in
+    invariant globalization mode. It's pinned by tag and digest, so update both
+    together, and the API's with them, which a test enforces.
+  -->
+  <PropertyGroup>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled@sha256:c89a6a61f494f20a5ae302990e814627a8d91b332fd4a8e7c1707c2d4da9555d</ContainerBaseImage>
+    <ContainerRepository>b2c-starter-identity</ContainerRepository>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <LocalRegistry>Podman</LocalRegistry>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="OpenIddict.AspNetCore" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../libs/identity-store/B2cStarter.IdentityStore.csproj" />
+    <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
     <ProjectReference Include="../db-migrator/B2cStarter.DbMigrator.csproj" />
+    <ProjectReference Include="../identity/B2cStarter.Identity.csproj" />
     <ProjectReference Include="../web-client/B2cStarter.WebClient.csproj" />
   </ItemGroup>
 </Project>

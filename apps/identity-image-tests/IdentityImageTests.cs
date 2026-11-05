@@ -1,0 +1,74 @@
+using System.Net;
+
+namespace B2cStarter.Identity.Image.Tests;
+
+/// <summary>
+/// The identity host's image, run as a deployment would run it: outside Development,
+/// with its certificates from its settings. How the host behaves is covered by the
+/// component tests, in <c>apps/identity-tests</c>.
+/// </summary>
+public sealed class IdentityImageTests(IdentityContainerFixture identity)
+    : IClassFixture<IdentityContainerFixture>
+{
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Processes_RunAsANonRootUser()
+    {
+        var users = await identity.ProcessUsersAsync(CancellationToken);
+
+        Assert.NotEmpty(users);
+        Assert.DoesNotContain(users, user => user is "root" or "0");
+    }
+
+    [Fact]
+    public async Task Response_CarriesRestrictiveSecurityHeaders()
+    {
+        using var client = identity.CreateHttpClient();
+
+        using var response = await client.GetAsync("/alive", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
+        );
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal(
+            "nosniff",
+            Assert.Single(response.Headers.GetValues("X-Content-Type-Options"))
+        );
+    }
+
+    // The image sets no environment, so ASP.NET Core runs it as Production, which sends
+    // HSTS.
+    [Fact]
+    public async Task Response_OutsideDevelopment_SendsStrictTransportSecurity()
+    {
+        using var client = identity.CreateHttpClient();
+
+        using var response = await client.GetAsync("/alive", CancellationToken);
+
+        Assert.Equal(
+            "max-age=31536000; includeSubDomains",
+            Assert.Single(response.Headers.GetValues("Strict-Transport-Security"))
+        );
+    }
+
+    // Outside Development, there are no development certificates to fall back on.
+    [Theory]
+    [InlineData("OidcCertificates__Signing")]
+    [InlineData("OidcCertificates__Encryption")]
+    public async Task MissingCertificate_ExitsNonzero_NamingIt(string missing)
+    {
+        var result = await identity.RunToExitAsync(
+            IdentityContainerFixture.RequiredSettings.Where(setting =>
+                !setting.StartsWith(missing + "=", StringComparison.Ordinal)
+            ),
+            CancellationToken
+        );
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains(missing, result.Output, StringComparison.Ordinal);
+    }
+}
