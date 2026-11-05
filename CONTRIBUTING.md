@@ -171,7 +171,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories, which run in a browser, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -248,11 +248,12 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                        | What it is                                                                                                                                                                                                                                                                                 |
-| ------------------ | ---------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **API**            | `api`            | `b2c-starter-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health`, which covers the database, and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer. |
-| **DB migrator**    | `db-migrator`    | `b2c-starter-db-migrator`    | A small .NET program that applies the migrations in [libs/database](libs/database) with EF Core, creates or updates the API's database role, then exits. Deployed, it runs as a one-off task before each rollout, rather than as a service.                                                |
-| **Public website** | `public-website` | `b2c-starter-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                                                |
+| Deployable         | Nx project       | Image                        | What it is                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ---------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API**            | `api`            | `b2c-starter-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health`, which covers the database, and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer.                              |
+| **DB migrator**    | `db-migrator`    | `b2c-starter-db-migrator`    | A small .NET program that applies the migrations in [libs/database](libs/database) with EF Core, creates or updates the API's database role, then exits. Deployed, it runs as a one-off task before each rollout, rather than as a service.                                                                             |
+| **Public website** | `public-website` | `b2c-starter-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                                                                             |
+| **Web client**     | `web-client`     | `b2c-starter-web-client`     | The end-user GUI: an ASP.NET Core BFF, and the React SPA it serves, in the `web-client-spa` Nx project. For now, a placeholder page, under `just start`. Its image is built, tested, and scanned, but not rolled out, until [sign-up and BusinessItems go live](docs/upcoming-epics.md#sign-up-and-businessitems-live). |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
 
@@ -288,6 +289,10 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [apps/db-migrator-image-tests/](apps/db-migrator-image-tests) | Tests of the DB migrator's image, which run it with Podman against PostgreSQL, through [MigratorEnvironmentFixture](apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs).                                                                                                                                                                                                                                      |
 | [apps/public-website/](apps/public-website)                   | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                                                                                                                                                                                                                                         |
 | [apps/public-website/infra/](apps/public-website/infra)       | What only the public website needs: its registry and its service.                                                                                                                                                                                                                                                                                                                                                     |
+| [apps/web-client/](apps/web-client)                           | The web client's BFF. Outside Development, [SpaBuild.cs](apps/web-client/SpaBuild.cs) serves the SPA's production build. In Development, [ViteDevServer.cs](apps/web-client/ViteDevServer.cs) forwards to the Vite dev server.                                                                                                                                                                                        |
+| [apps/web-client-spa/](apps/web-client-spa)                   | The web client's SPA. Each file in `src/routes/` is a route, whose page is in `src/pages/`. TanStack Router's plugin writes `src/routeTree.gen.ts` from them, so commit it with the change.                                                                                                                                                                                                                           |
+| [apps/web-client-tests/](apps/web-client-tests)               | Component tests of the BFF, in memory, with stand-ins for the SPA's build and the Vite dev server.                                                                                                                                                                                                                                                                                                                    |
+| [apps/web-client-image-tests/](apps/web-client-image-tests)   | Tests of the web client's image, which run it with Podman, through [WebClientContainerFixture](apps/web-client-image-tests/WebClientContainerFixture.cs).                                                                                                                                                                                                                                                             |
 | [libs/](libs)                                                 | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                                                   |
 | [libs/database/](libs/database)                               | The product's database: [ProductDbContext](libs/database/ProductDbContext.cs), and its migrations, in `Migrations/`.                                                                                                                                                                                                                                                                                                  |
 | [libs/ui/](libs/ui)                                           | Every GUI's shared parts: design tokens, in `src/styles/globals.css`, components, in `src/components/`, and Storybook, in `.storybook/`. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                       |
@@ -317,6 +322,8 @@ Conventions:
 - A .NET test project sits beside the project it tests, in a sibling folder named for the tested project with a `-tests` suffix, such as `apps/api-tests/` for `apps/api/`. Its project name ends in `.Tests`, such as `B2cStarter.Api.Tests`, which is what marks it as a test project (see [Directory.Build.props](Directory.Build.props)).
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
+- In a SPA, tests live in its `test/` folder too, since TanStack Router would take any file in `src/routes/` as a route. A `.test.ts` file is a unit test, in the `unit` Vitest project, which needs no browser, as [part-of-day.test.ts](apps/web-client-spa/test/part-of-day.test.ts) is. A `.test.tsx` file is a component test, in the `component` project, which runs in a real browser, and checks each screen with axe, as [home-page.test.tsx](apps/web-client-spa/test/home-page.test.tsx) does.
+- In a SPA, a piece of user-facing text is a FormatJS message, with a stable, dotted `id`, such as `home.greeting`, and an English `defaultMessage`, as [home-page.tsx](apps/web-client-spa/src/pages/home-page.tsx) does. A link to one of its routes wraps a `ui` component with TanStack Router's `createLink`, as [not-found-page.tsx](apps/web-client-spa/src/pages/not-found-page.tsx) does, so that following it stays in the SPA, and its `to` is checked against the routes.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's tests against a real database go in a sibling project named for it with a `-database-tests` suffix, such as `apps/api-database-tests/`, whose project name ends in `.Database.Tests`. Its test target is named `database-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`, which starts no container.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
@@ -480,6 +487,7 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | --------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | `npx nx test <project>`           | Unit and component tests                               | `machine-check`                                |
 | `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests      | `machine-check`                                |
+| `npx nx component-test <project>` | A SPA's component tests, in a browser                  | `machine-check`                                |
 | `npx nx database-test <project>`  | Tests against a real database                          | `machine-check`, `session-check`               |
 | `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
 | `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
@@ -532,6 +540,41 @@ npx shadcn@latest add <component>
 ```
 
 Review what it changes, since it may also add dependencies and tokens. A GUI imports `@bryandrenner/ui/globals.css` once, from its own stylesheet, and each component from `@bryandrenner/ui/components/<component>`. To restyle the product, change the tokens in [globals.css](libs/ui/src/styles/globals.css), rather than a component.
+
+**Work on the web client:**
+
+`just start` runs the BFF and the Vite dev server. Open the **web-client** resource's URL from the Aspire dashboard, rather than **web-client-spa**'s, so that you get the BFF's headers, and later its cookies. The BFF forwards to Vite whatever it doesn't serve itself, including hot reload's WebSocket. A change to the SPA's code appears at once, and a change to the BFF's restarts it.
+
+To run them without the AppHost, at `http://localhost:5200`:
+
+```sh
+npx nx start web-client-spa
+npx nx start web-client
+```
+
+Each is a long-running command, so use two terminals. The BFF's [launch profile](apps/web-client/Properties/launchSettings.json) points it at Vite's default port, through `ViteDevServer__Url`, which the AppHost sets when it runs them. To debug, run the **web-client** configuration in VS Code's **Run and Debug** view for the BFF, or **web-client-spa: browser** for the SPA, in Chrome, once both are running. `npx nx debug web-client` and `npx nx debug web-client-spa` say the same.
+
+Outside Development, the BFF needs no Vite. It serves the production build from its web root, which `dotnet publish` fills from `apps/web-client-spa/dist/`, and stops at startup if that's missing. Any path that isn't a file gets the SPA's page, for its router to show or say isn't found, so that a route with a dot in it, such as a canonical ID, survives a reload. A missing file under `/assets/` is a `404`, since a stale page's script mustn't be answered with a page.
+
+The page's Content Security Policy is in [PageSecurityHeaders.cs](apps/web-client/PageSecurityHeaders.cs). What the dev server needs, such as inline scripts, applies in Development only, so a check of the policy itself takes the image:
+
+```sh
+npx nx package web-client
+podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=web-client b2c-starter-web-client:$(git rev-parse HEAD)
+```
+
+Browse to `http://localhost:8080`, and look for violations in the browser's console. React Aria adds `style` elements as it runs, and gives them the nonce in the page's `csp-nonce` meta tag, which the BFF renews for each response.
+
+**Run the web client's SPA tests:**
+
+```sh
+npx nx test web-client-spa
+npx nx component-test web-client-spa
+```
+
+`test` is performed as a part of `just verify` and `CI=true just verify`. `component-test` is performed only as a part of `CI=true just verify`, since it runs in a real browser, which `ui`'s `browsers` target installs. In VS Code, the **web-client-spa: tests**, **web-client-spa: component tests**, and **web-client-spa: tests in current file** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
+
+A [test](apps/web-client-spa/test/react-compiler.test.tsx) fails if React Compiler stops compiling the pages. `eslint-plugin-react-hooks` reports code that the compiler can't compile.
 
 **Run the API's database tests:**
 
@@ -642,12 +685,16 @@ npx nx scan-image api
 npx nx package db-migrator
 npx nx image-test db-migrator
 npx nx scan-image db-migrator
+
+npx nx package web-client
+npx nx image-test web-client
+npx nx scan-image web-client
 ```
 
 These are performed as a part of `CI=true just verify`, and need Podman running.
 
-- `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's and the DB migrator's are published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
-- `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's and the DB migrator's are in [apps/api-image-tests](apps/api-image-tests) and [apps/db-migrator-image-tests](apps/db-migrator-image-tests), which run them against PostgreSQL. In VS Code, the **public-website: image tests**, **api: image tests**, and **db-migrator: image tests** configurations build the image, then debug these tests.
+- `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's, the DB migrator's, and the web client's are published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`. The web client's builds the SPA first, and holds its production build.
+- `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's and the DB migrator's are in [apps/api-image-tests](apps/api-image-tests) and [apps/db-migrator-image-tests](apps/db-migrator-image-tests), which run them against PostgreSQL. The web client's are in [apps/web-client-image-tests](apps/web-client-image-tests). In VS Code, the **public-website: image tests**, **api: image tests**, **db-migrator: image tests**, and **web-client: image tests** configurations build the image, then debug these tests.
 - `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it. It's defined once, in `targetDefaults` in [nx.json](nx.json).
 
 To run an image yourself, and browse to `http://localhost:8080`:
@@ -659,9 +706,9 @@ podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api --env Connection
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, and without `ConnectionStrings__database`, though `/alive` answers whether or not that database is reachable. Its image runs as Production, so it sends HSTS, and has no shell, so `podman exec` can't open one in it.
 
-Each base image is pinned by tag and digest, the public website's in its [Containerfile](apps/public-website/Containerfile), and the API's and the DB migrator's in their project files, [the API's](apps/api/B2cStarter.Api.csproj) and [the migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), as `ContainerBaseImage`. To upgrade one, update both together. The public website's build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image. The API's base image is chiseled, with no package manager, so a fix in it waits for Microsoft to republish it.
+Each base image is pinned by tag and digest, the public website's in its [Containerfile](apps/public-website/Containerfile), and the .NET hosts' in their project files, [the API's](apps/api/B2cStarter.Api.csproj), [the migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), and [the web client's](apps/web-client/B2cStarter.WebClient.csproj), as `ContainerBaseImage`. To upgrade one, update both together. The public website's build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image. The API's base image is chiseled, with no package manager, so a fix in it waits for Microsoft to republish it.
 
-The chiseled image has no ICU, so the API and the DB migrator run in invariant globalization mode, set by `InvariantGlobalization` in their project files, locally too. If it needs culture data, such as to format a date for a locale, switch its base image to the `noble-chiseled-extra` variant, and remove `InvariantGlobalization`.
+The chiseled image has no ICU, so the API, the DB migrator, and the web client's BFF run in invariant globalization mode, set by `InvariantGlobalization` in their project files, locally too. If it needs culture data, such as to format a date for a locale, switch its base image to the `noble-chiseled-extra` variant, and remove `InvariantGlobalization`.
 
 **Push and roll out a deployable:**
 
@@ -765,7 +812,7 @@ Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and 
 
 - For the .NET SDK, update the version in [global.json](global.json).
 - For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](Directory.Packages.props), together. The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
-- For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and of `ContainerBaseImage` in [the DB migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), which [a test](tools/commands/src/database-version-pins.test.ts) keeps the same, and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime they ship on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
+- For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and of `ContainerBaseImage` in [the DB migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj) and [the web client's](apps/web-client/B2cStarter.WebClient.csproj), which [a test](tools/commands/src/database-version-pins.test.ts) keeps the same, and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime they ship on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
 - For EF Core, update every `Microsoft.EntityFrameworkCore.*` package in [Directory.Packages.props](Directory.Packages.props), and `dotnet-ef` in [dotnet-tools.json](dotnet-tools.json), together. `just deps-upgrade` holds these too, and [a test](tools/commands/src/database-version-pins.test.ts) fails if they differ.
 
 **Upgrade PostgreSQL:**

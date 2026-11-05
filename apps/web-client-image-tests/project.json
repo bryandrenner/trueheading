@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web-client-image-tests",
+  "targets": {
+    "clean": {},
+    "image-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["web-client"], "target": "package" },
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    }
+  }
+}

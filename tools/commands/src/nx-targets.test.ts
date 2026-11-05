@@ -74,14 +74,17 @@ function checks(...names: string[]): unknown[] {
 }
 
 describe('each host', () => {
-  it.each(['api', 'app-host', 'public-website'])(
-    '%s can start alone, and be debugged',
-    (host) => {
-      expect(Object.keys(PROJECTS.get(host) ?? {})).toEqual(
-        expect.arrayContaining(['start', 'debug']),
-      )
-    },
-  )
+  it.each([
+    'api',
+    'app-host',
+    'public-website',
+    'web-client',
+    'web-client-spa',
+  ])('%s can start alone, and be debugged', (host) => {
+    expect(Object.keys(PROJECTS.get(host) ?? {})).toEqual(
+      expect.arrayContaining(['start', 'debug']),
+    )
+  })
 
   // So that it fails naming the fix, rather than partway through starting.
   it.each([
@@ -89,6 +92,8 @@ describe('each host', () => {
     ['app-host', 'start'],
     ['public-website', 'start'],
     ['public-website', 'debug'],
+    ['web-client', 'start'],
+    ['web-client-spa', 'start'],
   ])('%s checks everything before its %s', (host, name) => {
     expect(target(host, name).dependsOn).toEqual(
       expect.arrayContaining(
@@ -100,7 +105,7 @@ describe('each host', () => {
 
 describe('building', () => {
   // So that it fails naming the fix, rather than partway through a build.
-  it.each(['api', 'db-migrator', 'public-website'])(
+  it.each(['api', 'db-migrator', 'public-website', 'web-client'])(
     '%s checks the workstation and the session before it packages',
     (host) => {
       expect(target(host, 'package').dependsOn).toEqual(
@@ -109,10 +114,21 @@ describe('building', () => {
     },
   )
 
-  it('checks the workstation for the website', () => {
-    expect(target('public-website', 'build').dependsOn).toContainEqual(
-      check('machine-check'),
-    )
+  it.each(['public-website', 'web-client-spa'])(
+    'checks the workstation for %s',
+    (project) => {
+      expect(target(project, 'build').dependsOn).toContainEqual(
+        check('machine-check'),
+      )
+    },
+  )
+
+  // So that the image holds the SPA's current build, rather than none, or a stale one.
+  it('builds the SPA before it packages the web client', () => {
+    expect(target('web-client', 'package').dependsOn).toContainEqual({
+      projects: ['web-client-spa'],
+      target: 'build',
+    })
   })
 
   it.each(NX_JSON.plugins.flatMap((_, index) => [index]))(
@@ -140,6 +156,8 @@ describe('testing', () => {
     ['database', 'test', 'database-tests'],
     ['db-migrator', 'image-test', 'db-migrator-image-tests'],
     ['service-defaults', 'test', 'service-defaults-tests'],
+    ['web-client', 'test', 'web-client-tests'],
+    ['web-client', 'image-test', 'web-client-image-tests'],
   ])('%s has a %s that delegates to %s', (project, name, suite) => {
     expect(target(project, name)).toEqual({
       executor: 'nx:noop',
@@ -163,6 +181,13 @@ describe('testing', () => {
     ],
     ['public-website', 'image-test', ['machine-check', 'session-check']],
     ['ui', 'story-test', ['machine-check']],
+    [
+      'web-client-image-tests',
+      'image-test',
+      ['machine-check', 'session-check'],
+    ],
+    ['web-client-spa', 'component-test', ['machine-check']],
+    ['web-client-spa', 'test', ['machine-check']],
     ['public-website', 'smoke-test', ['machine-check']],
     ['public-website', 'test', ['machine-check']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
@@ -175,6 +200,20 @@ describe('testing', () => {
   // partway through the suite.
   it('installs the browser before the story tests', () => {
     expect(target('ui', 'story-test').dependsOn).toContain('browsers')
+  })
+
+  it('installs the browser before the web client component tests', () => {
+    expect(target('web-client-spa', 'component-test').dependsOn).toContainEqual(
+      { projects: ['ui'], target: 'browsers' },
+    )
+  })
+
+  it('runs the browser tests only with everything else', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+
+    expect(justfile).toMatch(
+      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bcomponent-test\b/m,
+    )
   })
 
   it('checks the workstation before the commands tests', () => {
@@ -214,7 +253,7 @@ describe('what needs containers', () => {
     },
   )
 
-  it.each(['api', 'db-migrator', 'public-website'])(
+  it.each(['api', 'db-migrator', 'public-website', 'web-client'])(
     '%s checks the session before it scans its image',
     (project) => {
       expect(target(project, 'scan-image').dependsOn).toEqual([
@@ -427,6 +466,14 @@ describe('the link check', () => {
 })
 
 describe('the deploy targets', () => {
+  // Until sign-up goes live, its image is built, tested, and scanned, but not rolled out.
+  it.each(['push-image', 'roll-out'])(
+    'the web client has no %s yet',
+    (name) => {
+      expect(Object.keys(PROJECTS.get('web-client') ?? {})).not.toContain(name)
+    },
+  )
+
   it.each(['push-image', 'roll-out'] as const)(
     '%s acts on the environment it is given',
     (name) => {

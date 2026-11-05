@@ -24,6 +24,15 @@
   <Folder Name="/apps/db-migrator-image-tests/">
     <Project Path="apps/db-migrator-image-tests/B2cStarter.DbMigrator.Image.Tests.csproj" />
   </Folder>
+  <Folder Name="/apps/web-client/">
+    <Project Path="apps/web-client/B2cStarter.WebClient.csproj" />
+  </Folder>
+  <Folder Name="/apps/web-client-image-tests/">
+    <Project Path="apps/web-client-image-tests/B2cStarter.WebClient.Image.Tests.csproj" />
+  </Folder>
+  <Folder Name="/apps/web-client-tests/">
+    <Project Path="apps/web-client-tests/B2cStarter.WebClient.Tests.csproj" />
+  </Folder>
   <Folder Name="/libs/" />
   <Folder Name="/libs/database/">
     <Project Path="libs/database/B2cStarter.Database.csproj" />

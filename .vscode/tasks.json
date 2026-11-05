@@ -20,6 +20,12 @@
       "type": "shell",
       "command": "npx nx package public-website --no-tui",
       "problemMatcher": []
+    },
+    {
+      "label": "web-client: package",
+      "type": "shell",
+      "command": "npx nx package web-client --no-tui",
+      "problemMatcher": []
     }
   ]
 }

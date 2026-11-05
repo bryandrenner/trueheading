@@ -188,6 +188,86 @@
       "console": "integratedTerminal"
     },
     {
+      // The BFF alone, without the AppHost. It forwards to the Vite dev server at
+      // Vite's default port, so start the web-client-spa configuration too. Its URL
+      // is http://localhost:5200.
+      "name": "web-client",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/web-client/B2cStarter.WebClient.csproj"
+    },
+    {
+      // To debug the test at the cursor, or the tests in the file open in the
+      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
+      "name": "web-client: tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/web-client-tests/B2cStarter.WebClient.Tests.csproj"
+    },
+    {
+      // Builds the image first, with Podman. To debug the test at the cursor,
+      // use C# Dev Kit's gutter icons, after `npx nx package web-client`.
+      "name": "web-client: image tests",
+      "type": "dotnet",
+      "request": "launch",
+      "preLaunchTask": "web-client: package",
+      "projectPath": "${workspaceFolder}/apps/web-client-image-tests/B2cStarter.WebClient.Image.Tests.csproj"
+    },
+    {
+      // The Vite dev server alone, without the AppHost, at its default port.
+      "name": "web-client-spa",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev --workspace apps/web-client-spa",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      // Debugs the SPA's code in Chrome, through the BFF, once it's running, under
+      // the app-host configuration, or the web-client and web-client-spa ones.
+      "name": "web-client-spa: browser",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5200",
+      "webRoot": "${workspaceFolder}/apps/web-client-spa"
+    },
+    {
+      "name": "web-client-spa: tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--project", "unit"],
+      "cwd": "${workspaceFolder}/apps/web-client-spa",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // In a headless browser, which `npx nx browsers ui` installs. To debug the
+      // test at the cursor, use the Vitest extension's gutter icons instead.
+      "name": "web-client-spa: component tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--project", "component"],
+      "cwd": "${workspaceFolder}/apps/web-client-spa",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Runs the test file open in the editor. To debug the test at the cursor,
+      // use the Vitest extension's gutter icons instead.
+      "name": "web-client-spa: tests in current file",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}/apps/web-client-spa",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
       // To debug the test at the cursor, use the Vitest extension's gutter
       // icons instead.
       "name": "commands: tests",

@@ -2,15 +2,18 @@ import { fileURLToPath } from 'node:url'
 import js from '@eslint/js'
 import globals from 'globals'
 import prettier from 'eslint-config-prettier/flat'
+import tanstackQuery from '@tanstack/eslint-plugin-query'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
-import { defineConfig, includeIgnoreFile } from 'eslint/config'
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config'
 
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 
 export default defineConfig([
   includeIgnoreFile(gitignorePath, { gitignoreResolution: true }),
+  // TanStack Router's plugin writes it.
+  globalIgnores(['apps/web-client-spa/src/routeTree.gen.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -47,7 +50,11 @@ export default defineConfig([
   },
   {
     files: ['**/*.tsx'],
-    extends: [jsxA11y.flatConfigs.strict, reactHooks.configs.flat.recommended],
+    extends: [
+      jsxA11y.flatConfigs.strict,
+      reactHooks.configs.flat.recommended,
+      tanstackQuery.configs['flat/recommended'],
+    ],
     languageOptions: { globals: globals.browser },
   },
   prettier,

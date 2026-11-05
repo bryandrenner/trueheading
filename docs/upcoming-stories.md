@@ -79,7 +79,7 @@ The walking skeleton:
 | 19  | ✅ Done: [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                          | Contributing developers, operators | 17, 18     |
 | 20  | ✅ Done: [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                           | Operators                          | 19         |
 | 21  | ✅ Done: [Share accessible UI components](#21-share-accessible-ui-components)                                          | Contributing developers            | 3          |
-| 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                                       | Contributing developers            | 14, 21     |
+| 22  | ✅ Done: [Serve the web client locally](#22-serve-the-web-client-locally)                                              | Contributing developers            | 14, 21     |
 | 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                               | Visitors                           | 15, 22     |
 
 Sign-up, sign-in, and tenancy, locally:
@@ -212,20 +212,7 @@ The walking skeleton ends with story 23. Publishing the web client goes [live wi
 
 #### 22. Serve the web client locally
 
-As a contributing developer, I want the web client's BFF and SPA running under `just start`, so that the web client's stack is in place before it calls anything.
-
-Acceptance:
-
-- When I run `just start`, then the AppHost starts the BFF and the Vite dev server, and the web client's placeholder page loads, with hot reloading.
-- The page uses TanStack Router, a component from `ui`, and a FormatJS message with a stable, dotted key and an English `defaultMessage`.
-- React Compiler is on. ESLint gains `@tanstack/eslint-plugin-query`.
-- Outside development, the BFF serves the SPA's production build, and unknown client routes fall back to the SPA.
-- Responses carry restrictive security headers, including a Content Security Policy. Any relaxation the Vite dev server needs applies in development only.
-- A Vitest unit test and a Vitest browser-mode component test serve as working examples to copy.
-
-Notes:
-
-- `ui`'s `browsers` target already installs the browser that browser mode needs.
+✅ Done: `just start` runs the BFF, in [`apps/web-client`](../apps/web-client), in front of the SPA's Vite dev server, in [`apps/web-client-spa`](../apps/web-client-spa), forwarding to it with YARP, hot reload's WebSocket included, so the browser talks only to the BFF. The placeholder page uses file-based TanStack Router, `ui`'s button, and FormatJS messages, with React Compiler on, and ESLint gained `@tanstack/eslint-plugin-query`. Outside Development, the BFF serves the production build, any path that isn't a file gets the SPA's page, and a per-response style nonce keeps inline styles out of the Content Security Policy, though React Aria adds `style` elements (see [Back end](engineering/technical-spec.md#back-end)). A `component-test` target runs the SPA's browser tests, with axe, in `CI=true just verify` but not `just verify`. The image is built, tested, and scanned in CI, but not rolled out.
 
 #### 23. Show API content through the BFF
 

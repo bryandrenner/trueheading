@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The image, which `nx package web-client` publishes to Podman, tagged with the
+    commit's SHA. As the API's: chiseled, running as the non-root `app` user, and in
+    invariant globalization mode. It's pinned by tag and digest, so update both
+    together, and the API's and the DB migrator's with them, which a test enforces.
+  -->
+  <PropertyGroup>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled@sha256:c89a6a61f494f20a5ae302990e814627a8d91b332fd4a8e7c1707c2d4da9555d</ContainerBaseImage>
+    <ContainerRepository>b2c-starter-web-client</ContainerRepository>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <LocalRegistry>Podman</LocalRegistry>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Yarp.ReverseProxy" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <!--
+    Publishes the SPA's production build as the web root, which `nx package web-client`
+    builds first. It's added here, rather than through the SDK's static web assets, since
+    those would also need it at build time, when `just start` has no need of it.
+  -->
+  <PropertyGroup>
+    <SpaBuildDirectory>$(MSBuildProjectDirectory)/../web-client-spa/dist/</SpaBuildDirectory>
+  </PropertyGroup>
+  <Target Name="PublishSpaBuild" AfterTargets="ComputeResolvedFilesToPublishList">
+    <Error
+      Condition="!Exists('$(SpaBuildDirectory)index.html')"
+      Text="The SPA's production build is missing. Run `npx nx build web-client-spa`, or publish through `npx nx package web-client`, which does."
+    />
+    <ItemGroup>
+      <SpaBuildFile Include="$(SpaBuildDirectory)**/*" />
+      <ResolvedFileToPublish Include="@(SpaBuildFile)">
+        <RelativePath>wwwroot/%(SpaBuildFile.RecursiveDir)%(SpaBuildFile.Filename)%(SpaBuildFile.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

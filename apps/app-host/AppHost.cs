@@ -62,4 +62,19 @@ builder
     .WithNpm(install: false)
     .WithHttpEndpoint(env: "PORT");
 
+// The browser goes through the BFF, whose address the dashboard shows, so that the
+// BFF's headers and cookies apply. It forwards to this, which isn't for opening itself,
+// so the dashboard lists its URL only in its details.
+var webClientSpa = builder
+    .AddViteApp("web-client-spa", "../web-client-spa")
+    .WithNpm(install: false)
+    .WithHttpHealthCheck("/")
+    .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
+
+builder
+    .AddProject<Projects.B2cStarter_WebClient>("web-client")
+    .WithEnvironment("ViteDevServer__Url", webClientSpa.GetEndpoint("http"))
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitFor(webClientSpa);
+
 builder.Build().Run();

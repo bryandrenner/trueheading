@@ -2,7 +2,7 @@
  * Tests that what the migrations run on, and run with, stays in step, since each is
  * pinned in a file of its own: PostgreSQL locally and in the tests that run it, with
  * RDS's major version, and `dotnet ef` with EF Core's packages, and the
- * DB migrator's base image with the API's.
+ * other .NET hosts' base images with the API's.
  */
 
 import { readFileSync } from 'node:fs'
@@ -64,16 +64,14 @@ describe('dotnet ef', () => {
   })
 })
 
-describe('the DB migrator’s base image', () => {
-  it('is the API’s', () => {
+describe('each .NET host’s base image', () => {
+  it.each([
+    'apps/db-migrator/B2cStarter.DbMigrator.csproj',
+    'apps/web-client/B2cStarter.WebClient.csproj',
+  ])('in %s is the API’s', (project) => {
     const baseImage = /<ContainerBaseImage>([^<]+)</
 
-    expect(
-      captured(
-        readRepositoryFile('apps/db-migrator/B2cStarter.DbMigrator.csproj'),
-        baseImage,
-      ),
-    ).toBe(
+    expect(captured(readRepositoryFile(project), baseImage)).toBe(
       captured(readRepositoryFile('apps/api/B2cStarter.Api.csproj'), baseImage),
     )
   })
