@@ -4,6 +4,8 @@ What only the API needs: its ECR repository, its ECS service, its task definitio
 
 It also holds the internal load balancer, in the private subnets, reachable only from inside the VPC. The environment's own hosts, such as the web client's BFF, call the API through it, at the `internal_load_balancer_dns_name` output. It's here, rather than in the [platform](../../../infra/platform), since the API is its only host. [load_balancer.tf](load_balancer.tf) says why it's separate from the public load balancer.
 
-It looks up what the platform and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
+It also holds the rules that let the API's tasks reach the [database](../../../infra/database), on the database's security group and its own, so that deleting the API deletes its access too.
 
-An operator applies it from their workstation, after the platform, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/engineering/how-tos/infrastructure.md](../../../docs/engineering/how-tos/infrastructure.md) for the steps.
+It looks up what the platform, database, and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
+
+An operator applies it from their workstation, after the database, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/engineering/how-tos/infrastructure.md](../../../docs/engineering/how-tos/infrastructure.md) for the steps.

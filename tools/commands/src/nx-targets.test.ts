@@ -212,6 +212,7 @@ describe('what needs containers', () => {
 describe('the ops targets', () => {
   const ROOTS = [
     'infra-cost-alerts',
+    'infra-database',
     'infra-dns',
     'infra-network',
     'infra-platform',

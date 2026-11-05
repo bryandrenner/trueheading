@@ -7,7 +7,10 @@ locals {
     port = 8080
   }
 
-  # Matches the platform and network configurations', which name the resources
-  # that this one looks up with it.
+  # The port that the database configuration gives the instance.
+  database_port = 5432
+
+  # Matches the platform, database, and network configurations', which name the
+  # resources that this one looks up with it.
   name_prefix = "b2c-starter-${var.environment}"
 }

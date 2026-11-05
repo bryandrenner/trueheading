@@ -14,6 +14,7 @@ interface CommandsState {
 const APPLY_ORDER = [
   'infra/network',
   'infra/platform',
+  'infra/database',
   'apps/api/infra',
   'apps/public-website/infra',
 ]

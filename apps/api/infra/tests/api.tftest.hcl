@@ -18,6 +18,12 @@ mock_provider "aws" {
     }
   }
 
+  mock_data "aws_security_group" {
+    defaults = {
+      id = "sg-0000000000000000e"
+    }
+  }
+
   mock_data "aws_subnets" {
     defaults = {
       ids = ["subnet-0000000000000000a", "subnet-0000000000000000b"]
@@ -106,14 +112,23 @@ variables {
   state_passphrase = "a-test-passphrase-of-adequate-length"
 }
 
-# A rename in the platform or network configuration can't fail these, since
-# their resources are mocked, so these pin the names they're looked up by.
+# A rename in the platform, database, or network configuration can't fail these,
+# since their resources are mocked, so these pin the names they're looked up by.
 run "looks_up_the_platform_by_name" {
   command = plan
 
   assert {
     condition     = data.aws_ecs_cluster.main.cluster_name == "b2c-starter-dev"
     error_message = "The cluster should be looked up by the name that the platform configuration gives it."
+  }
+}
+
+run "looks_up_the_database_by_name" {
+  command = plan
+
+  assert {
+    condition     = data.aws_security_group.database.name == "b2c-starter-dev-database"
+    error_message = "The database's security group should be looked up by the name that the database configuration gives it."
   }
 }
 
@@ -165,8 +180,10 @@ run "describes_the_security_groups_in_characters_that_ec2_accepts" {
         aws_security_group.api.description,
         aws_security_group.internal_load_balancer.description,
         aws_vpc_security_group_egress_rule.api_https.description,
+        aws_vpc_security_group_egress_rule.api_to_database.description,
         aws_vpc_security_group_egress_rule.internal_load_balancer_to_api.description,
         aws_vpc_security_group_ingress_rule.api_from_internal_load_balancer.description,
+        aws_vpc_security_group_ingress_rule.database_from_api.description,
         aws_vpc_security_group_ingress_rule.internal_load_balancer_from_vpc.description,
       ] :
       can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{1,255}$", description))
@@ -407,6 +424,30 @@ run "lets_only_the_internal_load_balancer_reach_the_api" {
   assert {
     condition     = one(aws_ecs_service.api.network_configuration).security_groups == toset(["sg-0000000000000000c"])
     error_message = "The tasks should be in their own security group."
+  }
+}
+
+run "lets_the_api_reach_the_database" {
+  command = apply
+
+  assert {
+    condition = (
+      aws_vpc_security_group_ingress_rule.database_from_api.security_group_id == "sg-0000000000000000e"
+      && aws_vpc_security_group_ingress_rule.database_from_api.referenced_security_group_id == "sg-0000000000000000c"
+      && aws_vpc_security_group_ingress_rule.database_from_api.from_port == 5432
+      && aws_vpc_security_group_ingress_rule.database_from_api.to_port == 5432
+    )
+    error_message = "The database should accept connections from the API's tasks, on PostgreSQL's port."
+  }
+
+  assert {
+    condition = (
+      aws_vpc_security_group_egress_rule.api_to_database.security_group_id == "sg-0000000000000000c"
+      && aws_vpc_security_group_egress_rule.api_to_database.referenced_security_group_id == "sg-0000000000000000e"
+      && aws_vpc_security_group_egress_rule.api_to_database.from_port == 5432
+      && aws_vpc_security_group_egress_rule.api_to_database.to_port == 5432
+    )
+    error_message = "The API's tasks should reach only the database on PostgreSQL's port."
   }
 }
 

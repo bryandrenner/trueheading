@@ -7,6 +7,12 @@ data "aws_ecs_cluster" "main" {
   cluster_name = local.name_prefix
 }
 
+# From the database configuration.
+data "aws_security_group" "database" {
+  name   = "${local.name_prefix}-database"
+  vpc_id = data.aws_vpc.main.id
+}
+
 # From the network configuration.
 data "aws_subnets" "private" {
   filter {

@@ -71,7 +71,7 @@ Besides its own acceptance scenarios, each story:
 | 15  | ✅ Done: [Publish the API's contract](#15-publish-the-apis-contract)                                                   | Contributing developers            | 14         |
 | 16  | ✅ Done: [Test across hosts](#16-test-across-hosts)                                                                    | Contributing developers            | 14         |
 | 17  | ✅ Done: [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                        | Operators                          | 12, 14     |
-| 18  | [Provision the dev database](#18-provision-the-dev-database)                                                           | Operators                          | 11         |
+| 18  | ✅ Done: [Provision the dev database](#18-provision-the-dev-database)                                                  | Operators                          | 11         |
 | 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                                   | Contributing developers, operators | 17, 18     |
 | 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                                    | Operators                          | 19         |
 | 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                                   | Contributing developers            | 3          |
@@ -165,19 +165,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 18. Provision the dev database
 
-As an operator, I want an RDS for PostgreSQL instance in `dev`, so that the database exists before any code depends on it.
-
-Acceptance:
-
-- When OpenTofu applies, then `dev` has an RDS for PostgreSQL instance, at the latest major that RDS offers in GA, in private subnets, and reachable only from the ECS tasks.
-- Its master credentials are generated and kept in Secrets Manager by RDS, never in OpenTofu outputs or the repository.
-- Storage is encrypted, and automated backups are on.
-
-Notes:
-
-- The instance goes in a new `infra/database` configuration (see [The configurations](engineering/how-tos/infrastructure.md#the-configurations)), so that no other layer's plan or destroy can touch it.
-- Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness).
-- The instance is charged by the hour, and sits in the network, so it's torn down with it. Add it to the nightly teardown reminder's check, in [`infra/cost-alerts`](../infra/cost-alerts/teardown_reminder.tf), and add `infra/database` after `infra/platform`, before the deployables' configurations, in [`environment-up-down.ts`](../tools/commands/src/environment-up-down.ts)'s list.
+✅ Done: [`infra/database`](../infra/database) creates an RDS for PostgreSQL instance, at major 18, in the private subnets, with encrypted storage and 7 days of automated backups. RDS generates its master credentials, and keeps them in Secrets Manager. Its security group admits nothing by itself, so [the API's configuration](../apps/api/infra) adds the rule that lets its tasks in. `just env-down` destroys it with no final snapshot, and the nightly teardown reminder looks for it. Restoring from backup gets tested in [launch readiness](upcoming-epics.md#launch-readiness). [`docs/engineering/how-tos/infrastructure.md`](engineering/how-tos/infrastructure.md#6-confirm-that-the-database-is-private-encrypted-and-backed-up) walks through checking it.
 
 ### 19. Migrate before every start and rollout
 
@@ -196,6 +184,10 @@ Notes:
 
 - Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering/engineering-principles.md#backward-compatibility-by-default)).
 - `just db reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
+- The database's security group admits only what a deployable's configuration adds, so the migrator's task needs a rule of its own, as [the API's](../apps/api/infra/service.tf) has.
+- `just env-down` deletes the database, so the first rollout after `just env-up` migrates an empty one.
+- RDS rotates the master password every 7 days by default, in the secret that the `master_user_secret_arn` output of [`infra/database`](../infra/database) names. A one-off task reads it fresh at each start. Don't hand it to a long-running host.
+- RDS refuses connections without TLS, so the connection string needs to allow it.
 
 ### 20. Cover the database in the API's health
 

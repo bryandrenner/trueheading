@@ -22,11 +22,12 @@ turn. OpenTofu shows each plan, and asks before changing anything.`
 
 // In the order they're applied, and the reverse of the order they're destroyed.
 // Each deployable's configuration uses the platform's resources, and its rules
-// reference the platform's security groups, so it's applied after the platform,
-// and destroyed before it.
+// reference the platform's and the database's security groups, so it's applied
+// after both, and destroyed before them.
 const HOURLY_CHARGED_CONFIGURATIONS: readonly string[] = [
   'infra/network',
   'infra/platform',
+  'infra/database',
   'apps/api/infra',
   'apps/public-website/infra',
 ]

@@ -21,11 +21,12 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
   - [5. Test the reminder](#5-test-the-reminder)
 - [Standing up the network and platform](#standing-up-the-network-and-platform)
   - [1. Apply the network](#1-apply-the-network)
-  - [2. Apply the platform, then each deployable's configuration](#2-apply-the-platform-then-each-deployables-configuration)
+  - [2. Apply the platform, the database, then each deployable's configuration](#2-apply-the-platform-the-database-then-each-deployables-configuration)
   - [3. Roll out the deployables](#3-roll-out-the-deployables)
   - [4. Confirm that the load balancer answers](#4-confirm-that-the-load-balancer-answers)
   - [5. Confirm that the API is healthy, and private](#5-confirm-that-the-api-is-healthy-and-private)
-  - [6. Confirm that a second apply of each changes nothing](#6-confirm-that-a-second-apply-of-each-changes-nothing)
+  - [6. Confirm that the database is private, encrypted, and backed up](#6-confirm-that-the-database-is-private-encrypted-and-backed-up)
+  - [7. Confirm that a second apply of each changes nothing](#7-confirm-that-a-second-apply-of-each-changes-nothing)
 - [Checking the per-IP rate limit](#checking-the-per-ip-rate-limit)
   - [1. Lower the limit](#1-lower-the-limit)
   - [2. Exceed it from your address](#2-exceed-it-from-your-address)
@@ -41,16 +42,16 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../../../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order. They all keep their state in the bucket that an operator creates by hand, in the [bootstrap](bootstrap.md).
 
-| Order | Configuration                                        | What it holds                                                              | Why it's separate                                                                                                                          |
-| ----- | ---------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1     | [bootstrap](../../../infra/bootstrap)                | CI's deploy role                                                           | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                         |
-| 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the network or platform is up, and a daily budget | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
-| 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate             | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
-| 4     | [network](../../../infra/network)                    | The VPC, its subnets, and the NAT gateway                                  | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
-| 5     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                           | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                     |
-| 6     | `database` (story 18)                                | The RDS instance                                                           | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
-| 7     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, and the internal ALB                | Only the API needs them. It's applied after the database, which its health check covers.                                                   |
-| 7     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                       | Only the public website needs them.                                                                                                        |
+| Order | Configuration                                        | What it holds                                                                           | Why it's separate                                                                                                                          |
+| ----- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1     | [bootstrap](../../../infra/bootstrap)                | CI's deploy role                                                                        | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                         |
+| 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the network, platform, or database is up, and a daily budget   | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                   |
+| 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate                          | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down. |
+| 4     | [network](../../../infra/network)                    | The VPC, its subnets, and the NAT gateway                                               | It rarely changes, and both the cluster and the database sit in it. The NAT gateway is one of the environment's largest fixed costs.       |
+| 5     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                                        | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                     |
+| 6     | [database](../../../infra/database)                  | The RDS instance, and a security group that admits nothing by itself                    | It holds data, so no other layer's plan or destroy can touch it.                                                                           |
+| 7     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, its access to the database, and the internal ALB | Only the API needs them. It's applied after the database, which its security group rules reference.                                        |
+| 7     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                                    | Only the public website needs them.                                                                                                        |
 
 The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](../../upcoming-stories.md#26-run-the-grafana-stack-in-dev). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
 
@@ -83,7 +84,7 @@ npx nx plan infra-dns
 npx nx apply infra-dns --no-tui
 ```
 
-Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform`. `bootstrap` has only `plan` and `apply`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
+Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, `platform`, and `database` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-platform`, and `infra-database`. `bootstrap` has only `plan` and `apply`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
 
 > [!IMPORTANT]
 > `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
@@ -171,12 +172,12 @@ It reports `No changes`.
 
 ## Setting up the cost alerts
 
-The network's NAT gateway and the platform's load balancer are charged by the hour, whether or not anyone uses `dev`. So `cost-alerts` emails a list of addresses in two cases:
+The network's NAT gateway, the platform's load balancer, and the database's instance are charged by the hour, whether or not anyone uses `dev`. So `cost-alerts` emails a list of addresses in two cases:
 
-- **Each evening,** at the hour and in the time zone set in its `.tfvars` file, if the NAT gateway or the load balancer is still up. A schedule starts a Step Functions state machine, which looks for each by name, and emails through SNS. If the check itself fails, it emails that instead.
+- **Each evening,** at the hour and in the time zone set in its `.tfvars` file, if the NAT gateway, the load balancer, or the instance is still up. A schedule starts a Step Functions state machine, which looks for each by name, and emails through SNS. If the check itself fails, it emails that instead.
 - **When the project's costs for a day pass the daily budget,** through AWS Budgets, as a backstop for anything the nightly check doesn't look for. Billing data arrives 8 to 24 hours late, so this alert can come the next day. Daily budgets can't alert on forecast costs.
 
-Set it up after the [bootstrap](bootstrap.md), and before the network and platform, so that the reminder is in place before anything costly exists.
+Set it up after the [bootstrap](bootstrap.md), and before the network, platform, and database, so that the reminder is in place before anything costly exists.
 
 ### 1. Add the alert addresses to the environment's obfuscated file
 
@@ -232,7 +233,7 @@ Start the check by hand, rather than waiting for the evening:
 aws stepfunctions start-execution --state-machine-arn "$(just tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
 ```
 
-If the network or platform is up, each confirmed address gets a reminder within a minute. If neither is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
+If the network, platform, or database is up, each confirmed address gets a reminder within a minute, which says how many of each it found. If none is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
 
 ## Standing up the network and platform
 
@@ -242,6 +243,8 @@ The platform is the ECS cluster, and the load balancer, which every host under t
 
 The API's configuration also has an internal load balancer, reachable only from inside the VPC, through which the environment's own hosts, such as the web client's BFF, call the API. It's there, rather than in the platform, since the API is its only host. It listens for plain HTTP, since its traffic never leaves the VPC, and forwards every request to the API. Each API task takes requests only once it passes the load balancer's health check, on `/health`, so a rollout completes only once the API reports healthy. It's a load balancer of its own, rather than a listener on the public one, since a task calling the public one would reach it through the NAT gateway, from an address that the public one's security group can't tell apart from the internet's.
 
+The database is an RDS for PostgreSQL instance in the private subnets, with no public address. RDS generates its master credentials, and keeps them in Secrets Manager, so they're never in OpenTofu's state or outputs. Its security group admits nothing by itself. A deployable that uses the database adds an ingress rule from its tasks' security group, in its own configuration, so the API's tasks can reach it, and the public website's can't. RDS refuses connections without TLS, through its default `rds.force_ssl` parameter.
+
 Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../../../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
 Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its certificate issued.
@@ -250,11 +253,13 @@ Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its c
 
 Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `npx nx apply infra-network --no-tui`. It takes a few minutes, mostly for the NAT gateway.
 
-### 2. Apply the platform, then each deployable's configuration
+### 2. Apply the platform, the database, then each deployable's configuration
 
 Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, with `-chdir=apps/api/infra` and `-chdir=apps/public-website/infra`. Each looks up the cluster and the network by name, and the public website also looks up the load balancer. So each fails to plan until `platform` is applied.
+Then apply `database`, with `npx nx apply infra-database --no-tui`. It looks up the VPC and its subnets by name, so it fails to plan until `network` is applied. Creating the instance usually takes 5 to 15 minutes.
+
+Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, with `-chdir=apps/api/infra` and `-chdir=apps/public-website/infra`. Each looks up the cluster and the network by name, the public website also looks up the load balancer, and the API also looks up the database's security group. So each fails to plan until what it looks up is applied.
 
 ### 3. Roll out the deployables
 
@@ -316,7 +321,30 @@ curl --include https://api.b2cstarter.drenner.tech/health
 
 It answers `HTTP/2 404`, with `Not found`, from the public load balancer.
 
-### 6. Confirm that a second apply of each changes nothing
+### 6. Confirm that the database is private, encrypted, and backed up
+
+```sh
+aws rds describe-db-instances --db-instance-identifier b2c-starter-dev \
+  --query 'DBInstances[0].{Version:EngineVersion,Public:PubliclyAccessible,Encrypted:StorageEncrypted,BackupDays:BackupRetentionPeriod,Status:DBInstanceStatus}'
+```
+
+It answers with the major version in [infra/database/dev.tfvars](../../../infra/database/dev.tfvars), `Public` as `false`, `Encrypted` as `true`, `BackupDays` as `7`, and `Status` as `available`. The API's tasks are the only thing its security group admits:
+
+```sh
+database_group=$(aws ec2 describe-security-groups --filters Name=group-name,Values=b2c-starter-dev-database --query 'SecurityGroups[0].GroupId' --output text)
+aws ec2 describe-security-group-rules --filters Name=group-id,Values="$database_group" \
+  --query 'SecurityGroupRules[?!IsEgress].{Port:FromPort,From:ReferencedGroupInfo.GroupId,Description:Description}'
+```
+
+It answers with one rule, on port `5432`, described as `PostgreSQL from the API tasks.`. And the master credentials are in the secret that RDS manages, which this shows without revealing them:
+
+```sh
+aws secretsmanager describe-secret --secret-id "$(just tofu infra/database output -raw master_user_secret_arn)" --query '{Name:Name,OwningService:OwningService,RotationEnabled:RotationEnabled}'
+```
+
+Its `OwningService` is `rds`.
+
+### 7. Confirm that a second apply of each changes nothing
 
 Plan each, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing), or with `-detailed-exitcode` for each deployable's configuration. Each reports `No changes`.
 
@@ -393,22 +421,25 @@ Its `Sum` counts the `429`s from [step 2](#2-exceed-it-from-your-address). The m
 
 ### 6. Restore the limit
 
-Apply `platform` again, without `-var`, as in [Applying a configuration](#applying-a-configuration), then confirm that a second plan changes nothing, as in [step 6 of standing up the platform](#6-confirm-that-a-second-apply-of-each-changes-nothing).
+Apply `platform` again, without `-var`, as in [Applying a configuration](#applying-a-configuration), then confirm that a second plan changes nothing, as in [step 7 of standing up the platform](#7-confirm-that-a-second-apply-of-each-changes-nothing).
 
 ## Tearing down
 
 Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `just tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
 
-To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, each deployable's configuration, `platform`, and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
+To cut `dev`'s cost while no one's using it, destroy only the layers charged by the hour, each deployable's configuration, `database`, `platform`, and `network`, and keep `dns`, so the delegation and the certificate survive, and `cost-alerts`, so the reminders do too. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
-`just env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `network`. OpenTofu still shows each plan, and asks before destroying anything:
+> [!CAUTION]
+> Destroying `database` deletes the instance's data and its automated backups, with no final snapshot, so that nothing is left to charge for. Keep nothing in `dev` worth keeping. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#launch-readiness) decides.
+
+`just env-down` does this in one command, destroying each deployable's configuration, then `database`, then `platform`, then `network`. Destroying the instance usually takes 5 to 15 minutes. OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
 just session-up
 just env-down dev
 ```
 
-To bring them back, applying `network`, then `platform`, then each deployable's configuration, then roll out `main`:
+To bring them back, applying `network`, then `platform`, then `database`, then each deployable's configuration, then roll out `main`:
 
 ```sh
 just env-up dev
@@ -427,11 +458,13 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **The two load balancers,** public, in `platform`, and internal, in the API's configuration, cost about $16 a month each, plus a small charge for their capacity units. See [Elastic Load Balancing's pricing](https://aws.amazon.com/elasticloadbalancing/pricing/).
 - **The web ACL** costs about $6 a month: $5 for the web ACL, and $1 for its one rule, both by the hour, plus $0.60 for each million requests it inspects. Its CloudWatch metrics are free. See [WAF's pricing](https://aws.amazon.com/waf/pricing/).
 - **Public IPv4 addresses** cost about $3.60 a month each. `dev` has three: the NAT gateway's, and the load balancer's, one per availability zone.
+- **The RDS instance,** a `db.t4g.micro` in one availability zone, costs about $12 a month, by the hour, and its 20 GB of gp3 storage about $2.30. Automated backups are free up to the size of its storage. RDS keeps nothing charged once it's destroyed. See [RDS for PostgreSQL's pricing](https://aws.amazon.com/rds/postgresql/pricing/).
+- **The master credentials' secret** costs about $0.40 a month. See [Secrets Manager's pricing](https://aws.amazon.com/secrets-manager/pricing/).
 - **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's and the API's tasks, one each, with 0.25 vCPU and 0.5 GB of memory on x86-64, cost about $9 a month each.
 - **CloudWatch Logs** charges about $0.50 for each gigabyte of the tasks' output, which it keeps for 7 days. At `dev`'s traffic, that's a few cents a month. See [CloudWatch's pricing](https://aws.amazon.com/cloudwatch/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
-So `dev`'s fixed cost is about $101 a month, almost all of it in `network`, `platform`, and each deployable's configuration. That's about $3.30 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
+So `dev`'s fixed cost is about $116 a month, almost all of it in `network`, `platform`, `database`, and each deployable's configuration. That's about $3.80 a day, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
 
 ## Troubleshooting
 
@@ -452,7 +485,8 @@ So `dev`'s fixed cost is about $101 a month, almost all of it in `network`, `pla
 
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
-- **A plan of a deployable's configuration fails, saying it can't find the cluster, the load balancer, or a security group:** apply `platform` first. If it's applied, check that the name in the configuration's `lookups.tf` still matches the platform's. Their tests run against mocks, so a rename in one doesn't fail the other's.
+- **A plan of `database` fails with `no matching EC2 VPC found`:** apply `network` first.
+- **A plan of a deployable's configuration fails, saying it can't find the cluster, the load balancer, or a security group:** apply `platform` and `database` first. If they're applied, check that the name in the configuration's `lookups.tf` still matches the platform's. Their tests run against mocks, so a rename in one doesn't fail the other's.
 - **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
 - **The deploy workflow fails with `AccessDenied`:** the deploy role lacks a permission that the rollout needs. Apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later), which holds the role's permissions, then run the workflow again.
 - **The deploy workflow fails, saying the rollout failed, or the service rolled back:** the new tasks failed to start, or failed the load balancer's health check, so ECS rolled back to the previous version, which kept serving. The workflow's log shows the service's latest events, which say which. A task's own output is in its CloudWatch log group, such as `/ecs/b2c-starter-dev-public-website`, or `/ecs/b2c-starter-dev-api`:

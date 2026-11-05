@@ -233,8 +233,9 @@ resource "aws_lb_target_group" "api" {
   }
 }
 
-# Lets the internal load balancer reach the tasks, and the tasks reach ECR and
-# CloudWatch Logs, through the NAT gateway and the S3 gateway endpoint.
+# Lets the internal load balancer reach the tasks, the tasks reach ECR and
+# CloudWatch Logs, through the NAT gateway and the S3 gateway endpoint, and the
+# tasks reach the database.
 resource "aws_security_group" "api" {
   # EC2 rejects an apostrophe, among other characters, in a security group's
   # description, and replaces the group to change it.
@@ -259,6 +260,26 @@ resource "aws_vpc_security_group_egress_rule" "api_https" {
   ip_protocol       = "tcp"
   security_group_id = aws_security_group.api.id
   to_port           = 443
+}
+
+resource "aws_vpc_security_group_egress_rule" "api_to_database" {
+  description                  = "PostgreSQL to the database."
+  from_port                    = local.database_port
+  ip_protocol                  = "tcp"
+  referenced_security_group_id = data.aws_security_group.database.id
+  security_group_id            = aws_security_group.api.id
+  to_port                      = local.database_port
+}
+
+# On the database's security group, but here, since it's the API that needs it,
+# so that deleting the API deletes its access too.
+resource "aws_vpc_security_group_ingress_rule" "database_from_api" {
+  description                  = "PostgreSQL from the API tasks."
+  from_port                    = local.database_port
+  ip_protocol                  = "tcp"
+  referenced_security_group_id = aws_security_group.api.id
+  security_group_id            = data.aws_security_group.database.id
+  to_port                      = local.database_port
 }
 
 resource "aws_vpc_security_group_ingress_rule" "api_from_internal_load_balancer" {

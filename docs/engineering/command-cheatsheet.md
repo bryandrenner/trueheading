@@ -204,18 +204,18 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Daily operator commands
 
-| Command                                                                                                  | What it does                                                                                                         |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `just env-down dev`                                                                                      | Destroys each deployable's configuration, then `platform`, then `network` (about $3 a day). Asks before each destroy |
-| `just env-up dev`                                                                                        | Applies `network`, then `platform`, then each deployable's configuration; then roll out `main`, as below             |
-| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `just env-up`                                     |
-| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                                                           |
-| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `just env-up` or `just env-down` once a session expires                                      |
-| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`                                   |
+| Command                                                                                                  | What it does                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just env-down dev`                                                                                      | Destroys each deployable's configuration, then `database`, including its data, then `platform`, then `network` (about $4 a day). Asks before each destroy |
+| `just env-up dev`                                                                                        | Applies `network`, then `platform`, then `database`, then each deployable's configuration; then roll out `main`, as below                                 |
+| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `just env-up`                                                                          |
+| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                                                                                                |
+| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `just env-up` or `just env-down` once a session expires                                                                           |
+| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`                                                                        |
 
 ### Any configuration (`dns` as the example)
 
-`infra-dns`, `infra-cost-alerts`, `infra-network`, and `infra-platform` have these targets. They use the target environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
+`infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-platform`, and `infra-database` have these targets. They use the target environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
 
 ```sh
 npx nx ops-check commands
