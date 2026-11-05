@@ -1,0 +1,18 @@
+using B2cStarter.Database;
+using B2cStarter.DbMigrator;
+using B2cStarter.ServiceDefaults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+var builder = Host.CreateApplicationBuilder(args);
+builder.AddServiceDefaults();
+builder.Services.AddValidatedOptions<DatabaseOptions>(builder.Configuration);
+builder.Services.AddDbContext<ProductDbContext>(
+    (services, options) =>
+        options.UseNpgsql(
+            services.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString
+        )
+);
+
+using var host = builder.Build();
+return await DatabaseMigration.RunAsync(host);

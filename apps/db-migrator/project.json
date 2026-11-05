@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "db-migrator",
+  "targets": {
+    "clean": {},
+    "debug": {},
+    "image-test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["db-migrator-image-tests"], "target": "image-test" }
+      ]
+    },
+    "migrate-database": {
+      "command": "node tools/commands/src/migrate-database.ts {projectName} {args.environment}",
+      "dependsOn": [{ "target": "push-image", "params": "forward" }],
+      "cache": false
+    },
+    "package": {
+      "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        "restore",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false
+    },
+    "push-image": {},
+    "scan-image": {
+      "dependsOn": [
+        "package",
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    }
+  }
+}

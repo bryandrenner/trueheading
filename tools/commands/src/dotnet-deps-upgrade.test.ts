@@ -169,6 +169,12 @@ describe('main', () => {
   it.each([
     ['Aspire.Hosting.Testing', '13.6.0', '13.6.4', 'the Aspire SDK'],
     [
+      'Microsoft.EntityFrameworkCore.Design',
+      '10.0.14',
+      '10.0.15',
+      'the dotnet-ef tool',
+    ],
+    [
       'Microsoft.AspNetCore.OpenApi',
       '10.0.14',
       '10.0.15',

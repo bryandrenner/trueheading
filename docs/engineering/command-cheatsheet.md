@@ -70,13 +70,14 @@ Run `just verify` often and `CI=true just verify` before pushing; both go throug
 | `just start --no-tui`, `npx nx start api --no-tui`                                                      | Without Nx's terminal UI, so that keys such as Ctrl+R go straight to the host                                     |
 | `npx nx debug public-website`                                                                           | Astro's dev server with the Node inspector on port 9229; attach with `public-website: attach`                     |
 | `npx nx debug api`, `npx nx debug app-host`                                                             | Names the VS Code config to use, since a shell can't attach a .NET debugger; exits nonzero                        |
+| `ConnectionStrings__database='<connection string>' npx nx run db-migrator:run`                          | The DB migrator alone; `just start` already runs it                                                               |
 | `npx nx run api:run`                                                                                    | The API alone, without reloading                                                                                  |
 | `npx astro dev stop`                                                                                    | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead                 |
 | `npx nx build public-website`                                                                           | Builds the static site into `apps/public-website/dist/`                                                           |
 | `podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)`                  | Runs the website's built image at `http://localhost:8080`                                                         |
 | `podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-api:$(git rev-parse HEAD)` | Runs the API's built image at `http://localhost:8080`; it won't start without `OTEL_SERVICE_NAME`                 |
 
-In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `api`, `api: tests`, `api: image tests`, `app-host: cross-host tests`, `service-defaults: tests`, `public-website`, `public-website: attach`, `public-website: tests`, `public-website: image tests`, `public-website: smoke tests`, `public-website: tests in current file`, `commands: tests`. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, from C# Dev Kit for .NET, or from the Python extension for the scripts in `commands/dev_loop/`.
+In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other configs: `api`, `api: tests`, `api: image tests`, `app-host: cross-host tests`, `db-migrator`, `database: tests`, `db-migrator: image tests`, `service-defaults: tests`, `public-website`, `public-website: attach`, `public-website: tests`, `public-website: image tests`, `public-website: smoke tests`, `public-website: tests in current file`, `commands: tests`. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, from C# Dev Kit for .NET, or from the Python extension for the scripts in `commands/dev_loop/`.
 
 ### Check and test
 
@@ -94,6 +95,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `npx nx run-many -t test`                                   | Every fast suite: all unit and component tests                                                                                                                             |
 | `npx nx test public-website`                                | One project's unit tests                                                                                                                                                   |
 | `npx nx test api`                                           | The API's component tests, which host it in memory                                                                                                                         |
+| `npx nx test database`                                      | The database library's tests, which fail if the model has changed without a migration                                                                                      |
 | `npx nx test service-defaults`                              | The service defaults' tests                                                                                                                                                |
 | `npx nx test commands`                                      | Tests of the just commands' TypeScript scripts, against a fake workstation                                                                                                 |
 | `npx nx test api -c ci`                                     | Also writes a Cobertura coverage report to the test project's `TestResults/`                                                                                               |
@@ -112,24 +114,36 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 
 ### Images and scans
 
-| Command                                                                         | What it does                                                                         |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npx nx package public-website`                                                 | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included    |
-| `npx nx run-many -t image-test`                                                 | Builds, runs, and tests every deployable's image; needs Podman running               |
-| `npx nx image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                        |
-| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                             |
-| `npx nx push-image public-website --environment=dev`                            | Builds, tests, scans, and pushes the image to `dev`'s ECR registry                   |
-| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                 |
-| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                          |
-| `npx nx package api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA |
-| `npx nx image-test api`                                                         | Builds, runs, and tests the API's image                                              |
-| `npx nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                       |
-| `npx nx push-image api --environment=dev`                                       | Builds, tests, scans, and pushes the API's image to `dev`'s ECR registry             |
-| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes      |
-| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                 |
-| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                              |
-| `podman images --filter reference='b2c-starter-*'` **(likely)**                 | Lists built images                                                                   |
-| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                                  |
+| Command                                                                         | What it does                                                                                     |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npx nx package public-website`                                                 | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included                |
+| `npx nx run-many -t image-test`                                                 | Builds, runs, and tests every deployable's image; needs Podman running                           |
+| `npx nx image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                                    |
+| `npx nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                                         |
+| `npx nx push-image public-website --environment=dev`                            | Builds, tests, scans, and pushes the image to `dev`'s ECR registry                               |
+| `npx nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                             |
+| `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website` | Checks that the deployed homepage is served                                                      |
+| `npx nx package api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA             |
+| `npx nx image-test api`                                                         | Builds, runs, and tests the API's image                                                          |
+| `npx nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                                   |
+| `npx nx push-image api --environment=dev`                                       | Builds, tests, scans, and pushes the API's image to `dev`'s ECR registry                         |
+| `npx nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes                  |
+| `npx nx package db-migrator`                                                    | Publishes the DB migrator's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA     |
+| `npx nx image-test db-migrator`                                                 | Builds the DB migrator's image, and tests it against PostgreSQL                                  |
+| `npx nx migrate-database db-migrator --environment=dev`                         | Pushes the DB migrator's image, runs it as a one-off task in `dev`, and fails unless it succeeds |
+| `npx nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                             |
+| `npx nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                                          |
+| `podman images --filter reference='b2c-starter-*'` **(likely)**                 | Lists built images                                                                               |
+| `podman image prune` **(likely)**                                               | Frees disk from old untagged images                                                              |
+
+### Database
+
+| Command                                                     | What it does                                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `dotnet ef migrations add <Name> --project libs/database`   | Adds a migration; reaches no database. `just start` applies it when restarted |
+| `dotnet ef migrations remove --project libs/database`       | Undoes the last migration, if it hasn't been applied or committed             |
+| `podman volume rm b2c-starter-postgres-data`                | Discards the local database, once `just start` is stopped                     |
+| `aws logs tail /ecs/b2c-starter-dev-db-migrator --since 1h` | Shows what the DB migrator's task logged in `dev`                             |
 
 ### Format
 

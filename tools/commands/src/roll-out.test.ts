@@ -5,7 +5,8 @@ import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DeployInputs } from './deploy-runner.ts'
-import { hostOfThisProcess, main, type RollOutHost } from './roll-out.ts'
+import { main } from './roll-out.ts'
+import { type DeployHost, hostOfThisProcess } from './task-definitions.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
 const COMMIT = 'abc123'
@@ -68,7 +69,7 @@ function service(fields: object = {}, deployment: object = {}): object {
 }
 
 function hostIn(state: HostState = {}): {
-  host: RollOutHost
+  host: DeployHost
   calls: (readonly string[])[]
   sleeps: number[]
 } {
@@ -120,7 +121,7 @@ const ON_A_WORKSTATION: DeployInputs = {
 }
 
 function run(
-  host: RollOutHost,
+  host: DeployHost,
   args: readonly string[] = ['api', 'dev'],
   inputs: DeployInputs = ON_A_WORKSTATION,
 ): {

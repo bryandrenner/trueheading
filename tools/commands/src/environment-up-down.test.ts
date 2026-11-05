@@ -14,6 +14,7 @@ interface CommandsState {
 const APPLY_ORDER = [
   'infra/egress',
   'infra/platform',
+  'apps/db-migrator/infra',
   'apps/api/infra',
   'apps/public-website/infra',
 ]

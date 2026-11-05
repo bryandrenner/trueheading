@@ -27,6 +27,7 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
   - [5. Confirm that the API is healthy, and private](#5-confirm-that-the-api-is-healthy-and-private)
   - [6. Confirm that the database is private, encrypted, and backed up](#6-confirm-that-the-database-is-private-encrypted-and-backed-up)
   - [7. Confirm that a second apply of each changes nothing](#7-confirm-that-a-second-apply-of-each-changes-nothing)
+  - [8. Confirm that the database is migrated](#8-confirm-that-the-database-is-migrated)
 - [Checking the per-IP rate limit](#checking-the-per-ip-rate-limit)
   - [1. Lower the limit](#1-lower-the-limit)
   - [2. Exceed it from your address](#2-exceed-it-from-your-address)
@@ -42,17 +43,18 @@ How an operator applies, changes, and tears down an environment's OpenTofu confi
 
 An environment's infrastructure is split into layers by lifecycle: how often each changes, and what it costs to destroy and recreate. Each layer is its own configuration, with its own state. What's shared is in a folder in [infra/](../../../infra), and what only one deployable needs is in an `infra/` folder beside its code. Apply them in this order, and destroy them in the reverse order. They all keep their state in the bucket that an operator creates by hand, in the [bootstrap](bootstrap.md).
 
-| Order | Configuration                                        | What it holds                                                                           | Why it's separate                                                                                                                                                                            |
-| ----- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | [bootstrap](../../../infra/bootstrap)                | CI's deploy role                                                                        | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                                                                           |
-| 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the NAT gateway or load balancer is up, and a daily budget     | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                                                                     |
-| 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate                          | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down.                                                   |
-| 4     | [network](../../../infra/network)                    | The VPC, its subnets, and their route tables                                            | It rarely changes, and everything after it sits in it. Nothing in it is charged by the hour, and the database keeps it in use, so it stays when the layers after the database are torn down. |
-| 5     | [database](../../../infra/database)                  | The RDS instance, and a security group that admits nothing by itself                    | It holds data, so no other layer's plan or destroy can touch it. It stays when the layers after it are torn down, so its data survives.                                                      |
-| 6     | [egress](../../../infra/egress)                      | The NAT gateway, its IP address, and the private subnets' route to it                   | The NAT gateway is one of the environment's largest fixed costs, so it's torn down apart from the network that the database needs.                                                           |
-| 7     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                                        | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                                                                       |
-| 8     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, its access to the database, and the internal ALB | Only the API needs them. It's applied after the database, which its security group rules reference.                                                                                          |
-| 8     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                                    | Only the public website needs them.                                                                                                                                                          |
+| Order | Configuration                                        | What it holds                                                                                 | Why it's separate                                                                                                                                                                                     |
+| ----- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | [bootstrap](../../../infra/bootstrap)                | CI's deploy role                                                                              | Its permissions change with the deploy workflow, rather than with any one layer. See [bootstrap.md](bootstrap.md).                                                                                    |
+| 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the NAT gateway or load balancer is up, and a daily budget           | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                                                                              |
+| 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate                                | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down.                                                            |
+| 4     | [network](../../../infra/network)                    | The VPC, its subnets, and their route tables                                                  | It rarely changes, and everything after it sits in it. Nothing in it is charged by the hour, and the database keeps it in use, so it stays when the layers after the database are torn down.          |
+| 5     | [database](../../../infra/database)                  | The RDS instance, and a security group that admits nothing by itself                          | It holds data, so no other layer's plan or destroy can touch it. It stays when the layers after it are torn down, so its data survives.                                                               |
+| 6     | [egress](../../../infra/egress)                      | The NAT gateway, its IP address, and the private subnets' route to it                         | The NAT gateway is one of the environment's largest fixed costs, so it's torn down apart from the network that the database needs.                                                                    |
+| 7     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                                              | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                                                                                |
+| 8     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, its access to the database, and the internal ALB       | Only the API needs them. It's applied after the database, which its security group rules reference.                                                                                                   |
+| 8     | [db-migrator](../../../apps/db-migrator/infra)       | The DB migrator's ECR repository, its task definition's shape, and its access to the database | Only the DB migrator needs them. It's applied after the database, which it looks up. It costs nothing by the hour, but goes with the other deployables', so that its registry doesn't outlive theirs. |
+| 8     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                                          | Only the public website needs them.                                                                                                                                                                   |
 
 The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [story 26](../../upcoming-stories.md#26-run-the-grafana-stack-in-dev). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
 
@@ -244,7 +246,9 @@ The platform is the ECS cluster, and the load balancer, which every host under t
 
 The API's configuration also has an internal load balancer, reachable only from inside the VPC, through which the environment's own hosts, such as the web client's BFF, call the API. It's there, rather than in the platform, since the API is its only host. It listens for plain HTTP, since its traffic never leaves the VPC, and forwards every request to the API. Each API task takes requests only once it passes the load balancer's health check, on `/health`, so a rollout completes only once the API reports healthy. It's a load balancer of its own, rather than a listener on the public one, since a task calling the public one would reach it through the NAT gateway, from an address that the public one's security group can't tell apart from the internet's.
 
-The database is an RDS for PostgreSQL instance in the private subnets, with no public address. RDS generates its master credentials, and keeps them in Secrets Manager, so they're never in OpenTofu's state or outputs. Its security group admits nothing by itself. A deployable that uses the database adds an ingress rule from its tasks' security group, in its own configuration, so the API's tasks can reach it, and the public website's can't. RDS refuses connections without TLS, through its default `rds.force_ssl` parameter.
+The database is an RDS for PostgreSQL instance in the private subnets, with no public address. RDS generates its master credentials, and keeps them in Secrets Manager, so they're never in OpenTofu's state or outputs. Its security group admits nothing by itself. A deployable that uses the database adds an ingress rule from its tasks' security group, in its own configuration, so the API's and the DB migrator's tasks can reach it, and the public website's can't. RDS refuses connections without TLS, through its default `rds.force_ssl` parameter.
+
+The DB migrator is a one-off task, with no service. Before each rollout, the deploy workflow runs it, and goes on only if it exits with zero. ECS reads the master credentials from their secret when each task starts, so a rotated password needs no change anywhere.
 
 Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../../../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
@@ -264,11 +268,11 @@ Apply `egress`, with `npx nx apply infra-egress --no-tui`. It looks up the publi
 
 Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, with `-chdir=apps/api/infra` and `-chdir=apps/public-website/infra`. Each looks up the cluster and the network by name, the public website also looks up the load balancer, and the API also looks up the database's security group. So each fails to plan until what it looks up is applied.
+Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database's security group, and the DB migrator looks up the database and its security group. So each fails to plan until what it looks up is applied.
 
 ### 3. Roll out the deployables
 
-A newly applied deployable has an empty registry, and its service starts on a placeholder image, which no build pushes. So its tasks fail to start, and the public website answers with a `503`, until a rollout. The deploy workflow rolls out the API, then the public website. Roll out `main`:
+A newly applied deployable has an empty registry, and its service starts on a placeholder image, which no build pushes. So its tasks fail to start, and the public website answers with a `503`, until a rollout. The deploy workflow runs the DB migrator, then rolls out the API, then the public website. Roll out `main`:
 
 ```sh
 gh workflow run deploy.yml --ref main
@@ -333,7 +337,7 @@ aws rds describe-db-instances --db-instance-identifier b2c-starter-dev \
   --query 'DBInstances[0].{Version:EngineVersion,Public:PubliclyAccessible,Encrypted:StorageEncrypted,BackupDays:BackupRetentionPeriod,Status:DBInstanceStatus}'
 ```
 
-It answers with the major version in [infra/database/dev.tfvars](../../../infra/database/dev.tfvars), `Public` as `false`, `Encrypted` as `true`, `BackupDays` as `7`, and `Status` as `available`. The API's tasks are the only thing its security group admits:
+It answers with the major version in [infra/database/dev.tfvars](../../../infra/database/dev.tfvars), `Public` as `false`, `Encrypted` as `true`, `BackupDays` as `7`, and `Status` as `available`. The API's and the DB migrator's tasks are the only things its security group admits:
 
 ```sh
 database_group=$(aws ec2 describe-security-groups --filters Name=group-name,Values=b2c-starter-dev-database --query 'SecurityGroups[0].GroupId' --output text)
@@ -341,7 +345,7 @@ aws ec2 describe-security-group-rules --filters Name=group-id,Values="$database_
   --query 'SecurityGroupRules[?!IsEgress].{Port:FromPort,From:ReferencedGroupInfo.GroupId,Description:Description}'
 ```
 
-It answers with one rule, on port `5432`, described as `PostgreSQL from the API tasks.`. And the master credentials are in the secret that RDS manages, which this shows without revealing them:
+It answers with two rules, each on port `5432`, described as `PostgreSQL from the API tasks.` and `PostgreSQL from the DB migrator tasks.`. And the master credentials are in the secret that RDS manages, which this shows without revealing them:
 
 ```sh
 aws secretsmanager describe-secret --secret-id "$(just tofu infra/database output -raw master_user_secret_arn)" --query '{Name:Name,OwningService:OwningService,RotationEnabled:RotationEnabled}'
@@ -352,6 +356,16 @@ Its `OwningService` is `rds`.
 ### 7. Confirm that a second apply of each changes nothing
 
 Plan each, as in [DNS step 5](#5-confirm-that-a-second-apply-changes-nothing), or with `-detailed-exitcode` for each deployable's configuration. Each reports `No changes`.
+
+### 8. Confirm that the database is migrated
+
+Nothing outside the VPC can reach the database, so read what the DB migrator's task logged:
+
+```sh
+aws logs tail /ecs/b2c-starter-dev-db-migrator --since 1h
+```
+
+The first run says `Applying migration`, naming each one, and a later run says `No migrations were applied. The database is already up to date.`. Each ends with `The database is up to date.`.
 
 ## Checking the per-IP rate limit
 
@@ -467,7 +481,7 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **Public IPv4 addresses** cost about $3.60 a month each. `dev` has three: the NAT gateway's, and the load balancer's, one per availability zone.
 - **The RDS instance,** a `db.t4g.micro` in one availability zone, costs about $12 a month, by the hour, and its 20 GB of gp3 storage about $2.30. Automated backups are free up to the size of its storage. See [RDS for PostgreSQL's pricing](https://aws.amazon.com/rds/postgresql/pricing/).
 - **The master credentials' secret** costs about $0.40 a month. See [Secrets Manager's pricing](https://aws.amazon.com/secrets-manager/pricing/).
-- **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's and the API's tasks, one each, with 0.25 vCPU and 0.5 GB of memory on x86-64, cost about $9 a month each.
+- **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's and the API's tasks, one each, with 0.25 vCPU and 0.5 GB of memory on x86-64, cost about $9 a month each. The DB migrator's task, the same size, runs for under a minute per rollout, or a small fraction of a cent.
 - **CloudWatch Logs** charges about $0.50 for each gigabyte of the tasks' output, which it keeps for 7 days. At `dev`'s traffic, that's a few cents a month. See [CloudWatch's pricing](https://aws.amazon.com/cloudwatch/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
@@ -507,6 +521,11 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
 
 - **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../../../CONTRIBUTING.md#uncommon-tasks)).
 - **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME`** in their log group: its task definition lost the variable, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
+- **The deploy workflow fails at `Migrate the database`, saying the DB migrator failed:** a migration failed, or the task couldn't reach the database, so no service changed, and the previous versions keep serving. The workflow's log says where its output is, in its log group, `/ecs/b2c-starter-dev-db-migrator`. Each migration runs in its own transaction, so the database stays at the last one that succeeded. Fix the migration in a new commit, and it runs when that commit lands. If a migration that failed had changes that PostgreSQL can't run in a transaction, check what it left, first. If the password is rejected, `apps/db-migrator/infra` may have been applied before the database was replaced: apply it again.
+- **The DB migrator's log shows `Failed executing DbCommand`, for `__EFMigrationsHistory`, though it exited with zero:** EF Core looks for its history table before creating it, so this comes once, on an empty database's first run, and is harmless.
+- **The deploy workflow fails at `Migrate the database`, saying the DB migrator's task stopped without running it:** ECS couldn't start the container, such as because it can't pull the image or read the secret, which `egress` being torn down would explain. Its reason is in the workflow's log.
+- **The deploy workflow fails with `Unable to describe task definition`, or finds no security group, for the DB migrator:** apply `apps/db-migrator/infra`, as in [step 2 of standing up the platform](#2-apply-egress-the-platform-then-each-deployables-configuration).
+- **A plan of `apps/db-migrator/infra` fails, saying it can't find the database:** apply `database` first.
 - **The deploy workflow fails, saying there's no service:** the deployable's configuration isn't applied, or was torn down. Bring it back, as in [Tearing down](#tearing-down).
 - **The public website answers with a `503`:** its service has no healthy task, such as after its configuration is applied, before a rollout. Roll out `main`, as in [step 3 of standing up the platform](#3-roll-out-the-deployables).
 - **Requests get a `429`, with `Too many requests`:** their IP address passed the platform's per-IP rate limit, and is blocked until its rate drops, within about 5 minutes. [Step 2 of checking the rate limit](#2-exceed-it-from-your-address) lists the addresses being blocked. If real use passes the limit, such as from many people behind one address, raise it by setting `rate_limit_per_ip` in the platform's `.tfvars` file, and apply the platform.

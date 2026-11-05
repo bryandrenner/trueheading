@@ -111,7 +111,7 @@ Hosts and libraries (see [Deployables](engineering/technical-spec.md#deployables
 - The **public website**, as a placeholder: one Astro page with the product's name and a link to the web client, served from the unprivileged nginx image.
 - `service-defaults`: OpenTelemetry, health checks (`/health` and `/alive`), HTTP resilience, problem details with a stable `code` and a `traceId`, an injected `TimeProvider`, options validated at startup, and restrictive security headers.
 - The **API**: Minimal APIs with route groups and `TypedResults`. The `public` and `internal` OpenAPI documents are generated at build time and committed. One placeholder internal operation gives the web client something to call; the authenticated landing view replaces it. The health check covers the database.
-- The **DB migrator**: an EF Core migration bundle. Its first migration adds the data protection key table (`PersistKeysToDbContext`), which every cookie-issuing host needs once it runs as more than one instance.
+- The **DB migrator**: a .NET worker that applies EF Core migrations, then exits. Its first migration adds the data protection key table (`PersistKeysToDbContext`), which every cookie-issuing host needs once it runs as more than one instance.
 - The **web client**: the ASP.NET Core BFF, serving the SPA's production build and forwarding API calls with YARP, with antiforgery in place. The SPA uses React with React Compiler, Vite, TanStack Router and Query, Tailwind CSS, and FormatJS messages with English `defaultMessage`s.
 - `ui`: design tokens, one shadcn/ui component on the React Aria base, and Storybook.
 - `api-client`: generated from the internal OpenAPI document, so a change to the API's contract fails typechecking.

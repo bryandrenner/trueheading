@@ -100,7 +100,7 @@ describe('each host', () => {
 
 describe('building', () => {
   // So that it fails naming the fix, rather than partway through a build.
-  it.each(['api', 'public-website'])(
+  it.each(['api', 'db-migrator', 'public-website'])(
     '%s checks the workstation and the session before it packages',
     (host) => {
       expect(target(host, 'package').dependsOn).toEqual(
@@ -136,6 +136,8 @@ describe('testing', () => {
     ['api', 'test', 'api-tests'],
     ['api', 'image-test', 'api-image-tests'],
     ['app-host', 'cross-host-test', 'app-host-tests'],
+    ['database', 'test', 'database-tests'],
+    ['db-migrator', 'image-test', 'db-migrator-image-tests'],
     ['service-defaults', 'test', 'service-defaults-tests'],
   ])('%s has a %s that delegates to %s', (project, name, suite) => {
     expect(target(project, name)).toEqual({
@@ -151,6 +153,11 @@ describe('testing', () => {
       'app-host-tests',
       'cross-host-test',
       ['machine-check', 'repo-check', 'session-check'],
+    ],
+    [
+      'db-migrator-image-tests',
+      'image-test',
+      ['machine-check', 'session-check'],
     ],
     ['public-website', 'image-test', ['machine-check', 'session-check']],
     ['public-website', 'smoke-test', ['machine-check']],
@@ -198,7 +205,7 @@ describe('what needs containers', () => {
     },
   )
 
-  it.each(['api', 'public-website'])(
+  it.each(['api', 'db-migrator', 'public-website'])(
     '%s checks the session before it scans its image',
     (project) => {
       expect(target(project, 'scan-image').dependsOn).toEqual([
@@ -245,7 +252,7 @@ describe('the ops targets', () => {
   })
 
   // Each deployable's configuration is applied through its own deploy.
-  it.each(['infra-api', 'infra-public-website'])(
+  it.each(['infra-api', 'infra-db-migrator', 'infra-public-website'])(
     '%s has none of them',
     (project) => {
       expect(Object.keys(PROJECTS.get(project) ?? {})).not.toEqual(
@@ -425,5 +432,29 @@ describe('the deploy targets', () => {
     expect(NX_JSON.targetDefaults['roll-out'].dependsOn).toEqual([
       { target: 'push-image', params: 'forward' },
     ])
+  })
+
+  it('migrate-database gives push-image its environment', () => {
+    const migrate = target('db-migrator', 'migrate-database')
+
+    expect(migrate.command).toContain('{projectName} {args.environment}')
+    expect(migrate.dependsOn).toEqual([
+      { target: 'push-image', params: 'forward' },
+    ])
+  })
+
+  // So that a failed migration stops the rollout, and new code never runs against
+  // an old schema.
+  it('migrates the database before the workflow rolls out anything', () => {
+    const workflow = readFileSync(
+      join(REPOSITORY_ROOT, '.github/workflows/deploy.yml'),
+      'utf8',
+    )
+
+    const migrating = workflow.indexOf('nx migrate-database db-migrator')
+    const rollingOut = workflow.indexOf('nx roll-out')
+
+    expect(migrating).toBeGreaterThan(-1)
+    expect(rollingOut).toBeGreaterThan(migrating)
   })
 })

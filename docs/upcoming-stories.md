@@ -72,7 +72,7 @@ Besides its own acceptance scenarios, each story:
 | 16  | ✅ Done: [Test across hosts](#16-test-across-hosts)                                                                    | Contributing developers            | 14         |
 | 17  | ✅ Done: [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                        | Operators                          | 12, 14     |
 | 18  | ✅ Done: [Provision the dev database](#18-provision-the-dev-database)                                                  | Operators                          | 11         |
-| 19  | [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                                   | Contributing developers, operators | 17, 18     |
+| 19  | ✅ Done: [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                          | Contributing developers, operators | 17, 18     |
 | 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                                    | Operators                          | 19         |
 | 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                                   | Contributing developers            | 3          |
 | 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                                       | Contributing developers            | 14, 21     |
@@ -169,24 +169,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 19. Migrate before every start and rollout
 
-As a contributing developer, I want schema changes applied automatically, so that each migration ships with the code that needs it. As an operator, I want a failed migration to stop the rollout, so that new code never runs against an old schema.
-
-Acceptance:
-
-- When I run `just run`, then the AppHost starts PostgreSQL in a container, runs the DB migrator to completion, and only then starts the hosts that use the database.
-- The first migration adds the data protection key table, for `PersistKeysToDbContext`.
-- When a commit lands on `main`, then the deploy workflow runs the migrator as a one-off ECS task before updating any service.
-- Given a migration fails, then the rollout stops, and the previous versions keep serving.
-- When the migrator runs twice, then the second run applies nothing.
-- `CONTRIBUTING.md` documents adding a migration, and discarding the local database.
-
-Notes:
-
-- Schema changes follow expand-and-contract, so old and new code can run side by side during a rollout (see [Backward compatibility by default](engineering/engineering-principles.md#backward-compatibility-by-default)).
-- `just db reset` and seeding arrive with the [next epic](upcoming-epics.md#sign-up-sign-in-and-tenancy).
-- The database's security group admits only what a deployable's configuration adds, so the migrator's task needs a rule of its own, as [the API's](../apps/api/infra/service.tf) has.
-- RDS rotates the master password every 7 days by default, in the secret that the `master_user_secret_arn` output of [`infra/database`](../infra/database) names. A one-off task reads it fresh at each start. Don't hand it to a long-running host.
-- RDS refuses connections without TLS, so the connection string needs to allow it.
+✅ Done: [`libs/database`](../libs/database) holds `ProductDbContext` and the migrations, the first of which adds the data protection key table. [`apps/db-migrator`](../apps/db-migrator) is a worker on the service defaults, rather than the migration bundle first planned, so that the same program runs locally and when deployed (see [Back end](engineering/technical-spec.md#back-end)). `just run` starts PostgreSQL in a container, with its data in a named volume, runs the migrator, and starts the API only once it succeeds. [Its image tests](../apps/db-migrator-image-tests) run it against PostgreSQL with TLS and a required password. The deploy workflow's `migrate-database` target runs it as a one-off task before any service rolls out, and stops the rollout if it fails. ECS injects RDS's master credentials into each task as `PGUSER` and `PGPASSWORD`, from [its configuration](../apps/db-migrator/infra). [`CONTRIBUTING.md`](../CONTRIBUTING.md#uncommon-tasks) documents adding a migration and discarding the local database.
 
 ### 20. Cover the database in the API's health
 

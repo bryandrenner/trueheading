@@ -13,8 +13,10 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
+    <ProjectReference Include="../db-migrator/B2cStarter.DbMigrator.csproj" />
   </ItemGroup>
 </Project>

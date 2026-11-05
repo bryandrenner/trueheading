@@ -24,7 +24,7 @@ How an operator prepares an environment's AWS account so that OpenTofu and CI ca
 
 The OpenTofu configuration in [infra/bootstrap/](../../../infra/bootstrap) creates one thing, in the environment's account:
 
-- **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../../../infra/bootstrap/deploy_permissions.tf).
+- **The deploy role,** `b2c-starter-<environment>-deploy`, which only workflow runs for commits on this repository's `main` branch may assume, signing in through GitHub's OIDC provider with short-lived tokens, so CI holds no long-lived AWS keys. It has only the permissions that the deploy workflow's steps need, scoped to the environment's own resources: pushing images to the product's registries, registering task definitions, running the DB migrator's one-off task, finding its subnets and security group, rolling out the environment's services, and passing their task execution roles to ECS. They're in [deploy_permissions.tf](../../../infra/bootstrap/deploy_permissions.tf).
 
 Everything else is created by hand:
 

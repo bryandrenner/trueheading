@@ -44,7 +44,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      # Publishes the API's image, and builds Nx's project graph.
+      # Publishes the .NET images, and builds Nx's project graph.
       - name: Set up
         uses: ./.github/actions/setup
 
@@ -57,6 +57,13 @@ jobs:
           # The bootstrap's `deploy_role_arn` output (see docs/engineering/how-tos/bootstrap.md).
           role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-dev-deploy
           aws-region: us-east-1
+
+      # Before anything rolls out, so that new code never runs against an old
+      # schema. It builds, tests, scans, and pushes the DB migrator's image, runs it
+      # as a one-off task, and fails if the task does, which ends this job. So a
+      # failed migration leaves the previous versions serving.
+      - name: Migrate the database
+        run: npx nx migrate-database db-migrator --environment=dev
 
       # Each builds, tests, scans, and pushes the image, then rolls it out,
       # and waits until the service is stable.

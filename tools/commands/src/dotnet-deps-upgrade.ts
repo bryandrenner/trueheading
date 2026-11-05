@@ -46,6 +46,10 @@ const HELD_PACKAGES: readonly HeldPackages[] = [
       id === 'Microsoft.Extensions.ApiDescription.Server',
     movesWith: "the API's base image",
   },
+  {
+    includes: (id) => id.startsWith('Microsoft.EntityFrameworkCore.'),
+    movesWith: 'the dotnet-ef tool',
+  },
 ]
 
 /** A package with a newer version in its major version. */

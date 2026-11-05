@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "database",
+  "targets": {
+    "clean": {},
+    "test": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["database-tests"], "target": "test" }]
+    }
+  }
+}

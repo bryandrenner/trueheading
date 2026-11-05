@@ -42,6 +42,32 @@
       "projectPath": "${workspaceFolder}/apps/app-host-tests/B2cStarter.AppHost.Tests.csproj"
     },
     {
+      // The DB migrator alone, without the AppHost. It stops at once unless
+      // `ConnectionStrings__database` is set, such as to the connection string
+      // that the Aspire dashboard shows for the `database` resource, while
+      // `just start` runs.
+      "name": "db-migrator",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/db-migrator/B2cStarter.DbMigrator.csproj"
+    },
+    {
+      // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
+      "name": "database: tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/libs/database-tests/B2cStarter.Database.Tests.csproj"
+    },
+    {
+      // Builds the image first, with Podman. To debug the test at the cursor,
+      // use C# Dev Kit's gutter icons, after `npx nx package db-migrator`.
+      "name": "db-migrator: image tests",
+      "type": "dotnet",
+      "request": "launch",
+      "preLaunchTask": "db-migrator: package",
+      "projectPath": "${workspaceFolder}/apps/db-migrator-image-tests/B2cStarter.DbMigrator.Image.Tests.csproj"
+    },
+    {
       "name": "service-defaults: tests",
       "type": "dotnet",
       "request": "launch",

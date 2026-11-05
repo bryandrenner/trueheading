@@ -24,7 +24,8 @@ turn. OpenTofu shows each plan, and asks before changing anything.`
 // In the order they're applied, and the reverse of the order they're destroyed.
 // Each deployable's configuration uses the platform's resources, and its rules
 // reference the platform's security groups, so it's applied after the platform,
-// and destroyed before it.
+// and destroyed before it. The DB migrator's costs nothing by the hour, but goes
+// with the other deployables', so its registry doesn't outlive theirs.
 //
 // The database is charged by the hour too, but it isn't here, since destroying it
 // would delete its data. It keeps the network's VPC and subnets in use, so the
@@ -32,6 +33,7 @@ turn. OpenTofu shows each plan, and asks before changing anything.`
 const HOURLY_CHARGED_CONFIGURATIONS: readonly string[] = [
   'infra/egress',
   'infra/platform',
+  'apps/db-migrator/infra',
   'apps/api/infra',
   'apps/public-website/infra',
 ]

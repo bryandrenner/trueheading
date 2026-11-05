@@ -69,10 +69,12 @@ run "scopes_the_deploy_roles_permissions_to_the_environment" {
       ])) == toset([
       "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-*",
       "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-*:*",
+      "arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-db-migrator:*",
+      "arn:aws:ecs:us-east-1:123456789012:task/b2c-starter-dev/*",
       "arn:aws:ecs:us-east-1:123456789012:service/b2c-starter-dev/*",
       "arn:aws:iam::123456789012:role/b2c-starter-dev-*-task-execution",
     ])
-    error_message = "The deploy role should reach only the product's registries, and the environment's task definitions, services, and task execution roles."
+    error_message = "The deploy role should reach only the product's registries, and the environment's task definitions, tasks, services, and task execution roles."
   }
 
   assert {
@@ -80,11 +82,38 @@ run "scopes_the_deploy_roles_permissions_to_the_environment" {
       for statement in data.aws_iam_policy_document.deploy.statement :
       statement.actions if statement.resources == toset(["*"])
       ])) == toset([
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeVpcs",
       "ecr:GetAuthorizationToken",
       "ecs:DescribeTaskDefinition",
       "ecs:RegisterTaskDefinition",
     ])
     error_message = "Only the actions that can't be scoped to a resource should apply to every resource."
+  }
+}
+
+run "lets_the_deploy_role_run_only_the_db_migrator_in_the_environments_cluster" {
+  command = plan
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.deploy.statement :
+      statement.resources if contains(statement.actions, "ecs:RunTask")
+    ])) == toset(["arn:aws:ecs:us-east-1:123456789012:task-definition/b2c-starter-dev-db-migrator:*"])
+    error_message = "The deploy role should run no task definition but the DB migrator's."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.deploy.statement :
+      anytrue([
+        for condition in statement.condition :
+        condition.variable == "ecs:cluster" && toset(condition.values) == toset(["arn:aws:ecs:us-east-1:123456789012:cluster/b2c-starter-dev"])
+      ])
+      if contains(statement.actions, "ecs:RunTask")
+    ])
+    error_message = "The deploy role should run tasks only in the environment's cluster."
   }
 }
 

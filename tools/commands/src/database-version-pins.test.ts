@@ -1,0 +1,77 @@
+/**
+ * Tests that what the migrations run on, and run with, stays in step, since each is
+ * pinned in a file of its own: PostgreSQL locally and in the DB migrator's image
+ * tests, with RDS's major version, and `dotnet ef` with EF Core's packages, and the
+ * DB migrator's base image with the API's.
+ */
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+
+function readRepositoryFile(path: string): string {
+  return readFileSync(join(REPOSITORY_ROOT, path), 'utf8')
+}
+
+function captured(text: string, pattern: RegExp): string {
+  const value = pattern.exec(text)?.[1]
+  if (value === undefined) {
+    throw new Error(`Nothing matches ${String(pattern)}.`)
+  }
+  return value
+}
+
+describe('PostgreSQL', () => {
+  const appHost = readRepositoryFile('apps/app-host/AppHost.cs')
+  const imageTests = readRepositoryFile(
+    'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
+  )
+  const tag = captured(appHost, /WithImageTag\("([^"]+)"\)/)
+  const digest = captured(appHost, /WithImageSHA256\("([^"]+)"\)/)
+
+  it('is the same image locally and in the image tests', () => {
+    expect(imageTests).toContain(`postgres:${tag}@sha256:${digest}`)
+  })
+
+  it('is the major version that RDS runs', () => {
+    const major = captured(
+      readRepositoryFile('infra/database/dev.tfvars'),
+      /postgres_major_version\s*=\s*"(\d+)"/,
+    )
+
+    expect(tag.split('.')[0]).toBe(major)
+  })
+})
+
+describe('dotnet ef', () => {
+  it('is the version of EF Core’s packages', () => {
+    const { tools } = JSON.parse(readRepositoryFile('dotnet-tools.json')) as {
+      tools: Record<string, { version: string }>
+    }
+
+    expect(tools['dotnet-ef']?.version).toBe(
+      captured(
+        readRepositoryFile('Directory.Packages.props'),
+        /Include="Microsoft\.EntityFrameworkCore\.Design" Version="([^"]+)"/,
+      ),
+    )
+  })
+})
+
+describe('the DB migrator’s base image', () => {
+  it('is the API’s', () => {
+    const baseImage = /<ContainerBaseImage>([^<]+)</
+
+    expect(
+      captured(
+        readRepositoryFile('apps/db-migrator/B2cStarter.DbMigrator.csproj'),
+        baseImage,
+      ),
+    ).toBe(
+      captured(readRepositoryFile('apps/api/B2cStarter.Api.csproj'), baseImage),
+    )
+  })
+})

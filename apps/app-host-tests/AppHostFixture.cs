@@ -1,3 +1,5 @@
+using Aspire.Hosting.ApplicationModel;
+
 namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
@@ -35,6 +37,7 @@ public sealed class AppHostFixture : IAsyncLifetime
             await DistributedApplicationTestingBuilder.CreateAsync<Projects.B2cStarter_AppHost>(
                 timeout.Token
             );
+        KeepContainerDataToThemselves(builder);
         _app = await builder.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
     }
@@ -59,6 +62,54 @@ public sealed class AppHostFixture : IAsyncLifetime
 
         return App.CreateHttpClient(resourceName, "http");
     }
+
+    // So that a test starts from an empty database, and can run beside `just
+    // start`, whose PostgreSQL has the named volume to itself. Each container's
+    // data goes when the container does.
+    private static void KeepContainerDataToThemselves(IDistributedApplicationBuilder builder)
+    {
+        foreach (var container in builder.Resources.OfType<ContainerResource>())
+        {
+            foreach (var mount in container.Annotations.OfType<ContainerMountAnnotation>().ToList())
+            {
+                container.Annotations.Remove(mount);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Waits until the resource, which runs to completion, has finished, however
+    /// that went, then returns its final state.
+    /// </summary>
+    public async Task<CustomResourceSnapshot> WaitUntilFinishedAsync(
+        string resourceName,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await App
+                .ResourceNotifications.WaitForResourceAsync(
+                    resourceName,
+                    resourceEvent =>
+                        KnownResourceStates.TerminalStates.Contains(
+                            resourceEvent.Snapshot.State?.Text
+                        ),
+                    cancellationToken
+                )
+                .WaitAsync(StartTimeout, cancellationToken)
+        ).Snapshot;
+
+    /// <summary>
+    /// Waits until the resource reports healthy, then returns its state.
+    /// </summary>
+    public async Task<CustomResourceSnapshot> WaitUntilHealthyAsync(
+        string resourceName,
+        CancellationToken cancellationToken
+    ) =>
+        (
+            await App
+                .ResourceNotifications.WaitForResourceHealthyAsync(resourceName, cancellationToken)
+                .WaitAsync(StartTimeout, cancellationToken)
+        ).Snapshot;
 
     public async ValueTask DisposeAsync()
     {
