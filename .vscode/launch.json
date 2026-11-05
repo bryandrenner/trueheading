@@ -189,8 +189,8 @@
     },
     {
       // The BFF alone, without the AppHost. It forwards to the Vite dev server at
-      // Vite's default port, so start the web-client-spa configuration too. Its URL
-      // is http://localhost:5200.
+      // Vite's default port, and to the API at its launch profile's port, so start the
+      // web-client-spa and api configurations too. Its URL is http://localhost:5200.
       "name": "web-client",
       "type": "dotnet",
       "request": "launch",

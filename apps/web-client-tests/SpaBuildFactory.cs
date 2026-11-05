@@ -14,6 +14,9 @@ public sealed class SpaBuildFactory : WebApplicationFactory<Program>
 
     public const string HashedAssetPath = "/assets/index-abc123.js";
 
+    /// <summary>A valid URL that nothing listens on, for a test that needs no API.</summary>
+    public const string UnreachableApiUrl = "http://127.0.0.1:9";
+
     private readonly string _webRoot = Directory.CreateTempSubdirectory("spa-build-").FullName;
 
     public SpaBuildFactory()
@@ -31,6 +34,7 @@ public sealed class SpaBuildFactory : WebApplicationFactory<Program>
         builder
             .UseEnvironment("Production")
             .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
+            .UseSetting("Api:Url", UnreachableApiUrl)
             .UseWebRoot(_webRoot);
 
     protected override void Dispose(bool disposing)

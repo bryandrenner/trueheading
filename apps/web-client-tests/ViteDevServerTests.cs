@@ -36,6 +36,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
             host.UseEnvironment(Environments.Development)
                 .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
+                .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
                 .UseSetting("ViteDevServer:Url", url)
         );
     }
@@ -53,6 +54,17 @@ public sealed class ViteDevServerTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(StandInBody, await response.Content.ReadAsStringAsync(CancellationToken));
+    }
+
+    // Nothing listens at the API's URL here, so this is the API's path, not the dev server's.
+    [Fact]
+    public async Task ApiCall_IsNotForwardedToTheDevServer()
+    {
+        using var client = Factory.CreateClient();
+
+        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
     [Fact]
@@ -102,6 +114,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
             builder
                 .UseEnvironment(Environments.Development)
                 .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
+                .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
                 .UseSetting("ViteDevServer:Url", "")
         );
 

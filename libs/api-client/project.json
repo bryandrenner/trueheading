@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "api-client",
+  "implicitDependencies": ["api"],
+  "targets": {
+    "check-generated": {
+      "command": "tools/check-generated-files.sh libs/api-client/src/internal.gen.ts",
+      "dependsOn": ["generate"],
+      "cache": false
+    },
+    "clean": {},
+    "generate": {
+      "command": "openapi-typescript ../../apps/api/openapi/api_internal.json --output src/internal.gen.ts",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [{ "projects": ["api"], "target": "build" }],
+      "cache": false,
+      "outputs": ["{projectRoot}/src/internal.gen.ts"]
+    },
+    "typecheck": {
+      "command": "tsc --project tsconfig.json",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["generate"],
+      "inputs": ["default", { "dependentTasksOutputFiles": "**/*.ts" }]
+    }
+  }
+}

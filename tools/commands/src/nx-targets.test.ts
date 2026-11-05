@@ -145,6 +145,45 @@ describe('building', () => {
   )
 })
 
+describe('the API client', () => {
+  const GENERATE = { projects: ['api-client'], target: 'generate' }
+
+  // So that a change to the API's contract reaches the client, rather than leaving it
+  // to pass against the old contract.
+  it('generates from what a build of the API writes', () => {
+    expect(target('api-client', 'generate').dependsOn).toEqual([
+      { projects: ['api'], target: 'build' },
+    ])
+  })
+
+  // A file that a task writes isn't in the hash of the task after it, unless that task
+  // names it as an input, so without this, a stale client could replay a passing result.
+  it.each([
+    ['api-client', 'generate'],
+    ['web-client-spa', GENERATE],
+  ])('%s typechecks against a fresh client', (project, dependency) => {
+    const typecheck = PROJECTS.get(project)?.['typecheck'] as Target & {
+      inputs: unknown[]
+    }
+
+    expect(typecheck.dependsOn).toContainEqual(dependency)
+    expect(typecheck.inputs).toContainEqual({
+      dependentTasksOutputFiles: '**/*.ts',
+    })
+  })
+
+  it('fails all checks if the committed client is stale', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+
+    expect(target('api-client', 'check-generated').dependsOn).toEqual([
+      'generate',
+    ])
+    expect(justfile).toMatch(
+      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bcheck-generated\b/m,
+    )
+  })
+})
+
 describe('testing', () => {
   // A suite in its own project has the real target. The project it tests
   // delegates to it, so that a contributor needn't know where the suite is.

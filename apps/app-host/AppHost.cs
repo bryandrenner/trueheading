@@ -43,7 +43,7 @@ var apiConnectionString = ReferenceExpression.Create(
 
 // The health check calls the `http` endpoint, since on Linux, such as on a CI
 // runner, the HTTPS development certificate isn't trusted.
-builder
+var api = builder
     .AddProject<Projects.B2cStarter_Api>("api")
     .WithEnvironment("ConnectionStrings__database", apiConnectionString)
     .WithEnvironment("PGUSER", apiDatabaseRole)
@@ -71,10 +71,14 @@ var webClientSpa = builder
     .WithHttpHealthCheck("/")
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
 
+// It calls the API's `http` endpoint for the same reason as the health checks, and as
+// it will when deployed, where the internal load balancer speaks plain HTTP.
 builder
     .AddProject<Projects.B2cStarter_WebClient>("web-client")
+    .WithEnvironment("Api__Url", api.GetEndpoint("http"))
     .WithEnvironment("ViteDevServer__Url", webClientSpa.GetEndpoint("http"))
     .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitFor(api)
     .WaitFor(webClientSpa);
 
 builder.Build().Run();

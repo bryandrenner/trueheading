@@ -1,9 +1,12 @@
+using System.Diagnostics;
 using System.Net;
+using System.Text.Json;
 
 namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
-/// The web client, as the AppHost runs it: the BFF, in front of the Vite dev server.
+/// The web client, as the AppHost runs it: the BFF, in front of the Vite dev server and
+/// the API.
 /// </summary>
 public sealed class WebClientTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
 {
@@ -47,5 +50,47 @@ public sealed class WebClientTests(AppHostFixture appHost) : IClassFixture<AppHo
             "default-src 'none'",
             Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
         );
+    }
+
+    [Fact]
+    public async Task ApiCall_GoesThroughTheBffToTheApi()
+    {
+        using var client = await appHost.CreateHttpClientAsync("web-client", CancellationToken);
+
+        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var greeting = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(CancellationToken),
+            cancellationToken: CancellationToken
+        );
+        Assert.Equal(
+            JsonValueKind.String,
+            greeting.RootElement.GetProperty("serverTime").ValueKind
+        );
+    }
+
+    // The API's own problem, for an operation it doesn't have, names the trace that it
+    // handled the call in, which is what the Aspire dashboard shows across both hosts.
+    [Fact]
+    public async Task ApiCall_IsOneTraceAcrossTheBffAndTheApi()
+    {
+        var traceId = ActivityTraceId.CreateRandom().ToHexString();
+        var spanId = ActivitySpanId.CreateRandom().ToHexString();
+        using var client = await appHost.CreateHttpClientAsync("web-client", CancellationToken);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "/api/internal/no-such-operation"
+        );
+        request.Headers.Add("traceparent", $"00-{traceId}-{spanId}-01");
+
+        using var response = await client.SendAsync(request, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var problem = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(CancellationToken),
+            cancellationToken: CancellationToken
+        );
+        Assert.Contains(traceId, problem.RootElement.GetProperty("traceId").GetString());
     }
 }

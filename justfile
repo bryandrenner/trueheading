@@ -123,7 +123,7 @@ prep: (catchup "--quiet") (repo-wire "--quiet") (session-up "--quiet")
 [group('workflows')]
 [no-exit-message]
 verify: (deps-restore "--quiet")
-    @npx nx run-many -t check-syntax validate-links typecheck lint build test {{ if ci != "" { "story-test component-test database-test cross-host-test check-openapi image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci" } else { "" } }}
+    @npx nx run-many -t check-syntax validate-links typecheck lint build test {{ if ci != "" { "story-test component-test database-test cross-host-test check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci" } else { "" } }}
 
 # Fails on any link in the repository's Markdown to a file or heading in the repository that doesn't exist.
 [group('workflows')]

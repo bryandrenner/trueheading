@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
+import { greetingAt, stubApi } from './support/stub-api.ts'
 
 describe('a route the web client does not have', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('says that the page was not found', async () => {
     const { screen } = await renderRoute('/no/such/route')
 
@@ -12,6 +17,7 @@ describe('a route the web client does not have', () => {
   })
 
   it('links to the home page, staying in the SPA', async () => {
+    stubApi(() => greetingAt(new Date()))
     const { router, screen } = await renderRoute('/no/such/route')
 
     await screen.getByRole('link', { name: 'Go to the home page' }).click()

@@ -41,7 +41,13 @@
     },
     "typecheck": {
       "command": "tsc --project tsconfig.json",
-      "options": { "cwd": "{projectRoot}" }
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [{ "projects": ["api-client"], "target": "generate" }],
+      "inputs": [
+        "default",
+        "^default",
+        { "dependentTasksOutputFiles": "**/*.ts" }
+      ]
     }
   }
 }

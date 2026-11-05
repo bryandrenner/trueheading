@@ -49,6 +49,10 @@ public sealed class WebClientContainerFixture : IAsyncLifetime
                     $"127.0.0.1::{ContainerPort}",
                     "--env",
                     "OTEL_SERVICE_NAME=web-client",
+                    // Required, though nothing listens there. How the BFF forwards to the
+                    // API is covered by the component tests.
+                    "--env",
+                    "Api__Url=http://127.0.0.1:9",
                     image,
                 ],
                 timeout.Token

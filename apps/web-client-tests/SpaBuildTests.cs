@@ -166,6 +166,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
                 builder
                     .UseEnvironment("Production")
                     .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
+                    .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
                     .UseWebRoot(emptyWebRoot.FullName)
             );
 

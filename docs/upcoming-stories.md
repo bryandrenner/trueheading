@@ -80,7 +80,7 @@ The walking skeleton:
 | 20  | ✅ Done: [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                           | Operators                          | 19         |
 | 21  | ✅ Done: [Share accessible UI components](#21-share-accessible-ui-components)                                          | Contributing developers            | 3          |
 | 22  | ✅ Done: [Serve the web client locally](#22-serve-the-web-client-locally)                                              | Contributing developers            | 14, 21     |
-| 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                               | Visitors                           | 15, 22     |
+| 23  | ✅ Done: [Show API content through the BFF](#23-show-api-content-through-the-bff)                                      | Visitors                           | 15, 22     |
 
 Sign-up, sign-in, and tenancy, locally:
 
@@ -216,16 +216,7 @@ The walking skeleton ends with story 23. Publishing the web client goes [live wi
 
 #### 23. Show API content through the BFF
 
-As a visitor, I want the web client's placeholder page to show content from the API, so that the path from browser to BFF to API is proven before features depend on it.
-
-Acceptance:
-
-- The SPA fetches the placeholder operation through the BFF, using TanStack Query and the generated `api-client`. The BFF forwards the call to the API with YARP.
-- `api-client` is generated from the committed `internal` document. Given a change to the operation's response, when typechecking runs, then it fails where the SPA uses what changed.
-- Given a state-changing request without a valid antiforgery token, then the BFF rejects it, and a component test shows it.
-- Given the API is unavailable, then the page shows an accessible error message, not a blank page.
-- In the Aspire dashboard, a page load shows one trace spanning the BFF and the API.
-- The [cross-host test](#16-test-across-hosts) now goes through the BFF.
+✅ Done: the placeholder page's greeting comes from the API, through TanStack Query and [`libs/api-client`](../libs/api-client), whose types `openapi-typescript` generates from the committed `internal` document, so that a change to the API's contract fails typechecking where the SPA uses it. They're committed, and `CI=true just verify`'s `check-generated` target fails if they're stale. The BFF forwards `/api/internal/{**path}` to the API with YARP, without the browser's cookies, so `/health` and `/alive` stay out of the browser's reach, and a call shows in the Aspire dashboard as one trace across both hosts. A call that changes state needs a token from `/bff/antiforgery-token`, in its `X-XSRF-TOKEN` header, or the BFF answers with a `400` problem, whose `code` is `invalidAntiforgeryToken`, and forwards nothing. If the API is unavailable, the page shows an alert. The SPA has no state-changing call yet, so it doesn't send the token until [joining](#30-join-with-a-name-an-age-attestation-and-the-terms).
 
 ## Sign-up, sign-in, and tenancy (local)
 
@@ -352,6 +343,7 @@ Acceptance:
 Notes:
 
 - The personal team is hidden: no screen shows or names it.
+- Submitting is the SPA's first call that changes state, so this story gets a token from `/bff/antiforgery-token`, and sends it in the `X-XSRF-TOKEN` header, through the API client, asking for a new one on an `invalidAntiforgeryToken` problem (see [BFF](engineering/technical-spec.md#back-end)).
 - Users, attestations, and acceptances are team-independent, so they have no `team_id`.
 - An identity that never joins stays, with no user, until the worker can purge it.
 
