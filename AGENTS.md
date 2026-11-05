@@ -20,6 +20,7 @@ This file points to the repository's docs. They're written for every contributor
 | [docs/engineering/command-cheatsheet.md](docs/engineering/command-cheatsheet.md)                     | doing a quick lookup of a CLI command                                                                                                                       |
 | [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md)             | adding to, changing, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
 | [docs/engineering/proposals/account-split-plan.md](docs/engineering/proposals/account-split-plan.md) | adding anything to `dev` while it's in the management account, or moving it into its own account                                                            |
+| [docs/engineering/proposals/lite-infra.md](docs/engineering/proposals/lite-infra.md)                 | working on the lite infrastructure strategy, or changing how an environment chooses its infrastructure                                                      |
 
 ## Commands
 
