@@ -6,6 +6,7 @@ This document is for every contributor, human or agent. Agents start from [AGENT
   - [One-time workstation setup](#one-time-workstation-setup)
   - [After cloning, and at the start of each day](#after-cloning-and-at-the-start-of-each-day)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
+  - [Cloud agent sessions](#cloud-agent-sessions)
 - [Common tasks](#common-tasks)
 - [Deployables](#deployables)
 - [Instances](#instances)
@@ -132,6 +133,29 @@ export AWS_PROFILE=b2c-starter-dev
    This runs `just deps-restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
 
    It stops first if the active Node is incompatible with `engines` in [package.json](package.json), before installing anything, so select the version in [.nvmrc](.nvmrc). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
+
+### Cloud agent sessions
+
+[Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) runs each session in a cloud VM whose image has Node 22, and none of the repository's other tools. Two scripts close the gap:
+
+- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs Node, the .NET SDK, just, OpenTofu, and global Nx, at the versions the repository pins, points `podman` at the image's Docker Engine, and warms the npm, NuGet, and browser caches. It checks each download against its release's checksums, where the release publishes them.
+- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check` finds a problem, such as after a Node upgrade, then starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
+
+To set up a cloud environment for this repository, edit it from the environment menu in a session's title bar:
+
+1. Under **Setup script**, enter:
+
+   ```sh
+   bash b2c-starter/tools/cloud-setup.sh
+   ```
+
+   It runs from the directory above the checkout, before each new session. When it finishes within about five minutes, the VM is snapshotted, and later sessions start from the snapshot, with the tools installed.
+
+2. Under **Network access**, choose **Full**. Or choose **Custom**, include the default package managers, and allow `nodejs.org`, `dot.net`, `builds.dotnet.microsoft.com`, `ci.dot.net`, `api.nuget.org`, `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`, and `mirror.gcr.io`. If the setup's log names another denied host, allow it too.
+
+3. Leave out AWS credentials, SOPS keys, and `workstation-` files, so that a cloud session can't change an environment. Operators' workstations and the deploy workflow deploy.
+
+Docker Hub rate-limits the VM's shared address, so the setup has Docker pull Docker Hub's images through Google's mirror of it, `mirror.gcr.io`, which serves the same digests.
 
 ## Common tasks
 
@@ -305,7 +329,7 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [infra/egress/](infra/egress)                                 | The environment's NAT gateway, and the private subnets' route to it.                                                                                                                                                                                                                                                                                                                                                  |
 | [infra/network/](infra/network)                               | The environment's VPC, and its public and private subnets.                                                                                                                                                                                                                                                                                                                                                            |
 | [infra/platform/](infra/platform)                             | The environment's ECS cluster and its load balancer, with its per-IP rate limit, and the DNS records that point the base domain and its subdomains at it.                                                                                                                                                                                                                                                             |
-| [tools/](tools)                                               | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`.                                                                                                                                                                                                                                                                                      |
+| [tools/](tools)                                               | Scripts behind Nx targets, such as [check-generated-files.sh](tools/check-generated-files.sh), behind the API's `check-openapi`, and the scripts that ready [cloud agent sessions](#cloud-agent-sessions).                                                                                                                                                                                                            |
 | [tools/commands/](tools/commands)                             | The `commands` Nx project: the TypeScript scripts behind the just commands, such as [machine-check.ts](tools/commands/src/machine-check.ts), behind `just machine-check`, the ones behind the `push-image` and `roll-out` targets, which the deploy workflow runs, and their tests. See [One-time workstation setup](#one-time-workstation-setup) and [Uncommon tasks](#uncommon-tasks).                              |
 | [docs/](docs)                                                 | Product and engineering docs. [AGENTS.md](AGENTS.md) says when to read each.                                                                                                                                                                                                                                                                                                                                          |
 | [BannedSymbols.txt](BannedSymbols.txt)                        | .NET APIs that fail the build, such as `DateTime.UtcNow`, each with what to use instead.                                                                                                                                                                                                                                                                                                                              |
