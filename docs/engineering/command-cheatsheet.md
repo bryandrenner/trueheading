@@ -273,6 +273,7 @@ just tofu infra/dns destroy
 | `npx nx tofu-check infra-dns`                               | The same for one configuration                                                              |
 | `npx nx tflint infra-dns`                                   | TFLint for one configuration                                                                |
 | `GITHUB_TOKEN=$(gh auth token) npx nx tflint infra-dns`     | Avoids GitHub's rate limit on TFLint's ruleset download                                     |
+| `podman volume rm b2c-starter-tofu-providers`               | Discards the providers that `tofu-check` keeps, such as old versions                        |
 
 ### DNS and certificate
 
