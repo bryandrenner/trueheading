@@ -73,7 +73,7 @@ Besides its own acceptance scenarios, each story:
 | 17  | ✅ Done: [Roll out the API to dev](#17-roll-out-the-api-to-dev)                                                        | Operators                          | 12, 14     |
 | 18  | ✅ Done: [Provision the dev database](#18-provision-the-dev-database)                                                  | Operators                          | 11         |
 | 19  | ✅ Done: [Migrate before every start and rollout](#19-migrate-before-every-start-and-rollout)                          | Contributing developers, operators | 17, 18     |
-| 20  | [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                                    | Operators                          | 19         |
+| 20  | ✅ Done: [Cover the database in the API's health](#20-cover-the-database-in-the-apis-health)                           | Operators                          | 19         |
 | 21  | [Share accessible UI components](#21-share-accessible-ui-components)                                                   | Contributing developers            | 3          |
 | 22  | [Serve the web client locally](#22-serve-the-web-client-locally)                                                       | Contributing developers            | 14, 21     |
 | 23  | [Show API content through the BFF](#23-show-api-content-through-the-bff)                                               | Visitors                           | 15, 22     |
@@ -173,17 +173,7 @@ Besides its own acceptance scenarios, each story:
 
 ### 20. Cover the database in the API's health
 
-As an operator, I want the API's health check to cover the database, so that a rollout or an operator catches an API that can't reach its data.
-
-Acceptance:
-
-- Given the database is reachable, then `/health` reports healthy. Given it isn't, then `/health` reports unhealthy, while `/alive` stays healthy, so the process isn't restarted for a dependency's outage.
-- The API reads its connection string from configuration (Secrets Manager in `dev`), validated at startup.
-- A component test with `WebApplicationFactory` and Testcontainers PostgreSQL covers the health check, as a working example of a test against a real database.
-
-Notes:
-
-- The API should connect as a role that isn't the schema's owner, so that the next epic's row-level security applies to it (see [Open questions](#open-questions)).
+✅ Done: the API reads `ConnectionStrings__database`, validated at startup, and `/health` covers the database, through EF Core's `AddDbContextCheck`, while `/alive` doesn't. It connects as `b2c_starter_api`, which the DB migrator creates and brings up to date on each run, so that the next epic's row-level security applies to it. That role has the same rights locally, and when deployed its credentials are in a Secrets Manager secret in [`infra/database`](../infra/database), whose password is generated with no copy in OpenTofu's state. [`apps/api-database-tests`](../apps/api-database-tests) has the working example of a test against a real database, through Testcontainers, in its `database-test` target, which runs in `CI=true just verify` but not `just verify`.
 
 ## Web client
 
@@ -255,6 +245,7 @@ Notes:
 
 - The web client's infrastructure goes in its own configuration, in an `infra/` folder beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With three deployables, consider extracting what they repeat into a module.
 - The BFF calls the API through the internal load balancer, at the `internal_load_balancer_dns_name` output of [the API's configuration](../apps/api/infra). Narrow the internal load balancer's ingress from the whole VPC to the web client's security group: remove the VPC rule from the API's configuration, and add a rule for the web client's security group to the web client's, so that it goes when the web client does.
+- The BFF needs the database for its data protection keys. Give it a role of its own, rather than the API's, created as [`ApiDatabaseRole`](../apps/db-migrator/ApiDatabaseRole.cs) creates that one, and with only what it needs.
 - The homepage image is built once for every environment, so the link's host can't be baked into the build. nginx can fill it in at startup from an environment variable, using its templates feature.
 
 ## Observability
@@ -333,5 +324,4 @@ Acceptance:
 
 ## Open questions
 
-- `[question]` **The API's database role** (story 20). Row-level security doesn't apply to a table's owner, so the API should connect as a separate, less privileged role than the migrator. It's cheapest to set up before the next epic adds tenancy. Recommended: the migrator creates the role idempotently, with its password in Secrets Manager. RDS IAM authentication would avoid the password, but ties the API to AWS.
 - `[question]` **Renaming after duplicating**, carried over from the [epic's open questions](upcoming-epics.md#open-questions). Not blocking.

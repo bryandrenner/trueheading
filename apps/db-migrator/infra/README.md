@@ -2,7 +2,7 @@
 
 What only the DB migrator needs: its ECR repository, its task definition's shape, its security group, its task execution role, and its log group. It has no service, since it isn't a host: the [deploy workflow](../../../.github/workflows/deploy.yml) runs it as a one-off task before rolling out anything else, by registering a revision of the task definition with that commit's image.
 
-Its task execution role may read the secret in which RDS keeps the [database's](../../../infra/database) master credentials, which ECS injects as `PGUSER` and `PGPASSWORD` when each task starts. So a task always has the current password, even after RDS rotates it.
+Its task execution role may read the secret in which RDS keeps the [database's](../../../infra/database) master credentials, which ECS injects as `PGUSER` and `PGPASSWORD` when each task starts. So a task always has the current password, even after RDS rotates it. It may also read the secret with the API's database role's credentials, which ECS injects as `ApiDatabaseRole__Username` and `ApiDatabaseRole__Password`, since the DB migrator creates that role, and sets its password.
 
 It also holds the rules that let its tasks reach the database, on the database's security group and its own, so that deleting the DB migrator deletes its access too.
 

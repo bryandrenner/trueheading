@@ -8,6 +8,14 @@ data "aws_ecs_cluster" "main" {
 }
 
 # From the database configuration.
+data "aws_db_instance" "main" {
+  db_instance_identifier = local.name_prefix
+}
+
+data "aws_secretsmanager_secret" "api_role" {
+  name = "${local.name_prefix}-api-database-role"
+}
+
 data "aws_security_group" "database" {
   name   = "${local.name_prefix}-database"
   vpc_id = data.aws_vpc.main.id

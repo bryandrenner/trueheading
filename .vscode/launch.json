@@ -9,7 +9,10 @@
       "projectPath": "${workspaceFolder}/apps/app-host/B2cStarter.AppHost.csproj"
     },
     {
-      // The API alone, without the AppHost, so with no telemetry dashboard.
+      // The API alone, without the AppHost, so with no telemetry dashboard. It
+      // stops at once unless `ConnectionStrings__database` is set, such as to the
+      // connection string that the Aspire dashboard shows for the `database`
+      // resource, while `just start` runs.
       "name": "api",
       "type": "dotnet",
       "request": "launch",
@@ -22,6 +25,14 @@
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/apps/api-tests/B2cStarter.Api.Tests.csproj"
+    },
+    {
+      // Starts PostgreSQL in a container, through Testcontainers. To debug the
+      // test at the cursor, use C# Dev Kit's gutter icons instead.
+      "name": "api: database tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/apps/api-database-tests/B2cStarter.Api.Database.Tests.csproj"
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,

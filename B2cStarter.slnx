@@ -3,6 +3,9 @@
   <Folder Name="/apps/api/">
     <Project Path="apps/api/B2cStarter.Api.csproj" />
   </Folder>
+  <Folder Name="/apps/api-database-tests/">
+    <Project Path="apps/api-database-tests/B2cStarter.Api.Database.Tests.csproj" />
+  </Folder>
   <Folder Name="/apps/api-image-tests/">
     <Project Path="apps/api-image-tests/B2cStarter.Api.Image.Tests.csproj" />
   </Folder>

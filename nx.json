@@ -84,7 +84,11 @@
   "plugins": [
     {
       "plugin": "@nx/dotnet",
-      "exclude": ["apps/app-host-tests/**", "apps/*-image-tests/**"],
+      "exclude": [
+        "apps/app-host-tests/**",
+        "apps/*-database-tests/**",
+        "apps/*-image-tests/**"
+      ],
       "options": {
         "restore": {
           "dependsOn": [
@@ -165,6 +169,43 @@
         },
         "test": {
           "targetName": "cross-host-test",
+          "cache": false
+        }
+      }
+    },
+    {
+      "plugin": "@nx/dotnet",
+      "include": ["apps/*-database-tests/**"],
+      "options": {
+        "restore": {
+          "dependsOn": [
+            "^restore",
+            { "projects": ["commands"], "target": "machine-check" }
+          ],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "build": {
+          "dependsOn": [
+            "restore",
+            "^build",
+            { "projects": ["commands"], "target": "machine-check" }
+          ],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "test": {
+          "targetName": "database-test",
           "cache": false
         }
       }

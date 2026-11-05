@@ -1,11 +1,12 @@
 using B2cStarter.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace B2cStarter.DbMigrator;
 
 /// <summary>
-/// Applies the migrations that the database lacks, then returns the process's exit
-/// code, which is what stops a rollout, or the hosts that wait for this locally.
+/// Applies the migrations that the database lacks, and brings the API's role up to
+/// date, then returns the process's exit code, which is what stops a rollout, or the hosts that wait for this locally.
 /// </summary>
 internal static partial class DatabaseMigration
 {
@@ -29,6 +30,11 @@ internal static partial class DatabaseMigration
             await using var scope = host.Services.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<ProductDbContext>();
             await context.Database.MigrateAsync(stopping);
+            await ApiDatabaseRole.EnsureAsync(
+                context,
+                host.Services.GetRequiredService<IOptions<ApiDatabaseRoleOptions>>().Value,
+                stopping
+            );
 
             LogDatabaseUpToDate(logger);
             await host.StopAsync(CancellationToken.None);

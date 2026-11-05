@@ -13,18 +13,41 @@ var postgres = builder
 
 var database = postgres.AddDatabase("database", databaseName: "b2c_starter");
 
+// The role that the API connects as, which the DB migrator creates, as when deployed,
+// so that the API can't do anything here that it couldn't do there. Superusers and
+// tables' owners skip row-level security, which would hide a missing policy.
+const string apiDatabaseRole = "b2c_starter_api";
+var apiDatabaseRolePassword = builder.AddParameter(
+    "api-database-role-password",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true
+);
+
 // The same program as the DB migrator's image runs when deployed. It runs once per
 // start of the AppHost, so applying a new migration takes a restart. See "Add a
 // database migration", in CONTRIBUTING.md.
 var migrator = builder
     .AddProject<Projects.B2cStarter_DbMigrator>("db-migrator")
     .WithReference(database)
+    .WithEnvironment("ApiDatabaseRole__Username", apiDatabaseRole)
+    .WithEnvironment("ApiDatabaseRole__Password", apiDatabaseRolePassword)
     .WaitFor(database);
+
+// With no credentials in it, as when deployed, and not `WithReference`, which would
+// give the API the master user's.
+var endpoint = postgres.Resource.PrimaryEndpoint;
+var apiConnectionString = ReferenceExpression.Create(
+    $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database.Resource.DatabaseName}"
+);
 
 // The health check calls the `http` endpoint, since on Linux, such as on a CI
 // runner, the HTTPS development certificate isn't trusted.
 builder
     .AddProject<Projects.B2cStarter_Api>("api")
+    .WithEnvironment("ConnectionStrings__database", apiConnectionString)
+    .WithEnvironment("PGUSER", apiDatabaseRole)
+    .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator);
 

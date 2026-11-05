@@ -43,7 +43,9 @@ const HELD_PACKAGES: readonly HeldPackages[] = [
   {
     includes: (id) =>
       id.startsWith('Microsoft.AspNetCore.') ||
-      id === 'Microsoft.Extensions.ApiDescription.Server',
+      id === 'Microsoft.Extensions.ApiDescription.Server' ||
+      id ===
+        'Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore',
     movesWith: "the API's base image",
   },
   {

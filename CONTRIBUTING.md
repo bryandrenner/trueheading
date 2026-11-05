@@ -62,6 +62,14 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    On Linux, Podman runs containers without a virtual machine, so skip that step.
 
+   [Testcontainers](https://dotnet.testcontainers.org/), which the API's database tests use, looks for Docker's API rather than the `podman` command. If those tests fail to find a Docker endpoint, point it at Podman's socket, in your shell's profile:
+
+   ```sh
+   export DOCKER_HOST="unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
+   ```
+
+   On Linux, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`. On macOS, `sudo podman-mac-helper install` instead sets up the socket that Testcontainers looks for by default.
+
    If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
 4. **Check the workstation.**
@@ -163,7 +171,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -240,11 +248,11 @@ This also stops the Nx daemon. Use it when a cached result looks stale.
 
 ## Deployables
 
-| Deployable         | Nx project       | Image                        | What it is                                                                                                                                                                                                                                                     |
-| ------------------ | ---------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API**            | `api`            | `b2c-starter-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health` and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer. |
-| **DB migrator**    | `db-migrator`    | `b2c-starter-db-migrator`    | A small .NET program that applies the migrations in [libs/database](libs/database) with EF Core, then exits. Deployed, it runs as a one-off task before each rollout, rather than as a service.                                                                |
-| **Public website** | `public-website` | `b2c-starter-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                    |
+| Deployable         | Nx project       | Image                        | What it is                                                                                                                                                                                                                                                                                 |
+| ------------------ | ---------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **API**            | `api`            | `b2c-starter-api`            | The product's HTTP API, built with ASP.NET Core Minimal APIs. For now, its health endpoints, `/health`, which covers the database, and `/alive`, and a placeholder internal greeting. Deployed, it's reachable only from inside the environment's VPC, through the internal load balancer. |
+| **DB migrator**    | `db-migrator`    | `b2c-starter-db-migrator`    | A small .NET program that applies the migrations in [libs/database](libs/database) with EF Core, creates or updates the API's database role, then exits. Deployed, it runs as a one-off task before each rollout, rather than as a service.                                                |
+| **Public website** | `public-website` | `b2c-starter-public-website` | The product's public face, built with [Astro](https://docs.astro.build), and served by unprivileged nginx. For now, a placeholder homepage.                                                                                                                                                |
 
 Each deployable's image is tagged with the full SHA of the commit it's built from. In each environment, the image is pushed to an ECR repository of the same name.
 
@@ -260,9 +268,9 @@ The API has no host yet, until [personal API keys](docs/upcoming-epics.md#person
 
 Each commit on `main` is rolled out to `dev` once its checks pass, by the [deploy workflow](#continuous-integration). Its infrastructure isn't: an operator applies it from their workstation, one OpenTofu configuration at a time, in order, as [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md) describes. Apply a configuration again after a change to it lands on `main`.
 
-`dev`'s database is an RDS for PostgreSQL instance, reachable only from the API's and the DB migrator's tasks. RDS keeps its master credentials in Secrets Manager, in the secret that `just tofu infra/database output master_user_secret_arn` names. The DB migrator's logs are in CloudWatch, in `/ecs/b2c-starter-dev-db-migrator`.
+`dev`'s database is an RDS for PostgreSQL instance, reachable only from the API's and the DB migrator's tasks. RDS keeps its master credentials in Secrets Manager, in the secret that `just tofu infra/database output master_user_secret_arn` names. The API connects as its own role, `b2c_starter_api`, whose credentials are in the secret that `just tofu infra/database output api_role_secret_arn` names. The DB migrator's logs are in CloudWatch, in `/ecs/b2c-starter-dev-db-migrator`.
 
-Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no one's using it, since they're charged by the hour, with `just env-down dev`, and bring them back with `just env-up dev` (see [Tearing down](docs/engineering/how-tos/infrastructure.md#tearing-down)). The database and the network it sits in stay up, so its data survives, and it goes on costing about $14 a month. The deployables come back with empty registries, so then roll out `main` again, with `gh workflow run deploy.yml --ref main`. Until then, the public website answers with a `503`. Each evening at 7 p.m. Central, an email reminds you if the NAT gateway or the load balancer is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
+Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no one's using it, since they're charged by the hour, with `just env-down dev`, and bring them back with `just env-up dev` (see [Tearing down](docs/engineering/how-tos/infrastructure.md#tearing-down)). The database and the network it sits in stay up, so its data survives, and it goes on costing about $15 a month. The deployables come back with empty registries, so then roll out `main` again, with `gh workflow run deploy.yml --ref main`. Until then, the public website answers with a `503`. Each evening at 7 p.m. Central, an email reminds you if the NAT gateway or the load balancer is still up. It goes to the addresses in the secrets file of whoever last applied [infra/cost-alerts](infra/cost-alerts).
 
 ## Codebase tour
 
@@ -273,8 +281,9 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [apps/api/](apps/api)                                         | The API. [Program.cs](apps/api/Program.cs) composes it on the service defaults.                                                                                                                                                                                                                                                                                                                                       |
 | [apps/api/openapi/](apps/api/openapi)                         | The API's `public` and `internal` OpenAPI documents, which the build writes. Commit them with the change that alters them. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                     |
 | [apps/api/infra/](apps/api/infra)                             | What only the API needs: its registry, its service, and the internal load balancer, through which the environment's own hosts call it.                                                                                                                                                                                                                                                                                |
-| [apps/api-image-tests/](apps/api-image-tests)                 | Tests of the API's image, which run it with Podman, through [ApiContainerFixture](apps/api-image-tests/ApiContainerFixture.cs).                                                                                                                                                                                                                                                                                       |
-| [apps/db-migrator/](apps/db-migrator)                         | The DB migrator. [DatabaseMigration.cs](apps/db-migrator/DatabaseMigration.cs) applies the migrations, which are in [libs/database/](libs/database).                                                                                                                                                                                                                                                                  |
+| [apps/api-database-tests/](apps/api-database-tests)           | Tests of the API against a real PostgreSQL, in a container, through [ApiDatabaseFixture](apps/api-database-tests/ApiDatabaseFixture.cs).                                                                                                                                                                                                                                                                              |
+| [apps/api-image-tests/](apps/api-image-tests)                 | Tests of the API's image, which run it with Podman against PostgreSQL, through [ApiContainerFixture](apps/api-image-tests/ApiContainerFixture.cs).                                                                                                                                                                                                                                                                    |
+| [apps/db-migrator/](apps/db-migrator)                         | The DB migrator. [DatabaseMigration.cs](apps/db-migrator/DatabaseMigration.cs) applies the migrations, which are in [libs/database/](libs/database), and [ApiDatabaseRole.cs](apps/db-migrator/ApiDatabaseRole.cs) creates or updates the API's role.                                                                                                                                                                 |
 | [apps/db-migrator/infra/](apps/db-migrator/infra)             | What only the DB migrator needs: its registry, its task definition's shape, and its access to the database.                                                                                                                                                                                                                                                                                                           |
 | [apps/db-migrator-image-tests/](apps/db-migrator-image-tests) | Tests of the DB migrator's image, which run it with Podman against PostgreSQL, through [MigratorEnvironmentFixture](apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs).                                                                                                                                                                                                                                      |
 | [apps/public-website/](apps/public-website)                   | The public website. Each file in `src/pages/` is a page. Its image is built from its `Containerfile`, with nginx's configuration in `nginx/`.                                                                                                                                                                                                                                                                         |
@@ -285,7 +294,7 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [infra/](infra)                                               | OpenTofu code for what's shared across deployables: one folder per configuration, each an Nx project named `infra-<folder>`, and TFLint's settings in [infra/.tflint.hcl](infra/.tflint.hcl). What only one deployable needs is in an `infra/` folder beside its code, an Nx project named `infra-<deployable>`. See [Where a resource belongs](docs/engineering/how-tos/infrastructure.md#where-a-resource-belongs). |
 | [infra/bootstrap/](infra/bootstrap)                           | CI's deploy role. An operator creates the state bucket by hand first. See [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md).                                                                                                                                                                                                                                                             |
 | [infra/cost-alerts/](infra/cost-alerts)                       | A nightly email while the environment's NAT gateway or load balancer is still up, and a daily budget.                                                                                                                                                                                                                                                                                                                 |
-| [infra/database/](infra/database)                             | The environment's RDS for PostgreSQL instance, and a security group that admits only what a deployable's configuration adds.                                                                                                                                                                                                                                                                                          |
+| [infra/database/](infra/database)                             | The environment's RDS for PostgreSQL instance, a security group that admits only what a deployable's configuration adds, and the secret that holds the API database role's credentials.                                                                                                                                                                                                                               |
 | [infra/dns/](infra/dns)                                       | The environment's Route 53 zone for its base domain, and its certificate. See [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md), which also lists the configurations that come after it, in order.                                                                                                                                                                             |
 | [infra/egress/](infra/egress)                                 | The environment's NAT gateway, and the private subnets' route to it.                                                                                                                                                                                                                                                                                                                                                  |
 | [infra/network/](infra/network)                               | The environment's VPC, and its public and private subnets.                                                                                                                                                                                                                                                                                                                                                            |
@@ -308,7 +317,8 @@ Conventions:
 - A JavaScript project is an npm workspace, with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its `package.json` scripts.
 - A JavaScript test file ends in `.test.ts`. In an Astro project, tests live in its `test/` folder, since Astro would serve any file in `src/pages/` as a page.
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
-- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by the third `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
+- A .NET deployable's tests against a real database go in a sibling project named for it with a `-database-tests` suffix, such as `apps/api-database-tests/`, whose project name ends in `.Database.Tests`. Its test target is named `database-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`, which starts no container.
+- A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
 - A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `machine-check`, `repo-check`, and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - A suite in its own project has the real target. The project it tests gets a target of the same name, with the `nx:noop` executor, that depends on it, as [apps/api/project.json](apps/api/project.json) does, so that a project is always tested by its own name. The delegating target declares no checks, since it runs nothing, and the suite's target declares them.
@@ -467,6 +477,7 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | Command                           | Runs                                                   | Checks first                                   |
 | --------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | `npx nx test <project>`           | Unit and component tests                               | `machine-check`                                |
+| `npx nx database-test <project>`  | Tests against a real database                          | `machine-check`, `session-check`               |
 | `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
 | `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
 | `npx nx cross-host-test app-host` | Cross-host tests                                       | `machine-check`, `repo-check`, `session-check` |
@@ -499,6 +510,14 @@ npx nx test commands
 
 These are performed as a part of `just verify` and `CI=true just verify`. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
 
+**Run the API's database tests:**
+
+```sh
+npx nx database-test api
+```
+
+This is performed as a part of `CI=true just verify`, but not `just verify`, since each test starts PostgreSQL in a container, through Testcontainers. It's never cached. If it can't find a Docker endpoint, see [One-time workstation setup](#one-time-workstation-setup). In VS Code, the **api: database tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
+
 **Run the cross-host tests:**
 
 ```sh
@@ -512,12 +531,12 @@ Its `dev-cert` target, which it runs first, creates the HTTPS development certif
 **Run the API alone:**
 
 ```sh
-npx nx start api
+ConnectionStrings__database='<connection string>' npx nx start api
 ```
 
-This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. To debug it, run the **api** configuration in VS Code's **Run and Debug** view.
+This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. While `just start` runs, the Aspire dashboard shows a connection string for the `database` resource, which connects as the master user, rather than the API's role. Without the variable, it stops at once, naming it. To debug it, set the variable in [its launch profile](apps/api/Properties/launchSettings.json), without committing it, then run the **api** configuration in VS Code's **Run and Debug** view.
 
-The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile, in [launchSettings.json](apps/api/Properties/launchSettings.json).
+The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile.
 
 **Change the API's contract:**
 
@@ -529,7 +548,7 @@ npx nx check-openapi api
 
 A change to the `public` document must stay backward compatible (see [Backward compatibility by default](docs/engineering/engineering-principles.md#backward-compatibility-by-default)). The `internal` document's consumers deploy with the API, so it can change in lockstep with them.
 
-The documents are generated by [Microsoft.Extensions.ApiDescription.Server](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time), which starts the API during the build, without the settings a running host gets. So `AddValidatedOptions` validates options when they're first used, rather than at startup, during that build step. Code in `Program.cs` that would reach a dependency, such as the database, at startup must skip that step too. See Microsoft's guide to [customizing build-time behavior](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-run-time-behavior-during-build-time-document-generation).
+The documents are generated by [Microsoft.Extensions.ApiDescription.Server](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#generate-openapi-documents-at-build-time), which starts the API during the build, without the settings a running host gets. So `AddValidatedOptions` validates options when they're first used, rather than at startup, during that build step. Code in `Program.cs` that would reach a dependency, such as the database, at startup must skip that step too. Registering the database's context and its health check reaches nothing until they're used, so they needn't. See Microsoft's guide to [customizing build-time behavior](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi#customize-run-time-behavior-during-build-time-document-generation).
 
 **Add a database migration:**
 
@@ -544,6 +563,8 @@ The documents are generated by [Microsoft.Extensions.ApiDescription.Server](http
 
 3. Review what it wrote to `libs/database/Migrations/`, and commit it with the code that needs it. `npx nx test database` fails if the model has changed without a migration.
 4. Restart `just start`, which applies it. The AppHost runs the DB migrator once per start, so hot reload doesn't apply it.
+
+The API's role, `b2c_starter_api`, can read and write a new table without a grant of its own, and can't change the schema, so a migration that a host's role shouldn't use in full revokes what it shouldn't have.
 
 On `main`, the deploy workflow applies it before rolling out anything. During a rollout, the previous version runs against the new schema, so make each change in steps that both versions can run on, by expanding first, and contracting in a later commit, once nothing uses what's going (see [Backward compatibility by default](docs/engineering/engineering-principles.md#backward-compatibility-by-default)). Never change a migration that has reached `main`, since it won't run again. To correct one, add another.
 
@@ -560,10 +581,10 @@ Do the same if the DB migrator fails with `password authentication failed`, whic
 **Run the DB migrator alone:**
 
 ```sh
-ConnectionStrings__database='<connection string>' npx nx run db-migrator:run
+ConnectionStrings__database='<connection string>' ApiDatabaseRole__Username=b2c_starter_api ApiDatabaseRole__Password='<password>' npx nx run db-migrator:run
 ```
 
-`just start` already runs it, so you need this only to debug it. While `just start` runs, the Aspire dashboard shows the connection string for the `database` resource. To debug it, set the variable in [its launch profile](apps/db-migrator/Properties/launchSettings.json), without committing it, then run the **db-migrator** configuration in VS Code's **Run and Debug** view. Without the variable, it stops at once, naming it.
+`just start` already runs it, so you need this only to debug it. While `just start` runs, the Aspire dashboard shows the connection string for the `database` resource, and the `api-database-role-password` parameter. To debug it, set the variables in [its launch profile](apps/db-migrator/Properties/launchSettings.json), without committing them, then run the **db-migrator** configuration in VS Code's **Run and Debug** view. Without any one of them, it stops at once, naming it.
 
 **Run the public website alone:**
 
@@ -603,17 +624,17 @@ npx nx scan-image db-migrator
 These are performed as a part of `CI=true just verify`, and need Podman running.
 
 - `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's and the DB migrator's are published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`.
-- `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's and the DB migrator's are in [apps/api-image-tests](apps/api-image-tests) and [apps/db-migrator-image-tests](apps/db-migrator-image-tests). In VS Code, the **public-website: image tests**, **api: image tests**, and **db-migrator: image tests** configurations build the image, then debug these tests.
+- `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's and the DB migrator's are in [apps/api-image-tests](apps/api-image-tests) and [apps/db-migrator-image-tests](apps/db-migrator-image-tests), which run them against PostgreSQL. In VS Code, the **public-website: image tests**, **api: image tests**, and **db-migrator: image tests** configurations build the image, then debug these tests.
 - `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it. It's defined once, in `targetDefaults` in [nx.json](nx.json).
 
 To run an image yourself, and browse to `http://localhost:8080`:
 
 ```sh
 podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)
-podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api b2c-starter-api:$(git rev-parse HEAD)
+podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api --env ConnectionStrings__database='<connection string>' b2c-starter-api:$(git rev-parse HEAD)
 ```
 
-The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`. Its image runs as Production, so it sends HSTS, and has no shell, so `podman exec` can't open one in it.
+The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, and without `ConnectionStrings__database`, though `/alive` answers whether or not that database is reachable. Its image runs as Production, so it sends HSTS, and has no shell, so `podman exec` can't open one in it.
 
 Each base image is pinned by tag and digest, the public website's in its [Containerfile](apps/public-website/Containerfile), and the API's and the DB migrator's in their project files, [the API's](apps/api/B2cStarter.Api.csproj) and [the migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), as `ContainerBaseImage`. To upgrade one, update both together. The public website's build also upgrades the base image's Alpine packages, so a fix that Alpine has published doesn't wait for nginx to republish its image. The API's base image is chiseled, with no package manager, so a fix in it waits for Microsoft to republish it.
 
@@ -635,7 +656,7 @@ npx nx migrate-database db-migrator --environment=dev
 The deploy workflow runs these, so you needn't, except to troubleshoot it. The first two need Podman running. They use the AWS profile in the environment's `workstation-config.yaml`, whatever `AWS_PROFILE` your shell has, and fail without one. In CI, they use the deploy role.
 
 - `push-image` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
-- `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.
+- `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`, which covers the database. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.
 - `migrate-database` pushes the DB migrator's image, registers a revision of its task definition with only its image changed, runs it as a one-off task, in the private subnets, and waits until it stops. It fails unless the task exits with zero, naming where its output is. It stops a task that's still running after 15 minutes. Running it again for the same commit runs the task again, which applies nothing.
 - `smoke-test` requests the homepage at `DEPLOYED_URL`, such as `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website`, and checks that it's served. In VS Code, the **public-website: smoke tests** configuration debugs it against `dev`. The API has no smoke test, since nothing outside the VPC can reach it, so its rollout's health check is its only check.
 
@@ -721,12 +742,12 @@ Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and 
 
 - For the .NET SDK, update the version in [global.json](global.json).
 - For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](Directory.Packages.props), together. The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
-- For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and of `ContainerBaseImage` in [the DB migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), which [a test](tools/commands/src/database-version-pins.test.ts) keeps the same, and the `Microsoft.AspNetCore.*` and `Microsoft.Extensions.ApiDescription.Server` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime they ship on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
+- For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and of `ContainerBaseImage` in [the DB migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), which [a test](tools/commands/src/database-version-pins.test.ts) keeps the same, and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime they ship on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
 - For EF Core, update every `Microsoft.EntityFrameworkCore.*` package in [Directory.Packages.props](Directory.Packages.props), and `dotnet-ef` in [dotnet-tools.json](dotnet-tools.json), together. `just deps-upgrade` holds these too, and [a test](tools/commands/src/database-version-pins.test.ts) fails if they differ.
 
 **Upgrade PostgreSQL:**
 
-Locally, and in the DB migrator's image tests, PostgreSQL is the image pinned by tag and digest in [the AppHost](apps/app-host/AppHost.cs) and [MigratorEnvironmentFixture](apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs). In `dev`, it's `postgres_major_version` in [infra/database/dev.tfvars](infra/database/dev.tfvars). Update them together, and [a test](tools/commands/src/database-version-pins.test.ts) fails if their major versions differ. A new major version can't read the old one's data, so [discard the local database](#uncommon-tasks).
+Locally, and in the tests that run it, PostgreSQL is the image pinned by tag and digest in [the AppHost](apps/app-host/AppHost.cs), [ApiDatabaseFixture](apps/api-database-tests/ApiDatabaseFixture.cs), [ApiContainerFixture](apps/api-image-tests/ApiContainerFixture.cs), and [MigratorEnvironmentFixture](apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs). In `dev`, it's `postgres_major_version` in [infra/database/dev.tfvars](infra/database/dev.tfvars). Update them together, and [a test](tools/commands/src/database-version-pins.test.ts) fails if their major versions differ. A new major version can't read the old one's data, so [discard the local database](#uncommon-tasks).
 
 **Upgrade CSharpier:**
 

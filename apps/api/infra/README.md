@@ -6,6 +6,8 @@ It also holds the internal load balancer, in the private subnets, reachable only
 
 It also holds the rules that let the API's tasks reach the [database](../../../infra/database), on the database's security group and its own, so that deleting the API deletes its access too.
 
+Its task execution role may read the secret with its database role's credentials, from the database configuration, which ECS injects as `PGUSER` and `PGPASSWORD` when each task starts.
+
 It looks up what the platform, database, and [network](../../../infra/network) configurations create by name, in [lookups.tf](lookups.tf).
 
 An operator applies it from their workstation, after the database, with the settings in the environment's `live-config.yaml`, in `envs/`. See [docs/engineering/how-tos/infrastructure.md](../../../docs/engineering/how-tos/infrastructure.md) for the steps.

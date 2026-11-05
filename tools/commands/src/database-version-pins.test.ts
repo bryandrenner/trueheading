@@ -1,7 +1,7 @@
 /**
  * Tests that what the migrations run on, and run with, stays in step, since each is
- * pinned in a file of its own: PostgreSQL locally and in the DB migrator's image
- * tests, with RDS's major version, and `dotnet ef` with EF Core's packages, and the
+ * pinned in a file of its own: PostgreSQL locally and in the tests that run it, with
+ * RDS's major version, and `dotnet ef` with EF Core's packages, and the
  * DB migrator's base image with the API's.
  */
 
@@ -26,14 +26,17 @@ function captured(text: string, pattern: RegExp): string {
 
 describe('PostgreSQL', () => {
   const appHost = readRepositoryFile('apps/app-host/AppHost.cs')
-  const imageTests = readRepositoryFile(
-    'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
-  )
   const tag = captured(appHost, /WithImageTag\("([^"]+)"\)/)
   const digest = captured(appHost, /WithImageSHA256\("([^"]+)"\)/)
 
-  it('is the same image locally and in the image tests', () => {
-    expect(imageTests).toContain(`postgres:${tag}@sha256:${digest}`)
+  it.each([
+    'apps/api-database-tests/ApiDatabaseFixture.cs',
+    'apps/api-image-tests/ApiContainerFixture.cs',
+    'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
+  ])('is the same image locally and in %s', (tests) => {
+    expect(readRepositoryFile(tests)).toContain(
+      `postgres:${tag}@sha256:${digest}`,
+    )
   })
 
   it('is the major version that RDS runs', () => {

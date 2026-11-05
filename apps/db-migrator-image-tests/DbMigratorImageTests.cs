@@ -89,6 +89,141 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         Assert.Contains("password authentication failed", result.Output);
     }
 
+    // Row-level security doesn't apply to a superuser, a table's owner, or a role that
+    // bypasses it, so the API's role must be none of them.
+    [Fact]
+    public async Task ApiRole_CanSignIn_AndSkipsNoRowLevelSecurity()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+
+        var result = await environment.RunMigratorAsync(database, CancellationToken);
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        var signedIn = await environment.QueryAsApiRoleAsync(
+            database,
+            """
+            SELECT rolsuper, rolbypassrls, rolcreaterole, rolcreatedb,
+                pg_has_role(current_user, tableowner, 'USAGE')
+            FROM pg_roles, pg_tables
+            WHERE rolname = current_user AND tablename = 'data_protection_keys'
+            """,
+            CancellationToken
+        );
+        Assert.True(signedIn.ExitCode == 0, signedIn.Error);
+        Assert.Equal("f|f|f|f|f", signedIn.Output.Trim());
+    }
+
+    [Fact]
+    public async Task ApiRole_CanUseTheTables()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+
+        var result = await environment.QueryAsApiRoleAsync(
+            database,
+            """
+            INSERT INTO data_protection_keys (friendly_name, xml) VALUES ('key', '<key />');
+            UPDATE data_protection_keys SET xml = '<updated />';
+            DELETE FROM data_protection_keys;
+            """,
+            CancellationToken
+        );
+
+        Assert.True(result.ExitCode == 0, result.Error);
+    }
+
+    // So that a migration needs no grant of its own for the API to use its table.
+    [Fact]
+    public async Task ApiRole_CanUseATableThatALaterMigrationAdds()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+        await environment.QueryAsync(
+            database,
+            "CREATE TABLE later (id integer)",
+            CancellationToken
+        );
+
+        var result = await environment.QueryAsApiRoleAsync(
+            database,
+            "INSERT INTO later VALUES (1)",
+            CancellationToken
+        );
+
+        Assert.True(result.ExitCode == 0, result.Error);
+    }
+
+    [Theory]
+    [InlineData("CREATE TABLE mine (id integer)", "permission denied for schema")]
+    [InlineData("DROP TABLE data_protection_keys", "must be owner")]
+    [InlineData("ALTER TABLE data_protection_keys ENABLE ROW LEVEL SECURITY", "must be owner")]
+    [InlineData("""SELECT * FROM "__EFMigrationsHistory" """, "permission denied for table")]
+    public async Task ApiRole_CannotChangeTheSchema_OrSeeItsHistory(string sql, string refusal)
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+
+        var result = await environment.QueryAsApiRoleAsync(database, sql, CancellationToken);
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains(refusal, result.Error);
+    }
+
+    // So that a new password in the secret reaches the role with the next rollout.
+    [Fact]
+    public async Task SecondRun_GivesTheApiRoleItsNewPassword()
+    {
+        const string newPassword = "k;l=m n'o";
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+        await environment.RunMigratorAsync(database, CancellationToken);
+
+        var result = await environment.RunMigratorAsync(
+            database,
+            CancellationToken,
+            apiRolePassword: newPassword
+        );
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        var withNew = await environment.QueryAsApiRoleAsync(
+            database,
+            "SELECT 1",
+            CancellationToken,
+            password: newPassword
+        );
+        Assert.True(withNew.ExitCode == 0, withNew.Error);
+        var withOld = await environment.QueryAsApiRoleAsync(
+            database,
+            "SELECT 1",
+            CancellationToken
+        );
+        Assert.NotEqual(0, withOld.ExitCode);
+        Assert.Contains("password authentication failed", withOld.Error);
+    }
+
+    [Fact]
+    public async Task Output_HasNoApiRolePassword()
+    {
+        var database = await environment.CreateDatabaseAsync(CancellationToken);
+
+        var result = await environment.RunMigratorAsync(database, CancellationToken);
+
+        Assert.DoesNotContain(MigratorEnvironmentFixture.ApiRolePassword, result.Output);
+    }
+
+    [Theory]
+    [InlineData("ApiDatabaseRole__Password=secret", "ApiDatabaseRole__Username")]
+    [InlineData("ApiDatabaseRole__Username=someone", "ApiDatabaseRole__Password")]
+    public async Task MissingApiRoleSetting_ExitsNonzero_NamingIt(string given, string missing)
+    {
+        var result = await environment.RunMigratorWithSettingsAsync(
+            ["OTEL_SERVICE_NAME=db-migrator", "ConnectionStrings__database=Host=localhost", given],
+            CancellationToken
+        );
+
+        Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains(missing, result.Output);
+    }
+
     [Fact]
     public async Task MissingConnectionString_ExitsNonzero_NamingTheSetting()
     {

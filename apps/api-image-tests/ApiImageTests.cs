@@ -10,7 +10,9 @@ public sealed class ApiImageTests(ApiContainerFixture api) : IClassFixture<ApiCo
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    // The load balancer's health check, which gates each rollout.
+    // The load balancer's health check, which gates each rollout. It reaches the
+    // database as a deployed task does: over TLS, with credentials from `PGUSER` and
+    // `PGPASSWORD`, and without the libraries that the chiseled image leaves out.
     [Fact]
     public async Task Health_ReportsHealthy()
     {
@@ -20,6 +22,17 @@ public sealed class ApiImageTests(ApiContainerFixture api) : IClassFixture<ApiCo
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(CancellationToken));
+    }
+
+    // Chiseled images have no libgssapi, and Npgsql looks for it unless told not to,
+    // which prints a misleading error to the task's log.
+    [Fact]
+    public async Task Output_HasNoErrorAboutGss()
+    {
+        using var client = api.CreateHttpClient();
+        using var response = await client.GetAsync("/health", CancellationToken);
+
+        Assert.DoesNotContain("libgssapi", await api.OutputAsync(CancellationToken));
     }
 
     [Fact]

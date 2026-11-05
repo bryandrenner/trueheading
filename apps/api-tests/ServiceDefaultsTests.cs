@@ -17,17 +17,26 @@ public sealed class ServiceDefaultsTests(ApiFactory factory) : IClassFixture<Api
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    [Theory]
-    [InlineData("/alive")]
-    [InlineData("/health")]
-    public async Task HealthEndpoint_ReportsHealthy(string path)
+    [Fact]
+    public async Task Alive_WithTheDatabaseUnreachable_ReportsHealthy()
     {
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync(path, CancellationToken);
+        using var response = await client.GetAsync("/alive", CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(CancellationToken));
+    }
+
+    [Fact]
+    public async Task Health_WithTheDatabaseUnreachable_ReportsUnhealthy()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/health", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync(CancellationToken));
     }
 
     [Fact]
@@ -112,6 +121,20 @@ public sealed class ServiceDefaultsTests(ApiFactory factory) : IClassFixture<Api
         var error = Assert.Throws<OptionsValidationException>(() => unnamedFactory.CreateClient());
 
         Assert.Contains("OTEL_SERVICE_NAME", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MissingConnectionString_FailsStartup_NamingTheSetting()
+    {
+        using var unconnectedFactory = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("ConnectionStrings:database", "")
+        );
+
+        var error = Assert.Throws<OptionsValidationException>(() =>
+            unconnectedFactory.CreateClient()
+        );
+
+        Assert.Contains("ConnectionStrings__database", error.Message, StringComparison.Ordinal);
     }
 
     private static async Task<ProblemDetails> ReadProblemAsync(HttpResponseMessage response)

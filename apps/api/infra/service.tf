@@ -9,8 +9,8 @@
 # the service ignores changes to its task definition here, and a change to the
 # shape reaches the service with the next rollout.
 
-# What ECS needs to start the tasks: to pull the image, and to send the tasks'
-# output to their log group. The tasks themselves get no role, since the API
+# What ECS needs to start the tasks: to pull the image, to read its database role's
+# credentials, and to send the tasks' output to their log group. The tasks themselves get no role, since the API
 # calls no AWS APIs yet.
 data "aws_iam_policy_document" "api_task_execution" {
   statement {
@@ -37,6 +37,14 @@ data "aws_iam_policy_document" "api_task_execution" {
     ]
     effect    = "Allow"
     resources = ["${aws_cloudwatch_log_group.api.arn}:*"]
+  }
+
+  # Encrypted with Secrets Manager's AWS-managed key, which needs no permission
+  # of its own.
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    effect    = "Allow"
+    resources = [data.aws_secretsmanager_secret.api_role.arn]
   }
 }
 
@@ -131,13 +139,39 @@ resource "aws_ecs_task_definition" "api" {
       image     = "${aws_ecr_repository.api.repository_url}:not-yet-deployed"
       name      = local.api.name
 
-      # The API refuses to start without a name for its telemetry. It leaves
-      # `ASPNETCORE_ENVIRONMENT` unset, so it runs as Production, and sends
-      # HSTS.
+      # The API refuses to start without a name for its telemetry, or the
+      # connection string. It leaves `ASPNETCORE_ENVIRONMENT` unset, so it runs as
+      # Production, and sends HSTS.
+      #
+      # `SSL Mode=Require`, since RDS refuses connections without TLS. It doesn't
+      # check who signed RDS's certificate, which would need RDS's certificate
+      # bundle in the image; the connection stays inside the VPC. The chiseled
+      # image has no GSS library, so without the last setting, Npgsql logs a
+      # misleading error looking for it.
       environment = [
+        {
+          name  = "ConnectionStrings__database"
+          value = "Host=${data.aws_db_instance.main.address};Port=${local.database_port};Database=${data.aws_db_instance.main.db_name};SSL Mode=Require;GSS Encryption Mode=Disable"
+        },
         {
           name  = "OTEL_SERVICE_NAME"
           value = local.api.name
+        },
+      ]
+
+      # The role that isn't the schema's owner, so that row-level security applies
+      # to it, rather than the master user. Npgsql reads these by these standard
+      # names, so nothing has to join them into the connection string. ECS reads
+      # them when each task starts, so a new password reaches the API with its next
+      # rollout.
+      secrets = [
+        {
+          name      = "PGPASSWORD"
+          valueFrom = "${data.aws_secretsmanager_secret.api_role.arn}:password::"
+        },
+        {
+          name      = "PGUSER"
+          valueFrom = "${data.aws_secretsmanager_secret.api_role.arn}:username::"
         },
       ]
 
@@ -233,8 +267,8 @@ resource "aws_lb_target_group" "api" {
   }
 }
 
-# Lets the internal load balancer reach the tasks, the tasks reach ECR and
-# CloudWatch Logs, through the NAT gateway and the S3 gateway endpoint, and the
+# Lets the internal load balancer reach the tasks, the tasks reach ECR, Secrets
+# Manager, and CloudWatch Logs, through the NAT gateway and the S3 gateway endpoint, and the
 # tasks reach the database.
 resource "aws_security_group" "api" {
   # EC2 rejects an apostrophe, among other characters, in a security group's

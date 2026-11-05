@@ -47,6 +47,27 @@ variables {
   state_passphrase       = "a-test-passphrase-of-adequate-length"
 }
 
+# Its deployables look the secret up by this name, and read these fields, and the
+# password must stay out of the state.
+run "keeps_the_api_roles_credentials_in_a_secret" {
+  command = plan
+
+  assert {
+    condition     = aws_secretsmanager_secret.api_role.name == "b2c-starter-dev-api-database-role"
+    error_message = "The secret should be named for the environment, so that the deployables' configurations can look it up."
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret.api_role.recovery_window_in_days == 0
+    error_message = "The secret should be deleted at once, so that applying the configuration again can reuse its name."
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret_version.api_role.secret_string == null
+    error_message = "The credentials should be written only through the write-only attribute, so that they stay out of the state."
+  }
+}
+
 # A rename in the network configuration can't fail these, since its resources are
 # mocked, so this pins the names they're looked up by.
 run "looks_up_the_network_by_name" {

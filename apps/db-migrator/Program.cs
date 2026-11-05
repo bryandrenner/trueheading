@@ -7,6 +7,9 @@ using Microsoft.Extensions.Options;
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddValidatedOptions<DatabaseOptions>(builder.Configuration);
+builder.Services.AddValidatedOptions<ApiDatabaseRoleOptions>(
+    builder.Configuration.GetSection(ApiDatabaseRoleOptions.SectionName)
+);
 builder.Services.AddDbContext<ProductDbContext>(
     (services, options) =>
         options.UseNpgsql(

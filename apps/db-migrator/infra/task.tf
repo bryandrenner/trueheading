@@ -7,7 +7,7 @@
 # revision of the family's latest task definition with only the image changed.
 
 # What ECS needs to start the tasks: to pull the image, to read the database's
-# credentials, and to send the tasks' output to their log group. The tasks
+# credentials and the API's role's, and to send the tasks' output to their log group. The tasks
 # themselves get no role, since the migrator calls no AWS APIs.
 data "aws_iam_policy_document" "db_migrator_task_execution" {
   statement {
@@ -41,7 +41,7 @@ data "aws_iam_policy_document" "db_migrator_task_execution" {
   statement {
     actions   = ["secretsmanager:GetSecretValue"]
     effect    = "Allow"
-    resources = [local.master_user_secret_arn]
+    resources = [local.master_user_secret_arn, data.aws_secretsmanager_secret.api_role.arn]
   }
 }
 
@@ -110,7 +110,18 @@ resource "aws_ecs_task_definition" "db_migrator" {
       # so nothing has to join them into the connection string, which a password's
       # characters could break. Since this is the master user, keep this task
       # one-off: a long-running host would hold on to a rotated password.
+      #
+      # The API's role goes by the names that the migrator's options read, since it
+      # creates that role, and gives it that password, on each run.
       secrets = [
+        {
+          name      = "ApiDatabaseRole__Password"
+          valueFrom = "${data.aws_secretsmanager_secret.api_role.arn}:password::"
+        },
+        {
+          name      = "ApiDatabaseRole__Username"
+          valueFrom = "${data.aws_secretsmanager_secret.api_role.arn}:username::"
+        },
         {
           name      = "PGPASSWORD"
           valueFrom = "${local.master_user_secret_arn}:password::"

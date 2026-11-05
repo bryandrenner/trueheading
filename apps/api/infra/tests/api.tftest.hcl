@@ -12,6 +12,19 @@ mock_provider "aws" {
     }
   }
 
+  mock_data "aws_db_instance" {
+    defaults = {
+      address = "b2c-starter-dev.abc123.us-east-1.rds.amazonaws.com"
+      db_name = "b2c_starter"
+    }
+  }
+
+  mock_data "aws_secretsmanager_secret" {
+    defaults = {
+      arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf"
+    }
+  }
+
   mock_data "aws_ecs_cluster" {
     defaults = {
       arn = "arn:aws:ecs:us-east-1:123456789012:cluster/b2c-starter-dev"
@@ -129,6 +142,16 @@ run "looks_up_the_database_by_name" {
   assert {
     condition     = data.aws_security_group.database.name == "b2c-starter-dev-database"
     error_message = "The database's security group should be looked up by the name that the database configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_db_instance.main.db_instance_identifier == "b2c-starter-dev"
+    error_message = "The instance should be looked up by the identifier that the database configuration gives it."
+  }
+
+  assert {
+    condition     = data.aws_secretsmanager_secret.api_role.name == "b2c-starter-dev-api-database-role"
+    error_message = "The secret should be looked up by the name that the database configuration gives it."
   }
 }
 
@@ -361,8 +384,22 @@ run "shapes_the_apis_task_for_the_deploy_workflow" {
     condition = {
       for variable in one(jsondecode(aws_ecs_task_definition.api.container_definitions)).environment :
       variable.name => variable.value
-    } == { OTEL_SERVICE_NAME = "api" }
-    error_message = "The container should name the API in its telemetry, without which it refuses to start, and leave ASP.NET Core's environment unset, so it runs as Production."
+      } == {
+      ConnectionStrings__database = "Host=b2c-starter-dev.abc123.us-east-1.rds.amazonaws.com;Port=5432;Database=b2c_starter;SSL Mode=Require;GSS Encryption Mode=Disable"
+      OTEL_SERVICE_NAME           = "api"
+    }
+    error_message = "The container should name the API in its telemetry and its database over TLS, without which it refuses to start, with no credentials in the connection string, and leave ASP.NET Core's environment unset, so it runs as Production."
+  }
+
+  assert {
+    condition = {
+      for secret in one(jsondecode(aws_ecs_task_definition.api.container_definitions)).secrets :
+      secret.name => secret.valueFrom
+      } == {
+      PGPASSWORD = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:password::"
+      PGUSER     = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:username::"
+    }
+    error_message = "ECS should inject the credentials of the API's own role, rather than the master user's, under the names that Npgsql reads."
   }
 
   assert {
@@ -394,8 +431,17 @@ run "lets_ecs_start_the_api_and_nothing_more" {
       ])) == toset([
       "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-api",
       "${aws_cloudwatch_log_group.api.arn}:*",
+      "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf",
     ])
-    error_message = "The task execution role should reach only the API's registry and log group."
+    error_message = "The task execution role should reach only the API's registry, its log group, and its role's secret."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for statement in data.aws_iam_policy_document.api_task_execution.statement :
+      statement.actions if contains(statement.actions, "secretsmanager:GetSecretValue")
+    ])) == toset(["secretsmanager:GetSecretValue"])
+    error_message = "The task execution role should only read the secret."
   }
 }
 

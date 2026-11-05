@@ -35,8 +35,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../libs/database/B2cStarter.Database.csproj" />
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
 </Project>

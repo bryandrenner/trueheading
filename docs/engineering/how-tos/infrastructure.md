@@ -49,7 +49,7 @@ An environment's infrastructure is split into layers by lifecycle: how often eac
 | 2     | [cost-alerts](../../../infra/cost-alerts)            | A nightly reminder while the NAT gateway or load balancer is up, and a daily budget           | It must outlive teardowns of the layers that cost the most, so that it can remind you to tear them down.                                                                                              |
 | 3     | [dns](../../../infra/dns)                            | The Route 53 zone for the base domain, and its ACM certificate                                | Recreating the zone gives it new name servers, which means redoing the manual delegation. It stays when the layers after it are torn down.                                                            |
 | 4     | [network](../../../infra/network)                    | The VPC, its subnets, and their route tables                                                  | It rarely changes, and everything after it sits in it. Nothing in it is charged by the hour, and the database keeps it in use, so it stays when the layers after the database are torn down.          |
-| 5     | [database](../../../infra/database)                  | The RDS instance, and a security group that admits nothing by itself                          | It holds data, so no other layer's plan or destroy can touch it. It stays when the layers after it are torn down, so its data survives.                                                               |
+| 5     | [database](../../../infra/database)                  | The RDS instance, a security group that admits nothing by itself, and the API role's secret   | It holds data, so no other layer's plan or destroy can touch it. It stays when the layers after it are torn down, so its data survives.                                                               |
 | 6     | [egress](../../../infra/egress)                      | The NAT gateway, its IP address, and the private subnets' route to it                         | The NAT gateway is one of the environment's largest fixed costs, so it's torn down apart from the network that the database needs.                                                                    |
 | 7     | [platform](../../../infra/platform)                  | The ECS cluster, the public ALB, and the web ACL                                              | Every deployable builds on it, and it outlives any one of them. The ALB is the other large fixed cost.                                                                                                |
 | 8     | [api](../../../apps/api/infra)                       | The API's ECR repository, its service, its access to the database, and the internal ALB       | Only the API needs them. It's applied after the database, which its security group rules reference.                                                                                                   |
@@ -248,7 +248,9 @@ The API's configuration also has an internal load balancer, reachable only from 
 
 The database is an RDS for PostgreSQL instance in the private subnets, with no public address. RDS generates its master credentials, and keeps them in Secrets Manager, so they're never in OpenTofu's state or outputs. Its security group admits nothing by itself. A deployable that uses the database adds an ingress rule from its tasks' security group, in its own configuration, so the API's and the DB migrator's tasks can reach it, and the public website's can't. RDS refuses connections without TLS, through its default `rds.force_ssl` parameter.
 
-The DB migrator is a one-off task, with no service. Before each rollout, the deploy workflow runs it, and goes on only if it exits with zero. ECS reads the master credentials from their secret when each task starts, so a rotated password needs no change anywhere.
+The API connects as its own role, `b2c_starter_api`, rather than the master user, so that row-level security applies to it. The `database` configuration keeps its credentials in a secret, `b2c-starter-<environment>-api-database-role`, as long-lived as the role, and with its password generated so that it's in neither OpenTofu's state nor a plan. To change the password, raise `api_role_password_version` in [api_role.tf](../../../infra/database/api_role.tf), apply `database`, then roll out `main`. Until the rollout, the API's running tasks keep their old password, and the role does too.
+
+The DB migrator is a one-off task, with no service. Before each rollout, the deploy workflow runs it, and goes on only if it exits with zero. It applies the migrations, then creates the API's role, or brings it up to date. ECS reads the master credentials from their secret when each task starts, so a rotated password needs no change anywhere.
 
 Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../../../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
@@ -268,7 +270,7 @@ Apply `egress`, with `npx nx apply infra-egress --no-tui`. It looks up the publi
 
 Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
-Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database's security group, and the DB migrator looks up the database and its security group. So each fails to plan until what it looks up is applied.
+Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database, its security group, and the API role's secret, and the DB migrator looks up the same three. So each fails to plan until what it looks up is applied.
 
 ### 3. Roll out the deployables
 
@@ -316,7 +318,7 @@ target_group=$(aws ecs describe-services --cluster b2c-starter-dev --services b2
 aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'TargetHealthDescriptions[].TargetHealth.State'
 ```
 
-It answers `["healthy"]`. The internal load balancer's name resolves only to private addresses, in the VPC's range, so nothing outside the VPC can reach it:
+It answers `["healthy"]`, which means that the API's `/health` reports healthy, so its role can reach the database. The internal load balancer's name resolves only to private addresses, in the VPC's range, so nothing outside the VPC can reach it:
 
 ```sh
 dig +short "$(just tofu apps/api/infra output -raw internal_load_balancer_dns_name)"
@@ -351,7 +353,11 @@ It answers with two rules, each on port `5432`, described as `PostgreSQL from th
 aws secretsmanager describe-secret --secret-id "$(just tofu infra/database output -raw master_user_secret_arn)" --query '{Name:Name,OwningService:OwningService,RotationEnabled:RotationEnabled}'
 ```
 
-Its `OwningService` is `rds`.
+Its `OwningService` is `rds`. The API's role has a secret of its own, which isn't RDS's, and this shows that it has a value, without revealing it:
+
+```sh
+aws secretsmanager list-secret-version-ids --secret-id "$(just tofu infra/database output -raw api_role_secret_arn)" --query 'Versions[?contains(VersionStages, `AWSCURRENT`)].CreatedDate'
+```
 
 ### 7. Confirm that a second apply of each changes nothing
 
@@ -365,7 +371,7 @@ Nothing outside the VPC can reach the database, so read what the DB migrator's t
 aws logs tail /ecs/b2c-starter-dev-db-migrator --since 1h
 ```
 
-The first run says `Applying migration`, naming each one, and a later run says `No migrations were applied. The database is already up to date.`. Each ends with `The database is up to date.`.
+The first run says `Applying migration`, naming each one, and a later run says `No migrations were applied. The database is already up to date.`. Each ends with `The database is up to date.`, by which point the API's role is up to date too.
 
 ## Checking the per-IP rate limit
 
@@ -448,7 +454,7 @@ Destroy configurations in the reverse of the order in [The configurations](#the-
 
 To cut `dev`'s cost while no one's using it, destroy each deployable's configuration, `platform`, and `egress`, and keep the rest: `dns`, so the delegation and the certificate survive, `cost-alerts`, so the reminders do too, and `database`, so its data survives, with the `network` it sits in. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
-The database goes on costing about $14 a month while `dev` is down, and AWS won't delete the network while the database is using it.
+The database goes on costing about $15 a month while `dev` is down, and AWS won't delete the network while the database is using it.
 
 > [!CAUTION]
 > Destroying `database` by hand deletes the instance's data and its automated backups, with no final snapshot. So does the [account split](../proposals/account-split-plan.md), which rebuilds `dev` from nothing, so keep nothing in `dev` that you can't lose. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#launch-readiness) decides.
@@ -480,12 +486,12 @@ If you do destroy `dns`, remove the base domain's NS records from the parent dom
 - **The web ACL** costs about $6 a month: $5 for the web ACL, and $1 for its one rule, both by the hour, plus $0.60 for each million requests it inspects. Its CloudWatch metrics are free. See [WAF's pricing](https://aws.amazon.com/waf/pricing/).
 - **Public IPv4 addresses** cost about $3.60 a month each. `dev` has three: the NAT gateway's, and the load balancer's, one per availability zone.
 - **The RDS instance,** a `db.t4g.micro` in one availability zone, costs about $12 a month, by the hour, and its 20 GB of gp3 storage about $2.30. Automated backups are free up to the size of its storage. See [RDS for PostgreSQL's pricing](https://aws.amazon.com/rds/postgresql/pricing/).
-- **The master credentials' secret** costs about $0.40 a month. See [Secrets Manager's pricing](https://aws.amazon.com/secrets-manager/pricing/).
+- **The two database secrets,** the master credentials' and the API role's, cost about $0.40 a month each. See [Secrets Manager's pricing](https://aws.amazon.com/secrets-manager/pricing/).
 - **The ECS cluster** is free. Its tasks are charged by the second, from [Fargate's pricing](https://aws.amazon.com/fargate/pricing/). The public website's and the API's tasks, one each, with 0.25 vCPU and 0.5 GB of memory on x86-64, cost about $9 a month each. The DB migrator's task, the same size, runs for under a minute per rollout, or a small fraction of a cent.
 - **CloudWatch Logs** charges about $0.50 for each gigabyte of the tasks' output, which it keeps for 7 days. At `dev`'s traffic, that's a few cents a month. See [CloudWatch's pricing](https://aws.amazon.com/cloudwatch/pricing/).
 - **ECR** charges about $0.10 a month for each gigabyte of images stored.
 
-So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of that is in `egress`, `platform`, and each deployable's configuration, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. Torn down, `dev` costs about $15 a month, for the database and the zone. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
+So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of that is in `egress`, `platform`, and each deployable's configuration, which is why the [cost alerts](#setting-up-the-cost-alerts) remind you to tear them down. Torn down, `dev` costs about $16 a month, for the database, its secrets, and the zone. The alerts themselves cost nothing at this scale: one schedule and a few state transitions a night, a few emails, and a budget without automated actions are all within AWS's free tiers.
 
 ## Troubleshooting
 
@@ -520,7 +526,11 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
   ```
 
 - **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../../../CONTRIBUTING.md#uncommon-tasks)).
-- **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME`** in their log group: its task definition lost the variable, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
+- **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME` or `Set ConnectionStrings__database`** in their log group: its task definition lost the variable, or hasn't gained it, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
+- **The DB migrator stops at once, with `Set ApiDatabaseRole__Username` or `Set ApiDatabaseRole__Password`** in its log group: its task definition hasn't gained the secret, which [apps/db-migrator/infra/task.tf](../../../apps/db-migrator/infra/task.tf) injects. Apply `database`, then that configuration, then roll out again.
+- **The API's log group shows `password authentication failed for user "b2c_starter_api"`:** the role's password differs from the one that the tasks read, such as after raising `api_role_password_version`, or restoring the database. Roll out `main`, which runs the DB migrator, then starts new tasks.
+- **The API's tasks keep being replaced while the database is down:** the load balancer's check of `/health` fails, and ECS replaces a task that fails it. That's the price of having that check gate each rollout, since a chiseled image can't run a container health check of its own. The tasks recover once the database does.
+- **A plan of `apps/api/infra` or `apps/db-migrator/infra` fails, saying it can't find the secret:** apply `database` first.
 - **The deploy workflow fails at `Migrate the database`, saying the DB migrator failed:** a migration failed, or the task couldn't reach the database, so no service changed, and the previous versions keep serving. The workflow's log says where its output is, in its log group, `/ecs/b2c-starter-dev-db-migrator`. Each migration runs in its own transaction, so the database stays at the last one that succeeded. Fix the migration in a new commit, and it runs when that commit lands. If a migration that failed had changes that PostgreSQL can't run in a transaction, check what it left, first. If the password is rejected, `apps/db-migrator/infra` may have been applied before the database was replaced: apply it again.
 - **The DB migrator's log shows `Failed executing DbCommand`, for `__EFMigrationsHistory`, though it exited with zero:** EF Core looks for its history table before creating it, so this comes once, on an empty database's first run, and is harmless.
 - **The deploy workflow fails at `Migrate the database`, saying the DB migrator's task stopped without running it:** ECS couldn't start the container, such as because it can't pull the image or read the secret, which `egress` being torn down would explain. Its reason is in the workflow's log.

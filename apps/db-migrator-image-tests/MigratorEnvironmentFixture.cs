@@ -37,6 +37,15 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     // RDS generates passwords that may too.
     private const string Password = "a;b=c d'e";
 
+    /// <summary>The name of the role that the API connects as.</summary>
+    public const string ApiRole = "b2c_starter_api";
+
+    /// <summary>
+    /// Its password, which has what would break a statement, if anything joined it into
+    /// one without quoting it.
+    /// </summary>
+    public const string ApiRolePassword = "f;g=h i'j";
+
     // Long enough for a cold pull of the image on a CI runner.
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
@@ -110,13 +119,46 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
         ).Trim();
 
     /// <summary>
+    /// Runs SQL in the database as the API's role, signing in with the password, over
+    /// TCP, as the API does, and returns how that went.
+    /// </summary>
+    internal async Task<ExternalCommand.Result> QueryAsApiRoleAsync(
+        string database,
+        string sql,
+        CancellationToken cancellationToken,
+        string password = ApiRolePassword
+    ) =>
+        await ExternalCommand.RunAsync(
+            "podman",
+            [
+                "exec",
+                "--env",
+                $"PGPASSWORD={password}",
+                PostgresId,
+                "psql",
+                "--host",
+                "127.0.0.1",
+                "-U",
+                ApiRole,
+                "-d",
+                database,
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-tAc",
+                sql,
+            ],
+            cancellationToken
+        );
+
+    /// <summary>
     /// Runs the image to completion against the database, and returns its exit
     /// code and output.
     /// </summary>
     public async Task<MigratorRun> RunMigratorAsync(
         string database,
         CancellationToken cancellationToken,
-        string password = Password
+        string password = Password,
+        string apiRolePassword = ApiRolePassword
     )
     {
         // In PostgreSQL's network namespace, so that it needs no network of its own,
@@ -136,6 +178,10 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
                 $"PGUSER={Username}",
                 "--env",
                 $"PGPASSWORD={password}",
+                "--env",
+                $"ApiDatabaseRole__Username={ApiRole}",
+                "--env",
+                $"ApiDatabaseRole__Password={apiRolePassword}",
                 MigratorImage,
             ],
             cancellationToken

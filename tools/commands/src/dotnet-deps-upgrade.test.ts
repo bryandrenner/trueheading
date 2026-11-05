@@ -186,6 +186,12 @@ describe('main', () => {
       '10.0.15',
       "the API's base image",
     ],
+    [
+      'Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore',
+      '10.0.14',
+      '10.0.15',
+      "the API's base image",
+    ],
   ])(
     'holds %s, and says why',
     (id, requestedVersion, latestVersion, movesWith) => {

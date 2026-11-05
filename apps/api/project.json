@@ -8,6 +8,12 @@
       "cache": false
     },
     "clean": {},
+    "database-test": {
+      "executor": "nx:noop",
+      "dependsOn": [
+        { "projects": ["api-database-tests"], "target": "database-test" }
+      ]
+    },
     "debug": {},
     "image-test": {
       "executor": "nx:noop",

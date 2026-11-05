@@ -134,6 +134,7 @@ describe('testing', () => {
   // delegates to it, so that a contributor needn't know where the suite is.
   it.each([
     ['api', 'test', 'api-tests'],
+    ['api', 'database-test', 'api-database-tests'],
     ['api', 'image-test', 'api-image-tests'],
     ['app-host', 'cross-host-test', 'app-host-tests'],
     ['database', 'test', 'database-tests'],
@@ -148,6 +149,7 @@ describe('testing', () => {
 
   // So that it fails naming the fix, rather than partway through the suite.
   it.each([
+    ['api-database-tests', 'database-test', ['machine-check', 'session-check']],
     ['api-image-tests', 'image-test', ['machine-check', 'session-check']],
     [
       'app-host-tests',

@@ -12,6 +12,10 @@ data "aws_security_group" "database" {
   vpc_id = data.aws_vpc.main.id
 }
 
+data "aws_secretsmanager_secret" "api_role" {
+  name = "${local.name_prefix}-api-database-role"
+}
+
 # From the network configuration.
 data "aws_vpc" "main" {
   tags = {

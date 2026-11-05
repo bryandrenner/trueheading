@@ -27,6 +27,12 @@ mock_provider "aws" {
     }
   }
 
+  mock_data "aws_secretsmanager_secret" {
+    defaults = {
+      arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf"
+    }
+  }
+
   mock_data "aws_security_group" {
     defaults = {
       id = "sg-0000000000000000e"
@@ -92,6 +98,17 @@ run "looks_up_the_database_by_name" {
   assert {
     condition     = data.aws_security_group.database.name == "b2c-starter-dev-database"
     error_message = "The database's security group should be looked up by the name that the database configuration gives it."
+  }
+}
+
+# A rename in the database configuration can't fail these, since its resources are
+# mocked, so this pins the name that its secret is looked up by.
+run "looks_up_the_api_roles_secret_by_name" {
+  command = plan
+
+  assert {
+    condition     = data.aws_secretsmanager_secret.api_role.name == "b2c-starter-dev-api-database-role"
+    error_message = "The secret should be looked up by the name that the database configuration gives it."
   }
 }
 
@@ -187,10 +204,12 @@ run "reads_the_credentials_from_rdss_secret_when_each_task_starts" {
       for secret in one(jsondecode(aws_ecs_task_definition.db_migrator.container_definitions)).secrets :
       secret.name => secret.valueFrom
       } == {
-      PGPASSWORD = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:password::"
-      PGUSER     = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:username::"
+      ApiDatabaseRole__Password = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:password::"
+      ApiDatabaseRole__Username = "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf:username::"
+      PGPASSWORD                = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:password::"
+      PGUSER                    = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf:username::"
     }
-    error_message = "ECS should inject the credentials from the secret in which RDS keeps them, under the names that Npgsql reads."
+    error_message = "ECS should inject the master user's credentials under the names that Npgsql reads, and the API role's under the names that the migrator's options read."
   }
 }
 
@@ -209,6 +228,7 @@ run "lets_ecs_start_the_task_and_nothing_more" {
       ])) == toset([
       "arn:aws:ecr:us-east-1:123456789012:repository/b2c-starter-db-migrator",
       "${aws_cloudwatch_log_group.db_migrator.arn}:*",
+      "arn:aws:secretsmanager:us-east-1:123456789012:secret:b2c-starter-dev-api-database-role-AbCdEf",
       "arn:aws:secretsmanager:us-east-1:123456789012:secret:rds!db-mock-AbCdEf",
     ])
     error_message = "The task execution role should reach only the DB migrator's registry and log group, and the database's secret."
