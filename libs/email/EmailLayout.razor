@@ -1,0 +1,70 @@
+@using System.Globalization
+@using System.Reflection
+@using System.Resources
+@*
+    The HTML document around every email's body. Some clients drop the `html` element,
+    such as webmail that shows the email inside its own page, so the body's container
+    repeats its language and direction, and announces itself as the email, as accessible
+    email guidance recommends.
+*@
+<!DOCTYPE html>
+<html lang="@Language" dir="@Direction">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@Template.Subject</title>
+</head>
+<body>
+    <div role="article" aria-roledescription="email" aria-label="@Template.Subject" lang="@Language" dir="@Direction">
+        @ChildContent
+    </div>
+</body>
+</html>
+
+@code {
+    /// <summary>The email whose body this is.</summary>
+    [Parameter, EditorRequired]
+    public EmailTemplate Template { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = default!;
+
+    // How the email's renderer learns its subject and plain-text part.
+    [CascadingParameter]
+    private EmailCapture? Capture { get; set; }
+
+    private string Language { get; set; } = "";
+
+    private string Direction { get; set; } = "";
+
+    protected override void OnParametersSet()
+    {
+        if (Capture is null)
+        {
+            throw new InvalidOperationException(
+                $"An {nameof(EmailLayout)} renders only through {nameof(IEmailSender)}."
+            );
+        }
+
+        Capture.Template = Template;
+        Language = LanguageOf(Template);
+        Direction = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
+    }
+
+    // In invariant globalization mode, as in every host's image, the culture has no name,
+    // and the copy is the template's assembly's neutral resources.
+    private static string LanguageOf(EmailTemplate template)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        if (!string.IsNullOrEmpty(culture.Name))
+        {
+            return culture.Name;
+        }
+
+        var assembly = template.GetType().Assembly;
+        return assembly.GetCustomAttribute<NeutralResourcesLanguageAttribute>()?.CultureName
+            ?? throw new InvalidOperationException(
+                $"Set NeutralLanguage in {assembly.GetName().Name}'s project, to the language of its email templates' copy."
+            );
+    }
+}

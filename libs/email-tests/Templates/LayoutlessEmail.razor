@@ -1,0 +1,10 @@
+@* A template that forgets its layout, to show that it can't be sent. *@
+@inherits EmailTemplate<string>
+
+<p>@Model</p>
+
+@code {
+    public override string Subject => "No layout";
+
+    public override string PlainText => Model;
+}

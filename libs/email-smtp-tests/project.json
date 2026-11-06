@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "email-smtp-tests",
+  "targets": {
+    "clean": {},
+    "smtp-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ]
+    }
+  }
+}

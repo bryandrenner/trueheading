@@ -20,6 +20,20 @@ var identityDatabase = postgres.AddDatabase(
     databaseName: "b2c_starter_identity"
 );
 
+// Every email that a host sends locally goes to Mailpit, which keeps it, rather than to
+// anyone's inbox. The dashboard links to its inbox, to read what was sent. It's pinned by
+// tag and digest, as in the email library's SMTP tests, so update them together. See
+// "Read the email that the hosts send", in CONTRIBUTING.md.
+builder
+    .AddContainer("mailpit", "axllent/mailpit", "v1.33.0")
+    .WithImageRegistry("docker.io")
+    .WithImageSHA256("9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231")
+    .WithHttpEndpoint(targetPort: 8025, name: "http")
+    .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp")
+    .WithUrlForEndpoint("http", url => url.DisplayText = "Inbox")
+    .WithUrlForEndpoint("smtp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
+    .WithHttpHealthCheck("/readyz", endpointName: "http");
+
 // The roles that the API and the identity host connect as, which the DB migrator
 // creates, as when deployed, so that neither can do anything here that it couldn't do
 // there. Superusers and tables' owners skip row-level security, which would hide a

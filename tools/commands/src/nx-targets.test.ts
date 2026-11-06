@@ -196,6 +196,8 @@ describe('testing', () => {
     ['app-host', 'cross-host-test', 'app-host-tests'],
     ['database', 'test', 'database-tests'],
     ['db-migrator', 'image-test', 'db-migrator-image-tests'],
+    ['email', 'test', 'email-tests'],
+    ['email', 'smtp-test', 'email-smtp-tests'],
     ['service-defaults', 'test', 'service-defaults-tests'],
     ['web-client', 'test', 'web-client-tests'],
     ['web-client', 'image-test', 'web-client-image-tests'],
@@ -210,6 +212,7 @@ describe('testing', () => {
   it.each([
     ['api-database-tests', 'database-test', ['machine-check', 'session-check']],
     ['api-image-tests', 'image-test', ['machine-check', 'session-check']],
+    ['email-smtp-tests', 'smtp-test', ['machine-check', 'session-check']],
     [
       'app-host-tests',
       'cross-host-test',
@@ -254,6 +257,14 @@ describe('testing', () => {
 
     expect(justfile).toMatch(
       /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bcomponent-test\b/m,
+    )
+  })
+
+  it('runs the SMTP tests only with everything else', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+
+    expect(justfile).toMatch(
+      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bsmtp-test\b/m,
     )
   })
 

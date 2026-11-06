@@ -87,7 +87,7 @@ Sign-up, sign-in, and tenancy, locally:
 | #   | Story                                                                                                        | For                                | Depends on |
 | --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ---------- |
 | 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                  | Contributing developers            | 19         |
-| 25  | [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                                 | Contributing developers            | 14         |
+| 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                        | Contributing developers            | 14         |
 | 26  | [Prove an email with a link or a code](#26-prove-an-email-with-a-link-or-a-code)                             | Visitors                           | 21, 24, 25 |
 | 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 23, 26     |
 | 28  | [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
@@ -230,20 +230,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 25. Send email locally through Mailpit
 
-As a contributing developer, I want the product's email delivered to Mailpit when it runs locally, so that I can read every email it sends, and send none for real.
-
-Acceptance:
-
-- When I run `just start`, then the AppHost starts Mailpit, and the Aspire dashboard links to its inbox.
-- A shared library sends email with MailKit over SMTP, with its server and sender from options validated at startup.
-- Each email is a Razor component template, rendered with `HtmlRenderer`, with a plain-text part. Its HTML is semantic, and declares its language.
-- A component test sends an email to a Mailpit container and reads it back through Mailpit's API, as a working example.
-- Given the SMTP server refuses or times out, then the sender logs it with a stable `EventId`, and its caller gets a problem it can show, rather than an unhandled exception.
-
-Notes:
-
-- Writing the copy in `.resx` resources from the start saves the [localization epic](upcoming-epics.md#localization) a rewrite.
-- Nothing retries a failed send until the worker takes over sending.
+✅ Done: `just start` runs Mailpit, and the Aspire dashboard links to its inbox. The [email library](../libs/email) sends email with MailKit, through `IEmailSender`, which `AddEmail` registers, with the SMTP server, its encryption, the sender, and a timeout from `Email__…` settings, validated at startup. Encryption requires STARTTLS unless set otherwise, so a host that sends to Mailpit, which offers no TLS, sets it to `None`. Each email is a Razor component deriving from `EmailTemplate<TModel>`, with its copy in a `.resx` beside it, rendered with `HtmlRenderer` inside `EmailLayout`, which declares its language and direction on the document and on the body's container, since some clients drop the `html` element. The template's `Subject` and `PlainText` are abstract, so leaving either out fails the build. If the server refuses the email, can't be reached, or doesn't answer within the timeout, the sender logs a warning with a stable `EventId`, and returns `EmailSendResult.NotSent`, holding a `503` problem whose `code` is `emailNotSent`. Its fast tests drive those failures with a stand-in server, on the loopback interface, and a fake clock. The SMTP tests, in [`libs/email-smtp-tests`](../libs/email-smtp-tests), send an email to Mailpit in a container, and read it back through its API, in a new `smtp-test` target that runs only in `CI=true just verify`. No host sends email yet.
 
 ### Sign-in
 
@@ -267,6 +254,7 @@ Notes:
 - Build the link and the code on Identity's token providers (see [Back end](engineering/technical-spec.md#back-end)).
 - Binding the code to the browser that asked, through a cookie set when it asked, makes a code worthless to anyone who reads it over my shoulder without that browser.
 - Without a client asking it to sign someone in, the identity host shows a plain "You're signed in" page. The web client becomes that client in the next story.
+- The identity host is the first to send email. Register it with `AddEmail`, and have the AppHost give it Mailpit's `smtp` endpoint, with `Email__SmtpHost`, `Email__SmtpPort`, and `Email__SmtpSecurity=None`, and a sender, as [SendingTests](../libs/email-smtp-tests/SendingTests.cs) configures one. Its component, database, and image tests then need those settings too, since it stops at startup without them.
 - A signed-out authorization request is already sent to `/sign-in`, with the request to return to, by [`IdentityStoreExtensions.SignInPath`](../apps/identity/IdentityStoreExtensions.cs). Until this story, the identity host's database tests stand in for signing in with [`TestSignIn`](../apps/identity-database-tests/TestSignIn.cs), which the real sign-in can then replace in the tests that use it.
 
 #### 27. Sign in to the web client

@@ -52,6 +52,15 @@
   <Folder Name="/libs/database-tests/">
     <Project Path="libs/database-tests/B2cStarter.Database.Tests.csproj" />
   </Folder>
+  <Folder Name="/libs/email/">
+    <Project Path="libs/email/B2cStarter.Email.csproj" />
+  </Folder>
+  <Folder Name="/libs/email-smtp-tests/">
+    <Project Path="libs/email-smtp-tests/B2cStarter.Email.Smtp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/libs/email-tests/">
+    <Project Path="libs/email-tests/B2cStarter.Email.Tests.csproj" />
+  </Folder>
   <Folder Name="/libs/service-defaults/">
     <Project Path="libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </Folder>

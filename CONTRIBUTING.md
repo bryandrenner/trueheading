@@ -48,7 +48,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    | Tool                                                     | What needs it                                                                                                                                                                                     | Required version                                                                                       |
    | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
    | [Nx](https://nx.dev/docs/getting-started/installation)   | Running a project's commands as `nx <target> <project>`. Install it with `npm install --global nx`, again after changing Node with a version manager. It runs the repository's own version of Nx. | Any recent version                                                                                     |
-   | [Podman](https://podman.io/docs/installation)            | `just start`, which runs PostgreSQL in a container, and `CI=true just verify`, which runs the security scanners and OpenTofu checks from their images                                             |                                                                                                        |
+   | [Podman](https://podman.io/docs/installation)            | `just start`, which runs PostgreSQL and Mailpit in containers, and `CI=true just verify`, which runs the security scanners and OpenTofu checks from their images                                  |                                                                                                        |
    | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                                                                                                            | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
    | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just verify`, and applying infrastructure                                                                                         | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
    | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                                                                                                            | 2                                                                                                      |
@@ -63,7 +63,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    On Linux, Podman runs containers without a virtual machine, so skip that step.
 
-   [Testcontainers](https://dotnet.testcontainers.org/), which the API's database tests use, looks for Docker's API rather than the `podman` command. If those tests fail to find a Docker endpoint, point it at Podman's socket, in your shell's profile:
+   [Testcontainers](https://dotnet.testcontainers.org/), which the database tests and the email library's SMTP tests use, looks for Docker's API rather than the `podman` command. If those tests fail to find a Docker endpoint, point it at Podman's socket, in your shell's profile:
 
    ```sh
    export DOCKER_HOST="unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
@@ -165,7 +165,7 @@ Docker Hub rate-limits the VM's shared address, so the setup has Docker pull Doc
 just start
 ```
 
-This restores dependencies, checks that the workstation, the checkout, and the session are ready, then builds and starts the Aspire AppHost, which starts PostgreSQL in a container, runs the DB migrator to completion, and only then starts the hosts that use the database. It starts every host, listed in [Deployables](#deployables), and reloads them when files change. The web client starts once the API reports healthy. If the DB migrator fails, neither the API nor the identity host starts, and the dashboard shows the DB migrator's output. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just run` does the same. If a check fails, it names the fix, such as `just session-up` when the Podman machine is stopped.
+This restores dependencies, checks that the workstation, the checkout, and the session are ready, then builds and starts the Aspire AppHost, which starts PostgreSQL and Mailpit in containers, runs the DB migrator to completion, and only then starts the hosts that use the database. It starts every host, listed in [Deployables](#deployables), and reloads them when files change. The web client starts once the API reports healthy. If the DB migrator fails, neither the API nor the identity host starts, and the dashboard shows the DB migrator's output. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. `just run` does the same. If a check fails, it names the fix, such as `just session-up` when the Podman machine is stopped.
 
 Nx and Aspire have separate jobs here. `just start` runs `nx start app-host`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Every host has its own `start` target, to run alone, so don't run `nx run-many -t start`, which would start each host a second time, beside the AppHost's.
 
@@ -195,7 +195,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the API's database tests, which start PostgreSQL, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -324,6 +324,7 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [apps/web-client-image-tests/](apps/web-client-image-tests)   | Tests of the web client's image, which run it with Podman, through [WebClientContainerFixture](apps/web-client-image-tests/WebClientContainerFixture.cs).                                                                                                                                                                                                                                                                             |
 | [libs/](libs)                                                 | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                                                                   |
 | [libs/api-client/](libs/api-client)                           | The API's TypeScript client. [internal.gen.ts](libs/api-client/src/internal.gen.ts) is generated from the API's `internal` OpenAPI document, so commit it with the change. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                     |
+| [libs/email/](libs/email)                                     | Sending email: [IEmailSender](libs/email/IEmailSender.cs), which `AddEmail` registers, and [EmailLayout](libs/email/EmailLayout.razor), around each template. See [Uncommon tasks](#uncommon-tasks). Its tests are in `libs/email-tests/`, and its tests against Mailpit in [libs/email-smtp-tests/](libs/email-smtp-tests).                                                                                                          |
 | [libs/database/](libs/database)                               | The product's database: [ProductDbContext](libs/database/ProductDbContext.cs), and its migrations, in `Migrations/`.                                                                                                                                                                                                                                                                                                                  |
 | [libs/identity-store/](libs/identity-store)                   | The identity host's database: [IdentityStoreDbContext](libs/identity-store/IdentityStoreDbContext.cs), with Identity's and OpenIddict's tables, and its migrations, in `Migrations/`.                                                                                                                                                                                                                                                 |
 | [libs/ui/](libs/ui)                                           | Every GUI's shared parts: design tokens, in `src/styles/globals.css`, components, in `src/components/`, and Storybook, in `.storybook/`. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                       |
@@ -358,6 +359,7 @@ Conventions:
 - In a SPA, data from the API comes through TanStack Query, from a `queryOptions` that calls the API client, as [greeting-query.ts](apps/web-client-spa/src/greeting-query.ts) does, and a page shows its loading and failed states, as [home-page.tsx](apps/web-client-spa/src/pages/home-page.tsx) does. A component test stands in for the BFF with [stubApi](apps/web-client-spa/test/support/stub-api.ts).
 - A test that runs a deployable's image ends in `.image.test.ts`, which puts it in the `image` Vitest project, run by the `image-test` target, rather than the `unit` project, run by `test`.
 - A .NET deployable's tests against a real database go in a sibling project named for it with a `-database-tests` suffix, such as `apps/api-database-tests/`, whose project name ends in `.Database.Tests`. Its test target is named `database-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`, which starts no container.
+- A .NET library's tests against a real SMTP server go in a sibling project named for it with an `-smtp-tests` suffix, such as `libs/email-smtp-tests/`, whose project name ends in `.Smtp.Tests`. Its test target is named `smtp-test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`, as the database tests do.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true just verify`, but not `just verify`. Its `project.json` makes it depend on the deployable's `package` target.
 - A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `machine-check`, `repo-check`, and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `just clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
@@ -370,6 +372,7 @@ Conventions:
 - Every host is registered in the AppHost, in the same change that adds it, so `just start` runs everything.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](apps/api/Program.cs) does. A host binds its own settings with `AddValidatedOptions`, so that a missing one stops it at startup.
 - Each API operation is mapped in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, as [Program.cs](apps/api/Program.cs) does. An operation with no group name is in neither document. Handlers return `TypedResults`, so their responses are in the documents too.
+- Each email is a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, and takes its copy from a `.resx` file beside it, through an injected `IStringLocalizer`, as [WelcomeEmail.razor](libs/email-smtp-tests/Templates/WelcomeEmail.razor) does. Its project sets `NeutralLanguage`, the language that the email declares.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
 - A test of a behavior that spans hosts goes in [apps/app-host-tests/](apps/app-host-tests), where it starts the AppHost through [AppHostFixture](apps/app-host-tests/AppHostFixture.cs), as [ApiTests](apps/app-host-tests/ApiTests.cs) does. It calls each host's `http` endpoint, and so does each health check in the AppHost, since the HTTPS development certificate isn't trusted on Linux, such as on CI's runners.
@@ -523,6 +526,7 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests      | `machine-check`                                |
 | `npx nx component-test <project>` | A SPA's component tests, in a browser                  | `machine-check`                                |
 | `npx nx database-test <project>`  | Tests against a real database                          | `machine-check`, `session-check`               |
+| `npx nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit              | `machine-check`, `session-check`               |
 | `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
 | `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
 | `npx nx cross-host-test app-host` | Cross-host tests                                       | `machine-check`, `repo-check`, `session-check` |
@@ -538,6 +542,7 @@ npx nx test public-website
 npx nx test api
 npx nx test database
 npx nx test identity
+npx nx test email
 ```
 
 These are performed as a part of `just verify` and `CI=true just verify`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
@@ -628,6 +633,25 @@ npx nx database-test identity
 ```
 
 This is performed as a part of `CI=true just verify`, but not `just verify`, as the API's are. Each test class starts PostgreSQL in a container, migrates it, and hosts the identity host against it, with a test client registered. Until the sign-in UI exists, a test signs in by naming an identity's ID in a request header, through [TestSignIn](apps/identity-database-tests/TestSignIn.cs), which takes the place of the identity host's cookie. In VS Code, the **identity: database tests** configuration debugs it.
+
+**Run the email library's SMTP tests:**
+
+```sh
+npx nx smtp-test email
+```
+
+This is performed as a part of `CI=true just verify`, but not `just verify`, since each test class starts Mailpit in a container, through Testcontainers. Each sends an email as a host would, through `AddEmail`, then reads it back through [Mailpit's API](https://mailpit.axllent.org/docs/api-v1/), with [MailpitFixture](libs/email-smtp-tests/MailpitFixture.cs). In VS Code, the **email: SMTP tests** configuration debugs it. What a caller gets when the server refuses an email, or doesn't answer, is tested without a container, in `npx nx test email`, against a stand-in server.
+
+**Read the email that the hosts send:**
+
+While `just start` runs, every email the hosts send goes to Mailpit, which keeps it, rather than to anyone's inbox. Open the **mailpit** resource's **Inbox** link from the Aspire dashboard. Mailpit keeps nothing once the AppHost stops. The cross-host tests run a Mailpit of their own.
+
+**Send an email:**
+
+1. Add its template, a Razor component that derives from `EmailTemplate<TModel>`, where the model holds what varies from one email to the next, such as a link. Render its body inside an `EmailLayout`, in semantic HTML, such as a heading and paragraphs, and implement its `Subject` and `PlainText`, writing out each link in the plain text. See [WelcomeEmail.razor](libs/email-smtp-tests/Templates/WelcomeEmail.razor).
+2. Put its copy in a `.resx` file of the same name beside it, and read it through an injected `IStringLocalizer` of the template's type. Say what each placeholder holds in the entry's comment.
+3. In the host, call `builder.Services.AddEmail(builder.Configuration.GetSection(EmailOptions.SectionName))`, and give it `Email__SmtpHost`, `Email__SmtpPort`, `Email__SenderAddress`, and `Email__SenderName`, without which it stops at startup, naming the one that's missing. Locally, the AppHost points it at Mailpit's `smtp` endpoint, with `Email__SmtpSecurity=None`, since Mailpit offers no TLS. Elsewhere, leave it at its default, `StartTls`. `Email__Timeout` bounds how long a send takes, 10 seconds by default.
+4. Send it with `IEmailSender.SendAsync<TTemplate, TModel>`, and answer `EmailSendResult.NotSent` with its problem, such as with `TypedResults.Problem(notSent.Problem)`. Nothing retries it. The sender has logged why, with a warning.
 
 **Run the cross-host tests:**
 
@@ -887,6 +911,10 @@ Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and 
 **Upgrade PostgreSQL:**
 
 Locally, and in the tests that run it, PostgreSQL is the image pinned by tag and digest in [the AppHost](apps/app-host/AppHost.cs), [ApiDatabaseFixture](apps/api-database-tests/ApiDatabaseFixture.cs), [ApiContainerFixture](apps/api-image-tests/ApiContainerFixture.cs), [MigratorEnvironmentFixture](apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs), and [IdentityDatabaseFixture](apps/identity-database-tests/IdentityDatabaseFixture.cs). In `dev`, it's `postgres_major_version` in [infra/database/dev.tfvars](infra/database/dev.tfvars). Update them together, and [a test](tools/commands/src/database-version-pins.test.ts) fails if their major versions differ. A new major version can't read the old one's data, so [discard the local database](#uncommon-tasks).
+
+**Upgrade Mailpit:**
+
+Mailpit's image is pinned by tag and digest in [the AppHost](apps/app-host/AppHost.cs) and [MailpitFixture](libs/email-smtp-tests/MailpitFixture.cs). Update them together, and [a test](tools/commands/src/mailpit-version-pins.test.ts) fails if they differ.
 
 **Upgrade CSharpier:**
 

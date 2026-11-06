@@ -87,7 +87,8 @@
       "exclude": [
         "apps/app-host-tests/**",
         "apps/*-database-tests/**",
-        "apps/*-image-tests/**"
+        "apps/*-image-tests/**",
+        "libs/*-smtp-tests/**"
       ],
       "options": {
         "restore": {
@@ -206,6 +207,43 @@
         },
         "test": {
           "targetName": "database-test",
+          "cache": false
+        }
+      }
+    },
+    {
+      "plugin": "@nx/dotnet",
+      "include": ["libs/*-smtp-tests/**"],
+      "options": {
+        "restore": {
+          "dependsOn": [
+            "^restore",
+            { "projects": ["commands"], "target": "machine-check" }
+          ],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "build": {
+          "dependsOn": [
+            "restore",
+            "^build",
+            { "projects": ["commands"], "target": "machine-check" }
+          ],
+          "configurations": {
+            "ci": {
+              "env": {
+                "CI": "true"
+              }
+            }
+          }
+        },
+        "test": {
+          "targetName": "smtp-test",
           "cache": false
         }
       }

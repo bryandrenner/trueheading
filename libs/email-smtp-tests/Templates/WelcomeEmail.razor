@@ -1,0 +1,20 @@
+@inherits EmailTemplate<WelcomeEmail.Content>
+@inject IStringLocalizer<WelcomeEmail> Copy
+
+<EmailLayout Template="this">
+    <h1>@Copy["Greeting", Model.Name]</h1>
+    <p><a href="@Model.Link">@Copy["Action"]</a></p>
+</EmailLayout>
+
+@code {
+    public sealed record Content(string Name, Uri Link);
+
+    public override string Subject => Copy["Subject"];
+
+    public override string PlainText =>
+        $"""
+        {Copy["Greeting", Model.Name]}
+
+        {Copy["Action"]}: {Model.Link}
+        """;
+}

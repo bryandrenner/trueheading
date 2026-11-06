@@ -115,6 +115,21 @@
     },
     {
       // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
+      "name": "email: tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/libs/email-tests/B2cStarter.Email.Tests.csproj"
+    },
+    {
+      // Starts Mailpit in a container, through Testcontainers. To debug the test at
+      // the cursor, use C# Dev Kit's gutter icons instead.
+      "name": "email: SMTP tests",
+      "type": "dotnet",
+      "request": "launch",
+      "projectPath": "${workspaceFolder}/libs/email-smtp-tests/B2cStarter.Email.Smtp.Tests.csproj"
+    },
+    {
+      // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
       "name": "identity-store: tests",
       "type": "dotnet",
       "request": "launch",
