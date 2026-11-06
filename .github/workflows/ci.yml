@@ -33,9 +33,20 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
 
+      # When the machine's network changes, Chromium drops the requests it has
+      # open, even to localhost, with ERR_NETWORK_CHANGED, so a browser test's
+      # page can fail to start. This records each change, and when, until the
+      # job ends.
+      - name: Record network changes
+        run: ip -ts monitor link address route > "$RUNNER_TEMP/network-changes.log" 2>&1 &
+
       - name: Run all checks
         run: just verify
         env:
           # TFLint downloads its AWS ruleset from GitHub, which rate-limits
           # anonymous requests from shared runners.
           GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Show network changes
+        if: failure()
+        run: cat "$RUNNER_TEMP/network-changes.log"
