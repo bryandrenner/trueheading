@@ -1,16 +1,63 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace B2cStarter.Identity.Image.Tests;
 
 /// <summary>
 /// The identity host's image, run as a deployment would run it: outside Development,
-/// with its certificates from its settings. How the host behaves is covered by the
-/// component tests, in <c>apps/identity-tests</c>.
+/// with its certificates from its settings, and holding the sign-in UI's real production
+/// build. How the host behaves is covered by the component tests, in
+/// <c>apps/identity-tests</c>.
 /// </summary>
-public sealed class IdentityImageTests(IdentityContainerFixture identity)
+public sealed partial class IdentityImageTests(IdentityContainerFixture identity)
     : IClassFixture<IdentityContainerFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData("/sign-in")]
+    [InlineData("/no/such/route")]
+    public async Task Route_GetsTheSignInUi(string path)
+    {
+        using var client = identity.CreateHttpClient();
+
+        using var response = await client.GetAsync(path, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(
+            """<div id="root">""",
+            await response.Content.ReadAsStringAsync(CancellationToken)
+        );
+    }
+
+    [Fact]
+    public async Task EveryFileThePageNames_IsServedFromTheBuild()
+    {
+        using var client = identity.CreateHttpClient();
+        var document = await client.GetStringAsync("/sign-in", CancellationToken);
+
+        var assets = AssetReference().Matches(document).Select(match => match.Groups[1].Value);
+
+        Assert.NotEmpty(assets);
+        foreach (var asset in assets)
+        {
+            using var response = await client.GetAsync(asset, CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+    }
+
+    // In Production, rather than the relaxed policy that the Vite dev server needs.
+    [Fact]
+    public async Task SignInPage_CarriesARestrictiveContentSecurityPolicy()
+    {
+        using var client = identity.CreateHttpClient();
+
+        using var response = await client.GetAsync("/sign-in", CancellationToken);
+
+        var policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("script-src 'self';", policy);
+        Assert.DoesNotContain("unsafe-inline", policy);
+    }
 
     [Fact]
     public async Task Processes_RunAsANonRootUser()
@@ -71,4 +118,7 @@ public sealed class IdentityImageTests(IdentityContainerFixture identity)
         Assert.NotEqual(0, result.ExitCode);
         Assert.Contains(missing, result.Output, StringComparison.Ordinal);
     }
+
+    [GeneratedRegex("""(?:src|href)="(/assets/[^"]+)"[^>]*>""")]
+    private static partial Regex AssetReference();
 }

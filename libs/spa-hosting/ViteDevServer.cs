@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Yarp.ReverseProxy.Transforms;
 
 namespace B2cStarter.SpaHosting;
 
@@ -27,25 +28,27 @@ internal static class ViteDevServer
     {
         var url = app.Services.GetRequiredService<IOptions<ViteDevServerOptions>>().Value.Url;
 
-        // On starting, as the service defaults do, so that it survives a failed
-        // request's response being cleared. Being registered later, this runs before
-        // theirs, which leaves what's already set.
-        app.Use(
-            (context, next) =>
-            {
-                context.Response.OnStarting(() =>
+        // Only on what comes from the dev server, as outside Development only the SPA's
+        // page gets them, so that the host's own endpoints keep the service defaults'
+        // stricter headers. YARP runs a response transform even when the dev server
+        // didn't answer, and the problem that the host answers with then keeps them too.
+        app.MapForwarder(
+            "{**path}",
+            url,
+            transforms =>
+                transforms.AddResponseTransform(transform =>
                 {
+                    if (transform.ProxyResponse is null)
+                    {
+                        return ValueTask.CompletedTask;
+                    }
+
                     PageSecurityHeaders.Set(
-                        context.Response,
+                        transform.HttpContext.Response,
                         PageSecurityHeaders.ContentSecurityPolicyForDevelopment
                     );
-                    return Task.CompletedTask;
-                });
-
-                return next(context);
-            }
+                    return ValueTask.CompletedTask;
+                })
         );
-
-        app.MapForwarder("{**path}", url);
     }
 }

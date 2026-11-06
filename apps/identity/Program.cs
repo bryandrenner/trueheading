@@ -1,11 +1,13 @@
 using B2cStarter.Identity;
 using B2cStarter.ServiceDefaults;
+using B2cStarter.SpaHosting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddIdentityStore();
 builder.AddOidcServer();
 builder.AddOidcClientRegistration();
+builder.AddSpaHosting();
 
 var app = builder.Build();
 app.UseServiceDefaults();
@@ -15,5 +17,9 @@ app.UseServiceDefaults();
 app.UseAuthentication();
 
 app.MapOidcEndpoints();
+
+// The sign-in UI, at every path that the identity host doesn't serve itself, such as
+// `/sign-in`.
+app.MapSpa();
 
 app.Run();

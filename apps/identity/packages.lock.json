@@ -392,6 +392,11 @@
           "Polly.Core": "8.4.2"
         }
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "ne1843evDugl0md7Fjzy6QjJrzsjh46ZKbhf8GwBXb5f/gw97J4bxMs0NQKifDuThh/f0bZ0e62NPl1jzTuRqA=="
+      },
       "b2cstarter.identitystore": {
         "type": "Project",
         "dependencies": {
@@ -411,6 +416,13 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.20.1, )",
           "OpenTelemetry.Instrumentation.Http": "[1.20.1, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.20.1, )"
+        }
+      },
+      "b2cstarter.spahosting": {
+        "type": "Project",
+        "dependencies": {
+          "B2cStarter.ServiceDefaults": "[1.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
       "EFCore.NamingConventions": {
@@ -514,6 +526,15 @@
         "contentHash": "1ngVOV2ZYqFy38g2g+vZ50poeF66GJtinITBDB7TNRP4fmrDxYYyPfs1uGrPHkhJJRV5I7mElPFOctvlatu41w==",
         "dependencies": {
           "OpenTelemetry.Api": "[1.20.1, 2.0.0)"
+        }
+      },
+      "Yarp.ReverseProxy": {
+        "type": "CentralTransitive",
+        "requested": "[2.3.0, )",
+        "resolved": "2.3.0",
+        "contentHash": "gxtkN3a+9biu9V9Zd5NaTO6VZWXAnS2mhQ0R/VXmSPoTuiQNZsakKikrKpDtKxrL5nUYzbRsHtl40WNq+ZBKKg==",
+        "dependencies": {
+          "System.IO.Hashing": "8.0.0"
         }
       }
     }

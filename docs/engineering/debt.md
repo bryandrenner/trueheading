@@ -12,3 +12,9 @@ Found with the identity host's image tests, and reproduced with the API's image.
 ## Identity's passkeys aren't in the identity store
 
 `IdentityStoreDbContext` derives from Identity's `IdentityUserContext` with two type arguments, which leaves out the passkey table that .NET 10's schema version 3 adds. Supporting passkeys means moving to the base class that takes a passkey type, and adding a migration. No epic plans passkeys yet.
+
+## A DB migrator image test hides why its first run failed
+
+`DbMigratorImageTests.SecondRun_AppliesNothing` ignores the exit code of the migrator's first run. Under the load of `CI=true just verify`, which runs every image's tests at once, that run has been seen to fail, and the test then reports only that `__EFMigrationsHistory` doesn't exist. It passed on rerunning, so the cause wasn't found.
+
+- **Fix:** assert that the first run exits `0`, with its output in the message, as the second run's assertion does, so that the next failure says why.

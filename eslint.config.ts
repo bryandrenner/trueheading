@@ -14,7 +14,7 @@ export default defineConfig([
   includeIgnoreFile(gitignorePath, { gitignoreResolution: true }),
   // TanStack Router's plugin, and openapi-typescript, write these.
   globalIgnores([
-    'apps/web-client-spa/src/routeTree.gen.ts',
+    'apps/*-spa/src/routeTree.gen.ts',
     'libs/api-client/src/*.gen.ts',
   ]),
   {

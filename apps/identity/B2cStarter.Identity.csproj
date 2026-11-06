@@ -19,5 +19,11 @@
   <ItemGroup>
     <ProjectReference Include="../../libs/identity-store/B2cStarter.IdentityStore.csproj" />
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../libs/spa-hosting/B2cStarter.SpaHosting.csproj" />
   </ItemGroup>
+  <!-- The sign-in UI's production build, which `nx package identity` builds first. -->
+  <PropertyGroup>
+    <SpaBuildDirectory>$(MSBuildProjectDirectory)/../identity-spa/dist/</SpaBuildDirectory>
+  </PropertyGroup>
+  <Import Project="../../libs/spa-hosting/SpaBuild.targets" />
 </Project>

@@ -88,14 +88,15 @@ Sign-up, sign-in, and tenancy, locally:
 | --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ---------- |
 | 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                  | Contributing developers            | 19         |
 | 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                        | Contributing developers            | 14         |
-| 26  | [Prove an email with a link or a code](#26-prove-an-email-with-a-link-or-a-code)                             | Visitors                           | 21, 24, 25 |
-| 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 23, 26     |
+| 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                    | Contributing developers            | 21, 24     |
+| 26b | [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                            | Visitors                           | 25, 26a    |
+| 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 23, 26b    |
 | 28  | [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
 | 29  | [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
 | 30  | [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
 | 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
 | 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
-| 33  | [Block bots and disposable email before sending any](#33-block-bots-and-disposable-email-before-sending-any) | Operators                          | 26         |
+| 33  | [Block bots and disposable email before sending any](#33-block-bots-and-disposable-email-before-sending-any) | Operators                          | 26b        |
 | 34  | [Seed demo users](#34-seed-demo-users)                                                                       | Contributing developers            | 30         |
 
 The BusinessItem exemplar, locally:
@@ -234,15 +235,18 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Sign-in
 
-#### 26. Prove an email with a link or a code
+#### 26a. Serve the identity host's sign-in UI
+
+✅ Done: the identity host serves its sign-in UI, a React SPA in [`apps/identity-spa`](../apps/identity-spa), built from `ui`, with FormatJS messages and React Compiler on, through [`libs/spa-hosting`](../libs/spa-hosting), which a prerequisite change extracted from the web client's BFF. `just start` runs its Vite dev server, which the identity host forwards to, hot reload included, and outside Development it serves the production build, with the same restrictive Content Security Policy as the web client. For now, `/sign-in` shows a placeholder. Every path outside the OIDC endpoints' goes to the UI, while an unknown path under `/connect/` or `/.well-known/` stays a `404`. In Development, only what comes from a Vite dev server gets a page's relaxed policy, so that each host's own endpoints keep the restrictive one. The image holds the UI's build, and is built, tested, and scanned in CI, but not rolled out.
+
+#### 26b. Prove an email with a link or a code
 
 As a visitor, I want to continue with my email and prove I own it with a link or a code, so that I can sign up or sign in without a password.
 
 Acceptance:
 
-- The identity host serves its React UI, built from `ui`, with a restrictive Content Security Policy. `just start` runs its Vite dev server, with hot reloading, and outside development the host serves the production build.
 - Given I enter an email and continue, then I'm told to check my email. The response is the same, and takes the same time, whether or not the email has an identity.
-- Mailpit receives an email with a link and a 6-digit code. The link signs in the browser that opens it. The code signs in the browser where I type it, and only the browser that asked for it.
+- Mailpit receives an email with a link and a 6-digit code. The link opens a page that signs in the browser that opened it once I confirm. The code signs in the browser where I type it, and only the browser that asked for it.
 - Each link and code works once, expires after 15 minutes, and stops working when a newer email is requested.
 - Given I type a wrong code 5 times, then that code stops working, and I'm told to ask for a new email.
 - Emails to one address, and requests from one IP, are limited, so that the form can't flood an inbox.
@@ -251,11 +255,13 @@ Acceptance:
 
 Notes:
 
-- Build the link and the code on Identity's token providers (see [Back end](engineering/technical-spec.md#back-end)).
+- Keep each pending sign-in in a table of its own in the identity database, rather than on Identity's token providers, which need an existing identity to issue a token, and track neither single use, superseding, nor wrong codes. It holds hashes of a random link token, of the code, and of the browser's binding cookie, with when it expires, how many wrong codes it's had, and when it was used. Doing the same work for a known and an unknown email keeps the response the same, and its time even. Identity's `UserManager` comes in only once the email is proven. Update the [technical spec's](engineering/technical-spec.md#back-end) Identity row, which says the link and the code are built on Identity's token providers.
+- The link's page asks me to confirm with a button, such as "Sign in as you@example.com", rather than signing in as it loads, so that an email security scanner that opens the link first, such as Microsoft Defender's Safe Links, doesn't use it up.
 - Binding the code to the browser that asked, through a cookie set when it asked, makes a code worthless to anyone who reads it over my shoulder without that browser.
 - Without a client asking it to sign someone in, the identity host shows a plain "You're signed in" page. The web client becomes that client in the next story.
+- The form needs a text field, which `ui` doesn't have yet. Add shadcn/ui's, from the registry's `aria-vega` style, with a story.
 - The identity host is the first to send email. Register it with `AddEmail`, and have the AppHost give it Mailpit's `smtp` endpoint, with `Email__SmtpHost`, `Email__SmtpPort`, and `Email__SmtpSecurity=None`, and a sender, as [SendingTests](../libs/email-smtp-tests/SendingTests.cs) configures one. Its component, database, and image tests then need those settings too, since it stops at startup without them.
-- A signed-out authorization request is already sent to `/sign-in`, with the request to return to, by [`IdentityStoreExtensions.SignInPath`](../apps/identity/IdentityStoreExtensions.cs). Until this story, the identity host's database tests stand in for signing in with [`TestSignIn`](../apps/identity-database-tests/TestSignIn.cs), which the real sign-in can then replace in the tests that use it.
+- A signed-out authorization request is already sent to the placeholder at `/sign-in`, with the request to return to in `ReturnUrl`, by [`IdentityStoreExtensions.SignInPath`](../apps/identity/IdentityStoreExtensions.cs). Return only to a local URL. Until this story, the identity host's database tests stand in for signing in with [`TestSignIn`](../apps/identity-database-tests/TestSignIn.cs), which the real sign-in can then replace in the tests that use it.
 
 #### 27. Sign in to the web client
 

@@ -15,8 +15,9 @@ namespace B2cStarter.Identity;
 internal static class IdentityStoreExtensions
 {
     /// <summary>
-    /// Where a signed-out visitor is sent to sign in. The sign-in UI arrives with the
-    /// story that proves an email with a link or a code (see docs/upcoming-stories.md).
+    /// Where a signed-out visitor is sent to sign in, which the sign-in UI serves. Its
+    /// form arrives with the story that proves an email with a link or a code (see
+    /// docs/upcoming-stories.md).
     /// </summary>
     public const string SignInPath = "/sign-in";
 

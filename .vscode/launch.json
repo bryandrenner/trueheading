@@ -82,7 +82,9 @@
       // The identity host alone, without the AppHost, at http://localhost:5300. It
       // stops at once unless `ConnectionStrings__identityDatabase` is set, such as to
       // the connection string that the Aspire dashboard shows for the
-      // `identity-database` resource, while `just start` runs.
+      // `identity-database` resource, while `just start` runs. It forwards its
+      // sign-in UI to the Vite dev server at port 5174, so start the identity-spa
+      // configuration too.
       "name": "identity",
       "type": "dotnet",
       "request": "launch",
@@ -112,6 +114,51 @@
       "request": "launch",
       "preLaunchTask": "identity: package",
       "projectPath": "${workspaceFolder}/apps/identity-image-tests/B2cStarter.Identity.Image.Tests.csproj"
+    },
+    {
+      // The sign-in UI's Vite dev server alone, without the AppHost, at port 5174,
+      // where the identity host's launch profile forwards.
+      "name": "identity-spa",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev --workspace apps/identity-spa",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      // Debugs the sign-in UI's code in Chrome, through the identity host, once
+      // it's running, under the app-host configuration, or the identity and
+      // identity-spa ones.
+      "name": "identity-spa: browser",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5300/sign-in",
+      "webRoot": "${workspaceFolder}/apps/identity-spa"
+    },
+    {
+      // In a headless browser, which `npx nx browsers ui` installs. To debug the
+      // test at the cursor, use the Vitest extension's gutter icons instead.
+      "name": "identity-spa: component tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "--project", "component"],
+      "cwd": "${workspaceFolder}/apps/identity-spa",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
+    },
+    {
+      // Runs the test file open in the editor. To debug the test at the cursor,
+      // use the Vitest extension's gutter icons instead.
+      "name": "identity-spa: tests in current file",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      "args": ["run", "${file}"],
+      "cwd": "${workspaceFolder}/apps/identity-spa",
+      "autoAttachChildProcesses": true,
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "console": "integratedTerminal"
     },
     {
       // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.

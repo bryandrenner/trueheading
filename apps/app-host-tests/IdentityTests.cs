@@ -6,7 +6,8 @@ namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
 /// The identity host, as the AppHost runs it beside the other hosts, against the
-/// identity database that the DB migrator created.
+/// identity database that the DB migrator created, and in front of its sign-in UI's
+/// Vite dev server.
 /// </summary>
 public sealed class IdentityTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
 {
@@ -36,6 +37,25 @@ public sealed class IdentityTests(AppHostFixture appHost) : IClassFixture<AppHos
         Assert.Equal(
             new Uri(client.BaseAddress!, "/connect/token"),
             new Uri(discovery.GetProperty("token_endpoint").GetString()!)
+        );
+    }
+
+    // Vite's client is what makes hot reloading work, and it adds it only to a page
+    // that came from the dev server.
+    [Fact]
+    public async Task SignIn_GetsThePageFromTheViteDevServer()
+    {
+        using var client = await appHost.CreateHttpClientAsync("identity", CancellationToken);
+
+        using var response = await client.GetAsync("/sign-in", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.Content.ReadAsStringAsync(CancellationToken);
+        Assert.Contains("/@vite/client", page);
+        Assert.Contains("/src/main.tsx", page);
+        Assert.Contains(
+            "default-src 'none'",
+            Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
         );
     }
 }

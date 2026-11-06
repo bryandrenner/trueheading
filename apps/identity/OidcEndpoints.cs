@@ -15,6 +15,8 @@ namespace B2cStarter.Identity;
 /// </summary>
 internal static partial class OidcEndpoints
 {
+    private static readonly string[] OidcPathPrefixes = ["/connect", "/.well-known"];
+
     public static WebApplication MapOidcEndpoints(this WebApplication app)
     {
         app.MapMethods(
@@ -23,6 +25,15 @@ internal static partial class OidcEndpoints
             AuthorizeAsync
         );
         app.MapPost(OidcServer.TokenPath, ExchangeAsync);
+
+        // So that a path under the OIDC endpoints' prefixes that none of them serves gets
+        // a 404, rather than the sign-in UI, which every other path goes to. OpenIddict
+        // answers discovery and the signing keys before routing, and the endpoints above
+        // are more specific than these.
+        foreach (var prefix in OidcPathPrefixes)
+        {
+            app.Map($"{prefix}/{{**path}}", () => TypedResults.NotFound());
+        }
 
         return app;
     }

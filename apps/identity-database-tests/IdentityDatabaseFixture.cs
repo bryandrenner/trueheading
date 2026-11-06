@@ -90,6 +90,8 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
                 .UseSetting("ConnectionStrings:identityDatabase", _postgres.GetConnectionString())
                 .UseSetting($"OidcClients:{ClientId}:ClientSecret", ClientSecret)
                 .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", redirectUri)
+                // Port 1 refuses a connection at once. No test here needs the sign-in UI.
+                .UseSetting("ViteDevServer:Url", "http://127.0.0.1:1")
         );
 
     /// <summary>

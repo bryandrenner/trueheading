@@ -84,12 +84,15 @@ public sealed class DiscoveryTests(IdentityFactory factory) : IClassFixture<Iden
         );
     }
 
-    [Fact]
-    public async Task UnknownRoute_GetsNotFound()
+    // Rather than the sign-in UI, which gets every path outside the OIDC endpoints'.
+    [Theory]
+    [InlineData("/connect/nothing")]
+    [InlineData("/.well-known/nothing")]
+    public async Task UnknownOidcRoute_GetsNotFound(string path)
     {
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync("/connect/nothing", CancellationToken);
+        using var response = await client.GetAsync(path, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

@@ -77,6 +77,14 @@ var api = builder
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator);
 
+// The identity host's sign-in UI, which the browser reaches through the identity host,
+// as it reaches the web client's SPA through the BFF.
+var identitySpa = builder
+    .AddViteApp("identity-spa", "../identity-spa")
+    .WithNpm(install: false)
+    .WithHttpHealthCheck("/")
+    .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
+
 builder
     .AddProject<Projects.B2cStarter_Identity>("identity")
     .WithEnvironment(
@@ -85,8 +93,10 @@ builder
     )
     .WithEnvironment("PGUSER", identityDatabaseRole)
     .WithEnvironment("PGPASSWORD", identityDatabaseRolePassword)
+    .WithEnvironment("ViteDevServer__Url", identitySpa.GetEndpoint("http"))
     .WithHttpHealthCheck("/health", endpointName: "http")
-    .WaitForCompletion(migrator);
+    .WaitForCompletion(migrator)
+    .WaitFor(identitySpa);
 
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.

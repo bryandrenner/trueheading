@@ -78,6 +78,7 @@ describe('each host', () => {
     'api',
     'app-host',
     'identity',
+    'identity-spa',
     'public-website',
     'web-client',
     'web-client-spa',
@@ -92,6 +93,7 @@ describe('each host', () => {
     ['api', 'start'],
     ['app-host', 'start'],
     ['identity', 'start'],
+    ['identity-spa', 'start'],
     ['public-website', 'start'],
     ['public-website', 'debug'],
     ['web-client', 'start'],
@@ -116,7 +118,7 @@ describe('building', () => {
     },
   )
 
-  it.each(['public-website', 'web-client-spa'])(
+  it.each(['identity-spa', 'public-website', 'web-client-spa'])(
     'checks the workstation for %s',
     (project) => {
       expect(target(project, 'build').dependsOn).toContainEqual(
@@ -126,9 +128,12 @@ describe('building', () => {
   )
 
   // So that the image holds the SPA's current build, rather than none, or a stale one.
-  it('builds the SPA before it packages the web client', () => {
-    expect(target('web-client', 'package').dependsOn).toContainEqual({
-      projects: ['web-client-spa'],
+  it.each([
+    ['identity', 'identity-spa'],
+    ['web-client', 'web-client-spa'],
+  ])('builds the SPA before it packages %s', (host, spa) => {
+    expect(target(host, 'package').dependsOn).toContainEqual({
+      projects: [spa],
       target: 'build',
     })
   })
@@ -199,6 +204,7 @@ describe('testing', () => {
     ['email', 'test', 'email-tests'],
     ['email', 'smtp-test', 'email-smtp-tests'],
     ['service-defaults', 'test', 'service-defaults-tests'],
+    ['spa-hosting', 'test', 'spa-hosting-tests'],
     ['web-client', 'test', 'web-client-tests'],
     ['web-client', 'image-test', 'web-client-image-tests'],
   ])('%s has a %s that delegates to %s', (project, name, suite) => {
@@ -230,6 +236,7 @@ describe('testing', () => {
       'image-test',
       ['machine-check', 'session-check'],
     ],
+    ['identity-spa', 'component-test', ['machine-check']],
     ['web-client-spa', 'component-test', ['machine-check']],
     ['web-client-spa', 'test', ['machine-check']],
     ['public-website', 'smoke-test', ['machine-check']],
@@ -246,11 +253,15 @@ describe('testing', () => {
     expect(target('ui', 'story-test').dependsOn).toContain('browsers')
   })
 
-  it('installs the browser before the web client component tests', () => {
-    expect(target('web-client-spa', 'component-test').dependsOn).toContainEqual(
-      { projects: ['ui'], target: 'browsers' },
-    )
-  })
+  it.each(['identity-spa', 'web-client-spa'])(
+    'installs the browser before the %s component tests',
+    (spa) => {
+      expect(target(spa, 'component-test').dependsOn).toContainEqual({
+        projects: ['ui'],
+        target: 'browsers',
+      })
+    },
+  )
 
   it('runs the browser tests only with everything else', () => {
     const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')

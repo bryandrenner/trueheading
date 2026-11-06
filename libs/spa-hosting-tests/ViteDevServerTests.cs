@@ -61,6 +61,22 @@ public sealed class ViteDevServerTests : IAsyncLifetime
         );
     }
 
+    // Only what comes from the dev server is a page, which needs the relaxed policy.
+    [Theory]
+    [InlineData(SpaHost.OwnEndpointPath)]
+    [InlineData("/alive")]
+    public async Task HostsOwnEndpoint_KeepsTheRestrictiveContentSecurityPolicy(string path)
+    {
+        using var client = Host.CreateClient();
+
+        using var response = await client.GetAsync(path, CancellationToken);
+
+        Assert.Equal(
+            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
+        );
+    }
+
     [Fact]
     public async Task HealthEndpoints_AreNotForwarded()
     {
@@ -99,6 +115,10 @@ public sealed class ViteDevServerTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(
+            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
+        );
     }
 
     [Fact]

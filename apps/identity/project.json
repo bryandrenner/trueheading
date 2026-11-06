@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "identity",
+  "implicitDependencies": ["identity-spa"],
   "targets": {
     "clean": {},
     "database-test": {
@@ -21,6 +22,7 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "restore",
+        { "projects": ["identity-spa"], "target": "build" },
         { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
