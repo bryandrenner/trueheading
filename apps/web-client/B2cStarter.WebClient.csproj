@@ -16,26 +16,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../libs/spa-hosting/B2cStarter.SpaHosting.csproj" />
   </ItemGroup>
-  <!--
-    Publishes the SPA's production build as the web root, which `nx package web-client`
-    builds first. It's added here, rather than through the SDK's static web assets, since
-    those would also need it at build time, when `just start` has no need of it.
-  -->
+  <!-- The SPA's production build, which `nx package web-client` builds first. -->
   <PropertyGroup>
     <SpaBuildDirectory>$(MSBuildProjectDirectory)/../web-client-spa/dist/</SpaBuildDirectory>
   </PropertyGroup>
-  <Target Name="PublishSpaBuild" AfterTargets="ComputeResolvedFilesToPublishList">
-    <Error
-      Condition="!Exists('$(SpaBuildDirectory)index.html')"
-      Text="The SPA's production build is missing. Run `npx nx build web-client-spa`, or publish through `npx nx package web-client`, which does."
-    />
-    <ItemGroup>
-      <SpaBuildFile Include="$(SpaBuildDirectory)**/*" />
-      <ResolvedFileToPublish Include="@(SpaBuildFile)">
-        <RelativePath>wwwroot/%(SpaBuildFile.RecursiveDir)%(SpaBuildFile.Filename)%(SpaBuildFile.Extension)</RelativePath>
-        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      </ResolvedFileToPublish>
-    </ItemGroup>
-  </Target>
+  <Import Project="../../libs/spa-hosting/SpaBuild.targets" />
 </Project>

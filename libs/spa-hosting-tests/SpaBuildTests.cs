@@ -1,14 +1,12 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace B2cStarter.WebClient.Tests;
+namespace B2cStarter.SpaHosting.Tests;
 
 /// <summary>
-/// What the BFF serves outside Development: the SPA's production build, and its routes.
+/// What a host serves outside Development: the SPA's production build, and its routes.
 /// </summary>
-public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixture<SpaBuildFactory>
+public sealed partial class SpaBuildTests(SpaBuildFixture spaBuild) : IClassFixture<SpaBuildFixture>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -19,7 +17,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [InlineData("/items/a.canonical-id")]
     public async Task Route_GetsTheDocument(string path)
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync(path, CancellationToken);
 
@@ -34,7 +32,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task Route_ThatChangesState_IsNotServedTheDocument()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.PostAsync("/items/new", null, CancellationToken);
 
@@ -44,7 +42,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task HealthEndpoints_AreNotRoutesOfTheSpa()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/alive", CancellationToken);
 
@@ -52,9 +50,22 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task HostsOwnEndpoint_IsNotARouteOfTheSpa()
+    {
+        using var client = spaBuild.CreateClient();
+
+        using var response = await client.GetAsync(SpaHost.OwnEndpointPath, CancellationToken);
+
+        Assert.Equal(
+            SpaHost.OwnEndpointBody,
+            await response.Content.ReadAsStringAsync(CancellationToken)
+        );
+    }
+
+    [Fact]
     public async Task Document_CarriesARestrictiveContentSecurityPolicy()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/", CancellationToken);
 
@@ -72,7 +83,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task Document_GivesReactAriaTheNonceThatThePolicyAllows()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/", CancellationToken);
 
@@ -85,7 +96,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task Document_HasANewNonceForEachResponse()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var first = await client.GetAsync("/", CancellationToken);
         using var second = await client.GetAsync("/", CancellationToken);
@@ -96,7 +107,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task Document_KeepsTheRestOfTheRestrictiveHeaders()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/", CancellationToken);
 
@@ -119,10 +130,10 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task HashedAsset_IsCachedForever()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync(
-            SpaBuildFactory.HashedAssetPath,
+            SpaBuildFixture.HashedAssetPath,
             CancellationToken
         );
 
@@ -136,7 +147,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task OtherFile_IsServedAndNotCached()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/favicon.svg", CancellationToken);
 
@@ -148,7 +159,7 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     [Fact]
     public async Task MissingHashedAsset_GetsANotFoundProblem()
     {
-        using var client = factory.CreateClient();
+        using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync("/assets/index-old.js", CancellationToken);
 
@@ -157,20 +168,18 @@ public sealed partial class SpaBuildTests(SpaBuildFactory factory) : IClassFixtu
     }
 
     [Fact]
-    public void WebRootWithoutTheBuild_StopsTheHost()
+    public async Task WebRootWithoutTheBuild_StopsTheHost()
     {
         var emptyWebRoot = Directory.CreateTempSubdirectory("spa-build-");
         try
         {
-            using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-                builder
-                    .UseEnvironment("Production")
-                    .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
-                    .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
-                    .UseWebRoot(emptyWebRoot.FullName)
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await SpaHost.StartAsync(
+                    "Production",
+                    new Dictionary<string, string?>(),
+                    emptyWebRoot.FullName
+                )
             );
-
-            var exception = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
 
             Assert.Contains("production build", exception.Message);
         }

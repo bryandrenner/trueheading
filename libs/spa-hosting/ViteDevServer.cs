@@ -1,11 +1,15 @@
 using B2cStarter.ServiceDefaults;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace B2cStarter.WebClient;
+namespace B2cStarter.SpaHosting;
 
 /// <summary>
-/// Forwards what the BFF doesn't serve itself to the Vite dev server, in Development
-/// only. The browser talks only to the BFF, as it does when deployed, so that its
+/// Forwards what the host doesn't serve itself to the Vite dev server, in Development
+/// only. The browser talks only to the host, as it does when deployed, so that its
 /// cookies and its Content Security Policy apply locally too. Vite's hot reload
 /// connects to the host its client was loaded from, so its WebSocket comes through here.
 /// </summary>

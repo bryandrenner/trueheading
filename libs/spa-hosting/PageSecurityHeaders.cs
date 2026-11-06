@@ -1,6 +1,7 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 
-namespace B2cStarter.WebClient;
+namespace B2cStarter.SpaHosting;
 
 /// <summary>
 /// What a page needs in place of the headers that the service defaults send, which
@@ -30,9 +31,9 @@ internal static class PageSecurityHeaders
     /// <summary>
     /// For Development only. The Vite dev server's React Refresh preamble is an inline
     /// script, it adds each stylesheet as a <c>style</c> element, and it inlines small
-    /// assets. Its hot reload connects through the BFF, but <c>dotnet watch</c> adds a
+    /// assets. Its hot reload connects through the host, but <c>dotnet watch</c> adds a
     /// script to each page that connects to a port of its own on <c>localhost</c>, to
-    /// refresh the page when the BFF restarts.
+    /// refresh the page when the host restarts.
     /// </summary>
     public static string ContentSecurityPolicyForDevelopment { get; } =
         ContentSecurityPolicy(

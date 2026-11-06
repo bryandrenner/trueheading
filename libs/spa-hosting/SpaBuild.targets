@@ -1,0 +1,27 @@
+<Project>
+  <!--
+    Publishes a SPA's production build as the host's web root, where `MapSpa` serves it
+    outside Development. A host that serves a SPA sets `SpaBuildDirectory` to the build's
+    folder, imports this, and has its `package` target build the SPA first.
+
+    It's added here, rather than through the SDK's static web assets, since those would
+    also need the build at build time, when `just start` has no need of it.
+  -->
+  <Target Name="PublishSpaBuild" AfterTargets="ComputeResolvedFilesToPublishList">
+    <Error
+      Condition="'$(SpaBuildDirectory)' == ''"
+      Text="Set SpaBuildDirectory to the folder of the SPA's production build, before importing SpaBuild.targets."
+    />
+    <Error
+      Condition="!Exists('$(SpaBuildDirectory)index.html')"
+      Text="The SPA's production build is missing from $(SpaBuildDirectory). Publish through the host's `package` Nx target, which builds it first."
+    />
+    <ItemGroup>
+      <SpaBuildFile Include="$(SpaBuildDirectory)**/*" />
+      <ResolvedFileToPublish Include="@(SpaBuildFile)">
+        <RelativePath>wwwroot/%(SpaBuildFile.RecursiveDir)%(SpaBuildFile.Filename)%(SpaBuildFile.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

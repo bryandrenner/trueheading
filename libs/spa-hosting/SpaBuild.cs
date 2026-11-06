@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Net.Http.Headers;
 
-namespace B2cStarter.WebClient;
+namespace B2cStarter.SpaHosting;
 
 /// <summary>
 /// Serves the SPA's production build, from the web root, outside Development.
@@ -87,7 +90,7 @@ internal static class SpaBuild
         if (!file.Exists)
         {
             throw new InvalidOperationException(
-                $"The web root has no {DocumentName}, so the SPA's production build is missing. Publish through `npx nx package web-client`, which builds it."
+                $"The web root has no {DocumentName}, so the SPA's production build is missing. Publish through the host's `package` Nx target, which builds it."
             );
         }
 

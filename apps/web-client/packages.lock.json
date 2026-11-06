@@ -132,6 +132,13 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.20.1, )"
         }
       },
+      "b2cstarter.spahosting": {
+        "type": "Project",
+        "dependencies": {
+          "B2cStarter.ServiceDefaults": "[1.0.0, )",
+          "Yarp.ReverseProxy": "[2.3.0, )"
+        }
+      },
       "Microsoft.Extensions.Http.Resilience": {
         "type": "CentralTransitive",
         "requested": "[10.11.0, )",

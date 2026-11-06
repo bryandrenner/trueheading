@@ -73,4 +73,10 @@
   <Folder Name="/libs/service-defaults-tests/">
     <Project Path="libs/service-defaults-tests/B2cStarter.ServiceDefaults.Tests.csproj" />
   </Folder>
+  <Folder Name="/libs/spa-hosting-tests/">
+    <Project Path="libs/spa-hosting-tests/B2cStarter.SpaHosting.Tests.csproj" />
+  </Folder>
+  <Folder Name="/libs/spa-hosting/">
+    <Project Path="libs/spa-hosting/B2cStarter.SpaHosting.csproj" />
+  </Folder>
 </Solution>

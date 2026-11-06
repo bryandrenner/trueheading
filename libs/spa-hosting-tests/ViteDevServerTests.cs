@@ -2,14 +2,13 @@ using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 
-namespace B2cStarter.WebClient.Tests;
+namespace B2cStarter.SpaHosting.Tests;
 
 /// <summary>
-/// What the BFF does in Development: forward to the Vite dev server, here a small
-/// stand-in on a real port, since the BFF forwards over a real connection.
+/// What a host does in Development: forward to the Vite dev server, here a small
+/// stand-in on a real port, since the host forwards over a real connection.
 /// </summary>
 public sealed class ViteDevServerTests : IAsyncLifetime
 {
@@ -18,10 +17,10 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private WebApplication? _viteDevServer;
-    private WebApplicationFactory<Program>? _factory;
+    private SpaHost? _host;
 
-    private WebApplicationFactory<Program> Factory =>
-        _factory ?? throw new InvalidOperationException("The factory hasn't been created.");
+    private SpaHost Host =>
+        _host ?? throw new InvalidOperationException("The host hasn't started.");
 
     public async ValueTask InitializeAsync()
     {
@@ -31,14 +30,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
         _viteDevServer.MapGet("/{**path}", () => StandInBody);
         await _viteDevServer.StartAsync(CancellationToken);
 
-        var url = _viteDevServer.Urls.Single();
-
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-            host.UseEnvironment(Environments.Development)
-                .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
-                .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
-                .UseSetting("ViteDevServer:Url", url)
-        );
+        _host = await StartHostAsync(viteDevServerUrl: _viteDevServer.Urls.Single());
     }
 
     [Theory]
@@ -48,7 +40,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     [InlineData("/items/a.canonical-id")]
     public async Task Path_IsForwarded(string path)
     {
-        using var client = Factory.CreateClient();
+        using var client = Host.CreateClient();
 
         using var response = await client.GetAsync(path, CancellationToken);
 
@@ -56,21 +48,23 @@ public sealed class ViteDevServerTests : IAsyncLifetime
         Assert.Equal(StandInBody, await response.Content.ReadAsStringAsync(CancellationToken));
     }
 
-    // Nothing listens at the API's URL here, so this is the API's path, not the dev server's.
     [Fact]
-    public async Task ApiCall_IsNotForwardedToTheDevServer()
+    public async Task HostsOwnEndpoint_IsNotForwarded()
     {
-        using var client = Factory.CreateClient();
+        using var client = Host.CreateClient();
 
-        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+        using var response = await client.GetAsync(SpaHost.OwnEndpointPath, CancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal(
+            SpaHost.OwnEndpointBody,
+            await response.Content.ReadAsStringAsync(CancellationToken)
+        );
     }
 
     [Fact]
     public async Task HealthEndpoints_AreNotForwarded()
     {
-        using var client = Factory.CreateClient();
+        using var client = Host.CreateClient();
 
         using var response = await client.GetAsync("/alive", CancellationToken);
 
@@ -82,7 +76,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     [Fact]
     public async Task Response_RelaxesTheContentSecurityPolicyOnlyAsViteNeeds()
     {
-        using var client = Factory.CreateClient();
+        using var client = Host.CreateClient();
 
         using var response = await client.GetAsync("/", CancellationToken);
 
@@ -99,7 +93,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     public async Task Failure_ToReachTheDevServer_GetsAProblem()
     {
         await StopViteDevServerAsync();
-        using var client = Factory.CreateClient();
+        using var client = Host.CreateClient();
 
         using var response = await client.GetAsync("/", CancellationToken);
 
@@ -108,26 +102,30 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     }
 
     [Fact]
-    public void MissingUrl_StopsTheHost()
+    public async Task MissingUrl_StopsTheHost()
     {
-        using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder
-                .UseEnvironment(Environments.Development)
-                .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
-                .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
-                .UseSetting("ViteDevServer:Url", "")
+        var exception = await Assert.ThrowsAnyAsync<Exception>(async () =>
+            await StartHostAsync(viteDevServerUrl: "")
         );
-
-        var exception = Assert.ThrowsAny<Exception>(() => host.CreateClient());
 
         Assert.Contains("ViteDevServer__Url", exception.Message);
     }
 
     public async ValueTask DisposeAsync()
     {
-        _factory?.Dispose();
+        if (_host is not null)
+        {
+            await _host.DisposeAsync();
+        }
+
         await StopViteDevServerAsync();
     }
+
+    private static Task<SpaHost> StartHostAsync(string viteDevServerUrl) =>
+        SpaHost.StartAsync(
+            Environments.Development,
+            new Dictionary<string, string?> { ["ViteDevServer:Url"] = viteDevServerUrl }
+        );
 
     private async Task StopViteDevServerAsync()
     {

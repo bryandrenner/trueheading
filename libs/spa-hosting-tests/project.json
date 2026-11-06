@@ -1,0 +1,7 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "spa-hosting-tests",
+  "targets": {
+    "clean": {}
+  }
+}
