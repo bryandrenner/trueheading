@@ -1,3 +1,4 @@
+using System.Text.Json;
 using B2cStarter.IdentityStore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.EntityFrameworkCore.Models;
 using Testcontainers.PostgreSql;
 
 namespace B2cStarter.Identity.Database.Tests;
@@ -127,6 +129,21 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
         Assert.NotNull(identity);
         Assert.True((await identities.DeleteAsync(identity)).Succeeded);
     }
+
+    /// <summary>The one OIDC client stored, failing if there's any other number.</summary>
+    public async Task<OpenIddictEntityFrameworkCoreApplication<Guid>> SingleOidcClientAsync()
+    {
+        await using var context = NewContext();
+        return Assert.Single(
+            await context
+                .Set<OpenIddictEntityFrameworkCoreApplication<Guid>>()
+                .ToListAsync(TestContext.Current.CancellationToken)
+        );
+    }
+
+    /// <summary>A stored OIDC client's redirect URIs, which OpenIddict keeps as a JSON array.</summary>
+    public static string[] RedirectUris(OpenIddictEntityFrameworkCoreApplication<Guid> client) =>
+        JsonSerializer.Deserialize<string[]>(client.RedirectUris ?? "[]") ?? [];
 
     /// <summary>A context on the database, as its owner, for checking what's stored.</summary>
     public IdentityStoreDbContext NewContext() =>
