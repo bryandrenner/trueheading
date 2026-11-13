@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.4">
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>11e3bc27-8fc3-4843-a5e2-c5de3ed99d4c</UserSecretsId>
