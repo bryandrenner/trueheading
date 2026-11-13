@@ -37,6 +37,7 @@ public sealed class IdentityStoreDbContextTests
                 "oidc_clients",
                 "oidc_scopes",
                 "oidc_tokens",
+                "pending_sign_ins",
             ],
             tables.Order()
         );

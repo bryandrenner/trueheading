@@ -102,11 +102,14 @@ public sealed partial class IdentityImageTests(IdentityContainerFixture identity
         );
     }
 
-    // Outside Development, there are no development certificates to fall back on.
+    // Outside Development, there are no development certificates to fall back on, and
+    // no default SMTP server or URL anywhere.
     [Theory]
     [InlineData("OidcCertificates__Signing")]
     [InlineData("OidcCertificates__Encryption")]
-    public async Task MissingCertificate_ExitsNonzero_NamingIt(string missing)
+    [InlineData("Email__SmtpHost")]
+    [InlineData("SignIn__PublicUrl")]
+    public async Task MissingSetting_ExitsNonzero_NamingIt(string missing)
     {
         var result = await identity.RunToExitAsync(
             IdentityContainerFixture.RequiredSettings.Where(setting =>

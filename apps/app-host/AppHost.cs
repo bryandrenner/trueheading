@@ -24,7 +24,7 @@ var identityDatabase = postgres.AddDatabase(
 // anyone's inbox. The dashboard links to its inbox, to read what was sent. It's pinned by
 // tag and digest, as in the email library's SMTP tests, so update them together. See
 // "Read the email that the hosts send", in CONTRIBUTING.md.
-builder
+var mailpit = builder
     .AddContainer("mailpit", "axllent/mailpit", "v1.33.0")
     .WithImageRegistry("docker.io")
     .WithImageSHA256("9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231")
@@ -85,7 +85,10 @@ var identitySpa = builder
     .WithHttpHealthCheck("/")
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
 
-builder
+// It sends its sign-in emails to Mailpit, which offers no TLS. Its links point to its
+// `https` endpoint, which the browser on the workstation trusts.
+var mailpitSmtp = mailpit.GetEndpoint("smtp");
+var identity = builder
     .AddProject<Projects.B2cStarter_Identity>("identity")
     .WithEnvironment(
         "ConnectionStrings__identityDatabase",
@@ -94,9 +97,22 @@ builder
     .WithEnvironment("PGUSER", identityDatabaseRole)
     .WithEnvironment("PGPASSWORD", identityDatabaseRolePassword)
     .WithEnvironment("ViteDevServer__Url", identitySpa.GetEndpoint("http"))
+    .WithEnvironment(
+        "Email__SmtpHost",
+        ReferenceExpression.Create($"{mailpitSmtp.Property(EndpointProperty.Host)}")
+    )
+    .WithEnvironment(
+        "Email__SmtpPort",
+        ReferenceExpression.Create($"{mailpitSmtp.Property(EndpointProperty.Port)}")
+    )
+    .WithEnvironment("Email__SmtpSecurity", "None")
+    .WithEnvironment("Email__SenderAddress", "sign-in@b2c-starter.test")
+    .WithEnvironment("Email__SenderName", "B2C Starter")
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator)
-    .WaitFor(identitySpa);
+    .WaitFor(identitySpa)
+    .WaitFor(mailpit);
+identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
 
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.

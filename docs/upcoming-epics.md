@@ -339,7 +339,8 @@ People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tec
   - The homepage links to the web client. Its image is built once for every environment, so nginx fills in the link's host at startup from an environment variable, using its templates feature.
 - **Publish the identity host** at `auth.`, as two tasks, connecting as `b2c_starter_identity`, whose secret `infra/database` already holds, to the identity database that each rollout's DB migrator already creates and migrates.
   - Its signing and encryption certificates come from Secrets Manager, as `OidcCertificates__Signing` and `OidcCertificates__Encryption`, which it refuses to start without outside Development. Decide how they're made and rotated: OpenIddict publishes every valid signing key, so a new one can be added before the old one is retired.
-  - It honors the load balancer's `X-Forwarded-Proto`, as the BFF does. OpenIddict otherwise refuses every OIDC request as plain HTTP, and its discovery document names `http://` endpoints.
+  - It honors the load balancer's `X-Forwarded-Proto`, as the BFF does. OpenIddict otherwise refuses every OIDC request as plain HTTP, and its discovery document names `http://` endpoints. It honors `X-Forwarded-For` too, trusting only the load balancer, since its per-IP limit on sign-in emails otherwise counts every visitor as the load balancer.
+  - `SignIn__PublicUrl`, which sign-in links point to, is `https://auth.` and the base domain, and `Email__SenderAddress` an address at the base domain that SES has verified.
   - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in Secrets Manager.
   - Its task definition sets `initProcessEnabled`, as the other hosts' then do too (see [debt](engineering/debt.md)).
 - **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53, and SMTP credentials in Secrets Manager. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`.
@@ -385,7 +386,7 @@ Comes before the staff console, which requires MFA.
 The shared event stream and the worker (see [Events, audit, and notifications](product/product-vision.md#events-audit-and-notifications)).
 
 - An outbox written in the same transaction as each change, and an immutable audit table.
-- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the BusinessItem trash, identities that never finished joining, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
+- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the BusinessItem trash, identities that never finished joining, the identity host's pending sign-ins once they've expired, since each holds an email that may belong to no identity, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
 - Business events exported as metrics.
 
 ### Staff console

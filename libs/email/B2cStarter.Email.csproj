@@ -9,6 +9,13 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <!--
+    Nx's project file, which the Razor SDK would otherwise take as content, and publish
+    into each host that references this library, where it clashes with the host's own.
+  -->
+  <ItemGroup>
+    <Content Remove="project.json" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MailKit" />
   </ItemGroup>

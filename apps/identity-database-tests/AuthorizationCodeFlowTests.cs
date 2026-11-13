@@ -20,11 +20,11 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task SignedInIdentity_GetsACode_ThatRedeemsForTokensAboutIt()
     {
-        var identityId = await identity.CreateIdentityAsync("code@example.test");
-        var pkce = Pkce.New();
         using var client = identity.CreateClient();
+        var identityId = await identity.SignInAsync(client, "code@example.test");
+        var pkce = Pkce.New();
 
-        var code = await AuthorizeAsync(client, identityId, pkce);
+        var code = await AuthorizeAsync(client, pkce);
         using var response = await RedeemAsync(client, code, pkce.Verifier);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -40,9 +40,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task RefreshToken_RedeemsForNewTokens()
     {
-        var identityId = await identity.CreateIdentityAsync("refresh@example.test");
         using var client = identity.CreateClient();
-        var refreshToken = await SignInAsync(client, identityId);
+        await identity.SignInAsync(client, "refresh@example.test");
+        var refreshToken = await RefreshTokenAsync(client);
 
         using var response = await RefreshAsync(client, refreshToken);
 
@@ -55,9 +55,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task RefreshToken_OfADeletedIdentity_IsRefused()
     {
-        var identityId = await identity.CreateIdentityAsync("deleted@example.test");
         using var client = identity.CreateClient();
-        var refreshToken = await SignInAsync(client, identityId);
+        var identityId = await identity.SignInAsync(client, "deleted@example.test");
+        var refreshToken = await RefreshTokenAsync(client);
         await identity.DeleteIdentityAsync(identityId);
 
         using var response = await RefreshAsync(client, refreshToken);
@@ -69,10 +69,10 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_RedeemsOnlyOnce()
     {
-        var identityId = await identity.CreateIdentityAsync("once@example.test");
-        var pkce = Pkce.New();
         using var client = identity.CreateClient();
-        var code = await AuthorizeAsync(client, identityId, pkce);
+        await identity.SignInAsync(client, "once@example.test");
+        var pkce = Pkce.New();
+        var code = await AuthorizeAsync(client, pkce);
         using var first = await RedeemAsync(client, code, pkce.Verifier);
 
         using var second = await RedeemAsync(client, code, pkce.Verifier);
@@ -85,9 +85,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_WithTheWrongVerifier_IsRefused()
     {
-        var identityId = await identity.CreateIdentityAsync("verifier@example.test");
         using var client = identity.CreateClient();
-        var code = await AuthorizeAsync(client, identityId, Pkce.New());
+        await identity.SignInAsync(client, "verifier@example.test");
+        var code = await AuthorizeAsync(client, Pkce.New());
 
         using var response = await RedeemAsync(client, code, Pkce.New().Verifier);
 
@@ -97,10 +97,10 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_WithTheWrongClientSecret_IsRefused()
     {
-        var identityId = await identity.CreateIdentityAsync("secret@example.test");
-        var pkce = Pkce.New();
         using var client = identity.CreateClient();
-        var code = await AuthorizeAsync(client, identityId, pkce);
+        await identity.SignInAsync(client, "secret@example.test");
+        var pkce = Pkce.New();
+        var code = await AuthorizeAsync(client, pkce);
 
         using var response = await RedeemAsync(client, code, pkce.Verifier, "not-the-secret");
 
@@ -112,9 +112,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Authorization_WithoutPkce_IsRefused()
     {
-        var identityId = await identity.CreateIdentityAsync("nopkce@example.test");
         using var client = identity.CreateClient();
-        using var request = AuthorizationRequest(identityId, pkce: null);
+        await identity.SignInAsync(client, "nopkce@example.test");
+        using var request = AuthorizationRequest(pkce: null);
 
         using var response = await client.SendAsync(request, CancellationToken);
 
@@ -126,10 +126,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Authorization_ForAnUnregisteredRedirectUri_IsRefused()
     {
-        var identityId = await identity.CreateIdentityAsync("redirect@example.test");
         using var client = identity.CreateClient();
+        await identity.SignInAsync(client, "redirect@example.test");
         using var request = AuthorizationRequest(
-            identityId,
             Pkce.New(),
             redirectUri: "https://attacker.example.test/callback"
         );
@@ -142,8 +141,7 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Authorization_WhenSignedOut_SendsTheBrowserToSignIn_ThenBack()
     {
-        await using var signedOut = identity.WithItsOwnSignIn();
-        using var client = signedOut.CreateClient(new() { AllowAutoRedirect = false });
+        using var client = identity.CreateClient();
         var pkce = Pkce.New();
         var authorization = AuthorizationUri(pkce, IdentityDatabaseFixture.RedirectUri);
 
@@ -157,11 +155,48 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         Assert.Contains($"code_challenge={pkce.Challenge}", returnUrl, StringComparison.Ordinal);
     }
 
-    // Signs in, and returns the refresh token.
-    private static async Task<string> SignInAsync(HttpClient client, Guid identityId)
+    // The whole of what a visitor does, signing in with the email's code where the
+    // client's authorization request sent them, then going back to it.
+    [Fact]
+    public async Task Authorization_WhenSignedOut_ContinuesOnceSignedIn()
+    {
+        using var browser = identity.CreateClient();
+        var pkce = Pkce.New();
+        using var signedOut = await browser.GetAsync(
+            AuthorizationUri(pkce, IdentityDatabaseFixture.RedirectUri),
+            CancellationToken
+        );
+        var returnUrl = QueryHelpers
+            .ParseQuery(signedOut.Headers.Location!.Query)["ReturnUrl"]
+            .ToString();
+
+        using var requested = await browser.PostAsJsonAsync(
+            "/api/sign-in/email",
+            new { email = "returning@example.test", returnUrl },
+            CancellationToken
+        );
+        using var signedIn = await browser.PostAsJsonAsync(
+            "/api/sign-in/code",
+            new { code = identity.Emails.LatestSignInEmailTo("returning@example.test").Code },
+            CancellationToken
+        );
+        var next = (await signedIn.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
+            .GetProperty("returnUrl")
+            .GetString();
+        using var authorized = await browser.GetAsync(next, CancellationToken);
+
+        Assert.Equal(returnUrl, next);
+        var parameters = RedirectParameters(authorized);
+        Assert.Equal("the-state", parameters["state"]);
+        using var tokens = await RedeemAsync(browser, parameters["code"].ToString(), pkce.Verifier);
+        Assert.Equal(HttpStatusCode.OK, tokens.StatusCode);
+    }
+
+    // Has the signed-in browser's client sign in, and returns its refresh token.
+    private static async Task<string> RefreshTokenAsync(HttpClient client)
     {
         var pkce = Pkce.New();
-        var code = await AuthorizeAsync(client, identityId, pkce);
+        var code = await AuthorizeAsync(client, pkce);
         using var response = await RedeemAsync(client, code, pkce.Verifier);
         response.EnsureSuccessStatusCode();
         var tokens = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -169,9 +204,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         return tokens.GetProperty("refresh_token").GetString()!;
     }
 
-    private static async Task<string> AuthorizeAsync(HttpClient client, Guid identityId, Pkce pkce)
+    private static async Task<string> AuthorizeAsync(HttpClient client, Pkce pkce)
     {
-        using var request = AuthorizationRequest(identityId, pkce);
+        using var request = AuthorizationRequest(pkce);
         using var response = await client.SendAsync(request, CancellationToken);
         var parameters = RedirectParameters(response);
         Assert.Equal("the-state", parameters["state"]);
@@ -180,15 +215,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     }
 
     private static HttpRequestMessage AuthorizationRequest(
-        Guid identityId,
         Pkce? pkce,
         string redirectUri = IdentityDatabaseFixture.RedirectUri
-    )
-    {
-        var request = new HttpRequestMessage(HttpMethod.Get, AuthorizationUri(pkce, redirectUri));
-        request.Headers.Add(TestSignIn.Header, identityId.ToString());
-        return request;
-    }
+    ) => new(HttpMethod.Get, AuthorizationUri(pkce, redirectUri));
 
     private static string AuthorizationUri(Pkce? pkce, string redirectUri)
     {

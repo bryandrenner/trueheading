@@ -1,12 +1,15 @@
+using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.Email;
+using B2cStarter.Identity.SignIn;
 using B2cStarter.IdentityStore;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using OpenIddict.EntityFrameworkCore.Models;
 using Testcontainers.PostgreSql;
 
@@ -15,8 +18,8 @@ namespace B2cStarter.Identity.Database.Tests;
 /// <summary>
 /// Runs PostgreSQL in a container, migrated as the DB migrator would, and hosts the
 /// identity host in memory against it, with one OIDC client registered, once for a test
-/// class. Until the sign-in UI exists, a request signs in as an identity by naming its
-/// ID in <see cref="TestSignIn.Header"/>.
+/// class. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, and it
+/// reads the time from <see cref="Clock"/>, which a test can advance.
 /// </summary>
 /// <example>
 /// <code>
@@ -26,8 +29,8 @@ namespace B2cStarter.Identity.Database.Tests;
 ///     [Fact]
 ///     public async Task MyTest()
 ///     {
-///         var identityId = await identity.CreateIdentityAsync("someone@example.test");
-///         using var client = identity.CreateClient();
+///         using var browser = identity.CreateClient();
+///         var identityId = await identity.SignInAsync(browser, "someone@example.test");
 ///         // ...
 ///     }
 /// }
@@ -38,6 +41,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public const string ClientId = "test-client";
     public const string ClientSecret = "a-test-client-secret";
     public const string RedirectUri = "https://client.example.test/callback";
+    public const string PublicUrl = "https://auth.example.test";
 
     // Pinned by tag and digest, as the AppHost's is, so update them together.
     private const string PostgresImage =
@@ -46,6 +50,17 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
 
     private WebApplicationFactory<Program>? _identity;
+
+    /// <summary>Each email that the identity host has sent.</summary>
+    public SentEmails Emails { get; } = new();
+
+    /// <summary>
+    /// The identity host's clock, which starts at the real time, so that what reads
+    /// another clock, such as a library's, agrees with it, until a test advances it.
+    /// </summary>
+#pragma warning disable RS0030 // Only to start the fake clock where the real one is.
+    public FakeTimeProvider Clock { get; } = new(TimeProvider.System.GetUtcNow());
+#pragma warning restore RS0030
 
     private WebApplicationFactory<Program> Identity =>
         _identity ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
@@ -59,7 +74,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
             await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
         }
 
-        _identity = WithClientRedirectingTo(RedirectUri);
+        _identity = WithSettings();
     }
 
     /// <summary>
@@ -67,39 +82,81 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     /// its configuration changed between starts.
     /// </summary>
     public WebApplicationFactory<Program> WithClientRedirectingTo(string redirectUri) =>
-        Configured(redirectUri)
-            .WithWebHostBuilder(builder =>
-                builder.ConfigureTestServices(services =>
-                    services.Configure<AuthenticationOptions>(options =>
-                        options.SchemeMap[IdentityConstants.ApplicationScheme].HandlerType =
-                            typeof(TestSignIn)
-                    )
-                )
-            );
+        WithSettings(($"OidcClients:{ClientId}:RedirectUris:0", redirectUri));
 
-    /// <summary>
-    /// The identity host as it is, signing in through its own cookie, which no test can
-    /// get until the sign-in UI exists.
-    /// </summary>
-    public WebApplicationFactory<Program> WithItsOwnSignIn() => Configured(RedirectUri);
-
-    private WebApplicationFactory<Program> Configured(string redirectUri) =>
+    /// <summary>The identity host with other settings, such as lower limits.</summary>
+    public WebApplicationFactory<Program> WithSettings(
+        params (string Key, string Value)[] settings
+    ) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
             builder
                 .UseSetting("OTEL_SERVICE_NAME", "identity-database-tests")
                 .UseSetting("ConnectionStrings:identityDatabase", _postgres.GetConnectionString())
                 .UseSetting($"OidcClients:{ClientId}:ClientSecret", ClientSecret)
-                .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", redirectUri)
+                .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", RedirectUri)
                 // Port 1 refuses a connection at once. No test here needs the sign-in UI.
                 .UseSetting("ViteDevServer:Url", "http://127.0.0.1:1")
-        );
+                // Required at startup, though `Emails` takes the server's place.
+                .UseSetting("Email:SmtpHost", "127.0.0.1")
+                .UseSetting("Email:SmtpPort", "1")
+                .UseSetting("Email:SenderAddress", "sign-in@example.test")
+                .UseSetting("Email:SenderName", "B2C Starter")
+                .UseSetting("SignIn:PublicUrl", PublicUrl)
+                // Every test's requests come from the same address, as far as it knows.
+                .UseSetting("SignIn:RequestsPerIpPerHour", "100000");
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<IEmailSender>(Emails);
+                services.AddSingleton<TimeProvider>(Clock);
+            });
+        });
 
     /// <summary>
-    /// A client that calls the identity host, and doesn't follow redirects, so that a
-    /// test can read where it was sent.
+    /// A client that calls the identity host as a browser would, keeping its cookies,
+    /// and doesn't follow redirects, so that a test can read where it was sent.
     /// </summary>
     public HttpClient CreateClient() =>
         Identity.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+    /// <summary>
+    /// Signs the browser in, as a visitor does, with the code from the email, and
+    /// returns the ID of the email's identity, which this creates if the email is new.
+    /// </summary>
+    public async Task<Guid> SignInAsync(HttpClient browser, string email)
+    {
+        using var requested = await browser.PostAsJsonAsync(
+            EmailSignInEndpoints.RequestPath,
+            new { email },
+            TestContext.Current.CancellationToken
+        );
+        requested.EnsureSuccessStatusCode();
+        using var signedIn = await browser.PostAsJsonAsync(
+            EmailSignInEndpoints.CodePath,
+            new { code = Emails.LatestSignInEmailTo(email).Code },
+            TestContext.Current.CancellationToken
+        );
+        signedIn.EnsureSuccessStatusCode();
+
+        return await IdentityIdAsync(email)
+            ?? throw new InvalidOperationException($"Signing in as {email} created no identity.");
+    }
+
+    /// <summary>The ID of the email's identity, if it has one.</summary>
+    public async Task<Guid?> IdentityIdAsync(string email)
+    {
+        await using var scope = Identity.Services.CreateAsyncScope();
+        var identities = scope.ServiceProvider.GetRequiredService<
+            UserManager<IdentityUser<Guid>>
+        >();
+
+        return (await identities.FindByEmailAsync(email))?.Id;
+    }
 
     /// <summary>Creates an identity with a proven email, and returns its ID.</summary>
     public async Task<Guid> CreateIdentityAsync(string email)

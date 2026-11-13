@@ -15,9 +15,9 @@ namespace B2cStarter.Identity;
 internal static class IdentityStoreExtensions
 {
     /// <summary>
-    /// Where a signed-out visitor is sent to sign in, which the sign-in UI serves. Its
-    /// form arrives with the story that proves an email with a link or a code (see
-    /// docs/upcoming-stories.md).
+    /// Where a signed-out visitor is sent to sign in, with the request to return to in
+    /// <c>ReturnUrl</c>. The sign-in UI serves it, and signs in through
+    /// <c>EmailSignInEndpoints</c>.
     /// </summary>
     public const string SignInPath = "/sign-in";
 
@@ -41,12 +41,17 @@ internal static class IdentityStoreExtensions
         builder.Services.AddDataProtection().PersistKeysToDbContext<IdentityStoreDbContext>();
 
         // `AddIdentityCore`, rather than `AddIdentity`, which would add roles and
-        // Identity's own UI. An email is one identity, however it's cased.
+        // Identity's own UI. An email is one identity, however it's cased. Each identity's
+        // username is its email, which may hold any character an email can, rather than
+        // only those Identity allows by default, which are ASCII.
         builder
             .Services.AddIdentityCore<IdentityUser<Guid>>(options =>
-                options.User.RequireUniqueEmail = true
-            )
-            .AddEntityFrameworkStores<IdentityStoreDbContext>();
+            {
+                options.User.RequireUniqueEmail = true;
+                options.User.AllowedUserNameCharacters = "";
+            })
+            .AddEntityFrameworkStores<IdentityStoreDbContext>()
+            .AddSignInManager();
 
         builder
             .Services.AddAuthentication(IdentityConstants.ApplicationScheme)

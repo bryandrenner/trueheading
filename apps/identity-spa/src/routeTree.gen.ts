@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignedInRouteImport } from './routes/signed-in'
+import { Route as SignInLinkRouteImport } from './routes/sign-in_.link'
 
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignedInRoute = SignedInRouteImport.update({
+  id: '/signed-in',
+  path: '/signed-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInLinkRoute = SignInLinkRouteImport.update({
+  id: '/sign-in_/link',
+  path: '/sign-in/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
+  '/signed-in': typeof SignedInRoute
+  '/sign-in/link': typeof SignInLinkRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
+  '/signed-in': typeof SignedInRoute
+  '/sign-in/link': typeof SignInLinkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/sign-in': typeof SignInRoute
+  '/signed-in': typeof SignedInRoute
+  '/sign-in_/link': typeof SignInLinkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/sign-in'
+  fullPaths: '/sign-in' | '/signed-in' | '/sign-in/link'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in'
-  id: '__root__' | '/sign-in'
+  to: '/sign-in' | '/signed-in' | '/sign-in/link'
+  id: '__root__' | '/sign-in' | '/signed-in' | '/sign-in_/link'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
+  SignedInRoute: typeof SignedInRoute
+  SignInLinkRoute: typeof SignInLinkRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signed-in': {
+      id: '/signed-in'
+      path: '/signed-in'
+      fullPath: '/signed-in'
+      preLoaderRoute: typeof SignedInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in_/link': {
+      id: '/sign-in_/link'
+      path: '/sign-in/link'
+      fullPath: '/sign-in/link'
+      preLoaderRoute: typeof SignInLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
+  SignedInRoute: SignedInRoute,
+  SignInLinkRoute: SignInLinkRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

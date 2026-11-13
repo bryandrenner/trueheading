@@ -89,7 +89,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                  | Contributing developers            | 19         |
 | 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                        | Contributing developers            | 14         |
 | 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                    | Contributing developers            | 21, 24     |
-| 26b | [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                            | Visitors                           | 25, 26a    |
+| 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                   | Visitors                           | 25, 26a    |
 | 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 23, 26b    |
 | 28  | [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
 | 29  | [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
@@ -241,27 +241,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 26b. Prove an email with a link or a code
 
-As a visitor, I want to continue with my email and prove I own it with a link or a code, so that I can sign up or sign in without a password.
-
-Acceptance:
-
-- Given I enter an email and continue, then I'm told to check my email. The response is the same, and takes the same time, whether or not the email has an identity.
-- Mailpit receives an email with a link and a 6-digit code. The link opens a page that signs in the browser that opened it once I confirm. The code signs in the browser where I type it, and only the browser that asked for it.
-- Each link and code works once, expires after 15 minutes, and stops working when a newer email is requested.
-- Given I type a wrong code 5 times, then that code stops working, and I'm told to ask for a new email.
-- Emails to one address, and requests from one IP, are limited, so that the form can't flood an inbox.
-- An identity is created only once its email is proven, and emails are compared ignoring case, after trimming and NFC normalization.
-- Once proven, I'm signed in to the identity host, with its own cookie.
-
-Notes:
-
-- Keep each pending sign-in in a table of its own in the identity database, rather than on Identity's token providers, which need an existing identity to issue a token, and track neither single use, superseding, nor wrong codes. It holds hashes of a random link token, of the code, and of the browser's binding cookie, with when it expires, how many wrong codes it's had, and when it was used. Doing the same work for a known and an unknown email keeps the response the same, and its time even. Identity's `UserManager` comes in only once the email is proven. Update the [technical spec's](engineering/technical-spec.md#back-end) Identity row, which says the link and the code are built on Identity's token providers.
-- The link's page asks me to confirm with a button, such as "Sign in as you@example.com", rather than signing in as it loads, so that an email security scanner that opens the link first, such as Microsoft Defender's Safe Links, doesn't use it up.
-- Binding the code to the browser that asked, through a cookie set when it asked, makes a code worthless to anyone who reads it over my shoulder without that browser.
-- Without a client asking it to sign someone in, the identity host shows a plain "You're signed in" page. The web client becomes that client in the next story.
-- The form needs a text field, which `ui` doesn't have yet. Add shadcn/ui's, from the registry's `aria-vega` style, with a story.
-- The identity host is the first to send email. Register it with `AddEmail`, and have the AppHost give it Mailpit's `smtp` endpoint, with `Email__SmtpHost`, `Email__SmtpPort`, and `Email__SmtpSecurity=None`, and a sender, as [SendingTests](../libs/email-smtp-tests/SendingTests.cs) configures one. Its component, database, and image tests then need those settings too, since it stops at startup without them.
-- A signed-out authorization request is already sent to the placeholder at `/sign-in`, with the request to return to in `ReturnUrl`, by [`IdentityStoreExtensions.SignInPath`](../apps/identity/IdentityStoreExtensions.cs). Return only to a local URL. Until this story, the identity host's database tests stand in for signing in with [`TestSignIn`](../apps/identity-database-tests/TestSignIn.cs), which the real sign-in can then replace in the tests that use it.
+✅ Done: at `/sign-in`, a visitor continues with their email, and Mailpit receives an email with a link and a 6-digit code, from [`EmailSignIn`](../apps/identity/SignIn/EmailSignIn.cs), through [`EmailSignInEndpoints`](../apps/identity/SignIn/EmailSignInEndpoints.cs), under `/api/sign-in/`, which take JSON only, so that no form on another site can call them. Each request is a row of [`pending_sign_ins`](../libs/identity-store/PendingSignIn.cs), with hashes of its secrets, and the response is the same whether or not the email has an identity, since the request never looks one up. The link, with its token in the URL's fragment, opens `/sign-in/link`, which signs in the browser that opened it once its owner confirms with "Sign in as …". The code signs in only the browser that asked, through an HttpOnly, `SameSite=Strict` cookie, by whose value the code's hash is keyed. Each works once, for 15 minutes, until a newer email supersedes it, and a code stops working after 5 wrong tries. One address is sent at most 10 emails a day, counted in the database, and one IP may ask for 20 an hour, in process, both set by `SignIn__…` options. An identity is created only once its email is proven, comparing emails after trimming and NFC normalization, ignoring case, which needs ICU, so the identity host moved to the chiseled `-extra` image, and refuses to start without it. Once proven, the browser is signed in with Identity's cookie, and goes to the `ReturnUrl` it came with, if local, or to a "You're signed in" page. Links point to `SignIn__PublicUrl`, never to a request's `Host`. The AppHost points the identity host at Mailpit. `ui` gained a text field, composing the registry's `aria-vega` `input` and `label` in React Aria's `TextField`. In the identity host's database tests, [`IdentityDatabaseFixture`](../apps/identity-database-tests/IdentityDatabaseFixture.cs) signs in as a visitor does, in place of `TestSignIn`.
 
 #### 27. Sign in to the web client
 
@@ -280,6 +260,8 @@ Acceptance:
 Notes:
 
 - The AppHost registers the web client as an OIDC client through the identity host's `OidcClients__web-client__…` settings, with a generated secret, which it gives the BFF too (see [OidcClientOptions.cs](../apps/identity/OidcClientOptions.cs)).
+- A sign-in link opened in another browser signs that browser in to the identity host, then returns it to the authorization request it came from, and so to the BFF's callback, which has no correlation cookie in that browser, and fails. Have the BFF answer that failure by starting a new sign-in, which the identity host, now signed in, completes at once.
+- Signing out of the identity host needs an endpoint of its own, which the sign-in UI has none of yet.
 
 #### 28. Test the sign-in journey end to end
 
@@ -378,6 +360,7 @@ Acceptance:
 Notes:
 
 - Tests lower the challenge's difficulty, rather than turning it off, so the real path stays tested.
+- Check the challenge and the domain in `EmailSignInEndpoints.RequestEmailAsync`, before `EmailSignIn.RequestAsync`, so that neither counts towards the address's limit. A blocked domain answers with a field error on `email`, which the sign-in page shows as it shows an invalid address.
 
 #### 34. Seed demo users
 

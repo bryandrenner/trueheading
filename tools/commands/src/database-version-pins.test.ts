@@ -68,13 +68,28 @@ describe('dotnet ef', () => {
 describe('each .NET host’s base image', () => {
   it.each([
     'apps/db-migrator/B2cStarter.DbMigrator.csproj',
-    'apps/identity/B2cStarter.Identity.csproj',
     'apps/web-client/B2cStarter.WebClient.csproj',
   ])('in %s is the API’s', (project) => {
     const baseImage = /<ContainerBaseImage>([^<]+)</
 
     expect(captured(readRepositoryFile(project), baseImage)).toBe(
       captured(readRepositoryFile('apps/api/B2cStarter.Api.csproj'), baseImage),
+    )
+  })
+
+  // The `-extra` variant, which has ICU, since comparing emails needs Unicode
+  // normalization. Its digest differs from the API's image's.
+  it('in the identity host’s project is the API’s runtime, with ICU', () => {
+    expect(
+      captured(
+        readRepositoryFile('apps/identity/B2cStarter.Identity.csproj'),
+        /<ContainerBaseImage>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled-extra@sha256:[0-9a-f]{64}</,
+      ),
+    ).toBe(
+      captured(
+        readRepositoryFile('apps/api/B2cStarter.Api.csproj'),
+        /<ContainerBaseImage>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled@/,
+      ),
     )
   })
 })

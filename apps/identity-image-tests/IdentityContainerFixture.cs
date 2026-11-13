@@ -7,7 +7,8 @@ public sealed record IdentityRun(int ExitCode, string Output);
 /// Runs the identity host's image once for a test class, as <c>nx package identity</c>
 /// built it for <c>HEAD</c>, outside Development, with throwaway signing and encryption
 /// certificates, and its port published on loopback, and removes it after its last
-/// test. Nothing listens at its database's address, since what it does with the
+/// test. That it starts at all shows that the image can normalize text, which it
+/// refuses to start without. Nothing listens at its database's address, since what it does with the
 /// database is covered by <c>apps/identity-database-tests</c>.
 /// </summary>
 /// <example>
@@ -53,6 +54,12 @@ public sealed class IdentityContainerFixture : IAsyncLifetime
         "ConnectionStrings__identityDatabase=Host=127.0.0.1;Port=9;Database=b2c_starter_identity",
         $"OidcCertificates__Signing={TestCertificates.NewBase64Pkcs12("signing")}",
         $"OidcCertificates__Encryption={TestCertificates.NewBase64Pkcs12("encryption")}",
+        // Nothing answers at port 9 either. No test here sends email.
+        "Email__SmtpHost=127.0.0.1",
+        "Email__SmtpPort=9",
+        "Email__SenderAddress=sign-in@example.test",
+        "Email__SenderName=B2C Starter",
+        "SignIn__PublicUrl=https://auth.example.test",
     ];
 
     public async ValueTask InitializeAsync()

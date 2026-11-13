@@ -18,3 +18,17 @@ Found with the identity host's image tests, and reproduced with the API's image.
 `DbMigratorImageTests.SecondRun_AppliesNothing` ignores the exit code of the migrator's first run. Under the load of `CI=true just verify`, which runs every image's tests at once, that run has been seen to fail, and the test then reports only that `__EFMigrationsHistory` doesn't exist. It passed on rerunning, so the cause wasn't found.
 
 - **Fix:** assert that the first run exits `0`, with its output in the message, as the second run's assertion does, so that the next failure says why.
+
+## A sign-in request holds a transaction while it sends the email
+
+`EmailSignIn.RequestAsync` supersedes the address's earlier sign-ins, and adds the new one, in a transaction that it commits only once the SMTP server accepts the email, so that an email that wasn't sent changes nothing. Until then, which `Email__Timeout` bounds at 10 seconds by default, it holds a connection, and locks the address's earlier rows.
+
+- **Effect:** under load, slow SMTP ties up the identity host's database connections. Each address's requests are rate-limited, so one address can't hold many.
+- **Fix:** when the worker sends email through the outbox, with [events, audit, and background work](../upcoming-epics.md#events-audit-and-background-work), write the email to the outbox in the same transaction, and commit at once.
+
+## Sign-in limits are approximate
+
+The per-address limit counts the address's emails, then adds one, without a lock, so requests at once can each pass it, and each leave a pending sign-in working, rather than the newer superseding the older. The per-IP limit is counted by each instance of the identity host on its own.
+
+- **Effect:** a burst of simultaneous requests can send an address a few more emails than its limit, each with a working code. Five wrong codes a sign-in still bound guessing.
+- **Fix, if it matters:** take a PostgreSQL advisory lock on the normalized address for the request's transaction, and back the per-IP limiter with Valkey, as the [technical spec](technical-spec.md#back-end) foresees.

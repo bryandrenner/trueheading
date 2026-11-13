@@ -7,8 +7,9 @@ using OpenIddict.EntityFrameworkCore.Models;
 namespace B2cStarter.IdentityStore;
 
 /// <summary>
-/// The identity host's database: ASP.NET Core Identity's identities, OpenIddict's
-/// clients, authorizations, and tokens, and the identity host's data protection keys.
+/// The identity host's database: ASP.NET Core Identity's identities, the pending
+/// sign-ins that prove an email, OpenIddict's clients, authorizations, and tokens, and
+/// the identity host's data protection keys.
 /// A change to its model needs a migration, which the DB migrator applies before
 /// each start and rollout (see CONTRIBUTING.md).
 /// </summary>
@@ -27,6 +28,9 @@ public sealed class IdentityStoreDbContext(DbContextOptions<IdentityStoreDbConte
     /// instance of it, through <c>PersistKeysToDbContext</c>.
     /// </summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    /// <summary>Requests to sign in with an email, until the worker purges them.</summary>
+    public DbSet<PendingSignIn> PendingSignIns => Set<PendingSignIn>();
 
     /// <summary>
     /// Identity's schema, as of .NET 10. Fixed here, rather than read from the host's
@@ -64,5 +68,23 @@ public sealed class IdentityStoreDbContext(DbContextOptions<IdentityStoreDbConte
         builder.Entity<OpenIddictEntityFrameworkCoreToken<Guid>>().ToTable("oidc_tokens");
 
         builder.Entity<DataProtectionKey>().ToTable("data_protection_keys");
+
+        builder.Entity<PendingSignIn>(pendingSignIn =>
+        {
+            pendingSignIn.ToTable("pending_sign_ins");
+
+            // Each is how a link, or a browser entering a code, finds its sign-in. 256
+            // random bits make a clash as good as impossible, and this makes it an error.
+            pendingSignIn.HasIndex(signIn => signIn.LinkTokenHash).IsUnique();
+            pendingSignIn.HasIndex(signIn => signIn.BrowserBindingHash).IsUnique();
+
+            // For superseding an address's earlier requests, and counting what it's sent.
+            pendingSignIn.HasIndex(signIn => new { signIn.NormalizedEmail, signIn.RequestedAt });
+
+            // At most that of an email address, which SMTP limits to 254 characters.
+            pendingSignIn.Property(signIn => signIn.Email).HasMaxLength(256);
+            pendingSignIn.Property(signIn => signIn.NormalizedEmail).HasMaxLength(256);
+            pendingSignIn.Property(signIn => signIn.ReturnUrl).HasMaxLength(4096);
+        });
     }
 }
