@@ -32,6 +32,17 @@ export async function readSignInEmail(
   return { link: link ?? '', code: code ?? '' }
 }
 
+/**
+ * How many emails Mailpit has to the address, so that a test that signs in as an
+ * address that others may use too, such as a demo user's, can wait for one more.
+ */
+export async function countEmails(
+  request: APIRequestContext,
+  to: string,
+): Promise<number> {
+  return (await findMessages(request, to)).length
+}
+
 // The ID of the newest email to the address, once there are `count` of them.
 async function waitForMessage(
   request: APIRequestContext,

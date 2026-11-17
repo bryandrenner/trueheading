@@ -27,6 +27,12 @@
   <Folder Name="/apps/web-client/">
     <Project Path="apps/web-client/B2cStarter.WebClient.csproj" />
   </Folder>
+  <Folder Name="/apps/db-seeder-database-tests/">
+    <Project Path="apps/db-seeder-database-tests/B2cStarter.DbSeeder.Database.Tests.csproj" />
+  </Folder>
+  <Folder Name="/apps/db-seeder/">
+    <Project Path="apps/db-seeder/B2cStarter.DbSeeder.csproj" />
+  </Folder>
   <Folder Name="/apps/identity-database-tests/">
     <Project Path="apps/identity-database-tests/B2cStarter.Identity.Database.Tests.csproj" />
   </Folder>

@@ -33,6 +33,7 @@ describe('PostgreSQL', () => {
     'apps/api-database-tests/ApiDatabaseFixture.cs',
     'apps/api-image-tests/ApiContainerFixture.cs',
     'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
+    'apps/db-seeder-database-tests/SeederDatabaseFixture.cs',
     'apps/identity-database-tests/IdentityDatabaseFixture.cs',
   ])('is the same image locally and in %s', (tests) => {
     expect(readRepositoryFile(tests)).toContain(

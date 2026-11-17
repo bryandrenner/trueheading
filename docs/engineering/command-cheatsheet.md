@@ -75,6 +75,7 @@ Run `just verify` often and `CI=true just verify` before pushing; both go throug
 | `npx nx debug public-website`                                                                                                                                                                                                                                                                                             | Astro's dev server with the Node inspector on port 9229; attach with `public-website: attach`                     |
 | `npx nx debug api`, `npx nx debug app-host`                                                                                                                                                                                                                                                                               | Names the VS Code config to use, since a shell can't attach a .NET debugger; exits nonzero                        |
 | `ConnectionStrings__database='<connection string>' ConnectionStrings__identityDatabase='<connection string>' ApiDatabaseRole__Username=b2c_starter_api ApiDatabaseRole__Password='<password>' IdentityDatabaseRole__Username=b2c_starter_identity IdentityDatabaseRole__Password='<password>' npx nx run db-migrator:run` | The DB migrator alone; `just start` already runs it                                                               |
+| `ConnectionStrings__database='<connection string>' ConnectionStrings__identityDatabase='<connection string>' Seed__DataSets__0=demo npx nx run db-seeder:run`                                                                                                                                                             | The DB seeder alone; `just start` and `just db-seed` already run it                                               |
 | `ConnectionStrings__database='<connection string>' npx nx run api:run`                                                                                                                                                                                                                                                    | The API alone, without reloading                                                                                  |
 | `npx astro dev stop`                                                                                                                                                                                                                                                                                                      | Stops a background Astro server; agents running `astro dev` directly pass `--ignore-lock` instead                 |
 | `npx nx build public-website`                                                                                                                                                                                                                                                                                             | Builds the static site into `apps/public-website/dist/`                                                           |
@@ -161,12 +162,13 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 
 ### Database
 
-| Command                                                     | What it does                                                                  |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `dotnet ef migrations add <Name> --project libs/database`   | Adds a migration; reaches no database. `just start` applies it when restarted |
-| `dotnet ef migrations remove --project libs/database`       | Undoes the last migration, if it hasn't been applied or committed             |
-| `podman volume rm b2c-starter-postgres-data`                | Discards the local database, once `just start` is stopped                     |
-| `aws logs tail /ecs/b2c-starter-dev-db-migrator --since 1h` | Shows what the DB migrator's task logged in `dev`                             |
+| Command                                                     | What it does                                                                                                               |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `dotnet ef migrations add <Name> --project libs/database`   | Adds a migration; reaches no database. `just start` applies it when restarted                                              |
+| `dotnet ef migrations remove --project libs/database`       | Undoes the last migration, if it hasn't been applied or committed                                                          |
+| `just db-seed`                                              | Runs the DB seeder again, while `just start` runs, reapplying the demo users                                               |
+| `just db-reset`                                             | Deletes the local databases, once `just start` is stopped, then starts everything, which creates, migrates, and seeds them |
+| `aws logs tail /ecs/b2c-starter-dev-db-migrator --since 1h` | Shows what the DB migrator's task logged in `dev`                                                                          |
 
 ### Format
 

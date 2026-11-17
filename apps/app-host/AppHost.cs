@@ -4,7 +4,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 // pinned by tag and digest, so update them together. From PostgreSQL 18 on, the
 // image keeps its data in a folder per major version, under `/var/lib/postgresql`.
 // So the volume goes there, rather than where `WithDataVolume` would put it, which
-// the image refuses. See "Discard the local database", in CONTRIBUTING.md.
+// the image refuses. See "Rebuild the local databases", in CONTRIBUTING.md.
 var postgres = builder
     .AddPostgres("postgres")
     .WithImageTag("18.6")
@@ -68,6 +68,18 @@ var migrator = builder
     .WaitFor(database)
     .WaitFor(identityDatabase);
 
+// Seeds the demo users, and whatever else the `demo` data set holds, once the databases
+// are migrated, and before the hosts that use them start, so that a demo user can sign in
+// at once. It's the master user, as the DB migrator is, so that row-level security lets it
+// seed every team. It runs once per start, and `just db-seed` runs it again. See "Sign in
+// as a demo user", in CONTRIBUTING.md.
+var seeder = builder
+    .AddProject<Projects.B2cStarter_DbSeeder>("db-seeder")
+    .WithReference(database)
+    .WithReference(identityDatabase, connectionName: "identityDatabase")
+    .WithEnvironment("Seed__DataSets__0", "demo")
+    .WaitForCompletion(migrator);
+
 // The identity host's sign-in UI, which the browser reaches through the identity host,
 // as it reaches the web client's SPA through the BFF.
 var identitySpa = builder
@@ -115,6 +127,7 @@ var identity = builder
     )
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator)
+    .WaitForCompletion(seeder)
     .WaitFor(identitySpa)
     .WaitFor(mailpit);
 identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
@@ -154,6 +167,7 @@ var api = builder
     )
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator)
+    .WaitForCompletion(seeder)
     .WaitFor(identity);
 
 // The browser goes through the BFF, whose address the dashboard shows, so that the

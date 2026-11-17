@@ -147,6 +147,23 @@ alias run := start
 start tui="": (deps-restore "--quiet")
     @npx nx start app-host {{ tui }}
 
+# Runs the DB seeder again, while `just start` runs, which reapplies the demo data, such as the demo users.
+[group('dev loop')]
+[no-exit-message]
+db-seed: (deps-restore "--quiet")
+    @node tools/commands/src/local-database.ts seed
+
+# Starting the AppHost creates the databases, migrates them, and seeds them, so a
+# reset is a start without the old volume.
+
+# Deletes the local databases, once `just start` has stopped, then starts everything, which creates, migrates, and seeds them. --no-tui skips Nx's terminal UI.
+[arg("tui", long="no-tui", value="--no-tui")]
+[group('dev loop')]
+[no-exit-message]
+db-reset tui="": (deps-restore "--quiet")
+    @node tools/commands/src/local-database.ts reset
+    @npx nx start app-host {{ tui }}
+
 # Shows the target environment.
 [group('target environment')]
 [no-exit-message]

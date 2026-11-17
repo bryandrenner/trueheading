@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <!--
+    Seeds the local databases. It has no image, since only a workstation seeds, so it
+    runs with ICU, as the workstation has it.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../../libs/database/B2cStarter.Database.csproj" />
+    <ProjectReference Include="../../libs/identity-store/B2cStarter.IdentityStore.csproj" />
+    <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <!--
+    The API's settings, which hold the minimum age and the current versions of the
+    terms and the privacy policy, so that the demo users have attested to and accepted
+    what the API asks of them now. See JoinRequirements.cs.
+  -->
+  <ItemGroup>
+    <Content
+      Include="../api/appsettings.json"
+      Link="api.appsettings.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+  </ItemGroup>
+</Project>

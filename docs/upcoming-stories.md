@@ -55,7 +55,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 30  | ✅ Done: [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
 | 31  | ✅ Done: [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
 | 32  | ✅ Done: [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
-| 34  | [Seed demo users](#34-seed-demo-users)                                                                                | Contributing developers            | 30         |
+| 34  | ✅ Done: [Seed demo users](#34-seed-demo-users)                                                                       | Contributing developers            | 30         |
 
 The BusinessItem exemplar, locally:
 
@@ -126,20 +126,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 34. Seed demo users
 
-As a contributing developer, I want demo users to sign in as, right after `just start`, so that I can try the product without signing up each time.
-
-Acceptance:
-
-- The DB seeder, in `apps/db-seeder`, applies named data sets, defined in C# with the domain types. Its `demo` set has a few users at `example.test` addresses, each with an identity, a personal team, an owner membership, an age attestation, and the current terms' acceptance.
-- `just start` runs it after the DB migrator, and before the hosts that use the database.
-- Running it again changes nothing, since each record has a stable key and is upserted.
-- `just db-seed` reapplies the demo data, and `just db-reset` drops, migrates, and seeds the local databases (see [Database targets](engineering/proposals/repo-terminal-commands.md#database-targets)).
-- `CONTRIBUTING.md` lists the demo users, and how to sign in as one through Mailpit.
-- A model change that breaks a seed fails the build.
-
-Notes:
-
-- It seeds only locally, and has no image. Whether `dev` seeds is an [open question](upcoming-epics.md#sign-up-and-businessitems-live) for the live epic.
+✅ Done: the DB seeder, in [`apps/db-seeder`](../apps/db-seeder), applies the data sets that `Seed__DataSets` names, each an [`IDataSet`](../apps/db-seeder/DataSets/IDataSet.cs), built with the domain's types, in one transaction for each database. Its `demo` set, [`DemoDataSet`](../apps/db-seeder/DataSets/DemoDataSet.cs), seeds three users at `example.test`, each with an identity whose email is proven, a personal team, an owner membership, an age attestation, and acceptances of the current terms and privacy policy, read from the API's `appsettings.json`, which the seeder's build copies beside it. Each record has a fixed UUIDv7, dated when the demo data is, and each acceptance is keyed by its version, so [`UpsertAsync`](../apps/db-seeder/Upserts.cs) writes only what differs, and a database test shows, by each row's `xmin`, that seeding again writes nothing. It refuses, naming `just db-reset`, when another identity has a demo user's email. The AppHost runs it as the master user once the DB migrator finishes, and the identity host and the API wait for it. `just db-seed` runs it again through the Aspire CLI, at the AppHost SDK's version, with `--apphost` and `--non-interactive`, without which the CLI waits for an answer, and waits for a run that started after it asked. `just db-reset` deletes PostgreSQL's volume once `just start` has stopped, then starts everything, which creates, migrates, and seeds the databases, rather than dropping them under running hosts, which cache, such as the identity host's OIDC clients. Both are in [`local-database.ts`](../tools/commands/src/local-database.ts). The end-to-end journey signs in as a demo user, and lands on the landing view without joining. `CONTRIBUTING.md` lists the demo users. It seeds only locally, and has no image.
 
 ## The BusinessItem exemplar (local)
 

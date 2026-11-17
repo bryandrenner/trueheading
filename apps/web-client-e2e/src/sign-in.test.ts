@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
-import { readSignInEmail } from './support/mailpit.ts'
+import { countEmails, readSignInEmail } from './support/mailpit.ts'
 import { PUBLIC_WEBSITE_URL, WEB_CLIENT_URL } from './support/system.ts'
 
 /**
@@ -81,6 +81,32 @@ test.describe('signing up to the web client', () => {
       await expectNoAccessibilityViolations(document)
       await document.close()
     }
+  })
+})
+
+/**
+ * A contributing developer signs in as a demo user, whom the DB seeder seeds as `just
+ * start` starts, with the code from the email, and lands on the landing view at once,
+ * since the demo user has joined. A developer may sign in as them too, so the test waits
+ * for one more email than Mailpit already has.
+ */
+test.describe('signing in as a demo user', () => {
+  test('lands on the landing view, without joining', async ({
+    page,
+    request,
+  }) => {
+    const email = 'amara@example.test'
+    const sent = await countEmails(request, email)
+
+    await page.goto(WEB_CLIENT_URL)
+    await page.getByRole('textbox', { name: 'Email' }).fill(email)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await enterCode(
+      page,
+      (await readSignInEmail(request, email, sent + 1)).code,
+    )
+
+    await expectLandingView(page, 'Amara Okafor')
   })
 })
 
