@@ -14,7 +14,7 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": true,
-      "inputs": ["production"],
+      "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist"]
     },
     "clean": {},

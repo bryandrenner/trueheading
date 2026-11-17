@@ -1,5 +1,11 @@
 ---
-/** What every page shares: its language, its title, and its main landmark. */
+import '../styles.css'
+
+/**
+ * What every page shares: its language, its title, its main landmark, and the design
+ * tokens and Tailwind that the SPAs use. It styles the pages' headings, so that a page
+ * is plain markup.
+ */
 interface Props {
   /** The page's own title, which the browser shows, followed by the product's name. */
   title?: string
@@ -17,7 +23,7 @@ const { title } = Astro.props
     <title>{title === undefined ? productName : `${title} · ${productName}`}</title>
   </head>
   <body>
-    <main>
+    <main class="mx-auto flex max-w-prose flex-col gap-4 p-6 [&_h1]:text-2xl [&_h1]:font-medium">
       <slot />
     </main>
   </body>

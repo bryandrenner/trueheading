@@ -56,6 +56,20 @@ describe.skipIf(!canRunImage)('homepage image', () => {
     expect(await response.text()).toContain(`<h1>${heading}</h1>`)
   })
 
+  // A stylesheet from the site's own origin, since the Content Security Policy blocks
+  // inline styles, carrying the design tokens that the SPAs share.
+  it('serves the stylesheet that the homepage links to', async () => {
+    const html = await (await fetch(container.baseUrl)).text()
+    const href = /<link rel="stylesheet" href="(\/[^"]+\.css)">/.exec(html)?.[1]
+
+    expect(href).toBeDefined()
+    const response = await fetch(new URL(href ?? '', container.baseUrl))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toMatch(/^text\/css/)
+    expect(await response.text()).toContain('--primary:')
+  })
+
   it('answers an unknown path with a 404', async () => {
     const response = await fetch(new URL('/no-such-page', container.baseUrl))
 
