@@ -53,7 +53,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
 | 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
 | 30  | ✅ Done: [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
-| 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)              | Contributing developers            | 30         |
+| 31  | ✅ Done: [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
 | 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                               | Contributing developers, operators | 30         |
 | 34  | [Seed demo users](#34-seed-demo-users)                                                                                | Contributing developers            | 30         |
 
@@ -116,15 +116,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 31. Decide every permission through one policy check
 
-As a contributing developer, I want each request's team resolved in one place, and each permission decided by one policy check, so that roles, sharing, and per-resource permissions can later change in one place.
-
-Acceptance:
-
-- Each signed-in request resolves the team it acts in, and the caller's membership in it, in one place. Until team switching exists, that's the personal team.
-- Each operation names the permission it needs, as a resource-shaped scope, such as `business-items:write`, and one policy check decides it from the membership's role.
-- Roles are levels, viewer < member < owner, compared by pure functions, with unit tests.
-- Given the check refuses, then the API answers with a `403` problem, with a stable `code`.
-- The "who am I" operation also returns the resolved team and role, as the working example.
+✅ Done: `RequireJoined`, now in [`ProductAccess`](../apps/api/Access/ProductAccess.cs), resolves the team that each product operation acts in, and the caller's membership in it, through [`Members`](../apps/api/Access/Members.cs), as the team of the user's first membership, which is their personal team until team switching exists, and gives both to the operation as `CurrentMember`, which replaces `CurrentUser`. Each product operation names its permission as a resource-shaped scope from [`ProductScopes`](../apps/api/Access/Scope.cs), each with the lowest role it's granted to, through `RequirePermission`, and a test fails for one that doesn't. The one policy check, [`PolicyCheck`](../apps/api/Access/PolicyCheck.cs), decides through ASP.NET Core's `IAuthorizationService`, with the membership as the resource, so that OpenFGA can join as another handler. A refusal gets a `403` problem whose `code` is `permissionDenied`, naming the scope in `permission`. [`TeamRoles`](../apps/api/Access/TeamRoles.cs) compares roles by explicit levels, rather than the enum's values. `/internal/me`, which needs `team:read`, granted to viewers, and joining's response add the team's ID and the caller's role. The API now writes each enum as a camelCase string, and its OpenAPI documents describe each as one.
 
 #### 32. Isolate each team's data in the database
 
@@ -144,6 +136,7 @@ Notes:
 - Teams and memberships are the first team-owned tables. A team is its own tenant, so its policy compares its own ID.
 - Joining ([story 30](#30-join-with-a-name-an-age-attestation-and-the-terms)) creates the team that its own transaction then sets.
 - The DB migrator and the seeder connect as the tables' owner, so row-level security doesn't apply to them.
+- [`Members`](../apps/api/Access/Members.cs) reads the caller's memberships to find their team before any team is set for the transaction, so memberships' policy must let it, such as by also admitting rows of the user set for the transaction.
 
 ### Demo data
 

@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using B2cStarter.Api.Joining;
+using B2cStarter.Api.Access;
 using B2cStarter.Database;
 
 namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// Who's calling: its logic, called directly. Its response, through the API, needs a
-/// user, so it's in the database tests, in <c>apps/api-database-tests</c>.
+/// user and a membership, so it's in the database tests, in <c>apps/api-database-tests</c>.
 /// </summary>
 public sealed class CallersTests
 {
@@ -20,8 +20,25 @@ public sealed class CallersTests
         JoinedAt = TestTokens.Now,
     };
 
+    private static readonly Membership OwnerMembership = new()
+    {
+        Id = Guid.CreateVersion7(TestTokens.Now),
+        TeamId = Guid.CreateVersion7(TestTokens.Now),
+        UserId = JoinedUser.Id,
+        Role = TeamRole.Owner,
+        CreatedAt = TestTokens.Now,
+    };
+
+    private static readonly CurrentMember Member = new()
+    {
+        User = JoinedUser,
+        Membership = OwnerMembership,
+    };
+
+    private static readonly CallerTeam Team = new(OwnerMembership.TeamId, TeamRole.Owner);
+
     [Fact]
-    public void Get_SaysWhoTheAccessTokenAndTheUserAreAbout()
+    public void Get_SaysWhoTheAccessTokenAndTheUserAreAbout_AndTheirTeamAndRole()
     {
         var caller = new ClaimsPrincipal(
             new ClaimsIdentity(
@@ -30,9 +47,9 @@ public sealed class CallersTests
             )
         );
 
-        var result = Callers.Get(caller, new CurrentUser { User = JoinedUser });
+        var result = Callers.Get(caller, Member);
 
-        Assert.Equal(new Caller(TestTokens.Subject, TestTokens.Email, "Ada"), result.Value);
+        Assert.Equal(new Caller(TestTokens.Subject, TestTokens.Email, "Ada", Team), result.Value);
     }
 
     [Fact]
@@ -42,16 +59,8 @@ public sealed class CallersTests
             new ClaimsIdentity([new Claim("sub", TestTokens.Subject)], "test")
         );
 
-        var result = Callers.Get(caller, new CurrentUser { User = JoinedUser });
+        var result = Callers.Get(caller, Member);
 
-        Assert.Equal(new Caller(TestTokens.Subject, null, "Ada"), result.Value);
-    }
-
-    [Fact]
-    public void CurrentUser_OfAnOperationThatDoesntRequireJoining_IsABug()
-    {
-        var error = Assert.Throws<InvalidOperationException>(() => new CurrentUser().User);
-
-        Assert.Contains("RequireJoined", error.Message, StringComparison.Ordinal);
+        Assert.Equal(new Caller(TestTokens.Subject, null, "Ada", Team), result.Value);
     }
 }

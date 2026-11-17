@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using B2cStarter.Api.Access;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -42,7 +43,6 @@ public static class JoinEndpoints
             builder.Configuration.GetSection(JoinOptions.SectionName)
         );
         builder.Services.AddScoped<JoinedUsers>();
-        builder.Services.AddScoped<CurrentUser>();
 
         return builder;
     }
@@ -72,39 +72,6 @@ public static class JoinEndpoints
         return endpoints;
     }
 
-    /// <summary>
-    /// Makes each operation in the group answer a caller who hasn't joined, or hasn't
-    /// accepted the current versions, with a <c>joinRequired</c> problem, and gives the
-    /// others' user to the operation, through <see cref="CurrentUser"/>.
-    /// </summary>
-    public static RouteGroupBuilder RequireJoined(this RouteGroupBuilder group)
-    {
-        group
-            .WithMetadata(JoinRequirement.Required)
-            .ProducesProblem(StatusCodes.Status403Forbidden)
-            .AddEndpointFilter(
-                async (context, next) =>
-                {
-                    var services = context.HttpContext.RequestServices;
-                    var user = await services
-                        .GetRequiredService<JoinedUsers>()
-                        .FindJoinedAsync(
-                            SubjectOf(context.HttpContext.User),
-                            context.HttpContext.RequestAborted
-                        );
-                    if (user is null)
-                    {
-                        return JoinRequiredProblem();
-                    }
-
-                    services.GetRequiredService<CurrentUser>().User = user;
-                    return await next(context);
-                }
-            );
-
-        return group;
-    }
-
     /// <summary>The subject of the caller's access token: their identity's ID.</summary>
     // The identity host gives every access token a subject, and OpenIddict refuses one
     // without, so its absence is a bug.
@@ -124,6 +91,7 @@ public static class JoinEndpoints
         JoinRequest request,
         ClaimsPrincipal caller,
         JoinedUsers users,
+        Members members,
         IOptions<JoinOptions> options,
         CancellationToken cancellationToken
     )
@@ -138,7 +106,11 @@ public static class JoinEndpoints
                     displayName,
                     cancellationToken
                 );
-                var joined = Callers.Describe(caller, user);
+                var joined = Callers.Describe(
+                    caller,
+                    user,
+                    await members.FindActingAsync(user, cancellationToken)
+                );
                 return created
                     ? TypedResults.Created("/internal/me", joined)
                     : TypedResults.Ok(joined);
@@ -170,7 +142,8 @@ public static class JoinEndpoints
         }
     }
 
-    private static ProblemHttpResult JoinRequiredProblem() =>
+    /// <summary>The problem that tells a caller to join, or accept a newer version, first.</summary>
+    public static ProblemHttpResult JoinRequiredProblem() =>
         TypedResults.Problem(
             statusCode: StatusCodes.Status403Forbidden,
             title: "Join, and accept the current terms and privacy policy, first.",
@@ -193,7 +166,7 @@ public static class JoinEndpoints
 
 /// <summary>
 /// Whether an operation needs a caller who has joined, which each signed-in operation
-/// declares, through <see cref="JoinEndpoints.RequireJoined"/> or
+/// declares, through <see cref="ProductAccess.RequireJoined"/> or
 /// <see cref="JoinEndpoints.MapJoining"/>, and a test enforces.
 /// </summary>
 public sealed class JoinRequirement

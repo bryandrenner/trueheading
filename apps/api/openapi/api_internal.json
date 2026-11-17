@@ -214,7 +214,8 @@
         "required": [
           "subject",
           "email",
-          "displayName"
+          "displayName",
+          "team"
         ],
         "type": "object",
         "properties": {
@@ -229,6 +230,25 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "team": {
+            "$ref": "#/components/schemas/CallerTeam"
+          }
+        }
+      },
+      "CallerTeam": {
+        "required": [
+          "id",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRole"
           }
         }
       },
@@ -408,6 +428,14 @@
             ]
           }
         }
+      },
+      "TeamRole": {
+        "enum": [
+          "viewer",
+          "member",
+          "owner"
+        ],
+        "type": "string"
       }
     }
   },

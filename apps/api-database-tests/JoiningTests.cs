@@ -79,6 +79,8 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(user.Id, membership.UserId);
         Assert.Equal(TeamRole.Owner, membership.Role);
         Assert.Equal((await context.Teams.SingleAsync(CancellationToken)).Id, membership.TeamId);
+        Assert.Equal(membership.TeamId, joined.GetProperty("team").GetProperty("id").GetGuid());
+        Assert.Equal("owner", joined.GetProperty("team").GetProperty("role").GetString());
     }
 
     [Fact]
@@ -136,6 +138,7 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, again.StatusCode);
         var joined = await again.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal("Ada", joined.GetProperty("displayName").GetString());
+        Assert.Equal("owner", joined.GetProperty("team").GetProperty("role").GetString());
         await AssertStoredAsync(users: 1, teams: 1, memberships: 1, acceptances: 2);
     }
 
@@ -168,7 +171,7 @@ public sealed class JoiningTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Me_AfterJoining_SaysWhoIsCalling_ByTheirDisplayName()
+    public async Task Me_AfterJoining_SaysWhoIsCalling_ByTheirDisplayName_InTheirPersonalTeam()
     {
         using var client = _database.CreateSignedInClient();
         (await JoinAsync(client, "Ada")).EnsureSuccessStatusCode();
@@ -178,6 +181,52 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(TestTokens.Subject, me.GetProperty("subject").GetString());
         Assert.Equal(TestTokens.Email, me.GetProperty("email").GetString());
         Assert.Equal("Ada", me.GetProperty("displayName").GetString());
+        await using var context = _database.NewContext();
+        var team = await context.Teams.SingleAsync(CancellationToken);
+        Assert.Equal(team.Id, me.GetProperty("team").GetProperty("id").GetGuid());
+        Assert.Equal("owner", me.GetProperty("team").GetProperty("role").GetString());
+    }
+
+    // The role comes from the membership on each request, so that changing it takes effect
+    // at once.
+    [Fact]
+    public async Task Me_ForAMemberWhoseRoleChanged_SaysTheirNewRole()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client)).EnsureSuccessStatusCode();
+        await using (var context = _database.NewContext())
+        {
+            await context
+                .Memberships.Where(m => m.User!.Subject == TestTokens.Subject)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(m => m.Role, TeamRole.Viewer),
+                    CancellationToken
+                );
+        }
+
+        var me = await GetJsonAsync(client, "/internal/me");
+
+        Assert.Equal("viewer", me.GetProperty("team").GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public async Task Me_ForTwoUsers_ResolvesEachOnesOwnTeam()
+    {
+        using var ada = _database.CreateSignedInClient();
+        using var grace = _database.CreateSignedInClient(subject: "grace");
+        (await JoinAsync(ada, "Ada")).EnsureSuccessStatusCode();
+        (await JoinAsync(grace, "Grace")).EnsureSuccessStatusCode();
+
+        var adasTeam = (await GetJsonAsync(ada, "/internal/me")).GetProperty("team");
+        var gracesTeam = (await GetJsonAsync(grace, "/internal/me")).GetProperty("team");
+
+        await using var context = _database.NewContext();
+        var memberships = await context
+            .Memberships.Include(m => m.User)
+            .ToDictionaryAsync(m => m.User!.Subject, m => m.TeamId, CancellationToken);
+        Assert.Equal(memberships[TestTokens.Subject], adasTeam.GetProperty("id").GetGuid());
+        Assert.Equal(memberships["grace"], gracesTeam.GetProperty("id").GetGuid());
+        Assert.NotEqual(memberships[TestTokens.Subject], memberships["grace"]);
     }
 
     [Fact]

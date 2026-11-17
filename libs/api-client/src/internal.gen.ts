@@ -60,6 +60,12 @@ export interface components {
             subject: string;
             email: null | string;
             displayName: string;
+            team: components["schemas"]["CallerTeam"];
+        };
+        CallerTeam: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["TeamRole"];
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -102,6 +108,8 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /** @enum {string} */
+        TeamRole: "viewer" | "member" | "owner";
     };
     responses: never;
     parameters: never;

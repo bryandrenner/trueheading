@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
 namespace B2cStarter.Api;
 
 /// <summary>
@@ -29,6 +32,7 @@ public static class ApiDocuments
             options =>
             {
                 options.ShouldInclude = description => description.GroupName == Public;
+                DescribeEnumsAsStrings(options);
                 options.AddDocumentTransformer(
                     (document, _, _) =>
                     {
@@ -46,6 +50,7 @@ public static class ApiDocuments
             options =>
             {
                 options.ShouldInclude = description => description.GroupName == Internal;
+                DescribeEnumsAsStrings(options);
                 options.AddDocumentTransformer(
                     (document, _, _) =>
                     {
@@ -60,4 +65,19 @@ public static class ApiDocuments
 
         return services;
     }
+
+    // The API writes each enum as a string, but the generator lists its values without
+    // saying so, which leaves a generated client unsure of their type.
+    private static void DescribeEnumsAsStrings(OpenApiOptions options) =>
+        options.AddSchemaTransformer(
+            (schema, context, _) =>
+            {
+                if (context.JsonTypeInfo.Type.IsEnum)
+                {
+                    schema.Type = JsonSchemaType.String;
+                }
+
+                return Task.CompletedTask;
+            }
+        );
 }

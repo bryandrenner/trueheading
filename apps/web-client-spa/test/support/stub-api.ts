@@ -1,6 +1,9 @@
+import type { components } from '@bryandrenner/api-client/internal'
 import { vi } from 'vitest'
 import type { JoinStatus } from '../../src/join-query.ts'
 import type { User } from '../../src/user-query.ts'
+
+type Caller = components['schemas']['Caller']
 
 /** Who's signed in, unless a test says otherwise. */
 export const SIGNED_IN_USER: User = {
@@ -9,10 +12,11 @@ export const SIGNED_IN_USER: User = {
 }
 
 /** Who the API says is calling, unless a test says otherwise. */
-export const CALLER = {
+export const CALLER: Caller = {
   subject: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e1f',
   email: 'someone@example.test',
   displayName: 'Ada',
+  team: { id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e20', role: 'owner' },
 }
 
 /** What joining asks of a user who has joined, and accepted the current versions. */
@@ -43,7 +47,7 @@ export const NOT_JOINED: JoinStatus = {
 export const ANTIFORGERY_TOKEN = 'the-antiforgery-token'
 
 /** What the API answers `/internal/me` with, for `caller`. */
-export function me(caller: typeof CALLER = CALLER): Response {
+export function me(caller: Caller = CALLER): Response {
   return Response.json(caller)
 }
 
