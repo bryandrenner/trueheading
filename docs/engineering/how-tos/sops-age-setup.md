@@ -30,10 +30,10 @@ While the keychain is unlocked, any process running as you can read the item by 
 
 #### Prerequisites
 
-Install Sops, which [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup) lists, and age, which it doesn't:
+mise installs Sops, as [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup) describes. Install age, which this guide chooses, and mise doesn't install:
 
 ```sh
-brew install sops age
+brew install age
 ```
 
 #### Step 1: Configure Sops to look up age identities in keychains

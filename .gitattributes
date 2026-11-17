@@ -20,7 +20,8 @@ Containerfile     text
 .gitignore        text
 .editorconfig     text
 .npmrc            text
-.nvmrc            text
+mise.toml         text
+mise.lock         text
 LICENSE           text
 
 .vscode/*.json    linguist-language=jsonc

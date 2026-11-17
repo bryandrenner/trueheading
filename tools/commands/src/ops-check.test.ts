@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { check, main, type OpsInputs } from './ops-check.ts'
 import {
   CommandFailedError,
+  type Executable,
   type Terminal,
   type Workstation,
 } from './workstation.ts'
@@ -33,16 +34,16 @@ class FakeWorkstation implements Workstation {
     return this.state.isContinuousIntegration ?? false
   }
 
-  nodeVersion(): string {
-    return '26.12.1'
-  }
-
-  requiredNodeVersion(): string {
-    return '26.12.1'
-  }
-
   hasCommand(command: string): boolean {
     return (this.state.commands ?? ['aws', 'sops']).includes(command)
+  }
+
+  commandPath(): string | undefined {
+    throw new Error('ops-check never looks for where a command is')
+  }
+
+  executablesIn(): readonly Executable[] {
+    throw new Error('ops-check never lists a directory')
   }
 
   output(...command: readonly string[]): string {

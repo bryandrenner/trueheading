@@ -2,14 +2,42 @@ import { describe, expect, it } from 'vitest'
 import { check, main } from './machine-check.ts'
 import {
   CommandFailedError,
+  type Executable,
   type Terminal,
   type Workstation,
 } from './workstation.ts'
 
 // Spelled out, rather than imported, so that dropping a tool fails.
-const EVERY_TOOL = ['podman', 'dotnet', 'tofu', 'nx']
+const EVERY_TOOL = ['mise', 'podman']
 
-const ALL_BUT_NX = EVERY_TOOL.filter((tool) => tool !== 'nx')
+const MISE = '/home/me/.local/bin/mise'
+const NODE_BIN = '/home/me/.local/share/mise/installs/node/26.12.1/bin'
+const TOFU_BIN = '/home/me/.local/share/mise/installs/opentofu/1.13.2'
+
+interface MiseTool {
+  version: string
+  installed: boolean
+}
+
+const MISE_TOOLS: Record<string, MiseTool[]> = {
+  node: [{ version: '26.12.1', installed: true }],
+  opentofu: [{ version: '1.13.2', installed: true }],
+}
+
+// What each tool's directory holds.
+const BIN_PATHS: Record<string, string[]> = {
+  [NODE_BIN]: ['node', 'npm'],
+  [TOFU_BIN]: ['tofu'],
+}
+
+// Where the PATH finds each command first, on a workstation with mise active.
+const MISE_COMMANDS: Record<string, string> = {
+  mise: MISE,
+  podman: '/opt/homebrew/bin/podman',
+  node: `${NODE_BIN}/node`,
+  npm: `${NODE_BIN}/npm`,
+  tofu: `${TOFU_BIN}/tofu`,
+}
 
 interface PodmanMachine {
   State: string
@@ -23,8 +51,10 @@ function podmanMachine(memoryMib = 4096, state = 'stopped'): PodmanMachine {
 interface WorkstationState {
   operatingSystem?: string
   isContinuousIntegration?: boolean
-  nodeVersion?: string
   commands?: readonly string[]
+  /** Where the PATH finds a command, for each that differs from mise's. */
+  commandPaths?: Record<string, string | undefined>
+  miseTools?: Record<string, MiseTool[]>
   podmanVersion?: string
   machine?: PodmanMachine
   failingCommand?: string
@@ -47,16 +77,20 @@ class FakeWorkstation implements Workstation {
     return this.state.isContinuousIntegration ?? false
   }
 
-  nodeVersion(): string {
-    return this.state.nodeVersion ?? '26.12.1'
-  }
-
-  requiredNodeVersion(): string {
-    return '26.12.1'
-  }
-
   hasCommand(command: string): boolean {
     return (this.state.commands ?? EVERY_TOOL).includes(command)
+  }
+
+  commandPath(command: string): string | undefined {
+    const paths = this.state.commandPaths ?? {}
+    return command in paths ? paths[command] : MISE_COMMANDS[command]
+  }
+
+  executablesIn(directory: string): readonly Executable[] {
+    return (BIN_PATHS[directory] ?? []).map((name) => ({
+      name,
+      path: `${directory}/${name}`,
+    }))
   }
 
   output(...command: readonly string[]): string {
@@ -64,6 +98,12 @@ class FakeWorkstation implements Workstation {
     this.calls.push(line)
     if (line === this.state.failingCommand) {
       throw new CommandFailedError(command)
+    }
+    if (line === 'mise ls --current --json') {
+      return JSON.stringify(this.state.miseTools ?? MISE_TOOLS)
+    }
+    if (line === 'mise bin-paths') {
+      return `${Object.keys(BIN_PATHS).join('\n')}\n`
     }
     if (line === 'podman --version') {
       return this.state.podmanVersion ?? 'podman version 6.1.4'
@@ -102,28 +142,6 @@ function run(
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
-describe('the Node version', () => {
-  it('is fine when it matches .nvmrc exactly', () => {
-    const workstation = new FakeWorkstation({ machine: podmanMachine() })
-
-    expect(problemsOn(workstation)).toEqual([])
-  })
-
-  it.each(['24.0.0', '26.12.0', '26.12.2', '26.13.0', '27.0.0'])(
-    'is a problem at %s, which differs from .nvmrc',
-    (nodeVersion) => {
-      const workstation = new FakeWorkstation({
-        nodeVersion,
-        machine: podmanMachine(),
-      })
-
-      expect(problemsOn(workstation)).toEqual([
-        `Node ${nodeVersion} is active, and this repository needs 26.12.1, from .nvmrc.`,
-      ])
-    },
-  )
-})
-
 describe('the tools', () => {
   it('has no problems on a ready workstation', () => {
     const workstation = new FakeWorkstation({ machine: podmanMachine() })
@@ -137,13 +155,76 @@ describe('the tools', () => {
     expect(problems).toContain(`${tool} is unavailable`)
   })
 
-  it('reports only the tools that are missing', () => {
+  it("doesn't ask mise anything when it's missing", () => {
     const workstation = new FakeWorkstation({
-      commands: ALL_BUT_NX,
+      commands: ['podman'],
       machine: podmanMachine(),
     })
 
-    expect(problemsOn(workstation)).toEqual(['nx is unavailable'])
+    expect(problemsOn(workstation)).toEqual(['mise is unavailable'])
+    expect(workstation.calls.filter((call) => call.startsWith('mise'))).toEqual(
+      [],
+    )
+  })
+})
+
+describe("mise's tools", () => {
+  it('names each tool that mise has yet to install, and the command', () => {
+    const workstation = new FakeWorkstation({
+      machine: podmanMachine(),
+      miseTools: {
+        node: [{ version: '26.12.1', installed: true }],
+        just: [{ version: '1.59.0', installed: false }],
+        sops: [{ version: '3.13.3', installed: false }],
+      },
+    })
+
+    expect(problemsOn(workstation)).toEqual([
+      "mise hasn't installed just 1.59.0, sops 3.13.3. Install them with: mise install",
+    ])
+  })
+
+  it("doesn't look for the commands of tools that mise has yet to install", () => {
+    const workstation = new FakeWorkstation({
+      machine: podmanMachine(),
+      miseTools: { just: [{ version: '1.59.0', installed: false }] },
+    })
+
+    expect(problemsOn(workstation)).toEqual([
+      "mise hasn't installed just 1.59.0. Install it with: mise install",
+    ])
+    expect(workstation.calls).not.toContain('mise bin-paths')
+  })
+
+  it("says to trust mise.toml when mise can't read it", () => {
+    const workstation = new FakeWorkstation({
+      machine: podmanMachine(),
+      failingCommand: 'mise ls --current --json',
+    })
+
+    expect(problemsOn(workstation)).toEqual([
+      "mise can't read the repository's tool versions, as it says above. If it doesn't trust mise.toml, run: mise trust",
+    ])
+  })
+
+  it("names each command on the PATH that isn't mise's", () => {
+    const workstation = new FakeWorkstation({
+      machine: podmanMachine(),
+      commandPaths: { tofu: '/usr/local/bin/tofu', npm: undefined },
+    })
+
+    expect(problemsOn(workstation)).toEqual([
+      "These commands on the PATH aren't mise's: npm (not on the PATH), tofu (/usr/local/bin/tofu). Activate mise in your shell's profile, and put nothing that has them ahead of it on the PATH.",
+    ])
+  })
+
+  it("accepts mise's shims, each a link to mise", () => {
+    const workstation = new FakeWorkstation({
+      machine: podmanMachine(),
+      commandPaths: { node: MISE, npm: MISE, tofu: MISE },
+    })
+
+    expect(problemsOn(workstation)).toEqual([])
   })
 })
 
@@ -179,14 +260,16 @@ describe('the Podman machine', () => {
   })
 
   it('reports missing Podman once, and never runs it', () => {
-    const workstation = new FakeWorkstation({ commands: ['nx'] })
+    const workstation = new FakeWorkstation({ commands: ['mise'] })
 
     expect(
       problemsOn(workstation).filter((problem) =>
         problem.toLowerCase().includes('podman'),
       ),
     ).toEqual(['podman is unavailable'])
-    expect(workstation.calls).toEqual([])
+    expect(
+      workstation.calls.filter((call) => call.startsWith('podman')),
+    ).toEqual([])
   })
 
   it('needs no machine for a podman symlink to Docker', () => {
@@ -201,7 +284,9 @@ describe('the Podman machine', () => {
     const workstation = new FakeWorkstation({ operatingSystem: 'linux' })
 
     expect(problemsOn(workstation)).toEqual([])
-    expect(workstation.calls).toEqual([])
+    expect(
+      workstation.calls.filter((call) => call.startsWith('podman')),
+    ).toEqual([])
   })
 
   it('only reads the machine', () => {
@@ -210,7 +295,12 @@ describe('the Podman machine', () => {
     problemsOn(workstation)
 
     expect(new Set(workstation.calls)).toEqual(
-      new Set(['podman --version', 'podman machine inspect']),
+      new Set([
+        'mise ls --current --json',
+        'mise bin-paths',
+        'podman --version',
+        'podman machine inspect',
+      ]),
     )
   })
 })
@@ -220,8 +310,11 @@ describe('main', () => {
     const result = run(new FakeWorkstation({ machine: podmanMachine() }))
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('Node 26.12.1 is active')
-    expect(result.stdout).toContain('nx is available')
+    expect(result.stdout).toContain('mise is available')
+    expect(result.stdout).toContain('mise has installed every tool')
+    expect(result.stdout).toContain(
+      "Each tool's commands on the PATH are mise's",
+    )
     expect(result.stdout).toContain('The Podman machine has enough memory')
     expect(result.stdout).toContain('No problems found')
     expect(result.stderr).toBe('')
@@ -239,24 +332,24 @@ describe('main', () => {
 
   it('prints a problem among the rest, and exits nonzero', () => {
     const result = run(
-      new FakeWorkstation({ commands: ALL_BUT_NX, machine: podmanMachine() }),
+      new FakeWorkstation({ commands: ['mise'], machine: podmanMachine() }),
     )
 
     expect(result.exitCode).toBe(1)
-    expect(result.stdout).toContain('tofu is available')
+    expect(result.stdout).toContain('mise is available')
     expect(result.stdout).not.toContain('No problems found')
-    expect(result.stderr).toContain('Problem: nx is unavailable')
+    expect(result.stderr).toContain('Problem: podman is unavailable')
   })
 
   it('prints only the problem with --quiet, and exits nonzero', () => {
     const result = run(
-      new FakeWorkstation({ commands: ALL_BUT_NX, machine: podmanMachine() }),
+      new FakeWorkstation({ commands: ['mise'], machine: podmanMachine() }),
       '--quiet',
     )
 
     expect(result.exitCode).toBe(1)
     expect(result.stdout).toBe('')
-    expect(result.stderr).toContain('Problem: nx is unavailable')
+    expect(result.stderr).toContain('Problem: podman is unavailable')
     expect(result.stderr).toContain('CONTRIBUTING.md')
   })
 

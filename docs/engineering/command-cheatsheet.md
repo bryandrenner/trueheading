@@ -4,30 +4,30 @@ Nov 1, 2026 · @William Bryan Drenner
 
 Every command here comes from the repository's docs, except rows marked **(likely)**, which are undocumented but follow from how the repo works. Run them from the repository root unless a row says otherwise.
 
-Sources: [CONTRIBUTING.md](../../CONTRIBUTING.md), [docs/engineering/how-tos/bootstrap.md](how-tos/bootstrap.md), [docs/engineering/how-tos/infrastructure.md](how-tos/infrastructure.md), [docs/engineering/proposals/account-split-plan.md](proposals/account-split-plan.md), [nx.json](../../nx.json), [.vscode/launch.json](../../.vscode/launch.json), [justfile](../../justfile), and [package.json](../../package.json).
+Sources: [CONTRIBUTING.md](../../CONTRIBUTING.md), [docs/engineering/how-tos/bootstrap.md](how-tos/bootstrap.md), [docs/engineering/how-tos/infrastructure.md](how-tos/infrastructure.md), [docs/engineering/proposals/account-split-plan.md](proposals/account-split-plan.md), [nx.json](../../nx.json), [.vscode/launch.json](../../.vscode/launch.json), [justfile](../../justfile), [mise.toml](../../mise.toml), and [package.json](../../package.json).
 
 ## Setup
 
-A workstation needs just, Node, and the tools in [One-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup), which `just machine-check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
+A workstation needs mise, which installs the tools it pins, Podman, and the rest of [One-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup), which `just machine-check` reports on, changing nothing. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
-| Command                                                                                   | What it does                                                                                                                                                                                   |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `brew install just`                                                                       | Installs just, version 1.47 or later, which runs the `just` commands                                                                                                                           |
-| `just`                                                                                    | Lists the `just` commands                                                                                                                                                                      |
-| `just machine-check`                                                                      | Reports a running Node that differs from `.nvmrc`, down to the patch, any of Podman, the .NET SDK, OpenTofu, or Nx that's unavailable, and a Podman VM that's missing or has too little memory |
-| `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                   |
-| `npx nx repo-check commands`                                                              | Reports an untrusted HTTPS dev cert on macOS, naming the fix                                                                                                                                   |
-| `npx nx session-check commands`                                                           | Reports a container runtime that isn't running, naming `just session-up`                                                                                                                       |
-| `npm install --global nx`                                                                 | Lets you type `nx`, which runs the repository's own version of Nx                                                                                                                              |
-| `nvm install`                                                                             | Installs the Node version in `.nvmrc`, before anything else, since the just commands run on it                                                                                                 |
-| `just repo-wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                        |
-| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                               |
-| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                         |
-| `just repo-wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                                    |
-| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                          |
-| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                           |
+| Command                                                                                   | What it does                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brew install mise`                                                                       | Installs mise, which installs every other tool at the version the repository pins                                                                                                                                     |
+| `eval "$(mise activate bash)"`                                                            | Activates mise, in your shell's profile, so the repository's pinned tools, and `node_modules/.bin`, are on the `PATH`                                                                                                 |
+| `mise trust` then `mise install`                                                          | Trusts `mise.toml`, then installs Node, the .NET SDK, just, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI, as `mise.lock` records                                                                                   |
+| `just`                                                                                    | Lists the `just` commands                                                                                                                                                                                             |
+| `just machine-check`                                                                      | Reports mise or Podman that's unavailable, a pinned tool that mise hasn't installed, a pinned tool's command that the `PATH` finds somewhere other than mise, and a Podman VM that's missing or has too little memory |
+| `just machine-check --quiet`                                                              | Prints only problems, if any                                                                                                                                                                                          |
+| `npx nx repo-check commands`                                                              | Reports an untrusted HTTPS dev cert on macOS, naming the fix                                                                                                                                                          |
+| `npx nx session-check commands`                                                           | Reports a container runtime that isn't running, naming `just session-up`                                                                                                                                              |
+| `just repo-wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                                               |
+| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                                                      |
+| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                                                |
+| `just repo-wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                                                           |
+| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                                                 |
+| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                                                  |
 
 ### Secrets with SOPS
 
@@ -43,7 +43,7 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
 | Command                                   | What it does                                                                                                                                                                                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `nvm use`                                 | Selects the Node version in `.nvmrc`, which no `just` command can do for your shell                                                                                                                                                                    |
+| `mise install`                            | Installs any tool whose pin in `mise.toml`, `mise.lock`, or `global.json` changed; mise's activation then selects it at your next prompt                                                                                                               |
 | `just prep`                               | Runs `just catchup`, `just repo-wire`, and `just session-up`, after cloning and at the start of each day                                                                                                                                               |
 | `just catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `just deps-restore`                                                                                                                                              |
 | `just deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore                                                                                                    |
@@ -370,18 +370,18 @@ Each rollout's task definition revisions outlive `tofu destroy`. Deregister, the
 
 CI runs what `CI=true just verify` runs, in groups that run at once, on every pull request and every commit to `main`. The **Verify** check passes once every group does; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
 
-| Command                                      | What it does                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `git rev-parse HEAD`                         | The full SHA that tags each image                                                   |
-| `gh auth token`                              | A token for `GITHUB_TOKEN`, for TFLint's rate limit                                 |
-| `gh workflow disable <workflow>`             | Pauses a workflow, such as deploys during the account split                         |
-| `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `nvm use`, `just catchup` when it changes dependencies |
-| `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                           |
-| `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                |
-| `gh pr checks --watch` **(likely)**          | Watches the current PR's checks                                                     |
-| `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                                |
-| `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                      |
-| `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                            |
+| Command                                      | What it does                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `git rev-parse HEAD`                         | The full SHA that tags each image                                                                                  |
+| `gh auth token`                              | A token for `GITHUB_TOKEN`, for TFLint's rate limit                                                                |
+| `gh workflow disable <workflow>`             | Pauses a workflow, such as deploys during the account split                                                        |
+| `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `mise install` when it changes tool pins, `just catchup` when it changes dependencies |
+| `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                                                          |
+| `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                                               |
+| `gh pr checks --watch` **(likely)**          | Watches the current PR's checks                                                                                    |
+| `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                                                               |
+| `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                                                     |
+| `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                                                           |
 
 ## Troubleshooting
 

@@ -1,9 +1,9 @@
 /**
  * Reports whether this workstation has what the repository needs.
  *
- * Changes nothing, since there are too many reasonable ways to install each tool
- * for the repository to choose one. See CONTRIBUTING.md. Exits nonzero if it
- * finds a problem.
+ * Changes nothing. mise installs the tools, at the versions in mise.toml and
+ * global.json, and this checks that it has, and that each tool's commands on the
+ * PATH are mise's. See CONTRIBUTING.md. Exits nonzero if it finds a problem.
  *
  * Only macOS is tested, through use.
  *
@@ -36,9 +36,8 @@ Reports whether this workstation has what the repository needs, without changing
 // of memory in the virtual machine's default 2 GiB.
 const PODMAN_MACHINE_MEMORY_MIB = 4096
 
-// The command of each tool that every contributor needs. ops-check.ts covers the
-// tools that only deploying needs.
-const TOOLS = ['podman', 'dotnet', 'tofu', 'nx'] as const
+// The commands that mise doesn't install. mise installs the rest.
+const TOOLS = ['mise', 'podman'] as const
 
 /** Checks this workstation, and returns the process's exit code. */
 export function main(
@@ -59,22 +58,11 @@ export function main(
 
 /** Yields what it finds about each thing the repository needs. */
 export function* check(workstation: Workstation): Generator<Finding> {
-  yield checkNodeVersion(workstation)
   yield* checkTools(workstation)
+  if (workstation.hasCommand('mise')) {
+    yield* checkMiseTools(workstation)
+  }
   yield* checkPodmanMachine(workstation)
-}
-
-// Compares only the running version, however it was installed or selected. It's
-// exact, down to the patch, so that workstations, CI, and images all build with
-// the same Node.
-function checkNodeVersion(workstation: Workstation): Finding {
-  const running = workstation.nodeVersion()
-  const required = workstation.requiredNodeVersion()
-  return running === required
-    ? fine(`Node ${running} is active`)
-    : problem(
-        `Node ${running} is active, and this repository needs ${required}, from .nvmrc.`,
-      )
 }
 
 function* checkTools(workstation: Workstation): Generator<Finding> {
@@ -83,6 +71,69 @@ function* checkTools(workstation: Workstation): Generator<Finding> {
       ? fine(`${command} is available`)
       : problem(`${command} is unavailable`)
   }
+}
+
+/** One version of a tool, as `mise ls --current --json` lists it. */
+interface MiseToolVersion {
+  readonly version: string
+  readonly installed: boolean
+}
+
+function* checkMiseTools(workstation: Workstation): Generator<Finding> {
+  let tools: Record<string, readonly MiseToolVersion[]>
+  try {
+    tools = JSON.parse(
+      workstation.output('mise', 'ls', '--current', '--json'),
+    ) as Record<string, readonly MiseToolVersion[]>
+  } catch (error) {
+    if (!(error instanceof CommandFailedError)) {
+      throw error
+    }
+    // mise has already said why, such as that it doesn't trust mise.toml.
+    yield problem(
+      "mise can't read the repository's tool versions, as it says above. If it doesn't trust mise.toml, run: mise trust",
+    )
+    return
+  }
+
+  const missing = Object.entries(tools).flatMap(([tool, versions]) =>
+    versions
+      .filter((version) => !version.installed)
+      .map((version) => `${tool} ${version.version}`),
+  )
+  if (missing.length > 0) {
+    yield problem(
+      `mise hasn't installed ${missing.join(', ')}. Install ${missing.length === 1 ? 'it' : 'them'} with: mise install`,
+    )
+    // Until it has, mise can't say where their commands are.
+    return
+  }
+  yield fine('mise has installed every tool')
+
+  yield checkCommandsAreMise(workstation)
+}
+
+// A command on the PATH is mise's if it's the one in a tool's directory, or if
+// it's one of mise's shims, each of which is a link to mise itself.
+function checkCommandsAreMise(workstation: Workstation): Finding {
+  const shim = workstation.commandPath('mise')
+  const others = workstation
+    .output('mise', 'bin-paths')
+    .split('\n')
+    .filter((directory) => directory !== '')
+    .flatMap((directory) => workstation.executablesIn(directory))
+    .flatMap(({ name, path }) => {
+      const found = workstation.commandPath(name)
+      return found === path || found === shim
+        ? []
+        : [`${name} (${found ?? 'not on the PATH'})`]
+    })
+
+  return others.length === 0
+    ? fine("Each tool's commands on the PATH are mise's")
+    : problem(
+        `These commands on the PATH aren't mise's: ${others.join(', ')}. Activate mise in your shell's profile, and put nothing that has them ahead of it on the PATH.`,
+      )
 }
 
 function* checkPodmanMachine(workstation: Workstation): Generator<Finding> {

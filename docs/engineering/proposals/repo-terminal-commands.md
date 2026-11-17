@@ -118,7 +118,7 @@ A check exists only where the failure it catches would otherwise surface late in
 
 | Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                     | Targets that depend on it                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `machine-check` | The running Node version matches `.nvmrc` exactly, and every CLI contributors need is installed, including global npm packages such as Nx                                                                                                                                                                                    | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
+| `machine-check` | mise is installed, has installed every tool that `mise.toml` and `global.json` pin, and is where the `PATH` finds each of their commands, and every CLI that mise doesn't install, such as Podman, is installed                                                                                                              | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
 | `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
 | `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
 | `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
@@ -144,9 +144,9 @@ A target declares each check in its own `dependsOn`, even where that repeats acr
 
 ### Scripts
 
-Scripts are TypeScript, run directly by Node, which strips the types without compiling them. Node is the repository's one root prerequisite: without it, every command fails immediately, so no check is needed for its absence.
+Scripts are TypeScript, run directly by Node, which strips the types without compiling them. mise, which installs Node, is the repository's one root prerequisite: without Node, every command fails immediately, so no check is needed for its absence.
 
-- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `.nvmrc` pins an exact version that supports it. On an older Node, a script fails with an unknown file extension error rather than `machine-check`'s version message.
+- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `mise.toml` pins an exact version that supports it. On an older Node, a script fails with an unknown file extension error rather than `machine-check`'s message.
 - **Erasable syntax only.** Node removes types but doesn't transform code, so scripts can't use enums, namespaces with runtime code, parameter properties, or import aliases. The project's `tsconfig.json` sets `erasableSyntaxOnly` and `verbatimModuleSyntax`, so `typecheck` catches these, and type-only imports use `import type`.
 - **Explicit extensions.** Relative imports name the `.ts` file, such as `import { findCli } from './cli.ts'`, which `allowImportingTsExtensions` lets `tsc` accept.
 - **Bootstrap scripts.** Scripts that run before `deps-restore`, such as `machine-check`, import only Node's built-in modules, since no packages are installed yet.
@@ -230,17 +230,19 @@ Each scope runs a script in the [`commands` project](#commands-project). The `ma
 
 ### `machine-check`
 
-Reports whether the workstation has the tools every contributor needs, without changing anything. There are too many reasonable ways to install each tool for the repository to choose one, so contributors install them however they like. Tools that only deployment needs are checked by `ops-check` instead.
+Reports whether the workstation has the tools every contributor needs, without changing anything. mise installs every tool it can, at the versions that `mise.toml` and `global.json` pin, so that workstations, CI, and cloud sessions all run the same ones. Tools that only deployment needs are checked by `ops-check` too, for their presence.
 
-| Finding                                                                                                   | Severity | Exit code |
-| --------------------------------------------------------------------------------------------------------- | -------- | --------- |
-| The running Node version doesn't exactly match `.nvmrc`                                                   | Problem  | Nonzero   |
-| A CLI, global npm package, or container runtime (for example, Nx, the .NET SDK, or Podman) is unavailable | Problem  | Nonzero   |
-| The container runtime is misconfigured, such as with too little memory for the workload                   | Problem  | Nonzero   |
+| Finding                                                                                 | Severity | Exit code |
+| --------------------------------------------------------------------------------------- | -------- | --------- |
+| mise, or a tool it doesn't install, such as the container runtime, is unavailable       | Problem  | Nonzero   |
+| mise can't read `mise.toml`, such as because it doesn't trust it                        | Problem  | Nonzero   |
+| mise hasn't installed a pinned version of a tool                                        | Problem  | Nonzero   |
+| The `PATH` finds a pinned tool's command somewhere other than mise                      | Problem  | Nonzero   |
+| The container runtime is misconfigured, such as with too little memory for the workload | Problem  | Nonzero   |
 
-It compares only the running Node version, down to the patch, so it doesn't care how that version was installed or selected, and doesn't look for a version manager. `engines` in `package.json` names the same version, so npm and this check agree, and CI's workflows read `.nvmrc` themselves. A test keeps `engines` and every image with a Node base in step with `.nvmrc`. Where a command fixes a finding, the report names it.
+It asks mise which tools it has installed, and where their commands are, and compares those with what the `PATH` finds first, through any links, so that a mise shim counts as mise's. So every pinned tool, Node included, is checked to the exact version. `engines` in `package.json` names Node's version too, so npm agrees, and a test keeps `engines` and every image with a Node base in step with `mise.toml`. Where a command fixes a finding, such as `mise install` or `mise trust`, the report names it.
 
-It finds CLIs by looking them up on the `PATH` rather than running them, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
+It finds CLIs by looking them up on the `PATH` rather than running them, and asks mise only twice, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
 
 With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
 
@@ -266,7 +268,7 @@ With `--quiet`, it prints nothing if everything is already wired. It still expla
 
 Installs the packages recorded in the lockfiles. It finishes quickly when everything installed already matches. It changes a lockfile only when a project file no longer matches it. When `CI` is set, it fails on a stale lockfile instead.
 
-It fails early if an incompatible runtime is active, before installing anything, because its prerequisite `machine-check` compares the running Node version with `.nvmrc`. A command can't change the runtime of the shell that ran it, so it doesn't select one: installing a version would still leave the contributor's own commands on the wrong one. `.npmrc` also sets `engine-strict`, so npm commands run directly fail on an incompatible runtime too.
+It fails early if an incompatible runtime is active, before installing anything, because its prerequisite `machine-check` finds any tool that isn't the version mise pins. A command can't change the runtime of the shell that ran it, so it doesn't install one: installing a version would still leave the contributor's own commands on the wrong one, until mise's shell activation selects it. `.npmrc` also sets `engine-strict`, so npm commands run directly fail on an incompatible runtime too.
 
 - **Usage:** `just deps-restore [--quiet]`
 - **Depends on:** `machine-check`

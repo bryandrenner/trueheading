@@ -1,0 +1,24 @@
+# The tools that workstations, CI, and cloud sessions all install, at one exact
+# version each. mise.lock records each one's download and checksum, per platform.
+# See CONTRIBUTING.md.
+
+# MAINTAINER: Keep this the version that .github/actions/setup/action.yml pins. A
+# test fails if they differ.
+min_version = "2026.11.9"
+
+[settings]
+# The .NET SDK's version stays in global.json, which the SDK itself reads, so
+# mise reads it from there too.
+idiomatic_version_file_enable_tools = ["dotnet"]
+
+[tools]
+node = "26.12.1"
+just = "1.59.0"
+opentofu = "1.13.2"
+aws-cli = "2.40.3"
+sops = "3.13.3"
+gh = "2.104.0"
+
+[env]
+# Runs the repository's own Nx, and the other packages' commands, by name.
+_.path = ["{{config_root}}/node_modules/.bin"]

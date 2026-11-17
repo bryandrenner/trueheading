@@ -6,7 +6,13 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { accessSync, constants, readFileSync, statSync } from 'node:fs'
+import {
+  accessSync,
+  constants,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from 'node:fs'
 import { delimiter, join } from 'node:path'
 
 /** What process.platform is on macOS. */
@@ -16,11 +22,18 @@ export const MACOS = 'darwin'
 export interface Workstation {
   operatingSystem(): string
   isContinuousIntegration(): boolean
-  nodeVersion(): string
-  requiredNodeVersion(): string
   hasCommand(command: string): boolean
+  /** Where the command that the PATH finds first really is, through any links. */
+  commandPath(command: string): string | undefined
+  /** Each executable file in a directory, and where it really is. */
+  executablesIn(directory: string): readonly Executable[]
   output(...command: readonly string[]): string
   succeeds(...command: readonly string[]): boolean
+}
+
+export interface Executable {
+  readonly name: string
+  readonly path: string
 }
 
 /** Where a report goes, which tests can replace. */
@@ -45,22 +58,26 @@ export class HostWorkstation implements Workstation {
     return (process.env['CI'] ?? '') !== ''
   }
 
-  nodeVersion(): string {
-    return process.versions.node
-  }
-
-  requiredNodeVersion(): string {
-    const nvmrc = new URL('../../../.nvmrc', import.meta.url)
-    return readFileSync(nvmrc, 'utf8').trim().replace(/^v/, '')
-  }
-
   // Looks on the PATH, rather than running the command, so that this stays quick
   // enough to run at the head of every task graph.
   hasCommand(command: string): boolean {
-    return (process.env['PATH'] ?? '')
+    return this.commandPath(command) !== undefined
+  }
+
+  commandPath(command: string): string | undefined {
+    const found = (process.env['PATH'] ?? '')
       .split(delimiter)
       .filter((directory) => directory !== '')
-      .some((directory) => isExecutableFile(join(directory, command)))
+      .map((directory) => join(directory, command))
+      .find(isExecutableFile)
+    return found === undefined ? undefined : realpathSync(found)
+  }
+
+  executablesIn(directory: string): readonly Executable[] {
+    return readdirSync(directory)
+      .map((name) => ({ name, path: join(directory, name) }))
+      .filter(({ path }) => isExecutableFile(path))
+      .map(({ name, path }) => ({ name, path: realpathSync(path) }))
   }
 
   output(...command: readonly string[]): string {

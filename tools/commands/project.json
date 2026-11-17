@@ -39,6 +39,7 @@
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/**/project.json",
         "{workspaceRoot}/.github/actions/setup/action.yml",
+        "{workspaceRoot}/mise.toml",
         "{workspaceRoot}/envs/**/*.yaml",
         "{workspaceRoot}/**/*Containerfile*",
         "{workspaceRoot}/**/*Dockerfile*"

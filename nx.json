@@ -4,7 +4,7 @@
   "neverConnectToCloud": true,
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": ["{workspaceRoot}/.nvmrc", "{workspaceRoot}/nx.json"],
+    "sharedGlobals": ["{workspaceRoot}/mise.toml", "{workspaceRoot}/nx.json"],
     "production": [
       "default",
       "!{projectRoot}/**/*.Tests/**/*",

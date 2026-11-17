@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Readies a Claude Code cloud session: reprovisions the VM if a pinned version
-# has moved since its snapshot, starts Docker, which a snapshot doesn't keep
-# running, and restores dependencies into the fresh checkout. The SessionStart
-# hook in .claude/settings.json runs it. Elsewhere it does nothing. See Cloud
-# agent sessions, in CONTRIBUTING.md.
+# has moved since its snapshot, gives the session's commands mise's environment,
+# starts Docker, which a snapshot doesn't keep running, and restores dependencies
+# into the fresh checkout. The SessionStart hook in .claude/settings.json runs it.
+# Elsewhere it does nothing. See Cloud agent sessions, in CONTRIBUTING.md.
 
 set -euo pipefail
 
@@ -21,20 +21,37 @@ main() {
   # Commands the setup installs, in case this shell's PATH predates them.
   export PATH="/root/.local/bin:$PATH"
 
-  if ! node tools/commands/src/machine-check.ts --quiet >/dev/null 2>&1 || ! links_current; then
+  if ! provisioned; then
     echo "==> Provisioning the toolchain, since it doesn't match the repository's pins or setup. Its log is in $SETUP_LOG."
     bash tools/cloud-setup.sh >"$SETUP_LOG" 2>&1 ||
       fail "Provisioning failed. See $SETUP_LOG."
   fi
 
+  use_mise_environment
   start_docker
   just catchup --quiet
 }
 
-# Whether the setup's links are the ones it makes now, which machine-check
-# doesn't look at, since they're particular to cloud sessions.
-links_current() {
-  [[ -e /root/.local/bin/dnx && $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]]
+# Whether machine-check, under mise's environment, finds every pinned tool
+# installed, and the setup's `podman` link is the one it makes now, which
+# machine-check doesn't look at, since it's particular to cloud sessions. It
+# avoids `mise exec`, which would install a missing tool without the lockfile.
+provisioned() {
+  command -v mise >/dev/null &&
+    mise trust --quiet &&
+    (eval "$(mise env --shell bash)" && node tools/commands/src/machine-check.ts --quiet) >/dev/null 2>&1 &&
+    [[ $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]]
+}
+
+# This shell, and every command the session runs later, through the file that
+# Claude Code sources before each, gets the pinned tools, and node_modules/.bin,
+# on the PATH, rather than the image's own Node.
+use_mise_environment() {
+  local -r environment=$(mise env --shell bash)
+  eval "$environment"
+  if [[ -n ${CLAUDE_ENV_FILE:-} ]]; then
+    echo "$environment" >>"$CLAUDE_ENV_FILE"
+  fi
 }
 
 # After a VM restart, containerd can take longer to start than dockerd's

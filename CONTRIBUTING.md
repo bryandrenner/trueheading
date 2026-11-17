@@ -23,37 +23,36 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 
 This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It's meant to work on common Linux distributions too, but only macOS is tested, through use, so expect rough edges on Linux. It is likely compatible, though less convenient, with other OSes and editors.
 
-1. **Install just.**
+1. **Install mise.**
 
-   [just](https://just.systems/man/en/) runs the commands that check your workstation and get the repository ready. Install version 1.47 or later, such as with [Homebrew](https://brew.sh):
-
-   ```sh
-   brew install just
-   ```
-
-   Homebrew also runs on Linux. To use another package manager, see [just's list of packages](https://just.systems/man/en/packages.html), and check that its version is recent enough, since some distributions' are older. To list the commands, run `just` with no arguments.
-
-2. **Install Node.**
-
-   Install the version in [.nvmrc](.nvmrc) however you like. The just commands run on it, so it comes first. [nvm](https://github.com/nvm-sh/nvm), fnm, and mise all read that file:
+   [mise](https://mise.jdx.dev/) installs the repository's other tools, at the exact versions in [mise.toml](mise.toml), and the .NET SDK at the version in [global.json](global.json). [mise.lock](mise.lock) records each one's download and checksum, so every workstation, CI, and cloud session runs the same ones. Install mise as [mise's guide](https://mise.jdx.dev/getting-started.html) describes, such as with [Homebrew](https://brew.sh). If it's older than `min_version` in `mise.toml`, mise says so, and `mise self-update`, or your package manager, upgrades it:
 
    ```sh
-   nvm install
+   brew install mise
    ```
 
-3. **Install the tools.**
+   Then activate it in your shell's profile, so that, in the repository, your shell runs the versions it pins. For Bash, add this to `~/.bashrc`, and start a new shell:
 
-   Install each of these however you like, such as with a package manager or the tool's own installer. If you won't deploy, you can skip the AWS CLI, SOPS, and GitHub CLI.
+   ```sh
+   eval "$(mise activate bash)"
+   ```
 
-   | Tool                                                     | What needs it                                                                                                                                                                                     | Required version                                                                                       |
-   | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-   | [Nx](https://nx.dev/docs/getting-started/installation)   | Running a project's commands as `nx <target> <project>`. Install it with `npm install --global nx`, again after changing Node with a version manager. It runs the repository's own version of Nx. | Any recent version                                                                                     |
-   | [Podman](https://podman.io/docs/installation)            | `just start`, which runs PostgreSQL and Mailpit in containers, and `CI=true just verify`, which runs the security scanners and OpenTofu checks from their images                                  |                                                                                                        |
-   | [.NET SDK](https://dotnet.microsoft.com/download/dotnet) | Building and running the .NET projects                                                                                                                                                            | See [global.json](global.json). A later patch in the same feature band, or a later feature band, works |
-   | [OpenTofu](https://opentofu.org/docs/intro/install/)     | The commit hook, which formats OpenTofu files with `tofu fmt`, `just verify`, and applying infrastructure                                                                                         | See `required_version` in [infra/bootstrap/versions.tf](infra/bootstrap/versions.tf)                   |
-   | [AWS CLI](https://aws.amazon.com/cli/)                   | Applying infrastructure, and troubleshooting a rollout                                                                                                                                            | 2                                                                                                      |
-   | [SOPS](https://getsops.io/docs/)                         | Commands that need [secrets](#secrets)                                                                                                                                                            |                                                                                                        |
-   | [GitHub CLI](https://cli.github.com/)                    | Rolling out `main` by hand, and lifting TFLint's rate limit                                                                                                                                       |                                                                                                        |
+   For another shell, see [mise's guide to activation](https://mise.jdx.dev/getting-started.html#activate-mise). Activation also puts the repository's `node_modules/.bin` on the `PATH`, so that `nx` runs the repository's own Nx, and VS Code, started from that shell, runs the same tools. If you'd rather use mise's shims, as an IDE started some other way needs, see [mise's guide to shims](https://mise.jdx.dev/dev-tools/shims.html).
+
+2. **Install the pinned tools.**
+
+   From the repository's root:
+
+   ```sh
+   mise trust
+   mise install
+   ```
+
+   mise asks you to trust `mise.toml` once, since it sets environment variables. This installs Node, the .NET SDK, [just](https://just.systems/man/en/), which runs the commands that check your workstation and get the repository ready, [OpenTofu](https://opentofu.org/), the [AWS CLI](https://aws.amazon.com/cli/), [SOPS](https://getsops.io/docs/), and the [GitHub CLI](https://cli.github.com/). The last three are only for deploying, [secrets](#secrets), and rolling out `main` by hand. To list the commands, run `just` with no arguments.
+
+3. **Install Podman.**
+
+   [Podman](https://podman.io/docs/installation) runs PostgreSQL and Mailpit for `just start`, and the security scanners and OpenTofu checks for `CI=true just verify`, in containers. mise doesn't install it, since it needs a virtual machine on macOS, and a system service on Linux, so install it however you like, such as with Homebrew.
 
    On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `CI=true just verify` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
 
@@ -79,9 +78,9 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    just machine-check
    ```
 
-   This reports as a problem a running Node that differs from [.nvmrc](.nvmrc), down to the patch, however you installed or selected it, and each of Nx, Podman, the .NET SDK, and OpenTofu that's unavailable. The tools that only deploying needs are checked by `ops-check`, as [Target environment](#target-environment) describes. On macOS, so is a Podman machine that's missing or has too little memory, with the command that fixes it. It exits nonzero if it finds a problem. To print only problems, add `--quiet`.
+   This reports as a problem mise or Podman being unavailable, mise not trusting `mise.toml`, a pinned tool that mise hasn't installed, and a pinned tool's command that the `PATH` finds somewhere other than mise, such as a Node from nvm, or an OpenTofu from Homebrew, ahead of mise's. On macOS, it also reports a Podman machine that's missing or has too little memory. Each problem names the command that fixes it, such as `mise install`. It exits nonzero if it finds a problem. To print only problems, add `--quiet`. The tools that only deploying needs are checked by `ops-check` too, as [Target environment](#target-environment) describes.
 
-   It changes nothing, so it's safe to rerun, such as when a new tool is added here. Apart from Node, it doesn't check a tool's version, so if a tool you already have is too old, upgrade it yourself. `build`, `restore`, and `package` run it first too, as an Nx task, which prints only problems.
+   It changes nothing, so it's safe to rerun. `build`, `restore`, and `package` run it first too, as an Nx task, which prints only problems.
 
 5. **Trust the HTTPS development certificate.**
 
@@ -107,7 +106,7 @@ This runs `just catchup`, `just repo-wire`, and `just session-up`, each of which
 
 `just session-up` starts the Podman machine (macOS only), and selects the `dev` [target environment](#target-environment) if none is selected, which it says loudly, even with `--quiet`. If you've set up that environment's `workstation-config.yaml`, and your session has expired, it also signs you in to its AWS profile, which opens your browser, and says how to set `AWS_PROFILE`, unless your shell already has that profile. Otherwise, to print nothing when everything is already up, add `--quiet`.
 
-A command can't change your shell, so select Node first, as below. To run AWS CLI commands yourself, use `just aws`, which runs them from the repository's root, with `AWS_PROFILE` set to the target environment's AWS profile. Or set `AWS_PROFILE`, and run the AWS CLI directly:
+To run AWS CLI commands yourself, use `just aws`, which runs them from the repository's root, with `AWS_PROFILE` set to the target environment's AWS profile. Or set `AWS_PROFILE`, and run the AWS CLI directly:
 
 ```sh
 just aws sts get-caller-identity
@@ -116,13 +115,15 @@ export AWS_PROFILE=b2c-starter-dev
 
 ### After switching to a different commit
 
-1. **Confirm the correct Node version is active.**
+1. **Install any tool whose pin changed.**
 
-   If using `nvm`:
+   If `mise.toml`, `mise.lock`, or `global.json` changed:
 
    ```sh
-   nvm use
+   mise install
    ```
+
+   mise's shell activation then selects the pinned versions on its own, at your next prompt. A command can't change your shell, so no `just` command can do this for you, and `just catchup` stops, naming `mise install`, until you do.
 
 2. **Restore dependencies.**
 
@@ -132,14 +133,14 @@ export AWS_PROFILE=b2c-starter-dev
 
    This runs `just deps-restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
 
-   It stops first if the active Node is incompatible with `engines` in [package.json](package.json), before installing anything, so select the version in [.nvmrc](.nvmrc). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
+   It stops first, before installing anything, if `just machine-check` finds a problem, such as a tool that mise hasn't installed, and npm stops too if the active Node is incompatible with `engines` in [package.json](package.json). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
 
 ### Cloud agent sessions
 
 [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) runs each session in a cloud VM whose image has Node 22, and none of the repository's other tools. Two scripts close the gap:
 
-- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs Node, the .NET SDK, just, OpenTofu, and global Nx, at the versions the repository pins, points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), puts `dnx`, through which the AppHost's build fetches the Aspire CLI, on the `PATH`, and warms the npm, NuGet, and browser caches. It checks each download against its release's checksums, where the release publishes them.
-- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check` finds a problem, such as after a Node upgrade, or if the setup's `podman` and `dnx` links are missing or stale, then starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
+- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs mise, at the version that CI's [setup action](.github/actions/setup/action.yml) pins, checking it against its release's checksums, then has mise install what [mise.lock](mise.lock) records, as on a workstation. It points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), and warms the npm, NuGet, and browser caches.
+- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check`, under mise's environment, finds a problem, such as after a pin moves, or if the setup's `podman` link is missing or stale. Then it gives the session's commands mise's environment, through the file that Claude Code reads before each, so that they run the pinned tools, starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
 
 To set up a cloud environment for this repository, edit it from the environment menu in a session's title bar:
 
@@ -151,7 +152,7 @@ To set up a cloud environment for this repository, edit it from the environment 
 
    It runs from the directory above the checkout, before each new session. When it finishes within about five minutes, the VM is snapshotted, and later sessions start from the snapshot, with the tools installed.
 
-2. Under **Network access**, choose **Full**. Or choose **Custom**, include the default package managers, and allow `nodejs.org`, `dot.net`, `builds.dotnet.microsoft.com`, `ci.dot.net`, `api.nuget.org`, `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`, and `mirror.gcr.io`. If the setup's log names another denied host, allow it too.
+2. Under **Network access**, choose **Full**. Or choose **Custom**, include the default package managers, and allow `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `nodejs.org`, `awscli.amazonaws.com`, `dot.net`, `builds.dotnet.microsoft.com`, `ci.dot.net`, `api.nuget.org`, `cdn.playwright.dev`, `playwright.download.prss.microsoft.com`, and `mirror.gcr.io`. If the setup's log names another denied host, allow it too.
 
 3. Leave out AWS credentials, SOPS keys, and `workstation-` files, so that a cloud session can't change an environment. Operators' workstations and the deploy workflow deploy.
 
@@ -925,18 +926,33 @@ CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files auto
 2. Reference it, without a version, from each project that uses it, with a `PackageReference` item.
 3. Run `just verify`. Its restore updates each affected project's `packages.lock.json`. Commit those with the change, since CI restores in locked mode, and fails if they're stale.
 
+**Upgrade a tool that mise installs:**
+
+[mise.toml](mise.toml) pins each tool to one exact version, and [a test](tools/commands/src/mise-version-pins.test.ts) fails on a range. For Node, follow the next section instead, and for the .NET SDK, the one after it.
+
+1. Update its version in [mise.toml](mise.toml). For OpenTofu, also update the tag and digest of the `tofu-check` target's image, in [nx.json](nx.json), together, since [a test](tools/commands/src/opentofu-version-pins.test.ts) fails if they differ.
+2. Update [mise.lock](mise.lock), which records each platform's download and checksum, so that CI and every workstation get the same one. Commit it with the change.
+
+   ```sh
+   mise lock
+   ```
+
+3. After pulling the change, each contributor runs `mise install`, which `just machine-check` names until they do.
+
+To upgrade mise itself, update its `version` in [the setup action](.github/actions/setup/action.yml), which CI and cloud sessions install, and `min_version` in [mise.toml](mise.toml), together, since [a test](tools/commands/src/mise-version-pins.test.ts) fails if they differ. Then run `mise lock`, since a newer mise can write a lockfile that an older one can't read.
+
 **Upgrade Node or npm:**
 
-Workstations, CI, and images all use the exact version in [.nvmrc](.nvmrc), and [a test](tools/commands/src/node-version-pins.test.ts) fails if anything that names one disagrees.
+Workstations, CI, and images all use the exact version in [mise.toml](mise.toml), and [a test](tools/commands/src/node-version-pins.test.ts) fails if anything that names one disagrees.
 
-1. Update [.nvmrc](.nvmrc), which CI's workflows read.
+1. Update `node` in [mise.toml](mise.toml), and run `mise lock`.
 2. Update `engines` in [package.json](package.json), with the npm version that this Node includes, and run `npm install` to update the lockfile.
 3. Update the tag and digest of each image with a Node base, together.
-4. After pulling the change, each contributor installs that Node version, and, under a version manager that keeps globals per Node version, such as nvm, reinstalls Nx with `npm install --global nx`.
+4. After pulling the change, each contributor runs `mise install`.
 
 **Upgrade .NET or Aspire:**
 
-- For the .NET SDK, update the version in [global.json](global.json).
+- For the .NET SDK, update the version in [global.json](global.json), which mise reads too, and run `mise lock`. After pulling the change, each contributor runs `mise install`.
 - For Aspire, update the version of `Aspire.AppHost.Sdk` in [the AppHost's project file](apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](Directory.Packages.props), together. The SDK adds the matching `Aspire.Hosting.AppHost` package itself. The build fetches the matching Aspire CLI through `dnx`, for its orchestrator and dashboard, so the CLI needn't be installed.
 - For the .NET runtime, update the tag and digest of `ContainerBaseImage` in [the API's project file](apps/api/B2cStarter.Api.csproj), and of `ContainerBaseImage` in [the DB migrator's](apps/db-migrator/B2cStarter.DbMigrator.csproj), [the web client's](apps/web-client/B2cStarter.WebClient.csproj), and [the identity host's](apps/identity/B2cStarter.Identity.csproj), whose `-extra` variant has a digest of its own, which [a test](tools/commands/src/database-version-pins.test.ts) keeps at the same runtime version, and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages in [Directory.Packages.props](Directory.Packages.props), together, so that the API's packages and the runtime they ship on stay at one patch. `just deps-upgrade` holds these, along with Aspire's.
 - For EF Core, update every `Microsoft.EntityFrameworkCore.*` package in [Directory.Packages.props](Directory.Packages.props), and `dotnet-ef` in [dotnet-tools.json](dotnet-tools.json), together. `just deps-upgrade` holds these too, and [a test](tools/commands/src/database-version-pins.test.ts) fails if they differ.
