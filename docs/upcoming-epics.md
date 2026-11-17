@@ -129,7 +129,7 @@ Each story records the decisions it implements in the [technical spec](engineeri
 | Left out                                                                      | Arrives with                                                            |
 | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Deploying the identity host and the web client, and sending email through SES | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
-| Bot protection and disposable-email blocking on the email form                | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
+| Bot protection and disposable-email blocking on the email form                | [Production on AWS](#production-on-aws)                                 |
 | MFA, Google sign-in, changing the verified email, and the new-device email    | [Account security](#account-security)                                   |
 | Account settings, starting with changing the display name                     | [Account security](#account-security)                                   |
 | Sending email through the outbox, and auditing signups                        | [Events, audit, and background work](#events-audit-and-background-work) |
@@ -156,7 +156,7 @@ A signed-in user manages BusinessItems in their personal team at the locally run
 
 Why now: every later business entity copies it, and it exercises tenancy, validation, concurrency, paging, and soft delete end to end, before more features depend on them.
 
-It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `just start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since each of those waits for the [live epic](#sign-up-and-businessitems-live).
+It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `just start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws).
 
 [Upcoming stories](upcoming-stories.md#the-businessitem-exemplar-local) breaks the epic into stories.
 
@@ -211,13 +211,14 @@ Sketches only. Each will be planned in detail when it's next.
 
 ### Sign-up and BusinessItems (live)
 
-People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
+People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale. Since no one outside the tailnet can reach it, abuse protection waits for `prod`. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
 
-Plan it in detail from the external repository's interface: how it takes images, configuration, secrets, and databases, how hosts are reached and where TLS ends, and what it offers for email, rate limiting, and telemetry.
+Plan it in detail from the external repository's interface: how it takes images, configuration, secrets, and databases, how hosts are reached and where TLS ends, and what it offers for email and telemetry.
 
 - **Deploy to `dev` on Hetzner.** Each commit on `main` whose checks pass rolls out to `dev`, through what the external repository offers. The DB migrator runs first, and its failure stops the rollout. The first rollout creates `dev`'s databases.
-  - Each image is still built once per commit, tagged with its full SHA, and scanned. Choose a registry that `dev` pulls from, and from which `prod` can later copy the same images into ECR, unchanged, rather than rebuilding them (see [Build once, deploy many](engineering/engineering-principles.md#build-once-deploy-many)).
-  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner. The [lite infrastructure proposal](engineering/proposals/lite-infra.md#renaming-the-environments-later) sketches that rename.
+  - CI reaches `dev` over the tailnet, joining it for the length of a job as a tagged, ephemeral node, such as through Tailscale's GitHub Action.
+  - Each image is still built once per commit, tagged with its full SHA, and scanned. Choose a registry that `dev` pulls from, such as GHCR, and from which `prod` can later copy the same images into ECR, unchanged, rather than rebuilding them (see [Build once, deploy many](engineering/engineering-principles.md#build-once-deploy-many)).
+  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner: `git mv envs/dev envs/prod`, and rename each `dev.tfvars` to `prod.tfvars`. Nothing runs on AWS, so the rename destroys nothing. The workflow's `--environment`, role ARN, and smoke test URL change when [production on AWS](#production-on-aws) bootstraps `prod`'s account.
   - Secrets stay out of this repository, in what `dev`'s infrastructure provides for them. What `dev` needs from its infrastructure is asked of the external repository, rather than built here.
 - **Publish the web client** at `app.`.
   - The BFF's image includes the SPA's production build.
@@ -231,16 +232,9 @@ Plan it in detail from the external repository's interface: how it takes images,
   - `SignIn__PublicUrl`, which sign-in links point to, is `https://auth.` and the base domain.
   - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in `dev`'s secrets.
 - **Run each host with an init process** as PID 1, so that a host that fails at startup exits (see [debt](engineering/debt.md)).
-- **Send real email** through an SMTP service, from an `Email__SenderAddress` at a domain with DKIM, SPF, and DMARC records. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`. If the service has a sandbox, as SES does, ask to leave it at the start of the epic, since that can take days.
-- **Turn away bots and disposable email before sending any,** so that the public sign-in form costs neither deliverability nor fake users (see [Abuse protection](product/product-vision.md#abuse-protection)).
-  - The email form carries an ALTCHA proof-of-work challenge, behind `IBotChallenge`, which the identity host verifies before it sends any email. It shows no puzzle, makes no third-party request, and works with a keyboard and a screen reader.
-  - An address on the `disposable-email-domains` list can't be used, and gets no email. Blocking is on by default, and configurable. The challenge's difficulty and the blocking are options, validated at startup.
-  - Check both in `EmailSignInEndpoints.RequestEmailAsync`, before `EmailSignIn.RequestAsync`, so that neither counts towards the address's limit. A blocked domain answers with a field error on `email`, which the sign-in page shows as it shows an invalid address.
-  - Component tests cover a missing challenge, a wrong one, and a blocked domain. They lower the challenge's difficulty, rather than turning it off, so the real path stays tested, and the end-to-end journey solves it as a browser would.
-- **Limit each IP at the edge,** as WAF does on AWS, if `dev`'s infrastructure doesn't already, and check that the limit covers the identity host's unauthenticated endpoints. Tighten it for `auth.` if the per-IP rule alone lets the email form be abused.
+- **Deliver sign-in email** to people on the tailnet, as the first question below decides. Real email goes through an SMTP service, from an `Email__SenderAddress` at a domain with DKIM, SPF, and DMARC records. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`. If the service has a sandbox, as SES does, ask to leave it at the start of the epic, since that can take days.
 - **Prove each rollout end to end.** The Playwright test's base URLs, and how it reads email, become configurable, so that the same test runs against the local system and against `dev`. It runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
-- `[question]` Whether `dev` is public, or reachable only over a private network. If it's private, bot protection and the edge's limit can wait for `prod`.
-- `[question]` How the smoke test receives its email in `dev`. Candidates: a dedicated test mailbox, or receiving mail for a test subdomain.
+- `[question]` How the smoke test receives its email in `dev`. Candidates: Mailpit, reachable only over the tailnet, in place of real email, as `just start` does; a dedicated test mailbox; or receiving mail for a test subdomain.
 - `[question]` Whether `dev` seeds demo data. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
 Depends on both local epics.
@@ -252,7 +246,7 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
 - **Follow a request across hosts in Grafana, in `dev`,** through what `dev`'s infrastructure provides for telemetry. A request for the landing view can be looked up as one trace across the BFF and the API, with its logs linked by trace ID, and each host's request and runtime metrics appear. Telemetry carries no cookies, authorization headers, or other secrets.
 - **Flag breaking changes to the public API.** On each pull request, oasdiff compares the `public` document with the base branch's, and fails the check, naming the break. A deliberate break is accepted through a documented, visible override, such as a pull request label. The `internal` document isn't checked, since its producer and consumers deploy together. The comparison is an Nx target, so it runs locally too.
 - **Keep dependencies current.**
-  - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
+  - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and, once it arrives, the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
   - Updates are grouped per ecosystem, majors arrive in dedicated pull requests, and Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`. The [version constraints](engineering/technical-spec.md#version-policy) hold. CI validates Renovate's configuration.
 - **Catch visual regressions** with Vitest browser-mode screenshots of the UI that the local epics built (see [Testing](engineering/technical-spec.md#testing)).
 - `[question]` **Renaming after duplicating.** How a product org replaces the names (namespaces, image prefixes, the base domain) after duplicating the repository: documented steps, or a script. Not blocking.
@@ -352,7 +346,7 @@ Behavioral product analytics, only with consent (see [Business analytics](produc
 
 ### Production on AWS
 
-`prod` runs on AWS, in its own account, from the bootstrap and OpenTofu configurations that the walking skeleton built, and is promoted to by reusing the images that `dev` already ran.
+`prod` runs on AWS, in its own account, from the bootstrap and OpenTofu configurations that the walking skeleton built, and is promoted to by reusing the images that `dev` already ran. It's the first environment the public can reach, so it brings abuse protection.
 
 - **Bootstrap `prod`'s account** by following [bootstrap.md](engineering/how-tos/bootstrap.md), with `envs/prod/` and each configuration's `prod.tfvars`, on its own base domain. Then remove the [account split plan](engineering/proposals/account-split-plan.md), and the notes that link to it.
 - **Promote, never rebuild.** The AWS deploy workflow becomes `prod`'s. It copies the images of the commit it promotes into ECR, unchanged, then migrates the database, and rolls out.
@@ -360,6 +354,11 @@ Behavioral product analytics, only with consent (see [Business analytics](produc
 - **Narrow the API's reach.** The web client calls the API through the internal load balancer. Narrow that load balancer's ingress from the whole VPC to the web client's security group, with the rule in the web client's configuration, so that it goes when the web client does.
 - **Keep secrets in Secrets Manager,** injected by ECS: the identity host's certificates, the web client's OIDC client secret, and the SMTP credentials.
 - **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic.
+- **Turn away bots and disposable email before sending any,** so that the public sign-in form costs neither deliverability nor fake users (see [Abuse protection](product/product-vision.md#abuse-protection)).
+  - The email form carries an ALTCHA proof-of-work challenge, behind `IBotChallenge`, which the identity host verifies before it sends any email. It shows no puzzle, makes no third-party request, and works with a keyboard and a screen reader.
+  - An address on the `disposable-email-domains` list can't be used, and gets no email. Blocking is on by default, and configurable. The challenge's difficulty and the blocking are options, validated at startup.
+  - Check both in `EmailSignInEndpoints.RequestEmailAsync`, before `EmailSignIn.RequestAsync`, so that neither counts towards the address's limit. A blocked domain answers with a field error on `email`, which the sign-in page shows as it shows an invalid address.
+  - Component tests cover a missing challenge, a wrong one, and a blocked domain. They lower the challenge's difficulty, rather than turning it off, so the real path stays tested, and the end-to-end journey solves it as a browser would.
 - **Check WAF's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
 - **Run the Grafana stack.**
   - Loki, Tempo, and Mimir run in monolithic mode on the ECS cluster from their upstream images, storing their data in S3, behind an OpenTelemetry Collector gateway that receives OTLP. Retention is set, and S3 lifecycle rules match it.

@@ -288,7 +288,7 @@ Each deployable's image is tagged with the full SHA of the commit it's built fro
 | ----------- | -------- | ----------- | --------------- |
 | `dev`       | —        | —           | —               |
 
-Nothing is deployed, and the [deploy workflow](#continuous-integration) is turned off. `dev` returns when [sign-up and BusinessItems go live](docs/upcoming-epics.md#sign-up-and-businessitems-live), on Hetzner-based infrastructure that an external repository provides, and `prod` arrives on AWS, in its own account, with [production on AWS](docs/upcoming-epics.md#production-on-aws). The rest of this section describes an environment on AWS, as `dev` ran there, and as `prod` will.
+Nothing is deployed, and the [deploy workflow](#continuous-integration) is turned off. `dev` returns when [sign-up and BusinessItems go live](docs/upcoming-epics.md#sign-up-and-businessitems-live), on Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale, and `prod` arrives on AWS, in its own account, with [production on AWS](docs/upcoming-epics.md#production-on-aws). The rest of this section describes an environment on AWS, as `dev` ran there, and as `prod` will.
 
 Every host is served under the environment's base URI, the public website at the base URI itself, and each other host at a subdomain (see [Hostnames](docs/engineering/technical-spec.md#conventions-at-one-way-doors)). A host with no service yet answers with a `404`.
 
