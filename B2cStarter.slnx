@@ -70,6 +70,9 @@
   <Folder Name="/libs/service-defaults/">
     <Project Path="libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/libs/host-testing/">
+    <Project Path="libs/host-testing/B2cStarter.HostTesting.csproj" />
+  </Folder>
   <Folder Name="/libs/identity-store-tests/">
     <Project Path="libs/identity-store-tests/B2cStarter.IdentityStore.Tests.csproj" />
   </Folder>

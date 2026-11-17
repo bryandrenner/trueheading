@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../identity/B2cStarter.Identity.csproj" />
+    <ProjectReference Include="../../libs/host-testing/B2cStarter.HostTesting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

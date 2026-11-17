@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
+    <ProjectReference Include="../../libs/host-testing/B2cStarter.HostTesting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

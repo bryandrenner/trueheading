@@ -981,6 +981,12 @@
           "MailKit": "[4.18.2, )"
         }
       },
+      "b2cstarter.hosttesting": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.Mvc.Testing": "[10.0.14, )"
+        }
+      },
       "b2cstarter.identity": {
         "type": "Project",
         "dependencies": {

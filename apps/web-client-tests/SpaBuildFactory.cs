@@ -1,5 +1,5 @@
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace B2cStarter.WebClient.Tests;
 
@@ -7,7 +7,7 @@ namespace B2cStarter.WebClient.Tests;
 /// Hosts the BFF in memory, as it runs outside Development, with a small stand-in for
 /// the SPA's production build as its web root, so that these tests needn't build it.
 /// </summary>
-public sealed class SpaBuildFactory : WebApplicationFactory<Program>
+public sealed class SpaBuildFactory : HostFactory<Program>
 {
     public const string Document =
         "<!doctype html><html lang=\"en\"><head><title>Stand-in</title></head><body></body></html>";

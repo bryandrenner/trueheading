@@ -1,4 +1,5 @@
 using System.Net;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -77,7 +78,7 @@ public sealed class SpaHostingTests : IAsyncLifetime
     }
 
     private WebApplicationFactory<Program> InDevelopment() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        new HostFactory<Program>().WithWebHostBuilder(host =>
             host.UseEnvironment(Environments.Development)
                 .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
                 .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)

@@ -1,7 +1,5 @@
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace B2cStarter.Identity.Tests;
 
@@ -15,7 +13,7 @@ namespace B2cStarter.Identity.Tests;
 /// from it with <c>WithWebHostBuilder</c>. A test that needs a real database goes in
 /// <c>apps/identity-database-tests</c>.
 /// </summary>
-public sealed class IdentityFactory : WebApplicationFactory<Program>
+public sealed class IdentityFactory : HostFactory<Program>
 {
     public const string SpaBuildTitle = "Stand-in for the sign-in UI";
 
@@ -49,40 +47,9 @@ public sealed class IdentityFactory : WebApplicationFactory<Program>
             .UseSetting("SignIn:PublicUrl", PublicUrl)
             .UseWebRoot(_webRoot.FullName);
 
-    // The host's `Program` runs on its own thread, and starts the host itself, while
-    // the factory's `StartAsync` first reads a service from the host, then waits for that
-    // start. When startup fails, such as on an invalid setting, the host is disposed, and
-    // if that happens before the factory reads the service, `CreateClient` throws an
-    // `ObjectDisposedException` rather than the startup's error. So the host's start
-    // waits here until the factory's `StartAsync` has read the service, which it does
-    // before it first awaits. See https://github.com/dotnet/aspnetcore/issues/69684.
-    protected override IHost CreateHost(IHostBuilder builder)
-    {
-        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        builder.ConfigureServices(services =>
-            services.AddSingleton<IHostLifetime>(new GatedLifetime(gate.Task))
-        );
-
-        var host = builder.Build();
-        var started = host.StartAsync();
-        gate.SetResult();
-        started.GetAwaiter().GetResult();
-
-        return host;
-    }
-
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
         _webRoot.Delete(recursive: true);
-    }
-
-    // Replaces the console lifetime, whose Ctrl+C handling an in-memory host doesn't need.
-    private sealed class GatedLifetime(Task gate) : IHostLifetime
-    {
-        public Task WaitForStartAsync(CancellationToken cancellationToken) =>
-            gate.WaitAsync(cancellationToken);
-
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }

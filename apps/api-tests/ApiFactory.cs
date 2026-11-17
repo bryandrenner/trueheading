@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -16,7 +17,7 @@ namespace B2cStarter.Api.Tests;
 /// factory from it with <c>WithWebHostBuilder</c>. A test that needs a real database goes
 /// in <c>apps/api-database-tests</c>.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public sealed class ApiFactory : HostFactory<Program>
 {
     /// <summary>
     /// A client that calls as a signed-in user, with an access token for the API, as a BFF

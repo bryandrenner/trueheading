@@ -330,6 +330,12 @@
           "xunit.v3.runner.common": "[4.0.2]"
         }
       },
+      "b2cstarter.hosttesting": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.Mvc.Testing": "[10.0.14, )"
+        }
+      },
       "b2cstarter.servicedefaults": {
         "type": "Project",
         "dependencies": {
