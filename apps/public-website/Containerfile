@@ -9,9 +9,13 @@ FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac
 # Alpine often patches packages before nginx republishes its image, and the
 # image scan fails on any fixable vulnerability, so upgrade them. nginx doesn't
 # use curl, which the base image includes only for convenience, so remove it
-# and the libraries only it needs.
+# and the libraries only it needs. Behind a proxy that intercepts TLS, pass a CA
+# bundle that trusts it as the optional `proxy-ca` build secret, as a Claude Code
+# cloud session's `podman` does.
 USER root
-RUN apk upgrade --no-cache && apk del --no-cache curl
+RUN --mount=type=secret,id=proxy-ca \
+    if [ -f /run/secrets/proxy-ca ]; then export SSL_CERT_FILE=/run/secrets/proxy-ca; fi && \
+    apk upgrade --no-cache && apk del --no-cache curl
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY dist/ /srv/public-website/

@@ -71,7 +71,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    On Linux, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`. On macOS, `sudo podman-mac-helper install` instead sets up the socket that Testcontainers looks for by default.
 
-   If you use Docker Engine instead, put a `podman` symlink to `docker` on your `PATH`. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
+   If you use Docker Engine instead, put a `podman` symlink to [tools/podman-on-docker.sh](tools/podman-on-docker.sh) on your `PATH`. It passes each command to Docker, and translates the few Podman options that the repository uses and Docker lacks. If `SSL_CERT_FILE` names a CA bundle, such as one that trusts a proxy that intercepts TLS, it gives containers that bundle too. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
 4. **Check the workstation.**
 
@@ -138,8 +138,8 @@ export AWS_PROFILE=b2c-starter-dev
 
 [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) runs each session in a cloud VM whose image has Node 22, and none of the repository's other tools. Two scripts close the gap:
 
-- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs Node, the .NET SDK, just, OpenTofu, and global Nx, at the versions the repository pins, points `podman` at the image's Docker Engine, and warms the npm, NuGet, and browser caches. It checks each download against its release's checksums, where the release publishes them.
-- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check` finds a problem, such as after a Node upgrade, then starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
+- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs Node, the .NET SDK, just, OpenTofu, and global Nx, at the versions the repository pins, points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), puts `dnx`, through which the AppHost's build fetches the Aspire CLI, on the `PATH`, and warms the npm, NuGet, and browser caches. It checks each download against its release's checksums, where the release publishes them.
+- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check` finds a problem, such as after a Node upgrade, or if the setup's `podman` and `dnx` links are missing or stale, then starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
 
 To set up a cloud environment for this repository, edit it from the environment menu in a session's title bar:
 
@@ -156,6 +156,11 @@ To set up a cloud environment for this repository, edit it from the environment 
 3. Leave out AWS credentials, SOPS keys, and `workstation-` files, so that a cloud session can't change an environment. Operators' workstations and the deploy workflow deploy.
 
 Docker Hub rate-limits the VM's shared address, so the setup has Docker pull Docker Hub's images through Google's mirror of it, `mirror.gcr.io`, which serves the same digests.
+
+Two checks in `CI=true just verify` fail in a cloud session for reasons outside the repository, so rely on CI for them:
+
+- `public-website:image-test`, since the VM boots with IPv6 turned off, and the site's nginx also listens on IPv6, so it can't start.
+- `tflint`, since the session's network proxy lets the GitHub API reach only the repositories attached to the session, and TFLint downloads its AWS ruleset through it.
 
 ## Common tasks
 

@@ -48,11 +48,12 @@ link_node_commands() {
 }
 
 # Microsoft's installer reads the version from global.json. install_location
-# lets the hosts that a build produces find .NET without DOTNET_ROOT.
+# lets the hosts that a build produces find .NET without DOTNET_ROOT. The AppHost's
+# build runs the Aspire CLI through `dnx`, which it looks for on the PATH.
 install_dotnet() {
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$DOWNLOADS/dotnet-install.sh"
   bash "$DOWNLOADS/dotnet-install.sh" --jsonfile global.json --install-dir "$DOTNET_ROOT"
-  ln -sf "$DOTNET_ROOT/dotnet" "$BIN/dotnet"
+  ln -sf "$DOTNET_ROOT/dotnet" "$DOTNET_ROOT/dnx" "$BIN"/
   mkdir -p /etc/dotnet
   echo "$DOTNET_ROOT" >/etc/dotnet/install_location
 }
@@ -71,11 +72,12 @@ install_tofu() {
   unzip -oq "$DOWNLOADS/$name" tofu -d "$BIN"
 }
 
-# The image has Docker Engine, so `podman` is a symlink to it, as CONTRIBUTING.md
-# allows. Docker Hub rate-limits the VM's shared address, so pulls go through
-# Google's mirror of it, which serves the same digests.
+# The image has Docker Engine, so `podman` runs it, as CONTRIBUTING.md allows,
+# through a script that also gives containers the session's CA bundle. Docker Hub
+# rate-limits the VM's shared address, so pulls go through Google's mirror of it,
+# which serves the same digests.
 install_container_runtime() {
-  ln -sf "$(command -v docker)" "$BIN/podman"
+  ln -sf "$PWD/tools/podman-on-docker.sh" "$BIN/podman"
   mkdir -p /etc/docker
   echo '{ "registry-mirrors": ["https://mirror.gcr.io"] }' >/etc/docker/daemon.json
 }

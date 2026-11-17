@@ -21,14 +21,20 @@ main() {
   # Commands the setup installs, in case this shell's PATH predates them.
   export PATH="/root/.local/bin:$PATH"
 
-  if ! node tools/commands/src/machine-check.ts --quiet >/dev/null 2>&1; then
-    echo "==> Provisioning the toolchain, since it doesn't match the repository's pins. Its log is in $SETUP_LOG."
+  if ! node tools/commands/src/machine-check.ts --quiet >/dev/null 2>&1 || ! links_current; then
+    echo "==> Provisioning the toolchain, since it doesn't match the repository's pins or setup. Its log is in $SETUP_LOG."
     bash tools/cloud-setup.sh >"$SETUP_LOG" 2>&1 ||
       fail "Provisioning failed. See $SETUP_LOG."
   fi
 
   start_docker
   just catchup --quiet
+}
+
+# Whether the setup's links are the ones it makes now, which machine-check
+# doesn't look at, since they're particular to cloud sessions.
+links_current() {
+  [[ -e /root/.local/bin/dnx && $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]]
 }
 
 # After a VM restart, containerd can take longer to start than dockerd's
