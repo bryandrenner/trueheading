@@ -11,55 +11,30 @@
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-11-16
-reason = "minimatch is only a dev dependency, of Nx, ESLint, and typescript-eslint, which run on workstations and CI against the repository's own files, and ship in no image. The fix is in minimatch 11, which they don't accept yet. Review again once they do."
+ignoreUntil = 2026-12-01
+reason = "minimatch is only a dev dependency, of Nx, which runs on workstations and CI against the repository's own files, and ships in no image. The fix is in minimatch 11, which ESLint and typescript-eslint now use, but Nx 24 still pins 10.2.5, even in its 24.1 beta. Review again once Nx accepts it."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-88822"
-ignoreUntil = 2026-11-16
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them. Nothing is deployed while the environments move to another AWS account. Once a fixed image ships, update the .NET base images' digests, and remove this."
+ignoreUntil = 2026-12-01
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them with a fix, in 10.0.14 or 10.0.15. Nothing is deployed while the local epics run. Once a fixed image ships, update the .NET base images' digests, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-88823"
-ignoreUntil = 2026-11-16
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them. Nothing is deployed while the environments move to another AWS account. Once a fixed image ships, update the .NET base images' digests, and remove this."
+ignoreUntil = 2026-12-01
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them with a fix, in 10.0.14 or 10.0.15. Nothing is deployed while the local epics run. Once a fixed image ships, update the .NET base images' digests, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-95691"
-ignoreUntil = 2026-11-16
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them. Nothing is deployed while the environments move to another AWS account. Once a fixed image ships, update the .NET base images' digests, and remove this."
+ignoreUntil = 2026-12-01
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them with a fix, in 10.0.14 or 10.0.15. Nothing is deployed while the local epics run. Once a fixed image ships, update the .NET base images' digests, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-95692"
-ignoreUntil = 2026-11-16
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them. Nothing is deployed while the environments move to another AWS account. Once a fixed image ships, update the .NET base images' digests, and remove this."
+ignoreUntil = 2026-12-01
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them with a fix, in 10.0.14 or 10.0.15. Nothing is deployed while the local epics run. Once a fixed image ships, update the .NET base images' digests, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-107496"
-ignoreUntil = 2026-11-16
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them. Nothing is deployed while the environments move to another AWS account. Once a fixed image ships, update the .NET base images' digests, and remove this."
-
-[[IgnoredVulns]]
-id = "ALPINE-CVE-2025-10911"
-ignoreUntil = 2026-11-16
-reason = "In libxslt, in the public website's nginx-unprivileged base image, which Alpine has fixed in 1.1.43-r4, but nginx hasn't rebuilt 1.31.7-alpine with it yet. Nothing is deployed while the environments move to another AWS account. Once a rebuilt image ships, update the public website's base image digest, and remove this."
-
-[[IgnoredVulns]]
-id = "ALPINE-CVE-2026-9947"
-ignoreUntil = 2026-11-16
-reason = "In libxslt, in the public website's nginx-unprivileged base image, which Alpine has fixed in 1.1.43-r4, but nginx hasn't rebuilt 1.31.7-alpine with it yet. Nothing is deployed while the environments move to another AWS account. Once a rebuilt image ships, update the public website's base image digest, and remove this."
-
-[[IgnoredVulns]]
-id = "ALPINE-CVE-2026-87636"
-ignoreUntil = 2026-11-16
-reason = "In libxslt, in the public website's nginx-unprivileged base image, which Alpine has fixed in 1.1.43-r4, but nginx hasn't rebuilt 1.31.7-alpine with it yet. Nothing is deployed while the environments move to another AWS account. Once a rebuilt image ships, update the public website's base image digest, and remove this."
-
-[[IgnoredVulns]]
-id = "ALPINE-CVE-2026-125350"
-ignoreUntil = 2026-11-16
-reason = "In libxslt, in the public website's nginx-unprivileged base image, which Alpine has fixed in 1.1.43-r4, but nginx hasn't rebuilt 1.31.7-alpine with it yet. Nothing is deployed while the environments move to another AWS account. Once a rebuilt image ships, update the public website's base image digest, and remove this."
-
-[[IgnoredVulns]]
-id = "ALPINE-CVE-2026-4738"
-ignoreUntil = 2026-11-16
-reason = "In zlib, in the public website's nginx-unprivileged base image, which Alpine has fixed in 1.4-r0, but nginx hasn't rebuilt 1.31.7-alpine with it yet. Nothing is deployed while the environments move to another AWS account. Once a rebuilt image ships, update the public website's base image digest, and remove this."
+ignoreUntil = 2026-12-01
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft hasn't rebuilt them with a fix, in 10.0.14 or 10.0.15. Nothing is deployed while the local epics run. Once a fixed image ships, update the .NET base images' digests, and remove this."
