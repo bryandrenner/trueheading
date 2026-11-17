@@ -1,7 +1,11 @@
 namespace B2cStarter.Database;
 
 /// <summary>A user's place in a team, with their role in it.</summary>
-public sealed class Membership
+/// <remarks>
+/// Team-owned, but a user can also see their own memberships in every team, so that the
+/// API can find the team they act in, before any team is set.
+/// </remarks>
+public sealed class Membership : ITeamOwned
 {
     public Guid Id { get; init; }
 

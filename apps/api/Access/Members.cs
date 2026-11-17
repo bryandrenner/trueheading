@@ -5,21 +5,29 @@ namespace B2cStarter.Api.Access;
 
 /// <summary>
 /// Where a joined user acts: the one place that resolves the team a request acts in, and
-/// the caller's membership in it.
+/// the caller's membership in it, and sets that team for the database.
 /// </summary>
 public sealed class Members(ProductDbContext database)
 {
     /// <summary>
-    /// The user's membership in the team they act in. Until team switching exists, that's
-    /// their personal team, whose membership is their first, since joining creates it with
-    /// them.
+    /// Finds the user's membership in the team they act in, and acts in that team, as the
+    /// user, for the rest of the database's current transaction. Until team switching
+    /// exists, that's their personal team, whose membership is their first, since
+    /// joining creates it with them.
     /// </summary>
-    public async Task<Membership> FindActingAsync(User user, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">No transaction is open.</exception>
+    public async Task<Membership> ActAsync(User user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        return await database
-                .Memberships.AsNoTracking()
+        // As the user, in no team yet, the database admits only their own memberships.
+        await database.ActAsync(user.Id, teamId: null, cancellationToken);
+
+        // Across teams, since the team is what this finds.
+        var membership =
+            await database
+                .Memberships.IgnoreQueryFilters([Tenancy.TeamFilter])
+                .AsNoTracking()
                 .Where(m => m.UserId == user.Id)
                 .OrderBy(m => m.CreatedAt)
                 .ThenBy(m => m.Id)
@@ -27,5 +35,9 @@ public sealed class Members(ProductDbContext database)
             ?? throw new InvalidOperationException(
                 "The user has no membership, though joining creates one with them."
             );
+
+        await database.ActAsync(user.Id, membership.TeamId, cancellationToken);
+
+        return membership;
     }
 }

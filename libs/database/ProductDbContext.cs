@@ -1,5 +1,7 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace B2cStarter.Database;
@@ -25,6 +27,41 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
     public DbSet<Membership> Memberships => Set<Membership>();
 
     public DbSet<LegalAcceptance> LegalAcceptances => Set<LegalAcceptance>();
+
+    /// <summary>
+    /// The team that this context acts in, to which <see cref="Tenancy.TeamFilter"/>
+    /// limits each query on a team-owned entity, or none, when such a query finds nothing.
+    /// </summary>
+    public Guid? ActingTeamId { get; private set; }
+
+    /// <summary>
+    /// Acts as the user, in the team, for the rest of the current transaction: the query
+    /// filters limit each query to the team, and row-level security admits the API's
+    /// role only to the team's rows, and to the user's own memberships. With no team,
+    /// they admit no team's rows, as before this is called.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No transaction is open.</exception>
+    public async Task ActAsync(Guid userId, Guid? teamId, CancellationToken cancellationToken)
+    {
+        // The database's settings last only until the transaction ends, so that a pooled
+        // connection can't carry one request's team into another's.
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException(
+                "Begin a transaction first. The team is set only for the transaction."
+            );
+        }
+
+        // `set_config` with `true` is `SET LOCAL`, which takes no parameters. The
+        // policies read an empty setting as none.
+        var user = userId.ToString();
+        var team = teamId?.ToString() ?? "";
+        await Database.ExecuteSqlAsync(
+            $"SELECT set_config('app.user_id', {user}, true), set_config('app.team_id', {team}, true)",
+            cancellationToken
+        );
+        ActingTeamId = teamId;
+    }
 
     // Every ID is a UUIDv7, which the code that adds a row generates, with
     // `Guid.CreateVersion7`, from the injected clock, as the technical spec says.
@@ -69,6 +106,9 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             team.Property(t => t.Id).ValueGeneratedNever();
             team.Property(t => t.Id).HasColumnName("id");
             team.Property(t => t.CreatedAt).HasColumnName("created_at");
+
+            // A team is its own tenant, so it's limited by its own ID.
+            team.HasQueryFilter(Tenancy.TeamFilter, t => t.Id == ActingTeamId);
         });
 
         modelBuilder.Entity<Membership>(membership =>
@@ -140,6 +180,34 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                 .IsUnique()
                 .HasDatabaseName("ix_legal_acceptances_user_id_document_version");
         });
+
+        foreach (
+            var entity in modelBuilder
+                .Model.GetEntityTypes()
+                .Where(entity => entity.ClrType.IsAssignableTo(typeof(ITeamOwned)))
+        )
+        {
+            FilterByTeam(modelBuilder.Entity(entity.ClrType));
+        }
+    }
+
+    // Built for each team-owned entity, so that a new one is filtered without asking.
+    // It reads `ActingTeamId` from the context it runs in, as a parameter, though the
+    // model is built once.
+    private void FilterByTeam(EntityTypeBuilder entity)
+    {
+        var row = Expression.Parameter(entity.Metadata.ClrType, "row");
+        var filter = Expression.Lambda(
+            Expression.Equal(
+                Expression.Convert(
+                    Expression.Property(row, nameof(ITeamOwned.TeamId)),
+                    typeof(Guid?)
+                ),
+                Expression.Property(Expression.Constant(this), nameof(ActingTeamId))
+            ),
+            row
+        );
+        entity.HasQueryFilter(Tenancy.TeamFilter, filter);
     }
 
     // Stored by name, rather than by number, so that a query reads, and reordering the

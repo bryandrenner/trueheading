@@ -77,10 +77,12 @@ public sealed class JoinedUsers(
 
     /// <summary>
     /// Creates the identity's user, their personal team, and their owner membership, with
-    /// the attestation and the acceptances, in one transaction, unless they've joined
-    /// already, when it creates nothing.
+    /// the attestation and the acceptances, all or none, in the caller's transaction,
+    /// unless they've joined already, when it creates nothing. It acts in the new team, to
+    /// create it, so the caller then sets the team that the user acts in.
     /// </summary>
     /// <returns>Their user, and whether this created it.</returns>
+    /// <exception cref="InvalidOperationException">No transaction is open.</exception>
     public async Task<(User User, bool Created)> JoinAsync(
         string subject,
         DisplayName displayName,
@@ -118,9 +120,12 @@ public sealed class JoinedUsers(
         );
         AddAcceptances(user.Id, [LegalDocument.Terms, LegalDocument.PrivacyPolicy], now);
 
+        // The team's rows go in only as the team's.
+        await database.ActAsync(user.Id, personalTeam.Id, cancellationToken);
+
         try
         {
-            // One call, so one transaction: all of it, or none.
+            // One call, so one savepoint in the caller's transaction: all of it, or none.
             await database.SaveChangesAsync(cancellationToken);
             return (user, true);
         }

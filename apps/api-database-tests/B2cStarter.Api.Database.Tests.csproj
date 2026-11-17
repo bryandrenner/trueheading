@@ -21,6 +21,14 @@
   <ItemGroup>
     <Compile Include="../api-tests/TestTokens.cs" Link="TestTokens.cs" />
   </ItemGroup>
+  <!--
+    So that the API connects as its own role, made as the DB migrator makes it, to
+    which row-level security applies, unlike the container's superuser. A reference
+    to the DB migrator would clash with the API over their `Program` classes.
+  -->
+  <ItemGroup>
+    <Compile Include="../db-migrator/DatabaseRole.cs" Link="DatabaseRole.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

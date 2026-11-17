@@ -54,7 +54,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
 | 30  | ✅ Done: [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
 | 31  | ✅ Done: [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
-| 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                               | Contributing developers, operators | 30         |
+| 32  | ✅ Done: [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
 | 34  | [Seed demo users](#34-seed-demo-users)                                                                                | Contributing developers            | 30         |
 
 The BusinessItem exemplar, locally:
@@ -120,23 +120,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 32. Isolate each team's data in the database
 
-As an operator, I want each team's data isolated twice, by the API's queries and by the database, so that one missed filter can't leak another team's data.
-
-Acceptance:
-
-- Each team-owned table has a non-null `team_id`, which each insert takes from the resolved team, never from the request.
-- EF Core named query filters limit each query on a team-owned entity to the resolved team. Turning one off takes an explicit call, easy to find in review.
-- Row-level security on each team-owned table admits the API's role only to rows of the team set for the transaction, with `SET LOCAL`. Given a query with the filters off, the database still returns only that team's rows, and a test with two teams shows it.
-- Given no team is set for the transaction, then the API's role sees no team-owned rows.
-- A test fails for a table that has neither `team_id` nor a place on the team-independent allowlist, and for a team-owned table without a policy.
-- The vision's open question about team-independent records records the decision: they have no `team_id` column.
-
-Notes:
-
-- Teams and memberships are the first team-owned tables. A team is its own tenant, so its policy compares its own ID.
-- Joining ([story 30](#30-join-with-a-name-an-age-attestation-and-the-terms)) creates the team that its own transaction then sets.
-- The DB migrator and the seeder connect as the tables' owner, so row-level security doesn't apply to them.
-- [`Members`](../apps/api/Access/Members.cs) reads the caller's memberships to find their team before any team is set for the transaction, so memberships' policy must let it, such as by also admitting rows of the user set for the transaction.
+✅ Done: each team's data is isolated twice. A team-owned entity implements [`ITeamOwned`](../libs/database/Tenancy.cs), with a non-null `team_id`, and [`ProductDbContext`](../libs/database/ProductDbContext.cs) gives each its named query filter, `team`, which limits each query to the team that the context acts in, or finds nothing with none, and a team is its own tenant, filtered by its own ID. Turning the filter off takes `IgnoreQueryFilters([Tenancy.TeamFilter])`. The [`IsolateTeams`](../libs/database/Migrations/20261117144806_IsolateTeams.cs) migration enables row-level security on `teams` and `memberships`, whose policies admit the API's role only to the rows of the team set for the transaction, through `acting_team_id()`, and memberships also to the user's own, in every team, through `acting_user_id()`, so that [`Members`](../apps/api/Access/Members.cs) can find the team before setting it. `ProductDbContext.ActAsync` sets both with `set_config(…, true)`, the parameterized `SET LOCAL`, and refuses to without a transaction, so `RequireJoined` runs each product operation in one, and joining runs in one too, acting in the new team to create it. Each insert takes `team_id` from the resolved team. The team-independent tables, such as `users`, have no `team_id`, and are listed, with why, in `Tenancy.TeamIndependentTables`, which settles the vision's open question. A model test fails for an entity that's neither team-owned nor listed, or a team-owned one without the filter, and a database test does the same for a table, or for a team-owned table without row-level security and a policy. [`ApiDatabaseFixture`](../apps/api-database-tests/ApiDatabaseFixture.cs) now connects the API as its own role, made by the DB migrator's [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs), and [`TeamIsolationTests`](../apps/api-database-tests/TeamIsolationTests.cs) show, with two teams, that the role sees only the set team's rows with the filters off, none with no team set or once the transaction ends, and can't write another team's.
 
 ### Demo data
 

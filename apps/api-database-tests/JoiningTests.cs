@@ -75,10 +75,19 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(TestTokens.Subject, user.Subject);
         Assert.Equal("Ada Lovelace", user.DisplayName);
         Assert.Equal(TestTokens.Now, user.JoinedAt);
-        var membership = await context.Memberships.SingleAsync(CancellationToken);
+        var membership = await context
+            .Memberships.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
         Assert.Equal(user.Id, membership.UserId);
         Assert.Equal(TeamRole.Owner, membership.Role);
-        Assert.Equal((await context.Teams.SingleAsync(CancellationToken)).Id, membership.TeamId);
+        Assert.Equal(
+            (
+                await context
+                    .Teams.IgnoreQueryFilters([Tenancy.TeamFilter])
+                    .SingleAsync(CancellationToken)
+            ).Id,
+            membership.TeamId
+        );
         Assert.Equal(membership.TeamId, joined.GetProperty("team").GetProperty("id").GetGuid());
         Assert.Equal("owner", joined.GetProperty("team").GetProperty("role").GetString());
     }
@@ -182,7 +191,9 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(TestTokens.Email, me.GetProperty("email").GetString());
         Assert.Equal("Ada", me.GetProperty("displayName").GetString());
         await using var context = _database.NewContext();
-        var team = await context.Teams.SingleAsync(CancellationToken);
+        var team = await context
+            .Teams.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
         Assert.Equal(team.Id, me.GetProperty("team").GetProperty("id").GetGuid());
         Assert.Equal("owner", me.GetProperty("team").GetProperty("role").GetString());
     }
@@ -197,7 +208,8 @@ public sealed class JoiningTests : IAsyncLifetime
         await using (var context = _database.NewContext())
         {
             await context
-                .Memberships.Where(m => m.User!.Subject == TestTokens.Subject)
+                .Memberships.IgnoreQueryFilters([Tenancy.TeamFilter])
+                .Where(m => m.User!.Subject == TestTokens.Subject)
                 .ExecuteUpdateAsync(
                     set => set.SetProperty(m => m.Role, TeamRole.Viewer),
                     CancellationToken
@@ -222,7 +234,8 @@ public sealed class JoiningTests : IAsyncLifetime
 
         await using var context = _database.NewContext();
         var memberships = await context
-            .Memberships.Include(m => m.User)
+            .Memberships.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .Include(m => m.User)
             .ToDictionaryAsync(m => m.User!.Subject, m => m.TeamId, CancellationToken);
         Assert.Equal(memberships[TestTokens.Subject], adasTeam.GetProperty("id").GetGuid());
         Assert.Equal(memberships["grace"], gracesTeam.GetProperty("id").GetGuid());
@@ -366,8 +379,12 @@ public sealed class JoiningTests : IAsyncLifetime
             (users, teams, memberships, acceptances),
             (
                 await context.Users.CountAsync(CancellationToken),
-                await context.Teams.CountAsync(CancellationToken),
-                await context.Memberships.CountAsync(CancellationToken),
+                await context
+                    .Teams.IgnoreQueryFilters([Tenancy.TeamFilter])
+                    .CountAsync(CancellationToken),
+                await context
+                    .Memberships.IgnoreQueryFilters([Tenancy.TeamFilter])
+                    .CountAsync(CancellationToken),
                 await context.LegalAcceptances.CountAsync(CancellationToken)
             )
         );

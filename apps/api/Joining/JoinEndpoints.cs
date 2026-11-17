@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using B2cStarter.Api.Access;
+using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -92,6 +93,7 @@ public static class JoinEndpoints
         ClaimsPrincipal caller,
         JoinedUsers users,
         Members members,
+        ProductDbContext database,
         IOptions<JoinOptions> options,
         CancellationToken cancellationToken
     )
@@ -101,19 +103,26 @@ public static class JoinEndpoints
             case JoinRules.Check.Invalid invalid:
                 return TypedResults.ValidationProblem(invalid.Errors);
             case JoinRules.Check.Valid { DisplayName: { } displayName }:
-                var (user, created) = await users.JoinAsync(
-                    SubjectOf(caller),
-                    displayName,
-                    cancellationToken
-                );
-                var joined = Callers.Describe(
-                    caller,
-                    user,
-                    await members.FindActingAsync(user, cancellationToken)
-                );
-                return created
-                    ? TypedResults.Created("/internal/me", joined)
-                    : TypedResults.Ok(joined);
+                // One transaction, since the team is set only for the transaction.
+                await using (
+                    var transaction = await database.Database.BeginTransactionAsync(
+                        cancellationToken
+                    )
+                )
+                {
+                    var (user, created) = await users.JoinAsync(
+                        SubjectOf(caller),
+                        displayName,
+                        cancellationToken
+                    );
+                    var membership = await members.ActAsync(user, cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+
+                    var joined = Callers.Describe(caller, user, membership);
+                    return created
+                        ? TypedResults.Created("/internal/me", joined)
+                        : TypedResults.Ok(joined);
+                }
             case JoinRules.Check.Outdated:
                 return LegalDocumentsChangedProblem();
             default:

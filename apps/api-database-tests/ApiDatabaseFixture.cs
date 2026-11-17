@@ -1,19 +1,22 @@
 using System.Net.Http.Headers;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.DbMigrator;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace B2cStarter.Api.Database.Tests;
 
 /// <summary>
-/// Runs PostgreSQL in a container, migrated as the DB migrator would, and hosts the API
-/// in memory against it, once for each test that takes it as a field, so that a test can
+/// Runs PostgreSQL in a container, migrated as the DB migrator would, with the API's role,
+/// and hosts the API in memory against it, connecting as that role, so that row-level
+/// security applies, once for each test that takes it as a field, so that a test can
 /// stop its own database. As in the component tests, the API trusts
 /// <see cref="TestTokens"/>' key, and its clock stands still at
 /// <see cref="TestTokens.Now"/>.
@@ -45,7 +48,12 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
     private const string PostgresImage =
         "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
 
+    private const string ApiRoleUsername = "b2c_starter_api";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
+
+    // Generated, as the AppHost generates it, so that no password is in the repository.
+    private readonly string _apiRolePassword = Guid.NewGuid().ToString("N");
 
     private WebApplicationFactory<Program>? _api;
 
@@ -59,6 +67,12 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
         await using (var context = NewContext())
         {
             await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
+            await DatabaseRole.EnsureAsync(
+                context,
+                ApiRoleUsername,
+                _apiRolePassword,
+                TestContext.Current.CancellationToken
+            );
         }
 
         _api = WithSettings();
@@ -75,7 +89,7 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
         {
             builder
                 .UseSetting("OTEL_SERVICE_NAME", "api-database-tests")
-                .UseSetting("ConnectionStrings:database", _postgres.GetConnectionString())
+                .UseSetting("ConnectionStrings:database", ApiConnectionString)
                 .UseSetting("Oidc:Authority", TestTokens.Issuer)
                 .UseSetting("Join:TermsUrl", TermsUrl)
                 .UseSetting("Join:PrivacyPolicyUrl", PrivacyPolicyUrl);
@@ -112,13 +126,24 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
         return client;
     }
 
-    /// <summary>A context on the database, as its owner, for checking what's stored.</summary>
-    public ProductDbContext NewContext() =>
-        new(
-            new DbContextOptionsBuilder<ProductDbContext>()
-                .UseNpgsql(_postgres.GetConnectionString())
-                .Options
-        );
+    /// <summary>
+    /// A context on the database, as its owner, to which row-level security doesn't
+    /// apply, for arranging and checking what's stored.
+    /// </summary>
+    public ProductDbContext NewContext() => NewContext(_postgres.GetConnectionString());
+
+    /// <summary>A context on the database, as the API connects to it.</summary>
+    public ProductDbContext NewApiContext() => NewContext(ApiConnectionString);
+
+    private string ApiConnectionString =>
+        new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+        {
+            Username = ApiRoleUsername,
+            Password = _apiRolePassword,
+        }.ConnectionString;
+
+    private static ProductDbContext NewContext(string connectionString) =>
+        new(new DbContextOptionsBuilder<ProductDbContext>().UseNpgsql(connectionString).Options);
 
     /// <summary>Takes the database away from the API, as an outage would.</summary>
     public Task StopDatabaseAsync() => _postgres.StopAsync(TestContext.Current.CancellationToken);

@@ -145,7 +145,8 @@ These features serve the product org's customers across multiple apps and servic
   - A user has team-independent profile information.
   - A user has one **verified email**, which belongs to the user itself. See [User-owned identity](#user-owned-identity).
 - `[mvp]` Multitenancy: each team is a tenant, and every record carries a `team_id` (its owning team), written by every insert. Team isolation is part of the MVP, not deferred.
-  - `[question]` What team-independent records (users, their verified email) carry: a null `team_id`, or no column.
+  - Team-independent records, such as users and their verified email, have no `team_id` column, rather than a null one, and each such table is on an explicit allowlist, which a test enforces.
+    - Why: a nullable `team_id` would let a team's record be written without its team, and every policy would have to decide what a null means.
 - The identity paradigm should be industry-standard and compatible with OIDC (e.g., as implemented by OpenIddict) and relationship-based authorization (e.g., OpenFGA), as long as it delivers the features in this section. OIDC compatibility also makes [third-party apps](#third-party-apps) a natural later addition.
 
 ##### Shared teams
