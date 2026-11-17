@@ -28,7 +28,7 @@ Besides its own acceptance scenarios, each story:
 - Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
 - Puts each check in the right command. `just verify` runs static analysis and the tests that start no container or browser. `CI=true just verify` runs everything.
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `just start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true just verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
-- Adds a new migration, rather than changing one that has landed on `main`, since contributors' databases, and `dev`'s, already have it.
+- Adds a new migration, rather than changing one that has landed on `main`, since contributors' databases already have it.
 - Keeps secrets out of the repository. Under `just start`, the AppHost generates any that a host needs, as it does each database role's password.
 
 From sign-up on, once the story that sets each one up has landed, each story also:

@@ -46,7 +46,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `just start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
-    - While the local epics run, the deploy workflow stays off, and `dev` can stay [torn down](engineering/how-tos/infrastructure.md#tearing-down). From [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host, which isn't deployed, so keeping the API rolling out would take the infrastructure work that the live epic does properly.
+    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic stands `dev` up again, in its own AWS account. Bringing it back sooner would take infrastructure work that the live epic does properly, since from [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host.
 
 ## The sequence
 
@@ -75,7 +75,7 @@ The first five are firm, and nothing that needs a cloud account comes before the
 
 - `just start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
 - `just verify` and `CI=true just verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
-- `dev`, on AWS and defined in OpenTofu, serves the placeholder homepage at `b2cstarter.drenner.tech`, and runs the API, which the deploy workflow migrates and rolls out from `main`.
+- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up `dev` on AWS, serve the placeholder homepage at `b2cstarter.drenner.tech`, and migrate and roll out the API from `main`.
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#walking-skeleton-fast-follow).
 
@@ -211,8 +211,8 @@ Sketches only. Each will be planned in detail when it's next.
 
 People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tech`. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test.
 
-- **Resume rollouts.** Bring `dev` back, if it was torn down, and turn the deploy workflow back on, once `dev` can run what `main`'s hosts need to start, such as the identity host, which the API validates tokens against. The first rollout migrates `dev`'s databases with everything the local epics added.
-- **Follow the rules for infrastructure again.** The local epics' stories added none, so these come back into each story's checklist: infrastructure is defined only in OpenTofu, other than what the [bootstrap](engineering/how-tos/bootstrap.md) creates by hand, so that applying twice changes nothing the second time; deployed secrets are in Secrets Manager; a new deployable's image is tagged with the full commit SHA, scanned, and rolled out; and until `dev` has its own AWS account, the [account split plan's rules](engineering/proposals/account-split-plan.md#rules-until-the-split) hold.
+- **Stand up `dev` in its own AWS account,** finishing the [account split](engineering/proposals/account-split-plan.md#carrying-out-the-split): bootstrap the new account, apply each configuration in order, and point the deploy workflow's role at it. That rebuilds `dev` from the documented bootstrap, with nothing in it worth keeping. Turn the deploy workflow back on once `dev` can run what `main`'s hosts need to start, such as the identity host, which the API validates tokens against. The first rollout creates `dev`'s databases, and applies every migration.
+- **Follow the rules for infrastructure again.** The local epics' stories added none, so these come back into each story's checklist: infrastructure is defined only in OpenTofu, other than what the bootstrap creates by hand, so that applying twice changes nothing the second time; deployed secrets are in Secrets Manager; and a new deployable's image is tagged with the full commit SHA, scanned, and rolled out.
 - **Publish the web client.**
   - The BFF's image includes the SPA's production build. The deploy workflow rolls it out, and the ALB routes `app.` to it. Its infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module.
   - It runs as two tasks. An antiforgery token or session cookie issued by one is accepted by the other, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs) creates the API's and the identity host's, with only what it needs.
@@ -255,7 +255,6 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
   - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
   - Updates are grouped per ecosystem, majors arrive in dedicated pull requests, and Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`. The [version constraints](engineering/technical-spec.md#version-policy) hold. CI validates Renovate's configuration.
 - **Catch visual regressions** with Vitest browser-mode screenshots of the UI that the local epics built (see [Testing](engineering/technical-spec.md#testing)).
-- **Rebuild `dev` from scratch.** `dev` is destroyed and rebuilt from the documented bootstrap, while it holds nothing worth keeping.
 - `[question]` **Renaming after duplicating.** How a product org replaces the names (namespaces, image prefixes, the base domain) after duplicating the repository: documented steps, or a script. Not blocking.
 
 ### Account security

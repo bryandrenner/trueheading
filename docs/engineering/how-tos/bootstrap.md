@@ -3,7 +3,7 @@
 How an operator prepares an environment's AWS account so that OpenTofu and CI can manage it. The steps use the `dev` environment as their example. Another environment repeats them with its own name.
 
 > [!NOTE]
-> Until AWS allows another account in the organization, `dev` lives temporarily in the management account. See the [account split plan](../proposals/account-split-plan.md) for how these steps differ until then.
+> `dev` is torn down. When it's next stood up, it's bootstrapped in its own account by these steps, as the [account split plan](../proposals/account-split-plan.md#carrying-out-the-split) describes, along with cleaning up what it left in the management account.
 
 - [What the bootstrap creates](#what-the-bootstrap-creates)
 - [When to run it](#when-to-run-it)

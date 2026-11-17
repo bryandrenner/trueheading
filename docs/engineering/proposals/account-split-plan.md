@@ -1,8 +1,8 @@
 # Account split plan
 
-Each environment belongs in its own AWS account (see [Environments](../technical-spec.md#infrastructure-and-delivery)). For now, `dev` lives in the organization's management account instead, because AWS Organizations' account quota doesn't yet allow creating another account. An increase has been requested.
+Each environment belongs in its own AWS account (see [Environments](../technical-spec.md#infrastructure-and-delivery)). `dev` was bootstrapped in the organization's management account instead, while AWS Organizations' account quota didn't allow creating another account. The quota now allows it, and `dev` is torn down, with deploys paused, as steps 2 and 3 of [carrying out the split](#carrying-out-the-split) do. The rest of the split is carried out when [sign-up and BusinessItems (live)](../../upcoming-epics.md#sign-up-and-businessitems-live) stands `dev` up again.
 
-This document is for operators. It records what's temporary, the rules that keep it easy to undo, and how to move `dev` into its own account once the quota allows. When the split is done, delete this document.
+This document is for operators. It records what's temporary, the rules that keep it easy to undo, and how to move `dev` into its own account. When the split is done, delete this document.
 
 - [What's temporary](#whats-temporary)
 - [Bootstrapping dev in the management account](#bootstrapping-dev-in-the-management-account)
@@ -78,7 +78,7 @@ Once the quota allows another account:
    3. Update the deploy role's ARN in [the deploy workflow](../../../.github/workflows/deploy.yml), since it includes the account ID.
    4. Re-enable deploys with `gh workflow enable deploy.yml`, and roll out `main`'s latest commit with `gh workflow run deploy.yml --ref main`. The new registries are empty, so it builds and pushes every image.
 9. **Verify:** each deployed host loads under the base domain, and a second `plan` of each configuration reports `No changes`.
-10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](../how-tos/bootstrap.md), the [technical spec](../technical-spec.md), the "Every story" section of [upcoming-stories.md](../../upcoming-stories.md), and [AGENTS.md](../../../AGENTS.md). Then delete this document.
+10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](../how-tos/bootstrap.md), the [technical spec](../technical-spec.md), and the Instances section of [CONTRIBUTING.md](../../../CONTRIBUTING.md#instances). Then delete this document, and fix each link to it that `just validate-links` reports.
 
 ## Then production
 
