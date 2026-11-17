@@ -54,7 +54,7 @@ internal sealed partial class OidcClientRegistration(
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     // What every client may do: sign in with the authorization code flow, which must
-    // use PKCE, refresh its tokens, and ask for the supported scopes. Every client is
+    // use PKCE, refresh its tokens, ask for the supported scopes, and sign out. Every client is
     // first-party, so no one is asked to consent.
     private static OpenIddictApplicationDescriptor Describe(
         string clientId,
@@ -72,6 +72,7 @@ internal sealed partial class OidcClientRegistration(
             {
                 Permissions.Endpoints.Authorization,
                 Permissions.Endpoints.Token,
+                Permissions.Endpoints.EndSession,
                 Permissions.GrantTypes.AuthorizationCode,
                 Permissions.GrantTypes.RefreshToken,
                 Permissions.ResponseTypes.Code,

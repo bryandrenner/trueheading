@@ -32,3 +32,10 @@ The per-address limit counts the address's emails, then adds one, without a lock
 
 - **Effect:** a burst of simultaneous requests can send an address a few more emails than its limit, each with a working code. Five wrong codes a sign-in still bound guessing.
 - **Fix, if it matters:** take a PostgreSQL advisory lock on the normalized address for the request's transaction, and back the per-IP limiter with Valkey, as the [technical spec](technical-spec.md#back-end) foresees.
+
+## The web client's data protection keys aren't shared
+
+The web client's BFF keeps each session's tokens in a cookie that data protection encrypts, with keys that stay where ASP.NET Core keeps them by default: in the user's profile, on the machine the process runs on, which no other instance shares, and which a new container doesn't keep.
+
+- **Effect:** once deployed, a restart or a new instance of the BFF can't read the sessions that another issued, so everyone signed in is signed out. Under `just start`, sessions survive restarts.
+- **Fix:** when the live epic deploys the web client, persist its keys where every instance shares them, as the identity host does in its database, and protect them at rest.

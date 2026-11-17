@@ -35,6 +35,9 @@ public sealed class SpaBuildFactory : WebApplicationFactory<Program>
             .UseEnvironment("Production")
             .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
             .UseSetting("Api:Url", UnreachableApiUrl)
+            .UseSetting("Oidc:Authority", StandInIdentityProvider.Authority)
+            .UseSetting("Oidc:ClientId", StandInIdentityProvider.ClientId)
+            .UseSetting("Oidc:ClientSecret", StandInIdentityProvider.ClientSecret)
             .UseWebRoot(_webRoot);
 
     protected override void Dispose(bool disposing)

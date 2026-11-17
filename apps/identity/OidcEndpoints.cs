@@ -9,9 +9,10 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 namespace B2cStarter.Identity;
 
 /// <summary>
-/// The authorization and token endpoints' own handlers, which OpenIddict calls once it
-/// has validated a request, so that they decide who's signed in, and what their tokens
-/// say. OpenIddict serves discovery and the signing keys itself.
+/// The authorization, token, and end-session endpoints' own handlers, which OpenIddict
+/// calls once it has validated a request, so that they decide who's signed in, what their
+/// tokens say, and when to sign out. OpenIddict serves discovery and the signing keys
+/// itself.
 /// </summary>
 internal static partial class OidcEndpoints
 {
@@ -25,6 +26,11 @@ internal static partial class OidcEndpoints
             AuthorizeAsync
         );
         app.MapPost(OidcServer.TokenPath, ExchangeAsync);
+        app.MapMethods(
+            OidcServer.EndSessionPath,
+            [HttpMethods.Get, HttpMethods.Post],
+            EndSessionAsync
+        );
 
         // So that a path under the OIDC endpoints' prefixes that none of them serves gets
         // a 404, rather than the sign-in UI, which every other path goes to. OpenIddict
@@ -115,6 +121,42 @@ internal static partial class OidcEndpoints
         return SignIn(identity, granted.Principal!.GetScopes());
     }
 
+    // A client, such as the web client's BFF, sends the browser here once it has signed
+    // out itself. The browser is signed out of the identity host too only when the request
+    // names, in `id_token_hint`, an ID token that this host issued to the identity that's
+    // signed in. Otherwise another site could sign a visitor out by linking here, even
+    // with an ID token of its own. Either way, OpenIddict then sends the browser back to
+    // the client's `post_logout_redirect_uri`, if the client registered it, or to the
+    // sign-in page.
+    private static async Task<IResult> EndSessionAsync(
+        HttpContext context,
+        UserManager<IdentityUser<Guid>> identities,
+        ILoggerFactory loggers
+    )
+    {
+        var hint = await context.AuthenticateAsync(
+            OpenIddictServerAspNetCoreDefaults.AuthenticationScheme
+        );
+        var hintedSubject = hint.Principal?.GetClaim(Claims.Subject);
+
+        var signedIn = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var signedInSubject = signedIn.Succeeded ? identities.GetUserId(signedIn.Principal) : null;
+
+        if (signedInSubject is not null && signedInSubject == hintedSubject)
+        {
+            await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+        else if (signedInSubject is not null)
+        {
+            LogSignOutWithoutHint(loggers.CreateLogger(typeof(OidcEndpoints)));
+        }
+
+        return Results.SignOut(
+            new AuthenticationProperties { RedirectUri = IdentityStoreExtensions.SignInPath },
+            [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
+        );
+    }
+
     private static OpenIddictRequest OpenIddictRequest(HttpContext context) =>
         context.GetOpenIddictServerRequest()
         ?? throw new InvalidOperationException("OpenIddict didn't pass on an OIDC request.");
@@ -153,4 +195,11 @@ internal static partial class OidcEndpoints
         Message = "Refused tokens for the identity {Subject}, which no longer exists."
     )]
     private static partial void LogIdentityGone(ILogger logger, string? subject);
+
+    [LoggerMessage(
+        EventId = 2,
+        Level = LogLevel.Warning,
+        Message = "Kept the browser signed in, since its request to sign out named no ID token of its identity."
+    )]
+    private static partial void LogSignOutWithoutHint(ILogger logger);
 }

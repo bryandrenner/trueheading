@@ -41,6 +41,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public const string ClientId = "test-client";
     public const string ClientSecret = "a-test-client-secret";
     public const string RedirectUri = "https://client.example.test/callback";
+    public const string PostSignOutRedirectUri = "https://client.example.test/signed-out";
     public const string PublicUrl = "https://auth.example.test";
 
     // Pinned by tag and digest, as the AppHost's is, so update them together.
@@ -95,6 +96,10 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
                 .UseSetting("ConnectionStrings:identityDatabase", _postgres.GetConnectionString())
                 .UseSetting($"OidcClients:{ClientId}:ClientSecret", ClientSecret)
                 .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", RedirectUri)
+                .UseSetting(
+                    $"OidcClients:{ClientId}:PostSignOutRedirectUris:0",
+                    PostSignOutRedirectUri
+                )
                 // Port 1 refuses a connection at once. No test here needs the sign-in UI.
                 .UseSetting("ViteDevServer:Url", "http://127.0.0.1:1")
                 // Required at startup, though `Emails` takes the server's place.

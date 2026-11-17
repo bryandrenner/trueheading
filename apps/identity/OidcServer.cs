@@ -9,13 +9,14 @@ namespace B2cStarter.Identity;
 
 /// <summary>
 /// The OIDC provider, through OpenIddict: discovery, the signing keys, and the
-/// authorization code flow, with PKCE, and refresh tokens. Its clients, tokens, and
+/// authorization code flow, with PKCE, refresh tokens, and signing out. Its clients, tokens, and
 /// authorizations are kept in the identity database.
 /// </summary>
 internal static class OidcServer
 {
     public const string AuthorizationPath = "/connect/authorize";
     public const string TokenPath = "/connect/token";
+    public const string EndSessionPath = "/connect/endsession";
 
     /// <summary>The scopes that a client may ask for, besides <c>openid</c>.</summary>
     public static readonly string[] SupportedScopes = [Scopes.Email, Scopes.OfflineAccess];
@@ -36,6 +37,7 @@ internal static class OidcServer
                 server
                     .SetAuthorizationEndpointUris(AuthorizationPath)
                     .SetTokenEndpointUris(TokenPath)
+                    .SetEndSessionEndpointUris(EndSessionPath)
                     .AllowAuthorizationCodeFlow()
                     .RequireProofKeyForCodeExchange()
                     .AllowRefreshTokenFlow()
@@ -50,7 +52,8 @@ internal static class OidcServer
                 var aspNetCore = server
                     .UseAspNetCore()
                     .EnableAuthorizationEndpointPassthrough()
-                    .EnableTokenEndpointPassthrough();
+                    .EnableTokenEndpointPassthrough()
+                    .EnableEndSessionEndpointPassthrough();
 
                 if (isDevelopment)
                 {

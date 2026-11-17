@@ -9,6 +9,8 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "Api__Url": "http://localhost:5100",
+        "Oidc__Authority": "https://localhost:7300",
+        "Oidc__ClientId": "web-client",
         "OTEL_SERVICE_NAME": "web-client",
         "ViteDevServer__Url": "http://localhost:5173"
       }

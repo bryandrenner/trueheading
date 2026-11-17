@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace B2cStarter.Identity.Database.Tests;
 
 /// <summary>
-/// A client signing someone in with the authorization code flow and PKCE, then
-/// refreshing their tokens, as the web client's BFF will.
+/// A client signing someone in with the authorization code flow and PKCE, refreshing
+/// their tokens, and signing them out, as the web client's BFF does.
 /// </summary>
 public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     : IClassFixture<IdentityDatabaseFixture>
@@ -190,6 +190,121 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         Assert.Equal("the-state", parameters["state"]);
         using var tokens = await RedeemAsync(browser, parameters["code"].ToString(), pkce.Verifier);
         Assert.Equal(HttpStatusCode.OK, tokens.StatusCode);
+    }
+
+    [Fact]
+    public async Task SignOut_WithTheIdentitysIdToken_SignsTheBrowserOut_AndGoesBackToTheClient()
+    {
+        using var browser = identity.CreateClient();
+        await identity.SignInAsync(browser, "sign-out@example.test");
+        var idToken = await IdTokenAsync(browser);
+
+        using var response = await browser.GetAsync(
+            EndSessionUri(idToken, IdentityDatabaseFixture.PostSignOutRedirectUri),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var location = response.Headers.Location!;
+        Assert.StartsWith(
+            IdentityDatabaseFixture.PostSignOutRedirectUri,
+            location.ToString(),
+            StringComparison.Ordinal
+        );
+        Assert.Equal("the-state", QueryHelpers.ParseQuery(location.Query)["state"]);
+        Assert.False(await IsSignedInAsync(browser));
+    }
+
+    // Otherwise another site could sign a visitor out by linking to the endpoint.
+    [Fact]
+    public async Task SignOut_WithoutAnIdToken_KeepsTheBrowserSignedIn()
+    {
+        using var browser = identity.CreateClient();
+        await identity.SignInAsync(browser, "no-hint@example.test");
+
+        using var response = await browser.GetAsync(
+            EndSessionUri(idToken: null, IdentityDatabaseFixture.PostSignOutRedirectUri),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(await IsSignedInAsync(browser));
+    }
+
+    // An ID token is easy to come by: anyone who signs in gets their own.
+    [Fact]
+    public async Task SignOut_WithAnotherIdentitysIdToken_KeepsTheBrowserSignedIn()
+    {
+        using var someoneElse = identity.CreateClient();
+        await identity.SignInAsync(someoneElse, "someone-else@example.test");
+        var theirIdToken = await IdTokenAsync(someoneElse);
+        using var browser = identity.CreateClient();
+        await identity.SignInAsync(browser, "victim@example.test");
+
+        using var response = await browser.GetAsync(
+            EndSessionUri(theirIdToken, IdentityDatabaseFixture.PostSignOutRedirectUri),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.True(await IsSignedInAsync(browser));
+    }
+
+    [Fact]
+    public async Task SignOut_ToAnUnregisteredUri_IsRefused()
+    {
+        using var browser = identity.CreateClient();
+        await identity.SignInAsync(browser, "sign-out-elsewhere@example.test");
+        var idToken = await IdTokenAsync(browser);
+
+        using var response = await browser.GetAsync(
+            EndSessionUri(idToken, "https://attacker.example.test/signed-out"),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(await IsSignedInAsync(browser));
+    }
+
+    private static string EndSessionUri(string? idToken, string postSignOutRedirectUri)
+    {
+        var parameters = new Dictionary<string, string?>
+        {
+            ["client_id"] = IdentityDatabaseFixture.ClientId,
+            ["post_logout_redirect_uri"] = postSignOutRedirectUri,
+            ["state"] = "the-state",
+        };
+        if (idToken is not null)
+        {
+            parameters["id_token_hint"] = idToken;
+        }
+
+        return QueryHelpers.AddQueryString("/connect/endsession", parameters);
+    }
+
+    // Whether an authorization request goes straight back to the client, rather than to
+    // sign in.
+    private static async Task<bool> IsSignedInAsync(HttpClient browser)
+    {
+        using var request = AuthorizationRequest(Pkce.New());
+        using var response = await browser.SendAsync(request, CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        return response
+            .Headers.Location!.ToString()
+            .StartsWith(IdentityDatabaseFixture.RedirectUri, StringComparison.Ordinal);
+    }
+
+    // Has the signed-in browser's client sign in, and returns its ID token.
+    private static async Task<string> IdTokenAsync(HttpClient client)
+    {
+        var pkce = Pkce.New();
+        var code = await AuthorizeAsync(client, pkce);
+        using var response = await RedeemAsync(client, code, pkce.Verifier);
+        response.EnsureSuccessStatusCode();
+        var tokens = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+
+        return tokens.GetProperty("id_token").GetString()!;
     }
 
     // Has the signed-in browser's client sign in, and returns its refresh token.

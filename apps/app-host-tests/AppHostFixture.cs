@@ -63,6 +63,30 @@ public sealed class AppHostFixture : IAsyncLifetime
         return App.CreateHttpClient(resourceName, "http");
     }
 
+    /// <summary>
+    /// Waits until the resource reports healthy, then returns a client that calls its
+    /// <c>http</c> endpoint as a browser would, keeping cookies, without following
+    /// redirects, so that a test can read where it was sent.
+    /// </summary>
+    public async Task<HttpClient> CreateBrowserAsync(
+        string resourceName,
+        CancellationToken cancellationToken
+    )
+    {
+        await App
+            .ResourceNotifications.WaitForResourceHealthyAsync(resourceName, cancellationToken)
+            .WaitAsync(StartTimeout, cancellationToken);
+
+        return new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            BaseAddress = App.GetEndpoint(resourceName, "http"),
+        };
+    }
+
+    /// <summary>The URL of one of a resource's endpoints, such as <c>https</c>.</summary>
+    public Uri Endpoint(string resourceName, string endpointName) =>
+        App.GetEndpoint(resourceName, endpointName);
+
     // So that a test starts from an empty database, and can run beside `just
     // start`, whose PostgreSQL has the named volume to itself. Each container's
     // data goes when the container does.

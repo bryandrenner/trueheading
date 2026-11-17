@@ -85,6 +85,16 @@ var identitySpa = builder
     .WithHttpHealthCheck("/")
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
 
+// The web client's BFF signs in through the identity host as a confidential client, with
+// a secret that the AppHost generates once, and gives to both.
+const string webClientOidcClientId = "web-client";
+var webClientOidcClientSecret = builder.AddParameter(
+    "web-client-oidc-client-secret",
+    new GenerateParameterDefault { MinLength = 32, Special = false },
+    secret: true,
+    persist: true
+);
+
 // It sends its sign-in emails to Mailpit, which offers no TLS. Its links point to its
 // `https` endpoint, which the browser on the workstation trusts.
 var mailpitSmtp = mailpit.GetEndpoint("smtp");
@@ -108,6 +118,10 @@ var identity = builder
     .WithEnvironment("Email__SmtpSecurity", "None")
     .WithEnvironment("Email__SenderAddress", "sign-in@b2c-starter.test")
     .WithEnvironment("Email__SenderName", "B2C Starter")
+    .WithEnvironment(
+        $"OidcClients__{webClientOidcClientId}__ClientSecret",
+        webClientOidcClientSecret
+    )
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator)
     .WaitFor(identitySpa)
@@ -135,14 +149,37 @@ var webClientSpa = builder
     .WithUrlForEndpoint("http", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly);
 
 // It calls the API's `http` endpoint for the same reason as the health checks, and as
-// it will when deployed, where the internal load balancer speaks plain HTTP.
-builder
+// it will when deployed, where the internal load balancer speaks plain HTTP. It signs in
+// through the identity host's `https` endpoint, as the browser reaches it, whose
+// development certificate Aspire has the BFF trust.
+var webClient = builder
     .AddProject<Projects.B2cStarter_WebClient>("web-client")
     .WithEnvironment("Api__Url", api.GetEndpoint("http"))
     .WithEnvironment("ViteDevServer__Url", webClientSpa.GetEndpoint("http"))
+    .WithEnvironment("Oidc__Authority", identity.GetEndpoint("https"))
+    .WithEnvironment("Oidc__ClientId", webClientOidcClientId)
+    .WithEnvironment("Oidc__ClientSecret", webClientOidcClientSecret)
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitFor(api)
-    .WaitFor(webClientSpa);
+    .WaitFor(webClientSpa)
+    .WaitFor(identity);
+
+// The identity host registers the web client as an OIDC client, at each of the BFF's
+// endpoints, since the browser may open either.
+string[] webClientEndpoints = ["https", "http"];
+for (var index = 0; index < webClientEndpoints.Length; index++)
+{
+    var endpoint = webClient.GetEndpoint(webClientEndpoints[index]);
+    identity
+        .WithEnvironment(
+            $"OidcClients__{webClientOidcClientId}__RedirectUris__{index}",
+            ReferenceExpression.Create($"{endpoint}/signin-oidc")
+        )
+        .WithEnvironment(
+            $"OidcClients__{webClientOidcClientId}__PostSignOutRedirectUris__{index}",
+            ReferenceExpression.Create($"{endpoint}/signout-callback-oidc")
+        );
+}
 
 builder.Build().Run();
 

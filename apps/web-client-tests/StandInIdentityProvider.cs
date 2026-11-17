@@ -1,0 +1,191 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace B2cStarter.WebClient.Tests;
+
+/// <summary>
+/// Stands in for the identity host, as the BFF's backchannel reaches it: its discovery
+/// document, its signing keys, and its token endpoint. A test plays the browser's part at
+/// its authorization endpoint with <see cref="Authorize"/>.
+/// </summary>
+/// <remarks>
+/// It checks what the identity host would, of what the BFF sends it: the client's secret,
+/// the code, its redirect URI, and the PKCE verifier against the challenge.
+/// </remarks>
+public sealed class StandInIdentityProvider : HttpMessageHandler
+{
+    public const string Authority = "https://auth.example.test";
+    public const string ClientId = "web-client";
+    public const string ClientSecret = "a-test-client-secret";
+    public const string AuthorizationPath = "/connect/authorize";
+    public const string EndSessionPath = "/connect/endsession";
+
+    // As the identity host's discovery names it, with a trailing slash.
+    private const string Issuer = Authority + "/";
+
+    private readonly RSA _rsa = RSA.Create(2048);
+    private readonly Dictionary<string, Grant> _grants = [];
+
+    /// <summary>The access token that every redemption issues.</summary>
+    public string AccessToken { get; } = "access-token-" + Guid.NewGuid().ToString("N");
+
+    /// <summary>The refresh token that every redemption issues.</summary>
+    public string RefreshToken { get; } = "refresh-token-" + Guid.NewGuid().ToString("N");
+
+    /// <summary>The ID token that the last redemption issued.</summary>
+    public string? IdToken { get; private set; }
+
+    /// <summary>Each code that the BFF redeemed.</summary>
+    public List<string> RedeemedCodes { get; } = [];
+
+    /// <summary>
+    /// Answers an authorization request as the identity host does for a browser that's
+    /// signed in, and returns the code it would send back.
+    /// </summary>
+    public string Authorize(Uri request, string email)
+    {
+        Assert.Equal(Authority + AuthorizationPath, request.GetLeftPart(UriPartial.Path));
+        var parameters = QueryHelpers.ParseQuery(request.Query);
+        Assert.Equal(ClientId, parameters["client_id"]);
+        Assert.Equal("code", parameters["response_type"]);
+        Assert.Equal("S256", parameters["code_challenge_method"]);
+
+        var code = Guid.NewGuid().ToString("N");
+        _grants[code] = new Grant(
+            parameters["nonce"].ToString(),
+            parameters["code_challenge"].ToString(),
+            parameters["redirect_uri"].ToString(),
+            email
+        );
+        return code;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken
+    ) =>
+        request.RequestUri!.AbsolutePath switch
+        {
+            "/.well-known/openid-configuration" => Json(Discovery()),
+            "/.well-known/jwks" => Json(Keys()),
+            "/connect/token" => await RedeemAsync(request, cancellationToken),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        };
+
+    protected override void Dispose(bool disposing)
+    {
+        _rsa.Dispose();
+        base.Dispose(disposing);
+    }
+
+    private static Dictionary<string, object> Discovery() =>
+        new Dictionary<string, object>
+        {
+            ["issuer"] = Issuer,
+            ["authorization_endpoint"] = Authority + AuthorizationPath,
+            ["token_endpoint"] = Authority + "/connect/token",
+            ["end_session_endpoint"] = Authority + EndSessionPath,
+            ["jwks_uri"] = Authority + "/.well-known/jwks",
+            ["response_types_supported"] = new[] { "code" },
+            ["subject_types_supported"] = new[] { "public" },
+            ["id_token_signing_alg_values_supported"] = new[] { "RS256" },
+            ["code_challenge_methods_supported"] = new[] { "S256" },
+        };
+
+    private object Keys()
+    {
+        var key = _rsa.ExportParameters(includePrivateParameters: false);
+        return new
+        {
+            keys = new[]
+            {
+                new
+                {
+                    kty = "RSA",
+                    use = "sig",
+                    alg = "RS256",
+                    kid = "stand-in",
+                    n = Base64UrlEncoder.Encode(key.Modulus),
+                    e = Base64UrlEncoder.Encode(key.Exponent),
+                },
+            },
+        };
+    }
+
+    private async Task<HttpResponseMessage> RedeemAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken
+    )
+    {
+        var form = QueryHelpers.ParseQuery(
+            await request.Content!.ReadAsStringAsync(cancellationToken)
+        );
+        var code = form["code"].ToString();
+        if (
+            form["grant_type"] != "authorization_code"
+            || form["client_id"] != ClientId
+            || form["client_secret"] != ClientSecret
+            || !_grants.Remove(code, out var grant)
+            || form["redirect_uri"] != grant.RedirectUri
+            || Challenge(form["code_verifier"].ToString()) != grant.CodeChallenge
+        )
+        {
+            return Json(new { error = "invalid_grant" }, HttpStatusCode.BadRequest);
+        }
+
+        RedeemedCodes.Add(code);
+        IdToken = IssueIdToken(grant);
+        return Json(
+            new
+            {
+                access_token = AccessToken,
+                token_type = "Bearer",
+                expires_in = 300,
+                refresh_token = RefreshToken,
+                id_token = IdToken,
+            }
+        );
+    }
+
+    // Valid from the real time, for an hour, by the handler's defaults, since the BFF's
+    // token validation reads the real clock.
+    private string IssueIdToken(Grant grant) =>
+        new JsonWebTokenHandler().CreateToken(
+            new SecurityTokenDescriptor
+            {
+                Issuer = Issuer,
+                Audience = ClientId,
+                Claims = new Dictionary<string, object>
+                {
+                    ["sub"] = Guid.NewGuid().ToString(),
+                    ["email"] = grant.Email,
+                    ["email_verified"] = true,
+                    ["nonce"] = grant.Nonce,
+                },
+                SigningCredentials = new SigningCredentials(
+                    new RsaSecurityKey(_rsa) { KeyId = "stand-in" },
+                    SecurityAlgorithms.RsaSha256
+                ),
+            }
+        );
+
+    private static string Challenge(string verifier) =>
+        Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+
+    private static HttpResponseMessage Json(
+        object body,
+        HttpStatusCode status = HttpStatusCode.OK
+    ) => new(status) { Content = JsonContent.Create(body) };
+
+    private sealed record Grant(
+        string Nonce,
+        string CodeChallenge,
+        string RedirectUri,
+        string Email
+    );
+}

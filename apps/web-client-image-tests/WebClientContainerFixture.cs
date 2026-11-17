@@ -53,6 +53,15 @@ public sealed class WebClientContainerFixture : IAsyncLifetime
                     // API is covered by the component tests.
                     "--env",
                     "Api__Url=http://127.0.0.1:9",
+                    // Required too, though nothing answers there. The BFF reads the
+                    // identity host's discovery only once someone signs in, which the
+                    // component tests cover.
+                    "--env",
+                    "Oidc__Authority=https://auth.example.test",
+                    "--env",
+                    "Oidc__ClientId=web-client",
+                    "--env",
+                    "Oidc__ClientSecret=a-stand-in-secret",
                     image,
                 ],
                 timeout.Token

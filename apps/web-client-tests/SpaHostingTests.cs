@@ -81,6 +81,9 @@ public sealed class SpaHostingTests : IAsyncLifetime
             host.UseEnvironment(Environments.Development)
                 .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
                 .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
+                .UseSetting("Oidc:Authority", StandInIdentityProvider.Authority)
+                .UseSetting("Oidc:ClientId", StandInIdentityProvider.ClientId)
+                .UseSetting("Oidc:ClientSecret", StandInIdentityProvider.ClientSecret)
                 .UseSetting("ViteDevServer:Url", _viteDevServer!.Urls.Single())
         );
 }

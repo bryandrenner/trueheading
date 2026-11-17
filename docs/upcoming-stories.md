@@ -49,7 +49,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                        | Contributing developers            | —          |
 | 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                    | Contributing developers            | 24         |
 | 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                   | Visitors                           | 25, 26a    |
-| 27  | [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 26b        |
+| 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                          | Visitors                           | 26b        |
 | 28  | [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
 | 29  | [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
 | 30  | [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
@@ -98,23 +98,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 27. Sign in to the web client
 
-As a visitor, I want the web client to send me to sign in and bring me back signed in, so that I can use it, and no script on its pages can steal my session.
-
-Acceptance:
-
-- Given I'm signed out, when I open a web client route that needs sign-in, then I'm sent to the identity host, and once I've proven my email, I'm back at the route I asked for.
-- The BFF signs in with the authorization code flow and PKCE, as a confidential client, and keeps the tokens on the server. The browser holds only an HttpOnly, `Secure`, `SameSite` cookie, and a component test shows no token reaches the page.
-- The session ends after 14 days without use. Each use extends it.
-- The authenticated landing view replaces the placeholder page, and shows my email.
-- Signing out ends both the web client's session and the identity host's, and lands on a signed-out page.
-- The SPA learns who's signed in from the BFF, never from a token.
-- The [cross-host test](../apps/app-host-tests) shows a signed-out request for a route that needs sign-in being sent to the identity host.
-
-Notes:
-
-- The AppHost registers the web client as an OIDC client through the identity host's `OidcClients__web-client__…` settings, with a generated secret, which it gives the BFF too (see [OidcClientOptions.cs](../apps/identity/OidcClientOptions.cs)).
-- A sign-in link opened in another browser signs that browser in to the identity host, then returns it to the authorization request it came from, and so to the BFF's callback, which has no correlation cookie in that browser, and fails. Have the BFF answer that failure by starting a new sign-in, which the identity host, now signed in, completes at once.
-- Signing out of the identity host needs an endpoint of its own, which the sign-in UI has none of yet.
+✅ Done: the web client's BFF signs in through the identity host, in [`UserSession`](../apps/web-client/UserSession.cs), with ASP.NET Core's OpenID Connect handler, as the confidential `web-client` client, which the AppHost registers at both of the BFF's endpoints, with a secret it generates. It keeps the tokens in its session cookie, encrypted by data protection, rather than in a server-side store, which would have needed a database for the BFF, and the cookie is HttpOnly, `Secure` outside Development, and `SameSite=Lax`, so that no script can read them, which a component test checks against [a stand-in identity host](../apps/web-client-tests/StandInIdentityProvider.cs). The session lasts until 14 days pass without use, and a request renews its cookie once it's an hour old. The SPA learns who's signed in from `/bff/user`, and each route under its `_signed-in` layout sends a signed-out browser to `/bff/sign-in`, and so to the identity host, which brings it back to the route. The SPA decides, since the BFF serves every route the same page, so the cross-host test follows a signed-out sign-in from the BFF to the identity host's request for an email. The landing view replaces the placeholder page, showing the email and the API's greeting, which story 29 replaces. Signing out goes to `/bff/sign-out`, naming the session's ID, so that another site can't sign anyone out, then to the identity host's new end-session endpoint, which signs its own session out only for an ID token of the identity that's signed in, and lands on `/signed-out`. A callback that fails, as when a sign-in link is opened in another browser, starts signing in again, once, then lands on `/signed-out?signInFailed=true`. The BFF's data protection keys aren't shared yet (see [debt](engineering/debt.md)).
 
 #### 28. Test the sign-in journey end to end
 

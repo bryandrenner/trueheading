@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
-import { badGateway, greetingAt, stubApi } from './support/stub-api.ts'
+import {
+  apiPaths,
+  badGateway,
+  greetingAt,
+  SIGNED_IN_USER,
+  stubApi,
+} from './support/stub-api.ts'
 
 const MORNING = new Date(2026, 0, 15, 9)
 const AFTERNOON = new Date(2026, 0, 15, 15)
 
-describe('the home page', () => {
+describe('the landing view', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -19,8 +25,7 @@ describe('the home page', () => {
     await expect
       .element(screen.getByRole('status'))
       .toHaveTextContent('Good morning')
-    const request = fetch.mock.calls[0]?.[0] as Request
-    expect(new URL(request.url).pathname).toBe('/api/internal/greeting')
+    expect(apiPaths(fetch)).toEqual(['/api/internal/greeting'])
   })
 
   it("greets the visitor for the part of the day at the API's time", async () => {
@@ -107,6 +112,25 @@ describe('the home page', () => {
       .element(screen.getByRole('status'))
       .toHaveTextContent('Good morning')
     await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it("shows the signed-in user's email", async () => {
+    stubApi(() => greetingAt(MORNING))
+
+    const { screen } = await renderRoute('/')
+
+    await expect
+      .element(screen.getByText('Signed in as someone@example.test'))
+      .toBeVisible()
+  })
+
+  it('signs out at the BFF, naming the session', async () => {
+    stubApi(() => greetingAt(MORNING))
+    const { leavePage, screen } = await renderRoute('/')
+
+    await screen.getByRole('button', { name: 'Sign out' }).click()
+
+    expect(leavePage).toHaveBeenCalledWith(SIGNED_IN_USER.signOutUrl)
   })
 
   it('has no accessibility violations once greeted', async () => {
