@@ -7,8 +7,8 @@ import { partOfDay } from '../part-of-day.ts'
 import { useSignedInUser } from '../signed-in-user.ts'
 
 /**
- * What a signed-in user lands on. It greets them, for the part of the day in the browser's
- * time zone, as the API knows them, which proves the path to the API as the signed-in
+ * What a signed-in user lands on. It greets them by their display name, for the part of
+ * the day in the browser's time zone, as the API knows them, which proves the path to the API as the signed-in
  * user, through the BFF. It offers to sign out.
  */
 export function LandingPage() {
@@ -48,9 +48,7 @@ export function LandingPage() {
                 },
                 {
                   partOfDay: partOfDay(new Date()),
-                  // Every first-party client is granted the email, so the subject is
-                  // only a fallback.
-                  name: me.data.email ?? me.data.subject,
+                  name: me.data.displayName,
                 },
               )}
         </p>

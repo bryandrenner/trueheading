@@ -83,6 +83,12 @@ public sealed class ApiContainerFixture : IAsyncLifetime
                     // the component tests cover.
                     "--env",
                     "Oidc__Authority=https://auth.example.test",
+                    // Stand-ins for what only a deployment would supply, which the API
+                    // needs to start.
+                    "--env",
+                    "Join__TermsUrl=https://example.test/terms",
+                    "--env",
+                    "Join__PrivacyPolicyUrl=https://example.test/privacy",
                     image,
                 ],
                 timeout.Token

@@ -17,7 +17,7 @@ describe('a route the web client does not have', () => {
   })
 
   it('links to the home page, staying in the SPA', async () => {
-    stubApi(me)
+    stubApi({ 'GET /api/internal/me': () => me() })
     const { router, screen } = await renderRoute('/no/such/route')
 
     await screen.getByRole('link', { name: 'Go to the home page' }).click()

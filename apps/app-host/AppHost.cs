@@ -119,21 +119,6 @@ var identity = builder
     .WaitFor(mailpit);
 identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
 
-// The health check calls the `http` endpoint, since on Linux, such as on a CI
-// runner, the HTTPS development certificate isn't trusted. The API accepts the access
-// tokens that the identity host issues at its `https` endpoint, which they name as their
-// issuer, and reads the signing keys from there, whose development certificate Aspire has
-// the API trust, as it has the BFF.
-var api = builder
-    .AddProject<Projects.B2cStarter_Api>("api")
-    .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
-    .WithEnvironment("PGUSER", apiDatabaseRole)
-    .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
-    .WithEnvironment("Oidc__Authority", identity.GetEndpoint("https"))
-    .WithHttpHealthCheck("/health", endpointName: "http")
-    .WaitForCompletion(migrator)
-    .WaitFor(identity);
-
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.
 //
@@ -142,10 +127,34 @@ var api = builder
 // leaving it outside the AppHost's control.
 //
 // It's at a fixed port, Astro's default, where the end-to-end tests open the homepage.
-builder
+var publicWebsite = builder
     .AddJavaScriptApp("public-website", "../public-website")
     .WithNpm(install: false)
     .WithHttpEndpoint(port: 4321, env: "PORT");
+
+// The health check calls the `http` endpoint, since on Linux, such as on a CI
+// runner, the HTTPS development certificate isn't trusted. The API accepts the access
+// tokens that the identity host issues at its `https` endpoint, which they name as their
+// issuer, and reads the signing keys from there, whose development certificate Aspire has
+// the API trust, as it has the BFF. The web client's join step links to the terms and the
+// privacy policy where the API says they are, on the public website.
+var api = builder
+    .AddProject<Projects.B2cStarter_Api>("api")
+    .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
+    .WithEnvironment("PGUSER", apiDatabaseRole)
+    .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
+    .WithEnvironment("Oidc__Authority", identity.GetEndpoint("https"))
+    .WithEnvironment(
+        "Join__TermsUrl",
+        ReferenceExpression.Create($"{publicWebsite.GetEndpoint("http")}/terms")
+    )
+    .WithEnvironment(
+        "Join__PrivacyPolicyUrl",
+        ReferenceExpression.Create($"{publicWebsite.GetEndpoint("http")}/privacy")
+    )
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitForCompletion(migrator)
+    .WaitFor(identity);
 
 // The browser goes through the BFF, whose address the dashboard shows, so that the
 // BFF's headers and cookies apply. It forwards to this, which isn't for opening itself,

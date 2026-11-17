@@ -1,0 +1,326 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using B2cStarter.Api.Tests;
+using B2cStarter.Database;
+using Microsoft.EntityFrameworkCore;
+
+namespace B2cStarter.Api.Database.Tests;
+
+/// <summary>
+/// Joining, against a real database: what it stores, that it stores it once, and that
+/// the product's operations wait for it, and for each newer version of the terms and the
+/// privacy policy.
+/// </summary>
+public sealed class JoiningTests : IAsyncLifetime
+{
+    // As `appsettings.json` names them.
+    private const string TermsVersion = "2026-11-17";
+    private const string PrivacyPolicyVersion = "2026-11-17";
+
+    private readonly ApiDatabaseFixture _database = new();
+
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    public ValueTask InitializeAsync() => _database.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _database.DisposeAsync();
+
+    [Fact]
+    public async Task Status_BeforeJoining_SaysWhatJoiningAsks()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        var status = await GetJsonAsync(client, "/internal/join");
+
+        Assert.False(status.GetProperty("joined").GetBoolean());
+        Assert.Equal(18, status.GetProperty("minimumAge").GetInt32());
+        var terms = status.GetProperty("terms");
+        Assert.Equal(TermsVersion, terms.GetProperty("version").GetString());
+        Assert.Equal(ApiDatabaseFixture.TermsUrl, terms.GetProperty("url").GetString());
+        Assert.False(terms.GetProperty("accepted").GetBoolean());
+        var privacyPolicy = status.GetProperty("privacyPolicy");
+        Assert.Equal(PrivacyPolicyVersion, privacyPolicy.GetProperty("version").GetString());
+        Assert.Equal(
+            ApiDatabaseFixture.PrivacyPolicyUrl,
+            privacyPolicy.GetProperty("url").GetString()
+        );
+        Assert.False(privacyPolicy.GetProperty("accepted").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ProductOperation_BeforeJoining_GetsAJoinRequiredProblem()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        using var response = await client.GetAsync("/internal/me", CancellationToken);
+
+        await AssertJoinRequiredAsync(response);
+    }
+
+    [Fact]
+    public async Task Join_CreatesTheUser_TheirPersonalTeam_AndTheirOwnerMembership_InOneGo()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        using var response = await JoinAsync(client, "  Ada Lovelace ");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("/internal/me", response.Headers.Location?.OriginalString);
+        var joined = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("Ada Lovelace", joined.GetProperty("displayName").GetString());
+
+        await using var context = _database.NewContext();
+        var user = await context.Users.SingleAsync(CancellationToken);
+        Assert.Equal(TestTokens.Subject, user.Subject);
+        Assert.Equal("Ada Lovelace", user.DisplayName);
+        Assert.Equal(TestTokens.Now, user.JoinedAt);
+        var membership = await context.Memberships.SingleAsync(CancellationToken);
+        Assert.Equal(user.Id, membership.UserId);
+        Assert.Equal(TeamRole.Owner, membership.Role);
+        Assert.Equal((await context.Teams.SingleAsync(CancellationToken)).Id, membership.TeamId);
+    }
+
+    [Fact]
+    public async Task Join_RecordsTheAgeAttestation_AndTheAcceptances_WithTheirVersionsAndWhen()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        using var response = await JoinAsync(client);
+
+        response.EnsureSuccessStatusCode();
+        await using var context = _database.NewContext();
+        var user = await context.Users.SingleAsync(CancellationToken);
+        Assert.Equal(18, user.AttestedMinimumAge);
+        Assert.Equal(TestTokens.Now, user.AgeAttestedAt);
+        // By what's stored, so `privacy_policy` before `terms`.
+        var acceptances = await context
+            .LegalAcceptances.OrderBy(a => a.Document)
+            .Select(a => new
+            {
+                a.UserId,
+                a.Document,
+                a.Version,
+                a.AcceptedAt,
+            })
+            .ToListAsync(CancellationToken);
+        Assert.Equal(
+            [
+                new
+                {
+                    UserId = user.Id,
+                    Document = LegalDocument.PrivacyPolicy,
+                    Version = PrivacyPolicyVersion,
+                    AcceptedAt = TestTokens.Now,
+                },
+                new
+                {
+                    UserId = user.Id,
+                    Document = LegalDocument.Terms,
+                    Version = TermsVersion,
+                    AcceptedAt = TestTokens.Now,
+                },
+            ],
+            acceptances
+        );
+    }
+
+    [Fact]
+    public async Task Join_Again_CreatesNothingMore()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client, "Ada")).EnsureSuccessStatusCode();
+
+        using var again = await JoinAsync(client, "Someone else");
+
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        var joined = await again.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("Ada", joined.GetProperty("displayName").GetString());
+        await AssertStoredAsync(users: 1, teams: 1, memberships: 1, acceptances: 2);
+    }
+
+    [Fact]
+    public async Task Join_TwiceAtOnce_CreatesOneUser()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        var responses = await Task.WhenAll(JoinAsync(client), JoinAsync(client));
+
+        Assert.All(responses, response => Assert.True(response.IsSuccessStatusCode));
+        await AssertStoredAsync(users: 1, teams: 1, memberships: 1, acceptances: 2);
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Join_WithoutTheAgeAttestation_StoresNothing()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        using var response = await JoinAsync(client, attestsMinimumAge: false);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertStoredAsync(users: 0, teams: 0, memberships: 0, acceptances: 0);
+        using var me = await client.GetAsync("/internal/me", CancellationToken);
+        await AssertJoinRequiredAsync(me);
+    }
+
+    [Fact]
+    public async Task Me_AfterJoining_SaysWhoIsCalling_ByTheirDisplayName()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client, "Ada")).EnsureSuccessStatusCode();
+
+        var me = await GetJsonAsync(client, "/internal/me");
+
+        Assert.Equal(TestTokens.Subject, me.GetProperty("subject").GetString());
+        Assert.Equal(TestTokens.Email, me.GetProperty("email").GetString());
+        Assert.Equal("Ada", me.GetProperty("displayName").GetString());
+    }
+
+    [Fact]
+    public async Task Status_AfterJoining_SaysJoined_WithBothAccepted()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client)).EnsureSuccessStatusCode();
+
+        var status = await GetJsonAsync(client, "/internal/join");
+
+        Assert.True(status.GetProperty("joined").GetBoolean());
+        Assert.True(status.GetProperty("terms").GetProperty("accepted").GetBoolean());
+        Assert.True(status.GetProperty("privacyPolicy").GetProperty("accepted").GetBoolean());
+    }
+
+    [Fact]
+    public async Task OneUsersJoining_LeavesAnotherIdentityUnjoined()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client)).EnsureSuccessStatusCode();
+        using var other = _database.CreateSignedInClient(
+            subject: "0198f1a2-0000-7000-8000-000000000002"
+        );
+
+        using var response = await other.GetAsync("/internal/me", CancellationToken);
+
+        await AssertJoinRequiredAsync(response);
+    }
+
+    [Fact]
+    public async Task NewerTermsVersion_AsksForItsAcceptanceAlone_ThenLetsTheUserContinue()
+    {
+        using (var client = _database.CreateSignedInClient())
+        {
+            (await JoinAsync(client)).EnsureSuccessStatusCode();
+        }
+
+        using var newerTerms = _database.WithSettings(("Join:TermsVersion", "2027-01-01"));
+        using var updated = _database.CreateSignedInClient(api: newerTerms);
+
+        var status = await GetJsonAsync(updated, "/internal/join");
+        Assert.True(status.GetProperty("joined").GetBoolean());
+        Assert.False(status.GetProperty("terms").GetProperty("accepted").GetBoolean());
+        Assert.True(status.GetProperty("privacyPolicy").GetProperty("accepted").GetBoolean());
+        using (var me = await updated.GetAsync("/internal/me", CancellationToken))
+        {
+            await AssertJoinRequiredAsync(me);
+        }
+
+        using var accepted = await updated.PostAsJsonAsync(
+            "/internal/legal-acceptances",
+            new { termsVersion = "2027-01-01" },
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+        using var meAfter = await updated.GetAsync("/internal/me", CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, meAfter.StatusCode);
+        await using var context = _database.NewContext();
+        Assert.Equal(
+            [TermsVersion, "2027-01-01"],
+            await context
+                .LegalAcceptances.Where(a => a.Document == LegalDocument.Terms)
+                .OrderBy(a => a.Version)
+                .Select(a => a.Version)
+                .ToListAsync(CancellationToken)
+        );
+    }
+
+    [Fact]
+    public async Task AcceptLegalDocuments_Again_RecordsNothingMore()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client)).EnsureSuccessStatusCode();
+
+        using var response = await client.PostAsJsonAsync(
+            "/internal/legal-acceptances",
+            new { termsVersion = TermsVersion, privacyPolicyVersion = PrivacyPolicyVersion },
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        await AssertStoredAsync(users: 1, teams: 1, memberships: 1, acceptances: 2);
+    }
+
+    [Fact]
+    public async Task AcceptLegalDocuments_BeforeJoining_GetsAJoinRequiredProblem_StoringNothing()
+    {
+        using var client = _database.CreateSignedInClient();
+
+        using var response = await client.PostAsJsonAsync(
+            "/internal/legal-acceptances",
+            new { termsVersion = TermsVersion },
+            CancellationToken
+        );
+
+        await AssertJoinRequiredAsync(response);
+        await AssertStoredAsync(users: 0, teams: 0, memberships: 0, acceptances: 0);
+    }
+
+    private static Task<HttpResponseMessage> JoinAsync(
+        HttpClient client,
+        string displayName = "Ada",
+        bool attestsMinimumAge = true
+    ) =>
+        client.PostAsJsonAsync(
+            "/internal/join",
+            new
+            {
+                displayName,
+                attestsMinimumAge,
+                termsVersion = TermsVersion,
+                privacyPolicyVersion = PrivacyPolicyVersion,
+            },
+            CancellationToken
+        );
+
+    private static async Task<JsonElement> GetJsonAsync(HttpClient client, string path)
+    {
+        using var response = await client.GetAsync(path, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
+
+    private static async Task AssertJoinRequiredAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("joinRequired", problem.GetProperty("code").GetString());
+    }
+
+    private async Task AssertStoredAsync(int users, int teams, int memberships, int acceptances)
+    {
+        await using var context = _database.NewContext();
+        Assert.Equal(
+            (users, teams, memberships, acceptances),
+            (
+                await context.Users.CountAsync(CancellationToken),
+                await context.Teams.CountAsync(CancellationToken),
+                await context.Memberships.CountAsync(CancellationToken),
+                await context.LegalAcceptances.CountAsync(CancellationToken)
+            )
+        );
+    }
+}

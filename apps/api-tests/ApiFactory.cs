@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using OpenIddict.Abstractions;
-using OpenIddict.Validation;
 
 namespace B2cStarter.Api.Tests;
 
@@ -47,15 +45,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 "Host=127.0.0.1;Port=1;Database=b2c_starter;Username=nobody"
             )
             .UseSetting("Oidc:Authority", TestTokens.Issuer)
+            .UseSetting("Join:TermsUrl", "https://example.test/terms")
+            .UseSetting("Join:PrivacyPolicyUrl", "https://example.test/privacy")
             .ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new FakeTimeProvider(TestTokens.Now));
-                services.Configure<OpenIddictValidationOptions>(validation =>
-                    validation.Configuration = new OpenIddictConfiguration
-                    {
-                        Issuer = new Uri(TestTokens.Issuer),
-                        SigningKeys = { TestTokens.SigningKey },
-                    }
-                );
+                TestTokens.Trust(services);
             });
 }

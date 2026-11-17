@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
-  apiPaths,
   badGateway,
   CALLER,
+  calls,
   me,
   SIGNED_IN_USER,
   stubApi,
@@ -25,20 +25,23 @@ describe('the landing view', () => {
     vi.restoreAllMocks()
   })
 
-  it('asks the BFF who is signed in, as the API sees them', async () => {
-    const fetch = stubApi(me)
+  it('greets the user by their display name, as the API knows them', async () => {
+    const fetch = stubApi({ 'GET /api/internal/me': () => me() })
 
     const { screen } = await renderRoute('/')
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone@example.test')
-    expect(apiPaths(fetch)).toEqual(['/api/internal/me'])
+      .toHaveTextContent('Good morning, Ada')
+    expect(calls(fetch)).toEqual([
+      'GET /api/internal/join',
+      'GET /api/internal/me',
+    ])
   })
 
   it('greets the user for the part of the day in their time zone', async () => {
     vi.setSystemTime(AFTERNOON)
-    stubApi(me)
+    stubApi({ 'GET /api/internal/me': () => me() })
 
     const { screen } = await renderRoute('/')
 
@@ -47,22 +50,12 @@ describe('the landing view', () => {
       .toBeVisible()
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good afternoon, someone@example.test')
-  })
-
-  it('greets the user by their subject if the API knows no email', async () => {
-    stubApi(() => me({ ...CALLER, email: null }))
-
-    const { screen } = await renderRoute('/')
-
-    await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent(`Good morning, ${CALLER.subject}`)
+      .toHaveTextContent('Good afternoon, Ada')
   })
 
   it('says that the greeting is loading until the API answers', async () => {
     const { promise, resolve } = Promise.withResolvers<Response>()
-    stubApi(() => promise)
+    stubApi({ 'GET /api/internal/me': () => promise })
 
     const { screen } = await renderRoute('/')
 
@@ -74,28 +67,27 @@ describe('the landing view', () => {
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone@example.test')
+      .toHaveTextContent('Good morning, Ada')
   })
 
   it('refreshes the greeting when asked', async () => {
-    const fetch = stubApi(me)
+    let caller = CALLER
+    stubApi({ 'GET /api/internal/me': () => me(caller) })
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone@example.test')
+      .toHaveTextContent('Good morning, Ada')
 
-    fetch.mockImplementation(() =>
-      Promise.resolve(me({ ...CALLER, email: 'someone.else@example.test' })),
-    )
+    caller = { ...CALLER, displayName: 'Ada Lovelace' }
     await screen.getByRole('button', { name: 'Refresh the greeting' }).click()
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone.else@example.test')
+      .toHaveTextContent('Good morning, Ada Lovelace')
   })
 
   it('alerts the user, keeping the page, when the BFF cannot reach the API', async () => {
-    stubApi(badGateway)
+    stubApi({ 'GET /api/internal/me': badGateway })
 
     const { screen } = await renderRoute('/')
 
@@ -110,7 +102,10 @@ describe('the landing view', () => {
   })
 
   it('alerts the user when the BFF cannot be reached', async () => {
-    stubApi(() => Promise.reject(new TypeError('Failed to fetch')))
+    stubApi({
+      'GET /api/internal/me': () =>
+        Promise.reject(new TypeError('Failed to fetch')),
+    })
 
     const { screen } = await renderRoute('/')
 
@@ -122,21 +117,22 @@ describe('the landing view', () => {
   })
 
   it('recovers when the user refreshes after the API returns', async () => {
-    const fetch = stubApi(badGateway)
+    let respond = badGateway
+    stubApi({ 'GET /api/internal/me': () => respond() })
     const { screen } = await renderRoute('/')
     await expect.element(screen.getByRole('alert')).toBeVisible()
 
-    fetch.mockImplementation(() => Promise.resolve(me()))
+    respond = () => me()
     await screen.getByRole('button', { name: 'Refresh the greeting' }).click()
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone@example.test')
+      .toHaveTextContent('Good morning, Ada')
     await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
   })
 
   it('signs out at the BFF, naming the session', async () => {
-    stubApi(me)
+    stubApi({ 'GET /api/internal/me': () => me() })
     const { leavePage, screen } = await renderRoute('/')
 
     await screen.getByRole('button', { name: 'Sign out' }).click()
@@ -145,17 +141,17 @@ describe('the landing view', () => {
   })
 
   it('has no accessibility violations once greeted', async () => {
-    stubApi(me)
+    stubApi({ 'GET /api/internal/me': () => me() })
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, someone@example.test')
+      .toHaveTextContent('Good morning, Ada')
 
     await expectNoAccessibilityViolations(screen.container)
   })
 
   it('has no accessibility violations while loading', async () => {
-    stubApi(() => new Promise(() => undefined))
+    stubApi({ 'GET /api/internal/me': () => new Promise(() => undefined) })
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('status'))
@@ -165,7 +161,7 @@ describe('the landing view', () => {
   })
 
   it('has no accessibility violations when the API is unavailable', async () => {
-    stubApi(badGateway)
+    stubApi({ 'GET /api/internal/me': badGateway })
     const { screen } = await renderRoute('/')
     await expect.element(screen.getByRole('alert')).toBeVisible()
 

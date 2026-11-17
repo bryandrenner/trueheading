@@ -1,6 +1,13 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "public-website",
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals",
+      "{workspaceRoot}/apps/api/appsettings.json"
+    ]
+  },
   "targets": {
     "build": {
       "command": "astro build",

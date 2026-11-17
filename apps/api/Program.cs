@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using B2cStarter.Api;
+using B2cStarter.Api.Joining;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +9,14 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddApiDocuments();
+
+// A number is a JSON number, rather than also a string, as the web defaults allow, so
+// that the OpenAPI documents, and the clients generated from them, say exactly one type.
+builder.Services.ConfigureHttpJsonOptions(json =>
+    json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict
+);
 builder.AddAccessTokens();
+builder.AddJoining();
 
 builder.Services.AddValidatedOptions<DatabaseOptions>(builder.Configuration);
 builder.Services.AddDbContext<ProductDbContext>(
@@ -26,10 +35,13 @@ app.UseServiceDefaults();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGroup("/internal")
+var internalOperations = app.MapGroup("/internal")
     .WithGroupName(ApiDocuments.Internal)
     .RequireAuthorization()
-    .ProducesProblem(StatusCodes.Status401Unauthorized)
-    .MapCallers();
+    .ProducesProblem(StatusCodes.Status401Unauthorized);
+internalOperations.MapJoining();
+
+// The product's operations, which a caller can use once they've joined.
+internalOperations.MapGroup("").RequireJoined().MapCallers();
 
 app.Run();

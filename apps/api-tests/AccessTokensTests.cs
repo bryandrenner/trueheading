@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.Api.Joining;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -32,9 +34,9 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         using var client = factory.CreateSignedInClient();
 
-        using var response = await client.GetAsync("/internal/me", CancellationToken);
+        using var response = await CallAnOperationAsync(client);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        AssertAccepted(response);
     }
 
     [Fact]
@@ -47,9 +49,9 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
             )
         );
 
-        using var response = await client.GetAsync("/internal/me", CancellationToken);
+        using var response = await CallAnOperationAsync(client);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        AssertAccepted(response);
     }
 
     [Fact]
@@ -111,6 +113,28 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
         );
     }
 
+    // So that no product operation forgets to ask whether its caller has joined.
+    [Fact]
+    public void EverySignedInOperation_SaysWhetherItsCallerMustHaveJoined()
+    {
+        var endpoints = factory
+            .Services.GetRequiredService<EndpointDataSource>()
+            .Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
+            .ToList();
+
+        Assert.NotEmpty(endpoints);
+        Assert.All(
+            endpoints,
+            endpoint =>
+                Assert.True(
+                    endpoint.Metadata.GetMetadata<JoinRequirement>() is not null,
+                    $"{endpoint.DisplayName} doesn't say whether its caller must have joined. "
+                        + "Map it in a route group that calls RequireJoined."
+                )
+        );
+    }
+
     [Fact]
     public void MissingAuthority_FailsStartup_NamingTheSetting()
     {
@@ -124,6 +148,15 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
 
         Assert.Contains("Oidc__Authority", error.Message, StringComparison.Ordinal);
     }
+
+    // Every product operation needs the database, which these tests have none of, so
+    // this calls one that answers a request that's missing everything without it.
+    private static Task<HttpResponseMessage> CallAnOperationAsync(HttpClient client) =>
+        client.PostAsJsonAsync("/internal/join", new { }, CancellationToken);
+
+    // Past the access token's check, to the operation, which refuses the empty request.
+    private static void AssertAccepted(HttpResponseMessage response) =>
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
     private static AuthenticationHeaderValue Bearer(string token) => new("Bearer", token);
 

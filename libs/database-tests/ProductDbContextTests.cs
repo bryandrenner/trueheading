@@ -27,13 +27,31 @@ public sealed class ProductDbContextTests
         Assert.EndsWith("_AddDataProtectionKeys", context.Database.GetMigrations().First());
     }
 
+    // So that a query needn't quote them, as the technical spec says.
     [Fact]
-    public void DataProtectionKeys_MapToLowercaseNames()
+    public void EveryTableAndColumn_IsNamedInLowercaseWithUnderscores()
     {
         using var context = new ProductDbContextFactory().CreateDbContext([]);
 
-        var table = context.Model.GetEntityTypes().Single();
+        var names = context
+            .Model.GetEntityTypes()
+            .SelectMany(table =>
+                table
+                    .GetProperties()
+                    .Select(column => column.GetColumnName())
+                    .Prepend(table.GetTableName()!)
+            )
+            .ToList();
 
-        Assert.Equal("data_protection_keys", table.GetTableName());
+        Assert.Contains("users", names);
+        Assert.All(names, name => Assert.Matches("^[a-z][a-z0-9_]*$", name));
+    }
+
+    [Fact]
+    public void Migrations_AddUsersAndTeams_AfterTheDataProtectionKeys()
+    {
+        using var context = new ProductDbContextFactory().CreateDbContext([]);
+
+        Assert.EndsWith("_AddUsersAndTeams", context.Database.GetMigrations().ElementAt(1));
     }
 }

@@ -9,7 +9,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('sends a signed-out browser to sign in, then back to the same route', async () => {
-    stubApi(me, null)
+    stubApi({ 'GET /api/internal/me': () => me() }, null)
 
     const { leavePage, screen } = await renderRoute('/?tier=gold#top')
 
@@ -25,7 +25,10 @@ describe('a route that needs sign-in', () => {
   })
 
   it('says it is loading until the BFF says who is signed in', async () => {
-    stubApi(me, () => new Promise(() => undefined))
+    stubApi(
+      { 'GET /api/internal/me': () => me() },
+      () => new Promise(() => undefined),
+    )
 
     const { leavePage, screen } = await renderRoute('/')
 
@@ -36,7 +39,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('alerts the user, and tries again when asked, when the BFF fails', async () => {
-    const fetch = stubApi(me, badGateway)
+    const fetch = stubApi({ 'GET /api/internal/me': () => me() }, badGateway)
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('alert'))
@@ -45,7 +48,7 @@ describe('a route that needs sign-in', () => {
       )
 
     fetch.mockRestore()
-    stubApi(me)
+    stubApi({ 'GET /api/internal/me': () => me() })
     await screen.getByRole('button', { name: 'Try again' }).click()
 
     await expect
@@ -54,7 +57,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('has no accessibility violations while taking the browser to sign in', async () => {
-    stubApi(me, null)
+    stubApi({ 'GET /api/internal/me': () => me() }, null)
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('status'))
@@ -64,7 +67,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('has no accessibility violations when the BFF fails', async () => {
-    stubApi(me, badGateway)
+    stubApi({ 'GET /api/internal/me': () => me() }, badGateway)
     const { screen } = await renderRoute('/')
     await expect.element(screen.getByRole('alert')).toBeVisible()
 

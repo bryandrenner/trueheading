@@ -43,19 +43,19 @@ From sign-up on, once the story that sets each one up has landed, each story als
 
 Sign-up, sign-in, and tenancy, locally:
 
-| #   | Story                                                                                                        | For                                | Depends on |
-| --- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------- | ---------- |
-| 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                  | Contributing developers            | —          |
-| 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                        | Contributing developers            | —          |
-| 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                    | Contributing developers            | 24         |
-| 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                   | Visitors                           | 25, 26a    |
-| 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                          | Visitors                           | 26b        |
-| 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                      | Contributing developers            | 27         |
-| 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                        | Users                              | 27         |
-| 30  | [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
-| 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
-| 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
-| 34  | [Seed demo users](#34-seed-demo-users)                                                                       | Contributing developers            | 30         |
+| #   | Story                                                                                                                 | For                                | Depends on |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------- |
+| 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                           | Contributing developers            | —          |
+| 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                                 | Contributing developers            | —          |
+| 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                             | Contributing developers            | 24         |
+| 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                            | Visitors                           | 25, 26a    |
+| 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 26b        |
+| 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
+| 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
+| 30  | ✅ Done: [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
+| 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)              | Contributing developers            | 30         |
+| 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                               | Contributing developers, operators | 30         |
+| 34  | [Seed demo users](#34-seed-demo-users)                                                                                | Contributing developers            | 30         |
 
 The BusinessItem exemplar, locally:
 
@@ -112,24 +112,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 30. Join with a name, an age attestation, and the terms
 
-As a visitor signing up, I want to give my name, confirm my age, and accept the terms once, then get straight in. As a product org, I want each attestation and acceptance recorded from the first user, since neither can be backfilled.
-
-Acceptance:
-
-- Given I've signed in for the first time, then the web client asks for my display name, my attestation that I'm at least N years old, and my acceptance of the terms and privacy policy, each linked. N is configurable, and defaults to 18 (see [Minimum age](product/product-vision.md#minimum-age)).
-- When I submit, then the API creates my user, my personal team, and my owner membership in one transaction, keyed by my OIDC `sub`, and records the attestation and the acceptance, with their versions and when. Submitting again creates nothing more.
-- Given I don't attest my age, then I can't join, and nothing is stored about me beyond my identity.
-- Until I've joined, the API answers product operations with a `joinRequired` problem, and the web client shows the join step.
-- Given the terms or the privacy policy has a newer version than I accepted, then the web client asks me to accept it, and only that, before I continue. Earlier acceptances are kept.
-- The landing view greets me by my display name.
-- The public website gains placeholder terms and privacy pages, each showing the version the API's configuration names as current.
-
-Notes:
-
-- The personal team is hidden: no screen shows or names it.
-- Submitting is the SPA's first call that changes state, so this story gets a token from `/bff/antiforgery-token`, and sends it in the `X-XSRF-TOKEN` header, through the API client, asking for a new one on an `invalidAntiforgeryToken` problem (see [BFF](engineering/technical-spec.md#back-end)).
-- Users, attestations, and acceptances are team-independent, so they have no `team_id`.
-- An identity that never joins stays, with no user, until the worker can purge it.
+✅ Done: once signed in for the first time, the web client's join step, behind [`JoinGate`](../apps/web-client-spa/src/join-gate.tsx), asks for a display name, an attestation that the person is at least the minimum age, and acceptance of the terms and of the privacy policy, each linked, in a new tab, to the public website's placeholder `/terms` and `/privacy`, which show the versions in the API's `appsettings.json`, as `Join__…` settings, with the minimum age, 18. The API's [`JoinEndpoints`](../apps/api/Joining/JoinEndpoints.cs) answer `GET /internal/join` with what joining asks, and `POST /internal/join` creates the user, keyed by the OIDC `sub`, their personal team, and their owner membership, with the attestation and both acceptances, in one transaction, or answers a second time with the existing user, creating nothing. Without the attestation, it stores nothing. Accepting a version that's no longer current gets a `409` problem whose `code` is `legalDocumentsChanged`, and a newer version is accepted alone through `POST /internal/legal-acceptances`, keeping earlier acceptances. Until the user has joined and accepted the current versions, each product operation, through `RequireJoined`, answers with a `403` `joinRequired` problem, and a test fails for an operation that doesn't say whether it needs a joined caller. `/internal/me` adds the display name, which the landing view greets by. The tables are `users`, `teams`, `memberships`, and `legal_acceptances`, in [`libs/database`](../libs/database). Display names are trimmed and normalized to NFC, so the API moved to the chiseled `-extra` image, and refuses to start without ICU. The SPA's API client sends each call that changes state with the BFF's antiforgery token, asking for a new one, once, on an `invalidAntiforgeryToken` problem, and `ui` gained a checkbox, composing React Aria's `CheckboxField` and `CheckboxButton`, since the registry's draws its label inside its box. The API's database tests now migrate their database, and sign their own access tokens, as its component tests do. The end-to-end journey joins, signs out, and signs in again without joining, and opens both documents.
 
 #### 31. Decide every permission through one policy check
 

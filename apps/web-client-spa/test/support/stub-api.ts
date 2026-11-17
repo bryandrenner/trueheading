@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { JoinStatus } from '../../src/join-query.ts'
 import type { User } from '../../src/user-query.ts'
 
 /** Who's signed in, unless a test says otherwise. */
@@ -11,67 +12,147 @@ export const SIGNED_IN_USER: User = {
 export const CALLER = {
   subject: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e1f',
   email: 'someone@example.test',
+  displayName: 'Ada',
 }
 
+/** What joining asks of a user who has joined, and accepted the current versions. */
+export const JOINED: JoinStatus = {
+  joined: true,
+  minimumAge: 18,
+  terms: {
+    version: '2026-11-17',
+    url: 'https://b2c-starter.test/terms',
+    accepted: true,
+  },
+  privacyPolicy: {
+    version: '2026-11-18',
+    url: 'https://b2c-starter.test/privacy',
+    accepted: true,
+  },
+}
+
+/** What joining asks of a user who hasn't joined. */
+export const NOT_JOINED: JoinStatus = {
+  ...JOINED,
+  joined: false,
+  terms: { ...JOINED.terms, accepted: false },
+  privacyPolicy: { ...JOINED.privacyPolicy, accepted: false },
+}
+
+/** The antiforgery token that the BFF gives, unless a test says otherwise. */
+export const ANTIFORGERY_TOKEN = 'the-antiforgery-token'
+
 /** What the API answers `/internal/me` with, for `caller`. */
-export function me(
-  caller: { subject: string; email: string | null } = CALLER,
-): Response {
+export function me(caller: typeof CALLER = CALLER): Response {
   return Response.json(caller)
+}
+
+/** What the API answers `/internal/join` with, for `status`. */
+export function joinStatus(status: JoinStatus = JOINED): Response {
+  return Response.json(status)
+}
+
+/** A problem, as the API or the BFF answers with one. */
+export function problem(
+  status: number,
+  code: string,
+  extensions: Record<string, unknown> = {},
+): Response {
+  return Response.json(
+    { status, code, ...extensions },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  )
 }
 
 /** What the BFF answers with when it can't reach the API. */
 export function badGateway(): Response {
-  return Response.json(
-    { status: 502, code: 'serverError' },
-    { status: 502, headers: { 'Content-Type': 'application/problem+json' } },
-  )
+  return problem(502, 'serverError')
 }
 
 /** What the BFF answers `/bff/user` with when no one is signed in. */
 export function unauthorized(): Response {
-  return Response.json(
-    { status: 401, code: 'unauthorized' },
-    { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
-  )
+  return problem(401, 'unauthorized')
 }
+
+type Respond = (request: Request) => Response | Promise<Response>
+
+/**
+ * How the stand-in answers each call, by its method and path, such as
+ * `'GET /api/internal/me'`.
+ */
+export type Routes = Partial<Record<string, Respond>>
 
 /**
  * Stands in for the BFF: `/bff/user` answers with `user`, or as signed out for `null`,
- * and every call to the API with `respond`. Restore it with `vi.restoreAllMocks`.
+ * `/bff/antiforgery-token` with a token, the API's join status as joined, and each call in
+ * `routes` as it says. Any other call fails, as if nothing answered. Restore it with
+ * `vi.restoreAllMocks`.
  *
  * @returns The spy, whose calls each hold what the page asked for.
  */
 export function stubApi(
-  respond: () => Response | Promise<Response> = () =>
-    Promise.reject(new Error('Nothing stands in for the API.')),
+  routes: Routes = {},
   user: User | null | (() => Response | Promise<Response>) = SIGNED_IN_USER,
 ) {
+  const answers: Routes = {
+    'GET /bff/antiforgery-token': () =>
+      Response.json({ requestToken: ANTIFORGERY_TOKEN }),
+    'GET /api/internal/join': () => joinStatus(),
+    ...routes,
+  }
+
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    if (pathOf(input) !== '/bff/user') {
-      return respond()
+    const request = input instanceof Request ? input : new Request(urlOf(input))
+    const path = pathOf(request)
+    if (path === '/bff/user') {
+      if (typeof user === 'function') {
+        return user()
+      }
+      return user === null ? unauthorized() : Response.json(user)
     }
-    if (typeof user === 'function') {
-      return user()
+
+    const respond = answers[`${request.method} ${path}`]
+    if (respond === undefined) {
+      throw new TypeError(`Nothing stands in for ${request.method} ${path}.`)
     }
-    return user === null ? unauthorized() : Response.json(user)
+    return respond(request)
   })
 }
 
 /** The path of what a page asked for, from a call to the spy. */
 export function pathOf(input: unknown): string {
+  return new URL(urlOf(input)).pathname
+}
+
+/** The calls the page made, as `'GET /api/internal/me'`, in order, leaving out `/bff/user`. */
+export function calls(fetch: ReturnType<typeof stubApi>): string[] {
+  return fetch.mock.calls
+    .map(([input]) => input)
+    .filter((input) => pathOf(input) !== '/bff/user')
+    .map((input) => `${methodOf(input)} ${pathOf(input)}`)
+}
+
+/** The requests the page sent to `route`, such as `'POST /api/internal/join'`. */
+export function requestsTo(
+  fetch: ReturnType<typeof stubApi>,
+  route: string,
+): Request[] {
+  return fetch.mock.calls
+    .map(([input]) => input)
+    .filter((input) => input instanceof Request)
+    .filter((request) => `${request.method} ${pathOf(request)}` === route)
+}
+
+function urlOf(input: unknown): string {
   const url =
     input instanceof Request
       ? input.url
       : input instanceof URL
         ? input.href
         : String(input)
-  return new URL(url, window.location.href).pathname
+  return new URL(url, window.location.href).href
 }
 
-/** The paths the page asked the API for, in order, leaving out `/bff/user`. */
-export function apiPaths(fetch: ReturnType<typeof stubApi>): string[] {
-  return fetch.mock.calls
-    .map(([input]) => pathOf(input))
-    .filter((path) => path !== '/bff/user')
+function methodOf(input: unknown): string {
+  return input instanceof Request ? input.method : 'GET'
 }

@@ -1,19 +1,27 @@
-using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text.Json;
+using B2cStarter.Api.Joining;
+using B2cStarter.Database;
 
 namespace B2cStarter.Api.Tests;
 
 /// <summary>
-/// Who's calling: its logic, called directly, and its response, through the API.
+/// Who's calling: its logic, called directly. Its response, through the API, needs a
+/// user, so it's in the database tests, in <c>apps/api-database-tests</c>.
 /// </summary>
-public sealed class CallersTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class CallersTests
 {
-    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+    private static readonly User JoinedUser = new()
+    {
+        Id = Guid.CreateVersion7(TestTokens.Now),
+        Subject = TestTokens.Subject,
+        DisplayName = "Ada",
+        AttestedMinimumAge = 18,
+        AgeAttestedAt = TestTokens.Now,
+        JoinedAt = TestTokens.Now,
+    };
 
     [Fact]
-    public void Get_SaysWhoTheAccessTokenIsAbout()
+    public void Get_SaysWhoTheAccessTokenAndTheUserAreAbout()
     {
         var caller = new ClaimsPrincipal(
             new ClaimsIdentity(
@@ -22,9 +30,9 @@ public sealed class CallersTests(ApiFactory factory) : IClassFixture<ApiFactory>
             )
         );
 
-        var result = Callers.Get(caller);
+        var result = Callers.Get(caller, new CurrentUser { User = JoinedUser });
 
-        Assert.Equal(new Caller(TestTokens.Subject, TestTokens.Email), result.Value);
+        Assert.Equal(new Caller(TestTokens.Subject, TestTokens.Email, "Ada"), result.Value);
     }
 
     [Fact]
@@ -34,25 +42,16 @@ public sealed class CallersTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new ClaimsIdentity([new Claim("sub", TestTokens.Subject)], "test")
         );
 
-        var result = Callers.Get(caller);
+        var result = Callers.Get(caller, new CurrentUser { User = JoinedUser });
 
-        Assert.Equal(new Caller(TestTokens.Subject, null), result.Value);
+        Assert.Equal(new Caller(TestTokens.Subject, null, "Ada"), result.Value);
     }
 
     [Fact]
-    public async Task GetMe_RespondsWithTheCallersSubjectAndEmail()
+    public void CurrentUser_OfAnOperationThatDoesntRequireJoining_IsABug()
     {
-        using var client = factory.CreateSignedInClient(
-            subject: "0198f1a2-0000-7000-8000-000000000001",
-            email: "caller@example.test"
-        );
+        var error = Assert.Throws<InvalidOperationException>(() => new CurrentUser().User);
 
-        using var response = await client.GetAsync("/internal/me", CancellationToken);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-        var me = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal("0198f1a2-0000-7000-8000-000000000001", me.GetProperty("subject").GetString());
-        Assert.Equal("caller@example.test", me.GetProperty("email").GetString());
+        Assert.Contains("RequireJoined", error.Message, StringComparison.Ordinal);
     }
 }

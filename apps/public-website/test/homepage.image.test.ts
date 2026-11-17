@@ -34,6 +34,17 @@ describe('homepage image', () => {
     expect(await response.text()).toContain('<h1>B2C Starter</h1>')
   })
 
+  // Where the API's settings point the web client's join step, locally.
+  it.each([
+    ['/terms', 'Terms of service'],
+    ['/privacy', 'Privacy policy'],
+  ])('serves %s', async (path, heading) => {
+    const response = await fetch(new URL(path, container.baseUrl))
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain(`<h1>${heading}</h1>`)
+  })
+
   it('answers an unknown path with a 404', async () => {
     const response = await fetch(new URL('/no-such-page', container.baseUrl))
 

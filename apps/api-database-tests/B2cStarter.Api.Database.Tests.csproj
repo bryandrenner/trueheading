@@ -10,11 +10,16 @@
   <ItemGroup>
     <PackageReference Include="coverlet.MTP" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
+  </ItemGroup>
+  <!-- So that these tests call the API as a signed-in user, as its component tests do. -->
+  <ItemGroup>
+    <Compile Include="../api-tests/TestTokens.cs" Link="TestTokens.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

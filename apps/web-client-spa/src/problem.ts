@@ -1,0 +1,79 @@
+import type { IntlShape } from 'react-intl'
+
+/** What the API, or the BFF, refused a call with, from its problem details. */
+export interface Problem {
+  status: number
+  /** A stable code, such as `joinRequired`, or `networkError` when nothing answered. */
+  code: string
+  /** The fields that were refused, by name, such as `displayName`. */
+  errors?: Record<string, string[]>
+}
+
+export type Result = { ok: true } | { ok: false; problem: Problem }
+
+/**
+ * Calls the API through `call`, such as an `internalApi` method, and says whether it
+ * succeeded, or what it was refused with, rather than throwing, so that a page can show
+ * a refusal by its `code`.
+ */
+export async function attempt(
+  call: () => Promise<{ error?: unknown; response: Response }>,
+): Promise<Result> {
+  let outcome: { error?: unknown; response: Response }
+  try {
+    outcome = await call()
+  } catch {
+    // Only when nothing answered, such as when the browser is offline, or the BFF gave
+    // no antiforgery token.
+    return { ok: false, problem: { status: 0, code: 'networkError' } }
+  }
+
+  const { error, response } = outcome
+  return response.ok
+    ? { ok: true }
+    : { ok: false, problem: problemOf(response, error) }
+}
+
+// Something other than the API, such as a proxy, may answer without a problem, so the
+// status alone stands in for one.
+function problemOf(response: Response, body: unknown): Problem {
+  const isProblem = response.headers
+    .get('Content-Type')
+    ?.startsWith('application/problem+json')
+  if (isProblem !== true || typeof body !== 'object' || body === null) {
+    return { status: response.status, code: 'serverError' }
+  }
+
+  const problem = body as Partial<Problem>
+  return {
+    status: response.status,
+    code: problem.code ?? 'serverError',
+    ...(problem.errors === undefined ? {} : { errors: problem.errors }),
+  }
+}
+
+/**
+ * What to tell the user about a problem that isn't any one field's, by its `code`,
+ * rather than its English `title`, so that the message can be translated.
+ */
+export function problemMessage(intl: IntlShape, problem: Problem): string {
+  switch (problem.code) {
+    case 'legalDocumentsChanged':
+      return intl.formatMessage({
+        id: 'errors.legalDocumentsChanged',
+        defaultMessage:
+          'The terms or the privacy policy changed while you were reading. Read the new version, then accept it.',
+      })
+    case 'networkError':
+      return intl.formatMessage({
+        id: 'errors.networkError',
+        defaultMessage:
+          'You seem to be offline. Check your connection, and try again.',
+      })
+    default:
+      return intl.formatMessage({
+        id: 'errors.unexpected',
+        defaultMessage: 'Something went wrong. Try again in a few minutes.',
+      })
+  }
+}

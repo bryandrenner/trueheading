@@ -1,14 +1,20 @@
 using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Abstractions;
+using OpenIddict.Validation;
 
 namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// Issues access tokens as the identity host does, signed with a key of the tests' own,
 /// which <see cref="ApiFactory"/> has the API trust. Each argument that a test leaves out
-/// makes a token that the API accepts.
+/// makes a token that the API accepts, once <see cref="Trust"/> has it trust them.
 /// </summary>
+/// <remarks>
+/// The API's database tests, in <c>apps/api-database-tests</c>, compile this file too.
+/// </remarks>
 public static class TestTokens
 {
     public const string Issuer = "https://auth.example.test/";
@@ -23,6 +29,19 @@ public static class TestTokens
 
     /// <summary>A key that the API doesn't trust, under the trusted key's ID.</summary>
     public static readonly SecurityKey UntrustedKey = NewKey();
+
+    /// <summary>
+    /// Has the API trust these tokens, rather than reading the identity host's discovery,
+    /// so that a test needs no identity host.
+    /// </summary>
+    public static void Trust(IServiceCollection services) =>
+        services.Configure<OpenIddictValidationOptions>(validation =>
+            validation.Configuration = new OpenIddictConfiguration
+            {
+                Issuer = new Uri(Issuer),
+                SigningKeys = { SigningKey },
+            }
+        );
 
     public static string Issue(
         string issuer = Issuer,

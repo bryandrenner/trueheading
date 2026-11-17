@@ -11,13 +11,16 @@ export interface SignInEmail {
  * Waits until Mailpit has the sign-in email sent to the address, then reads its link
  * and code from its plain text, through Mailpit's API.
  *
- * @param to An address that no other test uses, so that the email is the only one.
+ * @param to An address that no other test uses, so that its emails are the test's own.
+ * @param nth Which of the emails to the address to wait for, counting from 1, such as 2
+ * for the second time the test signs in. It reads the newest once there are that many.
  */
 export async function readSignInEmail(
   request: APIRequestContext,
   to: string,
+  nth = 1,
 ): Promise<SignInEmail> {
-  const id = await waitForMessage(request, to)
+  const id = await waitForMessage(request, to, nth)
   const response = await request.get(`${MAILPIT_URL}/api/v1/message/${id}`)
   expect(response.ok()).toBe(true)
   const { Text: text } = (await response.json()) as { Text: string }
@@ -29,29 +32,33 @@ export async function readSignInEmail(
   return { link: link ?? '', code: code ?? '' }
 }
 
-// The ID of the newest email to the address, once there is one.
+// The ID of the newest email to the address, once there are `count` of them.
 async function waitForMessage(
   request: APIRequestContext,
   to: string,
+  count: number,
 ): Promise<string> {
   let id = ''
   await expect(async () => {
-    const found = await findMessage(request, to)
-    expect(found, `Mailpit has no email to ${to}`).toBeDefined()
-    id = found ?? ''
+    const found = await findMessages(request, to)
+    expect(
+      found.length,
+      `Mailpit has ${String(found.length)} emails to ${to}`,
+    ).toBeGreaterThanOrEqual(count)
+    id = found[0] ?? ''
   }).toPass()
   return id
 }
 
-// The ID of the newest email to the address, if any.
-async function findMessage(
+// The IDs of the emails to the address, newest first.
+async function findMessages(
   request: APIRequestContext,
   to: string,
-): Promise<string | undefined> {
+): Promise<string[]> {
   const response = await request.get(`${MAILPIT_URL}/api/v1/search`, {
     params: { query: `to:"${to}"` },
   })
   expect(response.ok()).toBe(true)
   const { messages } = (await response.json()) as { messages: { ID: string }[] }
-  return messages[0]?.ID
+  return messages.map(({ ID }) => ID)
 }
