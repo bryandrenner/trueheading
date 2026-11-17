@@ -1,6 +1,6 @@
 # Account split plan
 
-Each environment belongs in its own AWS account (see [Environments](../technical-spec.md#infrastructure-and-delivery)). `dev` was bootstrapped in the organization's management account instead, while AWS Organizations' account quota didn't allow creating another account. The quota now allows it, and `dev` is torn down, with deploys paused, as steps 2 and 3 of [carrying out the split](#carrying-out-the-split) do. The rest of the split is carried out when [sign-up and BusinessItems (live)](../../upcoming-epics.md#sign-up-and-businessitems-live) stands `dev` up again.
+Each environment belongs in its own AWS account (see [Environments](../technical-spec.md#infrastructure-and-delivery)). `dev` was bootstrapped in the organization's management account instead, while AWS Organizations' account quota didn't allow creating another account. `dev` is now torn down, with deploys paused, and nothing of it is left in the management account, as steps 2 to 4 of [carrying out the split](#carrying-out-the-split) do. Step 5 still applies. `dev` won't return to AWS: it moves to Hetzner-based infrastructure that an external repository provides, with [sign-up and BusinessItems (live)](../../upcoming-epics.md#sign-up-and-businessitems-live). AWS is for `prod`, as [Then production](#then-production) describes, so steps 6 to 9 don't apply.
 
 This document is for operators. It records what's temporary, the rules that keep it easy to undo, and how to move `dev` into its own account. When the split is done, delete this document.
 
@@ -82,4 +82,4 @@ Once the quota allows another account:
 
 ## Then production
 
-When production gets its account, bootstrap it like any other environment: follow [bootstrap.md](../how-tos/bootstrap.md) with a new `envs/prod/` folder. The epic that adds it is [launch readiness](../../upcoming-epics.md#launch-readiness).
+When production gets its account, bootstrap it like any other environment: follow [bootstrap.md](../how-tos/bootstrap.md) with a new `envs/prod/` folder. The epic that adds it is [production on AWS](../../upcoming-epics.md#production-on-aws), which also removes this document.

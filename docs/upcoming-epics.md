@@ -30,6 +30,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - [Public website and help center](#public-website-and-help-center)
   - [Localization](#localization)
   - [Consent and product analytics](#consent-and-product-analytics)
+  - [Production on AWS](#production-on-aws)
   - [Launch readiness](#launch-readiness)
 - [After the MVP](#after-the-mvp)
 
@@ -46,7 +47,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `just start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
-    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic stands `dev` up again, in its own AWS account. Bringing it back sooner would take infrastructure work that the live epic does properly, since from [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host.
+    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since from [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host.
 
 ## The sequence
 
@@ -65,7 +66,8 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 13. [Public website and help center](#public-website-and-help-center)
 14. [Localization](#localization)
 15. [Consent and product analytics](#consent-and-product-analytics)
-16. [Launch readiness](#launch-readiness)
+16. [Production on AWS](#production-on-aws)
+17. [Launch readiness](#launch-readiness)
 
 The first five are firm, and nothing that needs a cloud account comes before the fourth. From the sixth on, the order is a suggestion, limited only by the dependencies noted under each epic.
 
@@ -75,7 +77,7 @@ The first five are firm, and nothing that needs a cloud account comes before the
 
 - `just start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
 - `just verify` and `CI=true just verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
-- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up `dev` on AWS, serve the placeholder homepage at `b2cstarter.drenner.tech`, and migrate and roll out the API from `main`.
+- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#production-on-aws).
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#walking-skeleton-fast-follow).
 
@@ -209,31 +211,36 @@ Sketches only. Each will be planned in detail when it's next.
 
 ### Sign-up and BusinessItems (live)
 
-People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tech`. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test.
+People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
 
-- **Stand up `dev` in its own AWS account,** finishing the [account split](engineering/proposals/account-split-plan.md#carrying-out-the-split): bootstrap the new account, apply each configuration in order, and point the deploy workflow's role at it. That rebuilds `dev` from the documented bootstrap, with nothing in it worth keeping. Turn the deploy workflow back on once `dev` can run what `main`'s hosts need to start, such as the identity host, which the API validates tokens against. The first rollout creates `dev`'s databases, and applies every migration.
-- **Follow the rules for infrastructure again.** The local epics' stories added none, so these come back into each story's checklist: infrastructure is defined only in OpenTofu, other than what the bootstrap creates by hand, so that applying twice changes nothing the second time; deployed secrets are in Secrets Manager; and a new deployable's image is tagged with the full commit SHA, scanned, and rolled out.
-- **Publish the web client.**
-  - The BFF's image includes the SPA's production build. The deploy workflow rolls it out, and the ALB routes `app.` to it. Its infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module.
-  - It runs as two tasks. An antiforgery token or session cookie issued by one is accepted by the other, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs) creates the API's and the identity host's, with only what it needs.
-  - It honors the load balancer's `X-Forwarded-Proto`, since TLS ends there. Without it, the BFF sees plain HTTP, and antiforgery, whose cookie is `Secure` outside Development, refuses every call that changes state.
-  - It calls the API through the internal load balancer, at the URL in `Api__Url`. Narrow that load balancer's ingress from the whole VPC to the web client's security group, with the rule in the web client's configuration, so that it goes when the web client does.
+Plan it in detail from the external repository's interface: how it takes images, configuration, secrets, and databases, how hosts are reached and where TLS ends, and what it offers for email, rate limiting, and telemetry.
+
+- **Deploy to `dev` on Hetzner.** Each commit on `main` whose checks pass rolls out to `dev`, through what the external repository offers. The DB migrator runs first, and its failure stops the rollout. The first rollout creates `dev`'s databases.
+  - Each image is still built once per commit, tagged with its full SHA, and scanned. Choose a registry that `dev` pulls from, and from which `prod` can later copy the same images into ECR, unchanged, rather than rebuilding them (see [Build once, deploy many](engineering/engineering-principles.md#build-once-deploy-many)).
+  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner. The [lite infrastructure proposal](engineering/proposals/lite-infra.md#renaming-the-environments-later) sketches that rename.
+  - Secrets stay out of this repository, in what `dev`'s infrastructure provides for them. What `dev` needs from its infrastructure is asked of the external repository, rather than built here.
+- **Publish the web client** at `app.`.
+  - The BFF's image includes the SPA's production build.
   - The homepage links to the web client. Its image is built once for every environment, so nginx fills in the link's host at startup from an environment variable, using its templates feature.
-- **Publish the identity host** at `auth.`, as two tasks, connecting as `b2c_starter_identity`, whose secret `infra/database` already holds, to the identity database that each rollout's DB migrator already creates and migrates.
-  - Its signing and encryption certificates come from Secrets Manager, as `OidcCertificates__Signing` and `OidcCertificates__Encryption`, which it refuses to start without outside Development. Decide how they're made and rotated: OpenIddict publishes every valid signing key, so a new one can be added before the old one is retired.
-  - It honors the load balancer's `X-Forwarded-Proto`, as the BFF does. OpenIddict otherwise refuses every OIDC request as plain HTTP, and its discovery document names `http://` endpoints. It honors `X-Forwarded-For` too, trusting only the load balancer, since its per-IP limit on sign-in emails otherwise counts every visitor as the load balancer.
-  - `SignIn__PublicUrl`, which sign-in links point to, is `https://auth.` and the base domain, and `Email__SenderAddress` an address at the base domain that SES has verified.
-  - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in Secrets Manager.
-  - Its task definition sets `initProcessEnabled`, as the other hosts' then do too (see [debt](engineering/debt.md)).
+  - An antiforgery token or session cookie issued by one instance is accepted by another, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs) creates the API's and the identity host's, with only what it needs.
+  - It honors `X-Forwarded-Proto` from the proxy where TLS ends. Without it, the BFF sees plain HTTP, and antiforgery, whose cookie is `Secure` outside Development, refuses every call that changes state.
+  - It calls the API at the URL in `Api__Url`, which only hosts inside `dev` can reach.
+- **Publish the identity host** at `auth.`, connecting as `b2c_starter_identity` to the identity database that each rollout's DB migrator creates and migrates.
+  - Its signing and encryption certificates come from `dev`'s secrets, as `OidcCertificates__Signing` and `OidcCertificates__Encryption`, which it refuses to start without outside Development. Decide how they're made and rotated: OpenIddict publishes every valid signing key, so a new one can be added before the old one is retired.
+  - It honors `X-Forwarded-Proto` from the proxy, as the BFF does. OpenIddict otherwise refuses every OIDC request as plain HTTP, and its discovery document names `http://` endpoints. It honors `X-Forwarded-For` too, trusting only that proxy, since its per-IP limit on sign-in emails otherwise counts every visitor as the proxy.
+  - `SignIn__PublicUrl`, which sign-in links point to, is `https://auth.` and the base domain.
+  - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in `dev`'s secrets.
+- **Run each host with an init process** as PID 1, so that a host that fails at startup exits (see [debt](engineering/debt.md)).
+- **Send real email** through an SMTP service, from an `Email__SenderAddress` at a domain with DKIM, SPF, and DMARC records. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`. If the service has a sandbox, as SES does, ask to leave it at the start of the epic, since that can take days.
 - **Turn away bots and disposable email before sending any,** so that the public sign-in form costs neither deliverability nor fake users (see [Abuse protection](product/product-vision.md#abuse-protection)).
   - The email form carries an ALTCHA proof-of-work challenge, behind `IBotChallenge`, which the identity host verifies before it sends any email. It shows no puzzle, makes no third-party request, and works with a keyboard and a screen reader.
   - An address on the `disposable-email-domains` list can't be used, and gets no email. Blocking is on by default, and configurable. The challenge's difficulty and the blocking are options, validated at startup.
   - Check both in `EmailSignInEndpoints.RequestEmailAsync`, before `EmailSignIn.RequestAsync`, so that neither counts towards the address's limit. A blocked domain answers with a field error on `email`, which the sign-in page shows as it shows an invalid address.
   - Component tests cover a missing challenge, a wrong one, and a blocked domain. They lower the challenge's difficulty, rather than turning it off, so the real path stays tested, and the end-to-end journey solves it as a browser would.
-- **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53, and SMTP credentials in Secrets Manager. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`.
-- **Check the edge's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
+- **Limit each IP at the edge,** as WAF does on AWS, if `dev`'s infrastructure doesn't already, and check that the limit covers the identity host's unauthenticated endpoints. Tighten it for `auth.` if the per-IP rule alone lets the email form be abused.
 - **Prove each rollout end to end.** The Playwright test's base URLs, and how it reads email, become configurable, so that the same test runs against the local system and against `dev`. It runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
-- `[question]` How the smoke test receives its email in `dev`. Candidates: SES receiving mail for a test subdomain into S3, or a dedicated test mailbox.
+- `[question]` Whether `dev` is public, or reachable only over a private network. If it's private, bot protection and the edge's limit can wait for `prod`.
+- `[question]` How the smoke test receives its email in `dev`. Candidates: a dedicated test mailbox, or receiving mail for a test subdomain.
 - `[question]` Whether `dev` seeds demo data. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
 Depends on both local epics.
@@ -242,14 +249,7 @@ Depends on both local epics.
 
 The walking skeleton's remaining work. Nothing before it depends on it, and the local demo needs none of it, so it comes after the demo. It can run alongside the live epic.
 
-- **Run the Grafana stack in `dev`.**
-  - Loki, Tempo, and Mimir run in monolithic mode on the ECS cluster from their upstream images, storing their data in S3, behind an OpenTelemetry Collector gateway that receives OTLP. Retention is set, and S3 lifecycle rules match it.
-  - `grafana.b2cstarter.drenner.tech` accepts Grafana's built-in admin login, with the password from Secrets Manager, until the [staff console](#staff-console) switches it to staff sign-in. Grafana's database is on the RDS instance, and its data sources are provisioned, not clicked together.
-  - It's built from upstream images, with no project in this repository to live in, so it belongs in `infra/`.
-- **Follow a request across hosts in Grafana.**
-  - Each host's task runs an OpenTelemetry Collector sidecar, which forwards the host's OTLP to the gateway. Until then, deployed hosts export nothing.
-  - A request for the landing view can be looked up in Grafana as one trace across the BFF and the API, with its logs linked by trace ID, and each host's request and runtime metrics appear.
-  - Telemetry carries no cookies, authorization headers, or other secrets.
+- **Follow a request across hosts in Grafana, in `dev`,** through what `dev`'s infrastructure provides for telemetry. A request for the landing view can be looked up as one trace across the BFF and the API, with its logs linked by trace ID, and each host's request and runtime metrics appear. Telemetry carries no cookies, authorization headers, or other secrets.
 - **Flag breaking changes to the public API.** On each pull request, oasdiff compares the `public` document with the base branch's, and fails the check, naming the break. A deliberate break is accepted through a documented, visible override, such as a pull request label. The `internal` document isn't checked, since its producer and consumers deploy together. The comparison is an Nx target, so it runs locally too.
 - **Keep dependencies current.**
   - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
@@ -350,14 +350,34 @@ Behavioral product analytics, only with consent (see [Business analytics](produc
 - Cookie consent on the public website and the web client, changeable later in account settings.
 - PostHog, loaded only after consent and identifying users by ID only.
 
+### Production on AWS
+
+`prod` runs on AWS, in its own account, from the bootstrap and OpenTofu configurations that the walking skeleton built, and is promoted to by reusing the images that `dev` already ran.
+
+- **Bootstrap `prod`'s account** by following [bootstrap.md](engineering/how-tos/bootstrap.md), with `envs/prod/` and each configuration's `prod.tfvars`, on its own base domain. Then remove the [account split plan](engineering/proposals/account-split-plan.md), and the notes that link to it.
+- **Promote, never rebuild.** The AWS deploy workflow becomes `prod`'s. It copies the images of the commit it promotes into ECR, unchanged, then migrates the database, and rolls out.
+- **Serve the web client and the identity host** at `app.` and `auth.`, through the ALB. Each host's infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module. Each runs as two tasks, and every host's task definition sets `initProcessEnabled`.
+- **Narrow the API's reach.** The web client calls the API through the internal load balancer. Narrow that load balancer's ingress from the whole VPC to the web client's security group, with the rule in the web client's configuration, so that it goes when the web client does.
+- **Keep secrets in Secrets Manager,** injected by ECS: the identity host's certificates, the web client's OIDC client secret, and the SMTP credentials.
+- **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic.
+- **Check WAF's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
+- **Run the Grafana stack.**
+  - Loki, Tempo, and Mimir run in monolithic mode on the ECS cluster from their upstream images, storing their data in S3, behind an OpenTelemetry Collector gateway that receives OTLP. Retention is set, and S3 lifecycle rules match it.
+  - Grafana, at `grafana.` and the base domain, accepts its built-in admin login, with the password from Secrets Manager, until the [staff console](#staff-console) switches it to staff sign-in. Its database is on the RDS instance, and its data sources are provisioned, not clicked together.
+  - Each host's task runs an OpenTelemetry Collector sidecar, which forwards the host's OTLP to the gateway.
+  - It's built from upstream images, with no project in this repository to live in, so it belongs in `infra/`.
+
+Depends on the live epic.
+
 ### Launch readiness
 
 The MVP is safe to put real customers on.
 
-- A production environment, in its own AWS account and on its own domain, promoted to by reusing the images already built for `main`. That needs the images reachable across accounts, such as through cross-account ECR access.
 - Backups, and a restore that has actually been tested.
 - An accessibility audit of every GUI (see [Accessibility](product/product-vision.md#accessibility)).
 - A review of security headers, WAF rules, and secrets.
+
+Depends on production on AWS.
 
 ## After the MVP
 
