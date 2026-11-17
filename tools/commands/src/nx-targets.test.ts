@@ -617,3 +617,33 @@ describe('the deploy targets', () => {
     expect(rollingOut).toBeGreaterThan(migrating)
   })
 })
+
+describe('the CI workflow', () => {
+  const workflow = readFileSync(
+    join(REPOSITORY_ROOT, '.github/workflows/ci.yml'),
+    'utf8',
+  )
+
+  // So that `CI=true just verify` runs what CI runs, and a target added to one
+  // can't be left out of the other.
+  it('runs each target of `CI=true just verify` once, and no other', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+    const recipe =
+      /^verify:.*\n.*run-many -t ([^{]*)\{\{ if ci != "" \{ "([^"]*) -c ci" \}/m.exec(
+        justfile,
+      )
+    const verifyTargets = `${recipe?.[1] ?? ''} ${recipe?.[2] ?? ''}`
+      .split(/\s+/)
+      .filter(Boolean)
+    const workflowTargets = [...workflow.matchAll(/^ +targets: (.+)$/gm)]
+      .flatMap((match) => (match[1] ?? '').split(/\s+/))
+      .filter(Boolean)
+
+    expect(verifyTargets).not.toHaveLength(0)
+    expect(workflowTargets.toSorted()).toEqual(verifyTargets.toSorted())
+  })
+
+  it('runs each group of targets with the ci configuration', () => {
+    expect(workflow).toContain('npx nx run-many -t ${{ matrix.targets }} -c ci')
+  })
+})

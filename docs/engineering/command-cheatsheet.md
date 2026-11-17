@@ -368,7 +368,7 @@ Each rollout's task definition revisions outlive `tofu destroy`. Deregister, the
 
 ## Git and GitHub
 
-CI runs `just verify` as the **Verify** check on every pull request and every commit to `main`; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
+CI runs what `CI=true just verify` runs, in groups that run at once, on every pull request and every commit to `main`. The **Verify** check passes once every group does; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
 
 | Command                                      | What it does                                                                        |
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -378,7 +378,7 @@ CI runs `just verify` as the **Verify** check on every pull request and every co
 | `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `nvm use`, `just catchup` when it changes dependencies |
 | `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                           |
 | `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                |
-| `gh pr checks --watch` **(likely)**          | Watches the **Verify** check on the current PR                                      |
+| `gh pr checks --watch` **(likely)**          | Watches the current PR's checks                                                     |
 | `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                                |
 | `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                      |
 | `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                            |

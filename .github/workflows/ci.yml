@@ -17,10 +17,38 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
-    name: Verify
+  # Runs what `CI=true just verify` runs, split across runners, so that the
+  # groups run at once. A test in tools/commands keeps these targets the same
+  # as that recipe's.
+  check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      # So that one failing group doesn't hide another's failures.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Static checks
+            targets: check-syntax validate-links typecheck lint build check-openapi check-generated
+          - name: Fast tests
+            targets: test
+          - name: Browser tests
+            targets: story-test component-test
+          - name: Container tests
+            targets: database-test smtp-test
+          # Each starts the AppHost through the Aspire CLI, which stops every
+          # other instance of it, so they can't share a runner.
+          - name: Cross-host tests
+            targets: cross-host-test
+          - name: End-to-end tests
+            targets: e2e
+          - name: Images
+            targets: image-test scan-image
+          - name: Infrastructure checks
+            targets: tofu-check tflint
+          - name: Security scans
+            targets: scan-secrets scan-dependencies
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,9 +74,18 @@ jobs:
       - name: Wire the repository
         run: just repo-wire
 
-      - name: Run all checks
-        run: just verify
+      - name: Install dependencies
+        run: just deps-restore
+
+      - name: Run ${{ matrix.targets }}
+        run: npx nx run-many -t ${{ matrix.targets }} -c ci
         env:
+          # As `CI=true just verify` does. The browser tests' output, which Nx
+          # shows only for a task that fails, then includes the browser's
+          # console, each request that fails, and when Vite pre-bundles
+          # dependencies, which reloads the page if it's partway through a run.
+          DEBUG: pw:browser,vite:deps
+          VITEST_PW_DEBUG: 1
           # TFLint downloads its AWS ruleset from GitHub, which rate-limits
           # anonymous requests from shared runners.
           GITHUB_TOKEN: ${{ github.token }}
@@ -56,3 +93,17 @@ jobs:
       - name: Show network changes
         if: failure()
         run: cat "$RUNNER_TEMP/network-changes.log"
+
+  # The one check that branch rules require, so that they needn't change when the
+  # groups do.
+  verify:
+    name: Verify
+    needs: check
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every group to pass
+        run: '[ "$RESULT" = success ]'
+        env:
+          RESULT: ${{ needs.check.result }}
