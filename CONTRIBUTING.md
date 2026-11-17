@@ -200,11 +200,9 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true just verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `just repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is set. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, the end-to-end tests, which sign in through every host in a browser, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Uncommon tasks](#uncommon-tasks)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
 
 Format-checking is omitted, because formatting runs automatically on commit.
-
-<!-- TBD E2E testing -->
 
 **Check without testing:**
 
@@ -329,6 +327,7 @@ Tear down `dev`'s NAT gateway, platform, and deployables' infrastructure when no
 | [apps/web-client/](apps/web-client)                           | The web client's BFF. It serves the SPA through [libs/spa-hosting/](libs/spa-hosting). [UserSession.cs](apps/web-client/UserSession.cs) signs in through the identity host, keeps the session, and signs out. [ApiForwarder.cs](apps/web-client/ApiForwarder.cs) forwards the SPA's calls to the API, once [AntiforgeryProtection.cs](apps/web-client/AntiforgeryProtection.cs) has checked those that change state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [apps/web-client-spa/](apps/web-client-spa)                   | The web client's SPA. Each file in `src/routes/` is a route, whose page is in `src/pages/`. [signed-in-layout.tsx](apps/web-client-spa/src/signed-in-layout.tsx) sends a signed-out browser to sign in, from each route that needs it. TanStack Router's plugin writes `src/routeTree.gen.ts` from them, so commit it with the change.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | [apps/web-client-tests/](apps/web-client-tests)               | Component tests of the BFF, in memory, with stand-ins for the SPA's build, the Vite dev server, the API, and the identity host, in [StandInIdentityProvider](apps/web-client-tests/StandInIdentityProvider.cs), which the BFF reaches through its backchannel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| [apps/web-client-e2e/](apps/web-client-e2e)                   | The end-to-end tests: Playwright tests of a visitor's journey through every host, in a browser, with axe's accessibility checks. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | [apps/web-client-image-tests/](apps/web-client-image-tests)   | Tests of the web client's image, which run it with Podman, through [WebClientContainerFixture](apps/web-client-image-tests/WebClientContainerFixture.cs).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | [libs/](libs)                                                 | Libraries shared by the apps, with the same layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | [libs/api-client/](libs/api-client)                           | The API's TypeScript client. [internal.gen.ts](libs/api-client/src/internal.gen.ts) is generated from the API's `internal` OpenAPI document, so commit it with the change. See [Uncommon tasks](#uncommon-tasks).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -385,6 +384,7 @@ Conventions:
 - Each email is a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, and takes its copy from a `.resx` file beside it, through an injected `IStringLocalizer`, as [WelcomeEmail.razor](libs/email-smtp-tests/Templates/WelcomeEmail.razor) does. Its project sets `NeutralLanguage`, the language that the email declares.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. The build fails on the static clocks, such as `DateTime.UtcNow`.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`. A component test hosts its deployable with a `WebApplicationFactory`, such as [ApiFactory](apps/api-tests/ApiFactory.cs).
+- A user journey, through every host, in a browser, is a Playwright test in [apps/web-client-e2e/src/](apps/web-client-e2e/src), whose name ends in `.test.ts`. It finds elements by their role and accessible name, checks each page it visits with `expectNoAccessibilityViolations`, and signs in as an email that no other test uses, as [sign-in.test.ts](apps/web-client-e2e/src/sign-in.test.ts) does. Each story that adds to what a visitor or user can do extends a journey to cover it.
 - A test of a behavior that spans hosts goes in [apps/app-host-tests/](apps/app-host-tests), where it starts the AppHost through [AppHostFixture](apps/app-host-tests/AppHostFixture.cs), as [ApiTests](apps/app-host-tests/ApiTests.cs) does. It calls each host's `http` endpoint, and so does each health check in the AppHost, since the HTTPS development certificate isn't trusted on Linux, such as on CI's runners.
 
 ## Target environment
@@ -448,7 +448,7 @@ If you still have a `secrets/` folder, from before these folders existed, nothin
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) runs `just verify`, where `CI` is set, on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
+The [CI workflow](.github/workflows/ci.yml) runs `just repo-wire`, then `just verify`, where `CI` is set, on every pull request, and on every commit to `main`. Its result shows on the pull request as the **Verify** check.
 
 The checkout includes every commit, since the secret scan covers the whole history.
 
@@ -530,17 +530,17 @@ This is performed as a part of `CI=true just verify`.
 
 Each kind of test is an Nx target, which you run by naming the project under test, whichever project holds its tests, so `npx nx test api` runs `api-tests`. `npx nx run-many -t <target>` runs every suite of that kind. It exits zero if no project has that target, so check that a mistyped name ran what you meant.
 
-| Command                           | Runs                                                   | Checks first                                   |
-| --------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
-| `npx nx test <project>`           | Unit and component tests                               | `machine-check`                                |
-| `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests      | `machine-check`                                |
-| `npx nx component-test <project>` | A SPA's component tests, in a browser                  | `machine-check`                                |
-| `npx nx database-test <project>`  | Tests against a real database                          | `machine-check`, `session-check`               |
-| `npx nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit              | `machine-check`, `session-check`               |
-| `npx nx image-test <project>`     | Image tests                                            | `machine-check`, `session-check`               |
-| `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                         | `machine-check`                                |
-| `npx nx cross-host-test app-host` | Cross-host tests                                       | `machine-check`, `repo-check`, `session-check` |
-| `npx nx e2e <project>`            | End-to-end tests. Fails until the first of them exists | `machine-check`, `repo-check`, `session-check` |
+| Command                           | Runs                                               | Checks first                                   |
+| --------------------------------- | -------------------------------------------------- | ---------------------------------------------- |
+| `npx nx test <project>`           | Unit and component tests                           | `machine-check`                                |
+| `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests  | `machine-check`                                |
+| `npx nx component-test <project>` | A SPA's component tests, in a browser              | `machine-check`                                |
+| `npx nx database-test <project>`  | Tests against a real database                      | `machine-check`, `session-check`               |
+| `npx nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit          | `machine-check`, `session-check`               |
+| `npx nx image-test <project>`     | Image tests                                        | `machine-check`, `session-check`               |
+| `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                     | `machine-check`                                |
+| `npx nx cross-host-test app-host` | Cross-host tests                                   | `machine-check`, `repo-check`, `session-check` |
+| `npx nx e2e <project>`            | End-to-end tests, in a browser, through every host | `machine-check`, `repo-check`, `session-check` |
 
 These don't restore dependencies, or start anything. If a check fails, it names the fix, such as `just session-up`. After pulling or switching branches, run `just catchup` first. The sections below say more about each kind.
 
@@ -659,7 +659,7 @@ This is performed as a part of `CI=true just verify`, but not `just verify`, sin
 
 **Read the email that the hosts send:**
 
-While `just start` runs, every email the hosts send goes to Mailpit, which keeps it, rather than to anyone's inbox. Open the **mailpit** resource's **Inbox** link from the Aspire dashboard. Mailpit keeps nothing once the AppHost stops. The cross-host tests run a Mailpit of their own.
+While `just start` runs, every email the hosts send goes to Mailpit, which keeps it, rather than to anyone's inbox. Open the **mailpit** resource's **Inbox** link from the Aspire dashboard, which is always `http://localhost:8025`. Mailpit keeps nothing once the AppHost stops. The cross-host tests run a Mailpit of their own.
 
 **Send an email:**
 
@@ -676,7 +676,23 @@ npx nx cross-host-test app-host
 
 This is performed as a part of `CI=true just verify`, but not `just verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
 
-Its `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, such as on a CI runner, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
+The AppHost's `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
+
+Starting the AppHost another way, such as with `just start`, or the end-to-end tests, stops every other instance of it, including those of cross-host tests that are running, which then fail. The Aspire CLI, through which `dotnet run` starts the AppHost, does this. So start `just start` before the cross-host tests, rather than while they run. `CI=true just verify` runs the end-to-end tests alone, for the same reason.
+
+**Run the end-to-end tests:**
+
+```sh
+npx nx e2e web-client
+```
+
+This is performed as a part of `CI=true just verify`, but not `just verify`, since it runs every host, and a browser. Its [Playwright](https://playwright.dev/docs/intro) tests, in [apps/web-client-e2e/](apps/web-client-e2e), follow a visitor's journey through the hosts, as [sign-in.test.ts](apps/web-client-e2e/src/sign-in.test.ts) does, from the homepage, through signing in at the identity host, to the web client's landing view, reading the email from Mailpit's API. They check each page they visit with axe, through `expectNoAccessibilityViolations`. Each signs in as an email that no other test uses, so that it needn't start from an empty database.
+
+They use the system that `just start` is running, if the web client answers, and otherwise start the AppHost themselves, as `just start` does, with the same database volume, and stop it once they're done. So they run fastest beside `just start`. They find each host at the port that the AppHost fixes for it, in [system.ts](apps/web-client-e2e/src/support/system.ts): the homepage at `http://localhost:4321`, the web client at `https://localhost:7200`, and Mailpit at `http://localhost:8025`. They don't wait for the HTTPS development certificate to be trusted, since it isn't on Linux.
+
+A failed test leaves a trace in `apps/web-client-e2e/test-results/`, which `npx playwright show-trace <path>` opens, and the page as axe or the assertion saw it, in `error-context.md`. In VS Code, the **web-client-e2e: end-to-end tests** and **web-client-e2e: end-to-end tests in current file** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Playwright extension.
+
+They run in the browser that `ui`'s `browsers` target installs for the `playwright` package, so `@playwright/test` moves with it, at the same version, which [a test](tools/commands/src/playwright-version-pins.test.ts) checks.
 
 **Run the API alone:**
 

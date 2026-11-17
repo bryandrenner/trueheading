@@ -21,6 +21,9 @@ node_modules/
 # Storybook
 **/storybook-static/
 
+# Playwright
+**/test-results/
+
 # .NET
 **/bin/
 **/obj/

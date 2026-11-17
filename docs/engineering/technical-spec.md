@@ -179,6 +179,8 @@ The vision's three homes for content, each with its own tool:
 
 axe-core accessibility checks run at three levels: in stories, in component tests, and in end-to-end tests.
 
+End-to-end tests are in a project of their own, `web-client-e2e`. Playwright's `webServer` starts the AppHost, or reuses the one that `just start` is running, and the tests find each host at the port that the AppHost fixes for it, and read email through Mailpit's API. They run alone in `CI=true just verify`, since starting the AppHost through the Aspire CLI stops every other instance of it, including the cross-host tests'.
+
 Astro pages and components are tested in Vitest by rendering them to HTML with Astro's container API, and querying the result with jsdom. The container API is still marked experimental, so an Astro upgrade may change it; only tests depend on it.
 
 A deployable's image is tested by running it with the Podman CLI, from Vitest, and checking what it serves over HTTP, such as its security headers.

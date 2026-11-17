@@ -1,0 +1,9 @@
+{
+  // Only for type-checking. Playwright compiles the tests itself, and ignores this file.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["*.ts", "src/**/*.ts"]
+}

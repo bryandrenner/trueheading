@@ -5,6 +5,10 @@
   "targets": {
     "clean": {},
     "debug": {},
+    "e2e": {
+      "executor": "nx:noop",
+      "dependsOn": [{ "projects": ["web-client-e2e"], "target": "e2e" }]
+    },
     "image-test": {
       "executor": "nx:noop",
       "dependsOn": [

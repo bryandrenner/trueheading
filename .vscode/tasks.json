@@ -10,6 +10,12 @@
       "problemMatcher": []
     },
     {
+      "label": "app-host: build",
+      "type": "shell",
+      "command": "npx nx build app-host --no-tui",
+      "problemMatcher": []
+    },
+    {
       "label": "db-migrator: package",
       "type": "shell",
       "command": "npx nx package db-migrator --no-tui",

@@ -50,7 +50,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                    | Contributing developers            | 24         |
 | 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                   | Visitors                           | 25, 26a    |
 | 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                          | Visitors                           | 26b        |
-| 28  | [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
+| 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                      | Contributing developers            | 27         |
 | 29  | [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
 | 30  | [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
 | 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
@@ -102,16 +102,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 28. Test the sign-in journey end to end
 
-As a contributing developer, I want a Playwright test, with accessibility checks, of signing in to the web client, so that I have an end-to-end example to copy, and a break anywhere in the path fails CI.
-
-Acceptance:
-
-- A Playwright test opens the homepage, then the web client, continues with a new email, reads the link from Mailpit's API, follows it, and sees the landing view. A second case signs in with the code. `@axe-core/playwright` reports no violations on any page it visits.
-- It runs against the locally started system in `CI=true just verify` and in CI.
-
-Notes:
-
-- Each later story extends its journey, so it's what keeps the demo working as the product grows.
+✅ Done: [`apps/web-client-e2e`](../apps/web-client-e2e) holds Playwright tests, run by `npx nx e2e web-client`, in `CI=true just verify`, and in CI. [`sign-in.test.ts`](../apps/web-client-e2e/src/sign-in.test.ts) opens the homepage, then the web client, continues with a new email, reads the email through Mailpit's API, and signs in with its link in one case, and its code in the other, checking each page with `@axe-core/playwright`, which skips the elements that React Aria leaves in its live region for 7 seconds after announcing, labelled by a button that may be gone. Playwright's `webServer` reuses the system that `just start` is running, or starts the AppHost, and the AppHost now fixes the homepage's port, 4321, and Mailpit's, 8025, as it does the hosts'. Starting the AppHost through the Aspire CLI stops each other instance, including the cross-host tests', so the end-to-end tests run alone. CI now runs `just repo-wire` first, as a workstation does, so that .NET trusts the HTTPS development certificate, since story 27's cross-host test of signing in failed in CI, with the BFF refusing the identity host's certificate. CI's job may take 25 minutes.
 
 #### 29. Call the API as the signed-in user
 

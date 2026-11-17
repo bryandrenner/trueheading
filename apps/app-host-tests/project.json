@@ -6,15 +6,11 @@
     "cross-host-test": {
       "dependsOn": [
         "build",
-        "dev-cert",
+        { "projects": ["app-host"], "target": "dev-cert" },
         { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "repo-check" },
         { "projects": ["commands"], "target": "session-check" }
       ]
-    },
-    "dev-cert": {
-      "command": "dotnet dev-certs https",
-      "cache": false
     }
   }
 }

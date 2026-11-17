@@ -23,12 +23,13 @@ var identityDatabase = postgres.AddDatabase(
 // Every email that a host sends locally goes to Mailpit, which keeps it, rather than to
 // anyone's inbox. The dashboard links to its inbox, to read what was sent. It's pinned by
 // tag and digest, as in the email library's SMTP tests, so update them together. See
-// "Read the email that the hosts send", in CONTRIBUTING.md.
+// "Read the email that the hosts send", in CONTRIBUTING.md. Its inbox and API are at a
+// fixed port, its own default, where the end-to-end tests read the email.
 var mailpit = builder
     .AddContainer("mailpit", "axllent/mailpit", "v1.33.0")
     .WithImageRegistry("docker.io")
     .WithImageSHA256("9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231")
-    .WithHttpEndpoint(targetPort: 8025, name: "http")
+    .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "http")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp")
     .WithUrlForEndpoint("http", url => url.DisplayText = "Inbox")
     .WithUrlForEndpoint("smtp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
@@ -134,10 +135,12 @@ identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
 // The `dev` script passes `--ignore-lock`, because when Astro detects an AI
 // agent, `astro dev` otherwise starts the server in the background and exits,
 // leaving it outside the AppHost's control.
+//
+// It's at a fixed port, Astro's default, where the end-to-end tests open the homepage.
 builder
     .AddJavaScriptApp("public-website", "../public-website")
     .WithNpm(install: false)
-    .WithHttpEndpoint(env: "PORT");
+    .WithHttpEndpoint(port: 4321, env: "PORT");
 
 // The browser goes through the BFF, whose address the dashboard shows, so that the
 // BFF's headers and cookies apply. It forwards to this, which isn't for opening itself,

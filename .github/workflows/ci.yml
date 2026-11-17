@@ -20,7 +20,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +39,12 @@ jobs:
       # job ends.
       - name: Record network changes
         run: ip -ts monitor link address route > "$RUNNER_TEMP/network-changes.log" 2>&1 &
+
+      # As on a workstation. On Linux, it trusts the HTTPS development certificate
+      # for .NET, so that the BFF can reach the identity host's `https` endpoint.
+      # It only warns that OpenSSL doesn't trust it, which needs root.
+      - name: Wire the repository
+        run: just repo-wire
 
       - name: Run all checks
         run: just verify

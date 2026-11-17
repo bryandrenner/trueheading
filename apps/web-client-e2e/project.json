@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web-client-e2e",
+  "implicitDependencies": ["app-host"],
+  "targets": {
+    "clean": {},
+    "e2e": {
+      "command": "playwright test",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": [
+        { "projects": ["app-host"], "target": "build" },
+        { "projects": ["app-host"], "target": "dev-cert" },
+        { "projects": ["ui"], "target": "browsers" },
+        { "projects": ["commands"], "target": "machine-check" },
+        { "projects": ["commands"], "target": "repo-check" },
+        { "projects": ["commands"], "target": "session-check" }
+      ],
+      "cache": false,
+      "parallelism": false
+    },
+    "typecheck": {
+      "command": "tsc --project tsconfig.json",
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}

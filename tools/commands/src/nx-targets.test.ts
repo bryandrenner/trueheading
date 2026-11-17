@@ -207,6 +207,7 @@ describe('testing', () => {
     ['spa-hosting', 'test', 'spa-hosting-tests'],
     ['web-client', 'test', 'web-client-tests'],
     ['web-client', 'image-test', 'web-client-image-tests'],
+    ['web-client', 'e2e', 'web-client-e2e'],
   ])('%s has a %s that delegates to %s', (project, name, suite) => {
     expect(target(project, name)).toEqual({
       executor: 'nx:noop',
@@ -241,6 +242,7 @@ describe('testing', () => {
     ['web-client-spa', 'test', ['machine-check']],
     ['public-website', 'smoke-test', ['machine-check']],
     ['public-website', 'test', ['machine-check']],
+    ['web-client-e2e', 'e2e', ['machine-check', 'repo-check', 'session-check']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
     expect(target(project, name).dependsOn).toEqual(
       expect.arrayContaining(checks(...needed)),
@@ -262,6 +264,42 @@ describe('testing', () => {
       })
     },
   )
+
+  // Each starts the AppHost, and needs its HTTPS development certificate.
+  it.each([
+    ['app-host-tests', 'cross-host-test'],
+    ['web-client-e2e', 'e2e'],
+  ])('%s creates the certificate before its %s', (project, name) => {
+    expect(target(project, name).dependsOn).toContainEqual({
+      projects: ['app-host'],
+      target: 'dev-cert',
+    })
+  })
+
+  // So that it runs the AppHost that it tests, and its browser is there.
+  it('builds the AppHost, and installs the browser, before the end-to-end tests', () => {
+    expect(target('web-client-e2e', 'e2e').dependsOn).toEqual(
+      expect.arrayContaining([
+        { projects: ['app-host'], target: 'build' },
+        { projects: ['ui'], target: 'browsers' },
+      ]),
+    )
+  })
+
+  // Starting the AppHost through the Aspire CLI stops each other instance of it,
+  // including the cross-host tests', so nothing may run beside it.
+  it('runs the end-to-end tests alone', () => {
+    expect(
+      (target('web-client-e2e', 'e2e') as Target & { parallelism?: boolean })
+        .parallelism,
+    ).toBe(false)
+  })
+
+  it('runs the end-to-end tests only with everything else', () => {
+    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
+
+    expect(justfile).toMatch(/^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\be2e\b/m)
+  })
 
   it('runs the browser tests only with everything else', () => {
     const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
@@ -409,6 +447,7 @@ describe('the clean target', () => {
     'dist/index.html',
     'obj/project.assets.json',
     'storybook-static/index.html',
+    'test-results/trace.zip',
     'node_modules/.astro/cache',
     'node_modules/.vite/cache',
     'node_modules/.vite-temp/cache',

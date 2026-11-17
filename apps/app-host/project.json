@@ -10,6 +10,10 @@
       ]
     },
     "debug": {},
+    "dev-cert": {
+      "command": "dotnet dev-certs https",
+      "cache": false
+    },
     "start": {
       "command": "dotnet watch",
       "options": {
