@@ -20,6 +20,15 @@
   <PropertyGroup>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
+  <!--
+    The Web SDK sees the sign-in email's `.razor` file and references Blazor's
+    browser scripts, at the version that the building SDK bundles, so the lock file
+    would change with each SDK patch, and CI's locked restore would fail. The host
+    renders emails on the server and serves no Blazor pages, so it doesn't need them.
+  -->
+  <PropertyGroup>
+    <RequiresAspNetWebAssets>false</RequiresAspNetWebAssets>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="OpenIddict.AspNetCore" />
