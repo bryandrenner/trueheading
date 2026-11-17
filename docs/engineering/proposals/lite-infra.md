@@ -509,7 +509,7 @@ Each changeset updates what it changes, as [AGENTS.md](../../../AGENTS.md) requi
   | Hetzner, Scaleway, Cloudflare    | Proprietary services                     | Any Debian VPS with cloud-init, S3 API, and DNS host |
   | Traefik (MIT), Ansible (GPL-3.0) | Single vendors: Traefik Labs, Red Hat    | Caddy; shell scripts                                 |
 
-- **["Every story"](../../upcoming-stories.md#every-story):** "Defines infrastructure only in OpenTofu" gains Ansible for what runs on a lite server. A story that adds infrastructure adds it to both strategies. Stories 18 to 20 and 25 to 27 gain lite's acceptance.
+- **[Sign-up and BusinessItems (live)](../../upcoming-epics.md#sign-up-and-businessitems-live):** its rule that infrastructure is defined only in OpenTofu gains Ansible for what runs on a lite server. A story that adds infrastructure adds it to both strategies. Stories 18 to 20 and 25 to 27 gain lite's acceptance.
 - **[Epics](../../upcoming-epics.md):** "A merge to `main` reaches `dev`" becomes `devlite` until the rename.
 - **[Account split plan](account-split-plan.md):** its rules still bind `dev`. Its references to `deploy.yml` and to folder paths change.
 - **[CONTRIBUTING.md](../../../CONTRIBUTING.md):** Instances, Target environment, Continuous integration, the codebase tour, and Secrets.

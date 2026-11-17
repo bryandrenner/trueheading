@@ -1,28 +1,22 @@
 # Upcoming epics
 
-A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product/product-vision.md) and the [technical spec](engineering/technical-spec.md). The immediate epics are planned in detail. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
+A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product/product-vision.md) and the [technical spec](engineering/technical-spec.md). The immediate epics are planned in detail, and end with a demo of the product's core, running on a contributor's workstation. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
 
 - [How to read this document](#how-to-read-this-document)
 - [The sequence](#the-sequence)
 - [Walking skeleton](#walking-skeleton)
+- [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
   - [Goal](#goal)
   - [Outcomes](#outcomes)
-  - [Scope](#scope)
+  - [Decisions](#decisions)
   - [Out of scope](#out-of-scope)
-  - [Suggested changesets](#suggested-changesets)
   - [Done when](#done-when)
-- [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
+- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
   - [Goal](#goal-1)
   - [Outcomes](#outcomes-1)
-  - [Decisions](#decisions)
+  - [Decisions](#decisions-1)
   - [Out of scope](#out-of-scope-1)
   - [Done when](#done-when-1)
-- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
-  - [Goal](#goal-2)
-  - [Outcomes](#outcomes-2)
-  - [Decisions](#decisions-1)
-  - [Out of scope](#out-of-scope-2)
-  - [Done when](#done-when-2)
 - [Later epics](#later-epics)
   - [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)
   - [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
@@ -42,7 +36,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 ## How to read this document
 
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
-- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` stays deployable throughout, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
+- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `just start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
 - Every epic keeps two promises from the walking skeleton on:
   - `just start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
@@ -51,14 +45,15 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
-  - **Local, then live.** The product's core is built and tried under `just start` before it's deployed, so that its design settles before it carries the cost of new hosts, email delivery, and their secrets. Its live epic then takes it to `dev` all at once.
+  - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `just start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
+    - While the local epics run, the deploy workflow stays off, and `dev` can stay [torn down](engineering/how-tos/infrastructure.md#tearing-down). From [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host, which isn't deployed, so keeping the API rolling out would take the infrastructure work that the live epic does properly.
 
 ## The sequence
 
-1. [Walking skeleton](#walking-skeleton) — immediate
+1. [Walking skeleton](#walking-skeleton) — done
 2. [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local) — immediate
-3. [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local) — immediate
-4. [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)
+3. [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local) — immediate, ending with the local demo
+4. [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
 5. [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
 6. [Account security](#account-security)
 7. [Events, audit, and background work](#events-audit-and-background-work)
@@ -72,131 +67,17 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 15. [Consent and product analytics](#consent-and-product-analytics)
 16. [Launch readiness](#launch-readiness)
 
-The first five are firm. From the sixth on, the order is a suggestion, limited only by the dependencies noted under each epic.
+The first five are firm, and nothing that needs a cloud account comes before the fourth. From the sixth on, the order is a suggestion, limited only by the dependencies noted under each epic.
 
 ## Walking skeleton
 
-### Goal
+✅ Done: a thin slice through every layer of the stack, with no product features, so that the first feature's pull request is about the feature, not about plumbing.
 
-A thin slice through every layer of the stack, running locally under `just start`, with the homepage, the API, and its migrations built and deployed by CI on every merge to `main`, and the homepage live at `b2cstarter.drenner.tech`. It ships no product features. Its job is to make the first feature's pull request about the feature, not about plumbing.
+- `just start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
+- `just verify` and `CI=true just verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
+- `dev`, on AWS and defined in OpenTofu, serves the placeholder homepage at `b2cstarter.drenner.tech`, and runs the API, which the deploy workflow migrates and rolls out from `main`.
 
-Why first:
-
-- The vision promises that "the first commit deploys" (see [Build and quality tooling](product/product-vision.md#build-and-quality-tooling)). Every later epic needs the workspace, the hosts, the test harnesses, the pipeline, and the infrastructure, and they're cheapest to set up while nothing depends on them yet.
-- It tests the riskiest technical choices early, while they're still cheap to reverse. An example is the young `@nx/dotnet` plugin (see [Workspace and build](engineering/technical-spec.md#workspace-and-build)).
-
-Why visible early: the first deployment ships the simplest deployable, a placeholder homepage for the public website. It needs no database and no .NET host, so the pipeline, DNS, and infrastructure are proven before the API and web client depend on them. The homepage belongs at the apex domain anyway (see [Hostnames](engineering/technical-spec.md#conventions-at-one-way-doors)).
-
-Why it stops short of publishing the web client: sign-up is the product's first real feature, and its epics need the web client running locally, not deployed. Publishing the web client moves to [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live), and observability and the rest of the supply chain to the [fast-follow](#walking-skeleton-fast-follow), so that sign-up starts sooner.
-
-### Outcomes
-
-What each consumer can do once the epic is done.
-
-Contributors, human or agent:
-
-- After cloning, follow the one-time setup in [CONTRIBUTING.md](../CONTRIBUTING.md), then run `just start` to start everything locally: PostgreSQL, the DB migrator, the API, the web client's BFF and its Vite dev server, the public website's Astro dev server, and the Aspire dashboard.
-- Open the web client's placeholder page, which the SPA fills with content from the API, through the BFF, using the generated API client.
-- Run the quick checks with `just verify`, and all checks with `CI=true just verify`. Both go through Nx, the same way locally and in CI.
-- Debug each host and each test suite, and run a single focused test, from VS Code.
-- Copy a working example of each test level when writing new tests, other than end to end, which arrives with sign-in.
-- Find the product and engineering docs from an agent instruction file that points to them (see [Agent-readiness](product/product-vision.md#agent-readiness)).
-
-Operators:
-
-- A merge to `main` builds one image per deployed deployable, tagged with the commit's full SHA. It runs migrations, and rolls out the homepage and the API to the `dev` environment, with no manual steps.
-- The infrastructure is defined in OpenTofu, and can be rebuilt from a documented bootstrap.
-
-Visitors:
-
-- `b2cstarter.drenner.tech` shows a placeholder homepage.
-
-### Scope
-
-Workspace and build (see [Workspace and build](engineering/technical-spec.md#workspace-and-build) and [Static analysis and formatting](engineering/technical-spec.md#static-analysis-and-formatting)):
-
-- A `.slnx` solution with Central Package Management, NuGet lock files, and `Directory.Build.props` setting compiler strictness: `Nullable`, `AnalysisLevel` set to `latest-recommended`, `EnforceCodeStyleInBuild`, and warnings as errors in CI.
-- Nx with the `@nx/dotnet` plugin, over npm workspaces. `just verify` delegates to Nx targets, and `just start` runs the Aspire AppHost.
-- Projects named per the [naming convention](engineering/technical-spec.md#conventions-at-one-way-doors), such as the `B2cStarter.Api` namespace.
-- CSharpier added to lint-staged. The ESLint plugins for React hooks, JSX accessibility, and TanStack Query.
-- VS Code launch and task configurations for each host, each test suite, and the focused test.
-
-Hosts and libraries (see [Deployables](engineering/technical-spec.md#deployables)):
-
-- The **public website**, as a placeholder: one Astro page with the product's name, served from the unprivileged nginx image.
-- `service-defaults`: OpenTelemetry, health checks (`/health` and `/alive`), HTTP resilience, problem details with a stable `code` and a `traceId`, an injected `TimeProvider`, options validated at startup, and restrictive security headers.
-- The **API**: Minimal APIs with route groups and `TypedResults`. The `public` and `internal` OpenAPI documents are generated at build time and committed. One placeholder internal operation gives the web client something to call; the authenticated landing view replaces it. The health check covers the database.
-- The **DB migrator**: a .NET worker that applies EF Core migrations, then exits. Its first migration adds the data protection key table (`PersistKeysToDbContext`), which every cookie-issuing host needs once it runs as more than one instance.
-- The **web client**, locally: the ASP.NET Core BFF, serving the SPA's production build and forwarding API calls with YARP, with antiforgery in place. The SPA uses React with React Compiler, Vite, TanStack Router and Query, Tailwind CSS, and FormatJS messages with English `defaultMessage`s.
-- `ui`: design tokens, one shadcn/ui component on the React Aria base, and Storybook.
-- `api-client`: generated from the internal OpenAPI document, so a change to the API's contract fails typechecking.
-
-Local environment (see [Containers and local environment](engineering/technical-spec.md#containers-and-local-environment)):
-
-- The Aspire AppHost, started by `just start`. Each changeset that adds a host registers it there.
-
-Testing (see [Testing](engineering/technical-spec.md#testing)), with one working example at each level:
-
-- .NET: a unit test, a component test with `WebApplicationFactory` and Testcontainers PostgreSQL, and a cross-host test with `Aspire.Hosting.Testing`. Coverage through coverlet.
-- JavaScript: a Vitest unit test, a Vitest browser-mode component test, and a Storybook story run as a test with `addon-a11y`.
-
-Delivery (see [Infrastructure and delivery](engineering/technical-spec.md#infrastructure-and-delivery)):
-
-- GitHub Actions workflows that only call Nx targets, with actions pinned by commit SHA and AWS access through OIDC federation.
-- On pull requests: the quick and slow checks, gitleaks, and OSV-Scanner.
-- On `main`: build the images, push them to ECR with immutable tags, then deploy: register the task definitions, run the DB migrator, update the services, wait until they're stable, and request the homepage as a smoke test.
-
-Infrastructure (OpenTofu):
-
-- A bootstrap for the state backend (S3 with native locking and client-side state encryption) and for the GitHub OIDC role.
-- DNS: a Route 53 hosted zone for `b2cstarter.drenner.tech`, delegated from Cloudflare, where `drenner.tech` lives. After the first apply creates the zone, add its four name servers as `NS` records for `b2cstarter` in Cloudflare. It's a one-time manual step, documented in the bootstrap. ACM certificates are then validated through Route 53.
-- One deployed environment, `dev`, in its own AWS account: VPC, ECS on Fargate, ECR, ALB with host-based routing, RDS for PostgreSQL, Secrets Manager, and ACM. The base domain is an OpenTofu variable, so a product org substitutes its own. Later environments get their own accounts, state, and domains (see [Environments](engineering/technical-spec.md#infrastructure-and-delivery)).
-- AWS WAF with a per-IP rate-based rule. It's `[mvp-non-deferrable]` in the vision (see [Abuse protection](product/product-vision.md#abuse-protection)), and cheapest to add with the load balancer.
-
-Docs (see [Contributor docs](product/product-vision.md#contributor-docs)):
-
-- `CONTRIBUTING.md` grows with each changeset: setup, commands, the deployables, the instances, and a codebase tour.
-- An agent instruction file that points to the docs rather than duplicating them.
-
-### Out of scope
-
-| Left out                                                                 | Arrives with                                                                                                             |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| The identity host, sign-in, and authenticated routes                     | [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)                                              |
-| Tenancy: `team_id`, named query filters, row-level security              | [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local), with the first tenant-owned tables          |
-| The DB seeder and demo data                                              | [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local). Until users exist, there's nothing to seed. |
-| End-to-end tests with Playwright                                         | [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local), as the test of the sign-in journey          |
-| Publishing the web client at `app.`, and the homepage's link to it       | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)                                                      |
-| Observability in `dev`: the collector sidecar and the Grafana stack      | [Walking skeleton fast-follow](#walking-skeleton-fast-follow)                                                            |
-| Renovate, and oasdiff's check of the `public` document                   | [Walking skeleton fast-follow](#walking-skeleton-fast-follow)                                                            |
-| Proving the system from a fresh clone, and rebuilding `dev` from scratch | [Walking skeleton fast-follow](#walking-skeleton-fast-follow)                                                            |
-| The worker                                                               | [Events, audit, and background work](#events-audit-and-background-work)                                                  |
-| The staff console                                                        | [Staff console](#staff-console)                                                                                          |
-| The public website's content: pages, legal text, help center             | [Public website and help center](#public-website-and-help-center)                                                        |
-| Weblate                                                                  | [Localization](#localization)                                                                                            |
-| Cookie consent and PostHog                                               | [Consent and product analytics](#consent-and-product-analytics)                                                          |
-| A production environment                                                 | [Launch readiness](#launch-readiness)                                                                                    |
-| Visual regression screenshots                                            | The first real UI                                                                                                        |
-| Error tracking                                                           | After the MVP, per the technical spec                                                                                    |
-
-### Suggested changesets
-
-Each is atomic and verified, and leaves `main` deployable once deployment exists. `CONTRIBUTING.md` is updated in each one, rather than at the end. [Upcoming stories](upcoming-stories.md#walking-skeleton) breaks these into stories, and notes where it departs from them.
-
-1. **Workspace and CI.** The .NET solution and its strictness settings, CSharpier, Nx targets behind `just verify` and `CI=true just verify`, and a CI workflow that runs them.
-2. **Placeholder homepage and local orchestration.** The public website's placeholder page and its image, the Aspire AppHost, and `just start`.
-3. **First deployment.** The infrastructure bootstrap, the Route 53 zone delegated from Cloudflare, the `dev` environment, and the deploy workflow. Ends with the placeholder homepage live at `b2cstarter.drenner.tech`.
-4. **API and service defaults,** with unit, component, and cross-host tests, and the VS Code configurations.
-5. **Database.** RDS, the DB migrator, and the data protection key migration, run before each rollout.
-6. **Web client, locally.** The BFF, the SPA, `ui` with Storybook, and `api-client`, and the JavaScript test levels.
-7. **Agent instruction file.**
-
-### Done when
-
-- `just start` serves the web client's placeholder page, filled with the API's content through the BFF, and the Aspire dashboard shows the page load as one trace across the BFF and the API.
-- A merge to `main` migrates `dev`'s database and rolls out the homepage and the API, with no manual steps, and the smoke test passes.
-- `b2cstarter.drenner.tech` serves the placeholder homepage over HTTPS.
-- All checks pass in CI, with warnings treated as errors.
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#walking-skeleton-fast-follow).
 
 ## Sign-up, sign-in, and tenancy (local)
 
@@ -225,17 +106,13 @@ Contributing developers, human or agent:
 - Copy a working example of an authenticated operation, a permission decided by the one policy check, and a team-owned table, with tests that prove one team can't see another's data.
 - Run a Playwright test of the sign-up journey, with accessibility checks, and copy it.
 
-Operators:
-
-- `main` stays deployable. Each merge still migrates `dev`'s databases and rolls out the homepage and the API. The identity host's image is built, tested, and scanned in CI, but not rolled out.
-
 ### Decisions
 
 Each story records the decisions it implements in the [technical spec](engineering/technical-spec.md) or the [vision](product/product-vision.md).
 
 - **Identity proves the email; the product provisions the user.** The identity host owns sign-in: proving the email, bot protection, disposable-email blocking, and OIDC. On first sign-in, the web client's join step collects the display name, the age attestation, and the terms acceptance, and the API then creates the user, their personal team, and their owner membership in one transaction, keyed by the OIDC `sub`.
   - Why: the identity host stays the boundary for swapping in an external identity provider, and the same step asks again whenever the terms change.
-- **Identity's data has its own database,** on the same PostgreSQL server, with its own context in `libs/identity-database`, migrated by the same DB migrator. Product users refer to identities by `sub`, with no foreign key across the two. The product database holds no credentials.
+- **Identity's data has its own database,** on the same PostgreSQL server, with its own context in `libs/identity-store`, migrated by the same DB migrator. Product users refer to identities by `sub`, with no foreign key across the two. The product database holds no credentials.
 - **Identity's UI is React,** per the spec, built from `ui`, and served by the identity host as the BFF serves the web client's SPA.
 - **One flow for sign-up and sign-in.** A single "Continue with email" form, which responds the same way, and in the same time, whether or not the email is known.
 - **The email holds a link and a 6-digit code.** Each is single-use, expires after 15 minutes, and is superseded by a newer email. Wrong codes are limited. The link signs in the browser that opens it; the code signs in the browser where it's typed.
@@ -250,6 +127,7 @@ Each story records the decisions it implements in the [technical spec](engineeri
 | Left out                                                                      | Arrives with                                                            |
 | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Deploying the identity host and the web client, and sending email through SES | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
+| Bot protection and disposable-email blocking on the email form                | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
 | MFA, Google sign-in, changing the verified email, and the new-device email    | [Account security](#account-security)                                   |
 | Account settings, starting with changing the display name                     | [Account security](#account-security)                                   |
 | Sending email through the outbox, and auditing signups                        | [Events, audit, and background work](#events-audit-and-background-work) |
@@ -265,10 +143,8 @@ Each story records the decisions it implements in the [technical spec](engineeri
 - After `just start`, a person signs up at the web client with a new email, using either the link or the code from Mailpit, joins, and sees the landing view greet them by name. They sign out, sign in again, and aren't asked to join again.
 - Each signup has its age attestation and its terms and privacy acceptance recorded, with their versions.
 - The isolation tests pass: one team's user can't read another team's rows, even with the API's query filters turned off.
-- A bot without a solved challenge, and an address on the disposable-email list, get no email.
 - After `just db-reset`, each demo user can sign in through Mailpit.
 - The Playwright test of the sign-up journey passes in `CI=true just verify` and in CI.
-- Each merge to `main` along the way rolled out to `dev`.
 
 ## The BusinessItem exemplar (local)
 
@@ -277,6 +153,8 @@ Each story records the decisions it implements in the [technical spec](engineeri
 A signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase gains its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document.
 
 Why now: every later business entity copies it, and it exercises tenancy, validation, concurrency, paging, and soft delete end to end, before more features depend on them.
+
+It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `just start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since each of those waits for the [live epic](#sign-up-and-businessitems-live).
 
 [Upcoming stories](upcoming-stories.md#the-businessitem-exemplar-local) breaks the epic into stories.
 
@@ -291,8 +169,9 @@ Users:
 
 Contributing developers, human or agent:
 
-- Follow a recipe to add a business entity, including its demo data and its tests at each level.
+- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `just db-reset`.
 - Sign in as a demo user who already has BusinessItems, including drafts and trashed items.
+- Follow a recipe to add a business entity, including its demo data and its tests at each level.
 
 ### Decisions
 
@@ -320,8 +199,9 @@ Contributing developers, human or agent:
 - A demo user adds, lists, edits, deletes, and restores BusinessItems at the locally started web client, and meets every `[mvp]` validation rule in the vision as an error by its field.
 - Two browsers editing the same item produce the conflict message, and both of its choices work.
 - The BusinessItem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
-- Someone who didn't write the recipe adds a throwaway entity by following it.
 - The Playwright journey covers BusinessItems, and passes in `CI=true just verify` and in CI.
+- Someone who didn't write `CONTRIBUTING.md` follows it from a fresh clone, on a clean workstation, to the demo.
+- Someone who didn't write the recipe adds a throwaway entity by following it.
 
 ## Later epics
 
@@ -331,6 +211,8 @@ Sketches only. Each will be planned in detail when it's next.
 
 People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tech`. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test.
 
+- **Resume rollouts.** Bring `dev` back, if it was torn down, and turn the deploy workflow back on, once `dev` can run what `main`'s hosts need to start, such as the identity host, which the API validates tokens against. The first rollout migrates `dev`'s databases with everything the local epics added.
+- **Follow the rules for infrastructure again.** The local epics' stories added none, so these come back into each story's checklist: infrastructure is defined only in OpenTofu, other than what the [bootstrap](engineering/how-tos/bootstrap.md) creates by hand, so that applying twice changes nothing the second time; deployed secrets are in Secrets Manager; a new deployable's image is tagged with the full commit SHA, scanned, and rolled out; and until `dev` has its own AWS account, the [account split plan's rules](engineering/proposals/account-split-plan.md#rules-until-the-split) hold.
 - **Publish the web client.**
   - The BFF's image includes the SPA's production build. The deploy workflow rolls it out, and the ALB routes `app.` to it. Its infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module.
   - It runs as two tasks. An antiforgery token or session cookie issued by one is accepted by the other, because the data protection keys are shared through PostgreSQL. The BFF connects as a role of its own, created as [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs) creates the API's and the identity host's, with only what it needs.
@@ -343,9 +225,14 @@ People sign up, sign in, and manage BusinessItems at `app.b2cstarter.drenner.tec
   - `SignIn__PublicUrl`, which sign-in links point to, is `https://auth.` and the base domain, and `Email__SenderAddress` an address at the base domain that SES has verified.
   - The web client is registered as its OIDC client through `OidcClients__web-client__…` settings, with redirect URIs derived from the base domain, and its secret in Secrets Manager.
   - Its task definition sets `initProcessEnabled`, as the other hosts' then do too (see [debt](engineering/debt.md)).
+- **Turn away bots and disposable email before sending any,** so that the public sign-in form costs neither deliverability nor fake users (see [Abuse protection](product/product-vision.md#abuse-protection)).
+  - The email form carries an ALTCHA proof-of-work challenge, behind `IBotChallenge`, which the identity host verifies before it sends any email. It shows no puzzle, makes no third-party request, and works with a keyboard and a screen reader.
+  - An address on the `disposable-email-domains` list can't be used, and gets no email. Blocking is on by default, and configurable. The challenge's difficulty and the blocking are options, validated at startup.
+  - Check both in `EmailSignInEndpoints.RequestEmailAsync`, before `EmailSignIn.RequestAsync`, so that neither counts towards the address's limit. A blocked domain answers with a field error on `email`, which the sign-in page shows as it shows an invalid address.
+  - Component tests cover a missing challenge, a wrong one, and a blocked domain. They lower the challenge's difficulty, rather than turning it off, so the real path stays tested, and the end-to-end journey solves it as a browser would.
 - **Send email through SES:** a domain identity for the base domain, with DKIM, SPF, and DMARC records in Route 53, and SMTP credentials in Secrets Manager. Leaving SES's sandbox is a request to AWS that can take days, so file it at the start of the epic. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`.
 - **Check the edge's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
-- **Prove each rollout end to end.** The Playwright test runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
+- **Prove each rollout end to end.** The Playwright test's base URLs, and how it reads email, become configurable, so that the same test runs against the local system and against `dev`. It runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
 - `[question]` How the smoke test receives its email in `dev`. Candidates: SES receiving mail for a test subdomain into S3, or a dedicated test mailbox.
 - `[question]` Whether `dev` seeds demo data. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
@@ -353,7 +240,7 @@ Depends on both local epics.
 
 ### Walking skeleton fast-follow
 
-The walking skeleton's remaining work. Nothing in the epics before it depends on it, so it can also run alongside them.
+The walking skeleton's remaining work. Nothing before it depends on it, and the local demo needs none of it, so it comes after the demo. It can run alongside the live epic.
 
 - **Run the Grafana stack in `dev`.**
   - Loki, Tempo, and Mimir run in monolithic mode on the ECS cluster from their upstream images, storing their data in S3, behind an OpenTelemetry Collector gateway that receives OTLP. Retention is set, and S3 lifecycle rules match it.
@@ -367,7 +254,8 @@ The walking skeleton's remaining work. Nothing in the epics before it depends on
 - **Keep dependencies current.**
   - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
   - Updates are grouped per ecosystem, majors arrive in dedicated pull requests, and Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`. The [version constraints](engineering/technical-spec.md#version-policy) hold. CI validates Renovate's configuration.
-- **Prove the system from a fresh clone.** Someone who didn't write the docs follows `CONTRIBUTING.md` on a clean machine to a running local system, and every gap they find is fixed. `dev` is destroyed and rebuilt from the documented bootstrap, while it holds nothing worth keeping.
+- **Catch visual regressions** with Vitest browser-mode screenshots of the UI that the local epics built (see [Testing](engineering/technical-spec.md#testing)).
+- **Rebuild `dev` from scratch.** `dev` is destroyed and rebuilt from the documented bootstrap, while it holds nothing worth keeping.
 - `[question]` **Renaming after duplicating.** How a product org replaces the names (namespaces, image prefixes, the base domain) after duplicating the repository: documented steps, or a script. Not blocking.
 
 ### Account security
