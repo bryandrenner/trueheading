@@ -8,6 +8,8 @@
 set -euo pipefail
 
 readonly SETUP_LOG=/tmp/cloud-setup.log
+# Where cloud-setup.sh installs TFLint's plugins.
+readonly TFLINT_PLUGINS=/root/.cache/b2c-starter/tflint-plugins
 readonly DOCKERD_LOG=/tmp/dockerd.log
 readonly DOCKERD_ATTEMPTS=3
 readonly DOCKER_WAIT_SECONDS=90
@@ -33,21 +35,30 @@ main() {
 }
 
 # Whether machine-check, under mise's environment, finds every pinned tool
-# installed, and the setup's `podman` link is the one it makes now, which
-# machine-check doesn't look at, since it's particular to cloud sessions. It
-# avoids `mise exec`, which would install a missing tool without the lockfile.
+# installed, the setup's `podman` link is the one it makes now, and TFLint's AWS
+# ruleset is installed at the version infra/.tflint.hcl pins, none of which
+# machine-check looks at, since they're particular to cloud sessions. It avoids
+# `mise exec`, which would install a missing tool without the lockfile.
 provisioned() {
   command -v mise >/dev/null &&
     mise trust --quiet &&
     (eval "$(mise env --shell bash)" && node tools/commands/src/machine-check.ts --quiet) >/dev/null 2>&1 &&
-    [[ $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]]
+    [[ $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]] &&
+    [[ -x $TFLINT_PLUGINS/github.com/terraform-linters/tflint-ruleset-aws/$(tflint_aws_ruleset_version)/tflint-ruleset-aws ]]
+}
+
+# The AWS ruleset's version, in its `plugin "aws"` block, as cloud-setup.sh reads it.
+tflint_aws_ruleset_version() {
+  sed -n '/^plugin "aws"/,/^}/s/^ *version *= *"\(.*\)"/\1/p' infra/.tflint.hcl
 }
 
 # This shell, and every command the session runs later, through the file that
 # Claude Code sources before each, gets the pinned tools, and node_modules/.bin,
-# on the PATH, rather than the image's own Node.
+# on the PATH, rather than the image's own Node, and the `tflint` target gets the
+# plugins that cloud-setup.sh installed.
 use_mise_environment() {
-  local -r environment=$(mise env --shell bash)
+  local -r environment="$(mise env --shell bash)
+export TFLINT_PLUGIN_CACHE=$TFLINT_PLUGINS"
   eval "$environment"
   if [[ -n ${CLAUDE_ENV_FILE:-} ]]; then
     echo "$environment" >>"$CLAUDE_ENV_FILE"

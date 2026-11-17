@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createServer } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
@@ -12,6 +13,27 @@ export interface RunningContainer {
   processUsers(): Promise<string[]>
   /** Stops and removes the container. */
   stop(): Promise<void>
+}
+
+/**
+ * Whether this host's kernel supports IPv6 at all, which the website's nginx needs, since
+ * it also listens on IPv6, and exits at once without it. On Linux, a container shares the
+ * host's kernel, so this says whether the image can run here. Elsewhere, Podman's
+ * machine has IPv6 whatever this host has, so only the one error counts.
+ */
+export async function hostSupportsIpv6(): Promise<boolean> {
+  const server = createServer()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen({ host: '::', port: 0, ipv6Only: true }, resolve)
+    })
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'EAFNOSUPPORT'
+  } finally {
+    server.close()
+  }
 }
 
 /**

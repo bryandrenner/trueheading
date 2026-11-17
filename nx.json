@@ -62,7 +62,7 @@
       "cache": true
     },
     "tflint": {
-      "command": "podman run --rm --volume \"$PWD:/repo:ro\" --workdir /repo/{projectRoot} --env GITHUB_TOKEN --entrypoint sh ghcr.io/terraform-linters/tflint:v0.65.0@sha256:2788f4d4fc663c0e953b011b01bf443fe5bfce7587ee916e588e6057b85d6359 -c 'tflint --config=/repo/infra/.tflint.hcl --init && tflint --config=/repo/infra/.tflint.hcl'",
+      "command": "podman run --rm --volume \"$PWD:/repo:ro\" ${TFLINT_PLUGIN_CACHE:+--volume \"$TFLINT_PLUGIN_CACHE:/tflint-plugins:ro\" --env TFLINT_PLUGIN_DIR=/tflint-plugins} --workdir /repo/{projectRoot} --env GITHUB_TOKEN --entrypoint sh ghcr.io/terraform-linters/tflint:v0.65.0@sha256:2788f4d4fc663c0e953b011b01bf443fe5bfce7587ee916e588e6057b85d6359 -c 'tflint --config=/repo/infra/.tflint.hcl --init && tflint --config=/repo/infra/.tflint.hcl'",
       "cache": true,
       "inputs": ["{projectRoot}/**/*.tf", "{workspaceRoot}/infra/.tflint.hcl"]
     },

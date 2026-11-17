@@ -139,8 +139,8 @@ export AWS_PROFILE=b2c-starter-dev
 
 [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) runs each session in a cloud VM whose image has Node 22, and none of the repository's other tools. Two scripts close the gap:
 
-- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs mise, at the version that CI's [setup action](.github/actions/setup/action.yml) pins, checking it against its release's checksums, then has mise install what [mise.lock](mise.lock) records, as on a workstation. It points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), and warms the npm, NuGet, and browser caches.
-- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check`, under mise's environment, finds a problem, such as after a pin moves, or if the setup's `podman` link is missing or stale. Then it gives the session's commands mise's environment, through the file that Claude Code reads before each, so that they run the pinned tools, starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
+- [tools/cloud-setup.sh](tools/cloud-setup.sh) installs mise, at the version that CI's [setup action](.github/actions/setup/action.yml) pins, checking it against its release's checksums, then has mise install what [mise.lock](mise.lock) records, as on a workstation. It points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), installs TFLint's AWS ruleset, at the version that [infra/.tflint.hcl](infra/.tflint.hcl) pins, from its release's files, checked against the release's checksums, and warms the npm, NuGet, and browser caches.
+- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if `machine-check`, under mise's environment, finds a problem, such as after a pin moves, if the setup's `podman` link is missing or stale, or if TFLint's AWS ruleset isn't installed at the pinned version. Then it gives the session's commands mise's environment, through the file that Claude Code reads before each, so that they run the pinned tools, and `TFLINT_PLUGIN_CACHE`, which has the `tflint` target use the ruleset that the setup installed, starts Docker, and runs `just catchup --quiet`. Outside a cloud session, it does nothing.
 
 To set up a cloud environment for this repository, edit it from the environment menu in a session's title bar:
 
@@ -158,10 +158,10 @@ To set up a cloud environment for this repository, edit it from the environment 
 
 Docker Hub rate-limits the VM's shared address, so the setup has Docker pull Docker Hub's images through Google's mirror of it, `mirror.gcr.io`, which serves the same digests.
 
-Two checks in `CI=true just verify` fail in a cloud session for reasons outside the repository, so rely on CI for them:
+Two checks in `CI=true just verify` would fail in a cloud session for reasons outside the repository, so each works around its reason there:
 
-- `public-website:image-test`, since the VM boots with IPv6 turned off, and the site's nginx also listens on IPv6, so it can't start.
-- `tflint`, since the session's network proxy lets the GitHub API reach only the repositories attached to the session, and TFLint downloads its AWS ruleset through it.
+- `tflint` downloads TFLint's AWS ruleset through the GitHub API, which the session's network proxy lets reach only the repositories attached to the session. So the setup installs the ruleset, and `TFLINT_PLUGIN_CACHE` names where, which the `tflint` target mounts, read-only, for `tflint --init` to find, so that it needs no network. Elsewhere, the variable is unset, and `--init` downloads the ruleset into each run's own container.
+- `public-website:image-test` can't run the image, since the VM's kernel has no IPv6, and the site's nginx also listens on IPv6, so it exits at once. So its tests skip on any host whose kernel has no IPv6, saying so, and CI runs them.
 
 ## Common tasks
 

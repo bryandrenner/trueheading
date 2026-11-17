@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
+  hostSupportsIpv6,
   localImage,
   startContainer,
   type RunningContainer,
@@ -18,7 +19,17 @@ const expectedSecurityHeaders = {
   'cross-origin-resource-policy': 'same-origin',
 }
 
-describe('homepage image', () => {
+// So that a host without IPv6, such as a Claude Code cloud session's VM, skips these,
+// rather than failing, and says so. CI's runners and workstations have it.
+const canRunImage = await hostSupportsIpv6()
+if (!canRunImage) {
+  // Not through `console`, which Vitest drops for a file whose tests all skip.
+  process.stderr.write(
+    'Skipping the public website’s image tests: this host’s kernel has no IPv6, which its nginx listens on.\n',
+  )
+}
+
+describe.skipIf(!canRunImage)('homepage image', () => {
   let container: RunningContainer
 
   beforeAll(async () => {

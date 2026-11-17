@@ -15,6 +15,10 @@ set -euo pipefail
 # For mise and `podman`. It's on the image's PATH, and /usr/local/bin isn't.
 readonly BIN=/root/.local/bin
 
+# Where TFLint's plugins are installed, which cloud-session-start.sh gives the
+# `tflint` target, through TFLINT_PLUGIN_CACHE.
+readonly TFLINT_PLUGINS=/root/.cache/b2c-starter/tflint-plugins
+
 main() {
   cd "$(dirname "$0")/.."
   mkdir -p "$BIN"
@@ -25,6 +29,7 @@ main() {
   install_mise "$(setup_action_version version)"
   install_tools
   install_container_runtime
+  install_tflint_plugins
   warm_caches
 }
 
@@ -58,6 +63,23 @@ install_container_runtime() {
   echo '{ "registry-mirrors": ["https://mirror.gcr.io"] }' >/etc/docker/daemon.json
 }
 
+# TFLint's `--init` looks each plugin's release up through the GitHub API, which
+# the session's network proxy lets reach only the session's own repositories. So
+# the AWS ruleset, at the version that infra/.tflint.hcl pins, is installed where
+# TFLint looks for it, from its release's files, which download directly, checked
+# against the release's checksums. Then `--init` finds it, and needs no network.
+install_tflint_plugins() {
+  local -r version=$(tflint_aws_ruleset_version)
+  local -r name=tflint-ruleset-aws_linux_amd64.zip
+  local -r directory="$TFLINT_PLUGINS/github.com/terraform-linters/tflint-ruleset-aws/$version"
+  download_verified \
+    "https://github.com/terraform-linters/tflint-ruleset-aws/releases/download/v$version" \
+    "$name" checksums.txt
+  rm -rf "$TFLINT_PLUGINS"
+  mkdir -p "$directory"
+  unzip -q "$DOWNLOADS/$name" tflint-ruleset-aws -d "$directory"
+}
+
 # The session's checkout is a fresh clone, so it may not have node_modules, but
 # the npm, NuGet, and browser caches outlast it.
 warm_caches() {
@@ -83,6 +105,13 @@ download_verified() {
 setup_action_version() {
   local -r version=$(sed -n "s/^ *$1: *//p" .github/actions/setup/action.yml)
   [[ -n $version ]] || fail "No $1 in .github/actions/setup/action.yml."
+  echo "$version"
+}
+
+# The AWS ruleset's version, in its `plugin "aws"` block.
+tflint_aws_ruleset_version() {
+  local -r version=$(sed -n '/^plugin "aws"/,/^}/s/^ *version *= *"\(.*\)"/\1/p' infra/.tflint.hcl)
+  [[ -n $version ]] || fail "No version for the AWS ruleset in infra/.tflint.hcl."
   echo "$version"
 }
 
