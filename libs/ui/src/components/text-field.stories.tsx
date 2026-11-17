@@ -33,6 +33,23 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+export const Multiline: Story = {
+  args: {
+    label: 'Notes',
+    name: 'notes',
+    type: 'text',
+    multiline: true,
+  },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('textbox', { name: 'Notes' })
+
+    await expect(field.tagName).toBe('TEXTAREA')
+    await userEvent.type(field, 'One line.{Enter}Another.')
+
+    await expect(field).toHaveValue('One line.\nAnother.')
+  },
+}
+
 // Each state again, so that the accessibility checks cover the dark tokens too.
 export const DarkTokens: Story = {
   args: { description: 'We’ll email you a link and a code.' },

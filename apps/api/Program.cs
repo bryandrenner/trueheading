@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using B2cStarter.Api;
 using B2cStarter.Api.Access;
+using B2cStarter.Api.BusinessItems;
 using B2cStarter.Api.Joining;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
@@ -51,5 +52,14 @@ internalOperations.MapJoining();
 // The product's operations, which a caller can use once they've joined, as their role in
 // the team they act in permits.
 internalOperations.MapGroup("").RequireJoined().MapCallers();
+
+// The product's operations for outside consumers too, such as a user's own automation.
+app.MapGroup(BusinessItemEndpoints.Path)
+    .WithGroupName(ApiDocuments.Public)
+    .WithTags("BusinessItems")
+    .RequireAuthorization()
+    .ProducesProblem(StatusCodes.Status401Unauthorized)
+    .RequireJoined()
+    .MapBusinessItems();
 
 app.Run();

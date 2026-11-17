@@ -78,6 +78,36 @@ public sealed class DemoDataSetTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Seeding_GivesEachDemoUserBusinessItems_InTheirTeam_WrittenByThem()
+    {
+        await _database.SeedAsync();
+
+        await using var product = _database.NewProductContext();
+        // Across every team, as no team is set.
+        var items = await product
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .ToListAsync(CancellationToken);
+        Assert.Equal(DemoDataSet.Users.Count * DemoDataSet.Items.Count, items.Count);
+        foreach (var demoUser in DemoDataSet.Users)
+        {
+            var theirs = items.Where(i => i.TeamId == demoUser.PersonalTeamId).ToList();
+            Assert.Equal(
+                DemoDataSet.Items.Select(i => i.Fields.CanonicalId).Order(),
+                theirs.Select(i => i.CanonicalId).Order()
+            );
+            Assert.All(
+                theirs,
+                item =>
+                {
+                    Assert.Equal(demoUser.UserId, item.CreatedBy);
+                    Assert.Equal(demoUser.UserId, item.UpdatedBy);
+                    Assert.Equal(DemoDataSet.ItemDevice, item.CreatedDevice);
+                }
+            );
+        }
+    }
+
+    [Fact]
     public async Task SeedingAgain_WritesNothing()
     {
         await _database.SeedAsync();
@@ -177,6 +207,7 @@ public sealed class DemoDataSetTests : IAsyncLifetime
                 UNION ALL SELECT 'teams ' || id || ' ' || xmin FROM teams
                 UNION ALL SELECT 'memberships ' || id || ' ' || xmin FROM memberships
                 UNION ALL SELECT 'legal_acceptances ' || id || ' ' || xmin FROM legal_acceptances
+                UNION ALL SELECT 'business_items ' || id || ' ' || xmin FROM business_items
                 """
             )
             .ToListAsync(CancellationToken);

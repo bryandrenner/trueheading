@@ -1,0 +1,100 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { expectNoAccessibilityViolations } from './support/accessibility.ts'
+import { renderRoute } from './support/render-route.tsx'
+import { badGateway, businessItems, ITEM, stubApi } from './support/stub-api.ts'
+
+// As the page shows a time, in the browser's time zone and the `en` locale.
+const shown = (time: string) =>
+  new Intl.DateTimeFormat('en', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(time))
+
+describe('a BusinessItem', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('is found by its canonical ID, and shows every field', async () => {
+    const fetch = stubApi({
+      'GET /api/business-items': () => businessItems(ITEM),
+    })
+
+    const { screen } = await renderRoute('/items/WIDGET-1')
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Widget' }))
+      .toBeVisible()
+    const [found] = fetch.mock.calls
+      .map(([input]) => input)
+      .filter((input) => input instanceof Request)
+      .filter(
+        (request) => new URL(request.url).pathname === '/api/business-items',
+      )
+    expect(new URL(found?.url ?? '').searchParams.get('canonicalId')).toBe(
+      'WIDGET-1',
+    )
+    for (const [term, definition] of [
+      ['Canonical ID', 'widget-1'],
+      ['Start', shown(ITEM.start)],
+      ['End', shown(ITEM.end)],
+      ['Measure', '12.5'],
+      ['Rank', '3'],
+      ['Tier', 'B'],
+      ['Notes', 'Fragile.\nKeep dry.'],
+      ['Added', `${shown(ITEM.createdAt)}, on iPhone · Safari`],
+      ['Last changed', shown(ITEM.updatedAt)],
+    ] as const) {
+      await expect
+        .element(screen.getByRole('term').filter({ hasText: term }).first())
+        .toBeVisible()
+      await expect
+        .element(
+          screen
+            .getByRole('definition')
+            .filter({ hasText: definition })
+            .first(),
+        )
+        .toBeVisible()
+    }
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('says so when no item has the canonical ID, offering to add one', async () => {
+    stubApi({ 'GET /api/business-items': () => businessItems() })
+
+    const { screen } = await renderRoute('/items/widget-9')
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Item not found' }))
+      .toBeVisible()
+    await expect
+      .element(
+        screen.getByText('No item of yours has the canonical ID widget-9.'),
+      )
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Add an item' }))
+      .toHaveAttribute('href', '/items/new')
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('alerts the user, and tries again when asked, when the API fails', async () => {
+    let respond = badGateway
+    stubApi({ 'GET /api/business-items': () => respond() })
+    const { screen } = await renderRoute('/items/widget-1')
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        "We couldn't load this item. Please try again in a moment.",
+      )
+    await expectNoAccessibilityViolations(screen.container)
+
+    respond = () => businessItems(ITEM)
+    await screen.getByRole('button', { name: 'Try again' }).click()
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Widget' }))
+      .toBeVisible()
+  })
+})

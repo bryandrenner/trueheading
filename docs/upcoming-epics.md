@@ -179,7 +179,7 @@ Contributing developers, human or agent:
 
 - **Separate pages,** rather than dialogs: the list at `/items`, a new item at `/items/new`, an item at `/items/{canonicalId}`, and the trash at `/items/trash`. Each is linkable, and works on a phone.
 - **The list's GUI sorts, filters, and pages,** keeping each in the URL's search params, so that it exercises everything the API offers.
-- **Canonical IDs are slug-like:** 1 to 64 letters, digits, `.`, `_`, and `-`, starting with a letter or digit. They're unique within a team, ignoring case, and can't be changed. Generated canonical IDs, and changing one, wait until after the MVP, as the vision leaves them untagged.
+- **Canonical IDs are slug-like:** 1 to 64 letters, digits, `.`, `_`, and `-`, starting with a letter or digit, except `new` and `trash`, in any case, which name the web client's pages. They're unique within a team, ignoring case, and can't be changed. Generated canonical IDs, and changing one, wait until after the MVP, as the vision leaves them untagged.
 - **Each write records a coarse device label,** such as "iPhone · Safari", with who wrote it and when, for the conflict message. It's derived from the request's `User-Agent`, and recorded from the first row, since it can't be backfilled.
 
 ### Out of scope

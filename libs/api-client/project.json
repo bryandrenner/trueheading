@@ -4,17 +4,27 @@
   "implicitDependencies": ["api"],
   "targets": {
     "check-generated": {
-      "command": "tools/check-generated-files.sh libs/api-client/src/internal.gen.ts",
+      "command": "tools/check-generated-files.sh libs/api-client/src/internal.gen.ts libs/api-client/src/public.gen.ts",
       "dependsOn": ["generate"],
       "cache": false
     },
     "clean": {},
     "generate": {
-      "command": "openapi-typescript ../../apps/api/openapi/api_internal.json --output src/internal.gen.ts",
-      "options": { "cwd": "{projectRoot}" },
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "openapi-typescript ../../apps/api/openapi/api_internal.json --output src/internal.gen.ts",
+          "openapi-typescript ../../apps/api/openapi/api_public.json --output src/public.gen.ts"
+        ],
+        "cwd": "{projectRoot}",
+        "parallel": false
+      },
       "dependsOn": [{ "projects": ["api"], "target": "build" }],
       "cache": false,
-      "outputs": ["{projectRoot}/src/internal.gen.ts"]
+      "outputs": [
+        "{projectRoot}/src/internal.gen.ts",
+        "{projectRoot}/src/public.gen.ts"
+      ]
     },
     "typecheck": {
       "command": "tsc --project tsconfig.json",

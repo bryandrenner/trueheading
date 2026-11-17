@@ -8,7 +8,8 @@ namespace B2cStarter.DbSeeder.DataSets;
 /// Users to sign in as, right after <c>just start</c>, through Mailpit, each with an
 /// identity, a personal team, an owner membership, an age attestation, and acceptances
 /// of the current terms and privacy policy, so that each lands on the landing view,
-/// without joining. CONTRIBUTING.md lists them, so update it with them.
+/// without joining, and BusinessItems in their team. CONTRIBUTING.md lists them, so
+/// update it with them.
 /// </summary>
 public sealed class DemoDataSet : IDataSet
 {
@@ -26,6 +27,69 @@ public sealed class DemoDataSet : IDataSet
         new(3, "lucia@example.test", "Lucía Hernández"),
     ];
 
+    /// <summary>
+    /// The BusinessItems in each demo user's team, numbered for their IDs, each checked as
+    /// the API checks what a user gives, so that a seed can't break a rule.
+    /// </summary>
+    public static readonly IReadOnlyList<(int Number, BusinessItemFields Fields)> Items =
+    [
+        (
+            1,
+            new BusinessItemFields(
+                CanonicalId: "aurora-lamp",
+                Name: "Aurora desk lamp",
+                Start: new DateTimeOffset(2026, 1, 5, 9, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 3, 31, 17, 0, 0, TimeSpan.Zero),
+                Measure: "42.5",
+                Rank: 1,
+                Tier: "A",
+                Notes: "Warm white, and dimmable."
+            )
+        ),
+        (
+            2,
+            new BusinessItemFields(
+                CanonicalId: "basil-kit",
+                Name: "Basil grow kit",
+                Start: new DateTimeOffset(2026, 2, 1, 8, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 6, 30, 18, 0, 0, TimeSpan.Zero),
+                Measure: "12.75",
+                Rank: 2,
+                Tier: "B",
+                Notes: null
+            )
+        ),
+        (
+            3,
+            new BusinessItemFields(
+                CanonicalId: "cedar-bench",
+                Name: "Cedar garden bench",
+                Start: new DateTimeOffset(2026, 3, 15, 10, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 9, 15, 16, 0, 0, TimeSpan.Zero),
+                Measure: "310",
+                Rank: 3,
+                Tier: "C",
+                Notes: "Assemble before delivery.\nKeep out of the rain."
+            )
+        ),
+        (
+            4,
+            new BusinessItemFields(
+                CanonicalId: "dune.tote_L",
+                Name: "Dune tote, large",
+                Start: new DateTimeOffset(2026, 4, 1, 0, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 4, 30, 23, 59, 0, TimeSpan.Zero),
+                Measure: "-0.125",
+                Rank: 5,
+                Tier: "A",
+                Notes: null
+            )
+        ),
+    ];
+
+    /// <summary>The device that each demo item was written on.</summary>
+    public const string ItemDevice = "Mac · Safari";
+
     public string Name => "demo";
 
     public async Task ApplyAsync(SeedTarget target, CancellationToken cancellationToken)
@@ -36,6 +100,7 @@ public sealed class DemoDataSet : IDataSet
         {
             await ApplyIdentityAsync(target, user, cancellationToken);
             await ApplyUserAsync(target, user, cancellationToken);
+            await ApplyItemsAsync(target, user, cancellationToken);
         }
     }
 
@@ -149,6 +214,29 @@ public sealed class DemoDataSet : IDataSet
             );
         }
     }
+
+    // As the user adds them, in their personal team.
+    private static async Task ApplyItemsAsync(
+        SeedTarget target,
+        DemoUser user,
+        CancellationToken cancellationToken
+    )
+    {
+        foreach (var (number, fields) in Items)
+        {
+            var id = user.ItemId(number);
+            await target.Product.UpsertAsync(
+                BusinessItem.Create(
+                    id,
+                    user.PersonalTeamId,
+                    BusinessItemContent.Parse(fields),
+                    new BusinessItemWrite(SeededAt, user.UserId, ItemDevice)
+                ),
+                i => i.Id == id,
+                cancellationToken
+            );
+        }
+    }
 }
 
 /// <summary>
@@ -168,6 +256,9 @@ public sealed record DemoUser(int Number, string Email, string DisplayName)
     public Guid PersonalTeamId => Id(3);
 
     public Guid MembershipId => Id(4);
+
+    /// <summary>The ID of the user's BusinessItem with the number.</summary>
+    public Guid ItemId(int number) => Id(100 + number);
 
     // UUIDv7s, as every ID is, for the moment the demo data is dated, with the user's
     // number and the record's kind in their last digits.

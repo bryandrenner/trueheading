@@ -8,17 +8,20 @@ import {
 } from 'react-aria-components'
 import { Input } from './input.tsx'
 import { Label } from './label.tsx'
+import { Textarea } from './textarea.tsx'
 
 // The registry's aria-vega style has no text field of its own. This composes its
 // `input` and `label` inside React Aria's `TextField`, which ties them together for
 // assistive technology, and validates as React Aria's forms do, so that a `Form`'s
 // `validationErrors`, such as from a problem's `errors`, show on the field by its
-// `name`. Its classes are those of the registry's `field`.
+// `name`. Its classes are those of the registry's `field`. A multiline field composes
+// the registry's `textarea` the same way.
 function TextField({
   label,
   description,
   errorMessage,
   placeholder,
+  multiline = false,
   className,
   ...props
 }: Omit<TextFieldPrimitiveProps, 'className' | 'children'> & {
@@ -32,8 +35,12 @@ function TextField({
    */
   errorMessage?: string | ((validation: ValidationResult) => string)
   placeholder?: string
+  /** Whether it takes several lines, such as notes, rather than one. */
+  multiline?: boolean
   className?: string
 }) {
+  const placeholderProps = placeholder === undefined ? {} : { placeholder }
+
   return (
     <TextFieldPrimitive
       data-slot="text-field"
@@ -41,7 +48,11 @@ function TextField({
       {...props}
     >
       <Label>{label}</Label>
-      <Input {...(placeholder === undefined ? {} : { placeholder })} />
+      {multiline ? (
+        <Textarea {...placeholderProps} />
+      ) : (
+        <Input {...placeholderProps} />
+      )}
       {description === undefined ? null : (
         <Text
           slot="description"

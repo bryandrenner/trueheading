@@ -51,4 +51,10 @@ public static class ProductScopes
 {
     /// <summary>Reading the team that the caller acts in, and their place in it.</summary>
     public static readonly Scope TeamRead = new("team:read", TeamRole.Viewer);
+
+    /// <summary>Reading the team's BusinessItems.</summary>
+    public static readonly Scope BusinessItemsRead = new("business-items:read", TeamRole.Viewer);
+
+    /// <summary>Adding and changing the team's BusinessItems.</summary>
+    public static readonly Scope BusinessItemsWrite = new("business-items:write", TeamRole.Member);
 }

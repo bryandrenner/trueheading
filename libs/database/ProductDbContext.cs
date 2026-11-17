@@ -28,6 +28,14 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
 
     public DbSet<LegalAcceptance> LegalAcceptances => Set<LegalAcceptance>();
 
+    public DbSet<BusinessItem> BusinessItems => Set<BusinessItem>();
+
+    /// <summary>
+    /// The collation of a column that ignores case, such as a canonical ID's, for its
+    /// comparisons, and so for its unique index, through ICU, as the technical spec says.
+    /// </summary>
+    public const string CaseInsensitiveCollation = "case_insensitive";
+
     /// <summary>
     /// The team that this context acts in, to which <see cref="Tenancy.TeamFilter"/>
     /// limits each query on a team-owned entity, or none, when such a query finds nothing.
@@ -68,6 +76,14 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        // Equal at ICU's second strength, which ignores case, but not accents.
+        modelBuilder.HasCollation(
+            CaseInsensitiveCollation,
+            locale: "und-u-ks-level2",
+            provider: "icu",
+            deterministic: false
+        );
 
         // Named as PostgreSQL's own names are, in lowercase with underscores, so
         // that a query needn't quote them, as with `team_id` in the technical spec.
@@ -181,6 +197,86 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                 .HasDatabaseName("ix_legal_acceptances_user_id_document_version");
         });
 
+        modelBuilder.Entity<BusinessItem>(item =>
+        {
+            item.ToTable(
+                "business_items",
+                table =>
+                {
+                    table.HasCheckConstraint("ck_business_items_tier", "tier IN ('A', 'B', 'C')");
+                    table.HasCheckConstraint(
+                        "ck_business_items_ends_at_starts_at",
+                        "ends_at >= starts_at"
+                    );
+                }
+            );
+            item.HasKey(i => i.Id).HasName("pk_business_items");
+            item.Property(i => i.Id).ValueGeneratedNever();
+            item.Property(i => i.Id).HasColumnName("id");
+            item.Property(i => i.TeamId).HasColumnName("team_id");
+            item.Property(i => i.CanonicalId)
+                .HasColumnName("canonical_id")
+                .HasMaxLength(BusinessItemContent.CanonicalIdMaxLength)
+                .UseCollation(CaseInsensitiveCollation);
+            item.Property(i => i.Name)
+                .HasColumnName("name")
+                .HasMaxLength(BusinessItemContent.NameMaxLength);
+            item.Property(i => i.StartsAt).HasColumnName("starts_at");
+            item.Property(i => i.EndsAt).HasColumnName("ends_at");
+            item.Property(i => i.Measure)
+                .HasColumnName("measure")
+                .HasPrecision(
+                    BusinessItemContent.MeasurePrecision,
+                    BusinessItemContent.MeasureScale
+                );
+            item.Property(i => i.Rank).HasColumnName("rank");
+            item.Property(i => i.Tier)
+                .HasColumnName("tier")
+                .HasMaxLength(1)
+                .HasConversion(BusinessItemTierNames);
+            item.Property(i => i.Notes)
+                .HasColumnName("notes")
+                .HasMaxLength(BusinessItemContent.NotesMaxLength);
+            item.Property(i => i.CreatedAt).HasColumnName("created_at");
+            item.Property(i => i.CreatedBy).HasColumnName("created_by");
+            item.Property(i => i.CreatedDevice)
+                .HasColumnName("created_device")
+                .HasMaxLength(BusinessItem.DeviceMaxLength);
+            item.Property(i => i.UpdatedAt).HasColumnName("updated_at");
+            item.Property(i => i.UpdatedBy).HasColumnName("updated_by");
+            item.Property(i => i.UpdatedDevice)
+                .HasColumnName("updated_device")
+                .HasMaxLength(BusinessItem.DeviceMaxLength);
+
+            item.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(i => i.TeamId)
+                .HasConstraintName("fk_business_items_teams_team_id");
+            // A team's items outlive the user who wrote them, such as in a shared team, so
+            // deleting a user must first decide what becomes of what they wrote.
+            item.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(i => i.CreatedBy)
+                .HasConstraintName("fk_business_items_users_created_by")
+                .OnDelete(DeleteBehavior.Restrict);
+            item.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(i => i.UpdatedBy)
+                .HasConstraintName("fk_business_items_users_updated_by")
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Unique within a team, enforced here, so that concurrent saves can't both
+            // take one. The canonical ID's collation ignores case, so its index does.
+            item.HasIndex(i => new { i.TeamId, i.CanonicalId })
+                .IsUnique()
+                .HasDatabaseName(BusinessItemIndexes.TeamCanonicalId);
+            item.HasIndex(i => new { i.TeamId, i.Rank })
+                .IsUnique()
+                .HasDatabaseName(BusinessItemIndexes.TeamRank);
+            item.HasIndex(i => i.CreatedBy).HasDatabaseName("ix_business_items_created_by");
+            item.HasIndex(i => i.UpdatedBy).HasDatabaseName("ix_business_items_updated_by");
+        });
+
         foreach (
             var entity in modelBuilder
                 .Model.GetEntityTypes()
@@ -222,6 +318,17 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             name == "owner" ? TeamRole.Owner
             : name == "member" ? TeamRole.Member
             : TeamRole.Viewer
+    );
+
+    private static readonly ValueConverter<BusinessItemTier, string> BusinessItemTierNames = new(
+        tier =>
+            tier == BusinessItemTier.A ? "A"
+            : tier == BusinessItemTier.B ? "B"
+            : "C",
+        name =>
+            name == "A" ? BusinessItemTier.A
+            : name == "B" ? BusinessItemTier.B
+            : BusinessItemTier.C
     );
 
     private static readonly ValueConverter<LegalDocument, string> LegalDocumentNames = new(

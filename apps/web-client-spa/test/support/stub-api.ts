@@ -1,5 +1,6 @@
 import type { components } from '@bryandrenner/api-client/internal'
 import { vi } from 'vitest'
+import type { BusinessItem } from '../../src/business-item-form.ts'
 import type { JoinStatus } from '../../src/join-query.ts'
 import type { User } from '../../src/user-query.ts'
 
@@ -41,6 +42,30 @@ export const NOT_JOINED: JoinStatus = {
   joined: false,
   terms: { ...JOINED.terms, accepted: false },
   privacyPolicy: { ...JOINED.privacyPolicy, accepted: false },
+}
+
+/** A BusinessItem of the caller's team, unless a test says otherwise. */
+export const ITEM: BusinessItem = {
+  id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e30',
+  canonicalId: 'widget-1',
+  name: 'Widget',
+  start: '2026-11-17T15:30:00+00:00',
+  end: '2026-11-17T17:30:00+00:00',
+  measure: '12.5',
+  rank: 3,
+  tier: 'B',
+  notes: 'Fragile.\nKeep dry.',
+  createdAt: '2026-11-17T12:00:00+00:00',
+  createdBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+  createdDevice: 'iPhone · Safari',
+  updatedAt: '2026-11-17T13:00:00+00:00',
+  updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+  updatedDevice: null,
+}
+
+/** What the API answers a list of BusinessItems with. */
+export function businessItems(...items: BusinessItem[]): Response {
+  return Response.json({ items })
 }
 
 /** The antiforgery token that the BFF gives, unless a test says otherwise. */

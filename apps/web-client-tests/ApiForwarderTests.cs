@@ -46,22 +46,25 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         _api = builder.Build();
-        _api.Map(
-            "/internal/{**path}",
-            (HttpRequest request) =>
-            {
-                _forwardedCalls.Add(
-                    new ForwardedCall(
-                        request.Method,
-                        $"{request.Path}{request.QueryString}",
-                        request.Headers.Cookie.ToString(),
-                        request.Headers.TraceParent.ToString(),
-                        request.Headers.Authorization.ToString()
-                    )
-                );
-                return TypedResults.Ok(new { from = "the API" });
-            }
-        );
+        foreach (var operations in new[] { "/internal/{**path}", "/business-items/{**path}" })
+        {
+            _api.Map(
+                operations,
+                (HttpRequest request) =>
+                {
+                    _forwardedCalls.Add(
+                        new ForwardedCall(
+                            request.Method,
+                            $"{request.Path}{request.QueryString}",
+                            request.Headers.Cookie.ToString(),
+                            request.Headers.TraceParent.ToString(),
+                            request.Headers.Authorization.ToString()
+                        )
+                    );
+                    return TypedResults.Ok(new { from = "the API" });
+                }
+            );
+        }
         await _api.StartAsync(CancellationToken);
 
         var url = _api.Urls.Single();
@@ -94,6 +97,23 @@ public sealed class ApiForwarderTests : IAsyncLifetime
             await response.Content.ReadAsStringAsync(CancellationToken)
         );
         Assert.Equal("/internal/me?part=morning", Assert.Single(_forwardedCalls).PathAndQuery);
+    }
+
+    // The public operations that the SPA calls, as well as the internal ones.
+    [Theory]
+    [InlineData("/api/business-items?canonicalId=widget-1", "/business-items?canonicalId=widget-1")]
+    [InlineData(
+        "/api/business-items/0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e1f",
+        "/business-items/0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e1f"
+    )]
+    public async Task PublicOperation_IsForwardedOnTheApisOwnPath(string path, string forwarded)
+    {
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync(path, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(forwarded, Assert.Single(_forwardedCalls).PathAndQuery);
     }
 
     // Only the operations that the SPA's client knows reach the API.

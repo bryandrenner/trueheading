@@ -1,15 +1,19 @@
-import { Button } from '@bryandrenner/ui/components/button'
+import { Button, LinkButton } from '@bryandrenner/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
+import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { meQuery } from '../me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
 import { useSignedInUser } from '../signed-in-user.ts'
 
+// So that following it stays in the SPA, and its `to` is checked against the routes.
+const RouterLinkButton = createLink(LinkButton)
+
 /**
  * What a signed-in user lands on. It greets them by their display name, for the part of
  * the day in the browser's time zone, as the API knows them, which proves the path to the API as the signed-in
- * user, through the BFF. It offers to sign out.
+ * user, through the BFF. It offers to add a BusinessItem, and to sign out.
  */
 export function LandingPage() {
   const intl = useIntl()
@@ -53,6 +57,12 @@ export function LandingPage() {
               )}
         </p>
       )}
+      <RouterLinkButton to="/items/new">
+        {intl.formatMessage({
+          id: 'businessItems.addItem',
+          defaultMessage: 'Add an item',
+        })}
+      </RouterLinkButton>
       <Button
         onPress={() => {
           void me.refetch()

@@ -7,7 +7,6 @@ The stories that deliver the immediate epics, in the order they should land: [si
 - [The sequence](#the-sequence)
 - [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
 - [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
-- [Open questions](#open-questions)
 
 ## How to read this document
 
@@ -61,7 +60,7 @@ The BusinessItem exemplar, locally:
 
 | #   | Story                                                                                                          | For                     | Depends on     |
 | --- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- |
-| 35  | [Add a BusinessItem](#35-add-a-businessitem)                                                                   | Users                   | 31, 32, 34     |
+| 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                          | Users                   | 31, 32, 34     |
 | 36  | [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
 | 37  | [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
 | 38  | [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
@@ -136,24 +135,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 35. Add a BusinessItem
 
-As a user, I want to add a BusinessItem and see it again, with each mistake explained by its field, so that what I save is always valid.
-
-Acceptance:
-
-- From the landing view, I can open `/items/new`, fill in the canonical ID, name, start, end, measure, rank, tier, and notes, save, and see the item at `/items/{canonicalId}`.
-- Every field but notes is required. An end before the start, a measure that isn't a decimal, a rank that isn't an integer, a tier other than A, B, or C, and a malformed canonical ID are each an error by its field. The client's Zod schema shows them as I type, and the API's problem `errors` show the same way when the client's check is bypassed.
-- A canonical ID or a rank already used by another item in my team is an error by its field, and other items don't shift. That holds under concurrent saves, since the database's unique constraints enforce it.
-- The canonical ID can't be changed once the item is saved.
-- The item records who created it and when, who last updated it and when, and a coarse label of the device that did, such as "iPhone · Safari".
-- The create and read operations are in the `public` OpenAPI document, marked unstable, and `api-client` is generated from both documents.
-- Given a user of another team asks for my item, then the API answers `404`, not `403`.
-- The demo users have BusinessItems.
-
-Notes:
-
-- Request validation checks shape only; the rules are the domain type's, parsed one step in (see [Back end](engineering/technical-spec.md#back-end)).
-- The measure is `numeric` and `decimal`, serialized as a string. Its precision and scale are data-shaped, so choose them deliberately.
-- The start and end are shown in the browser's time zone until users can set their own.
+✅ Done: from the landing view, a user adds a BusinessItem at `/items/new`, in [`NewBusinessItemPage`](../apps/web-client-spa/src/pages/new-business-item-page.tsx), and sees it at `/items/{canonicalId}`. The `public` document gains `createBusinessItem`, `getBusinessItem`, and `listBusinessItems`, in [`BusinessItemEndpoints`](../apps/api/BusinessItems/BusinessItemEndpoints.cs), needing `business-items:write`, granted to members, and `business-items:read`, to viewers. A path names an item by its `id`, which settles the open question, so the web client finds the item at its route through the list's `canonicalId` filter, which ignores case, and is required until story 37. [`BusinessItemContent`](../libs/database/BusinessItemContent.cs) checks each field, for the API and the DB seeder alike, and each mistake is answered by its field, in a validation problem's `errors`, with a stable code for each in `errorCodes`, through [`FieldProblems`](../apps/api/FieldProblems.cs), which the web client words through FormatJS, as it does its Zod schema's, in [`business-item-form.ts`](../apps/web-client-spa/src/business-item-form.ts), as the user types. A canonical ID ignores case, through an ICU nondeterministic collation, `case_insensitive`, and `new` and `trash` are reserved, since they name the web client's pages. Unique indexes keep each canonical ID and rank to one item in a team, deciding concurrent saves, and a refused save names its field by its index. The measure is `numeric(18, 4)`, answered as text without trailing zeros, and the rank is a whole number from 1, taken as any JSON number, so that a fraction is its field's error, rather than an unreadable request. Each write records who, when, and a coarse device label from the `User-Agent`, through [`DeviceLabels`](../apps/api/BusinessItems/DeviceLabels.cs), which the BFF forwards. `business_items` has its row-level security policy, and check constraints on its tier and its period. The BFF now forwards each public resource's root, which `ApiForwarder` lists, besides `/api/internal/`, and `api-client` generates `public.gen.ts` too. `ui` gained a radio group, a date-time field, composing React Aria's `DateField`, and a multiline text field. Each demo user's team has four BusinessItems. The end-to-end journey adds an item, then is refused its canonical ID and rank for another, and opens a demo user's item.
 
 #### 36. Save a BusinessItem as a draft
 
@@ -186,6 +168,7 @@ Acceptance:
 Notes:
 
 - Keyset cursors need an index for each sort. Choose a default page size, and a maximum, deliberately: they become part of the contract.
+- `listBusinessItems` exists already, requiring its `canonicalId` filter, through which the web client finds the item at `/items/{canonicalId}`. Making the filter optional, and adding the others, keeps that backward compatible.
 
 ### Changing and deleting
 
@@ -263,7 +246,3 @@ Acceptance:
 Notes:
 
 - With one entity, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe says which repetitions to watch for.
-
-## Open questions
-
-- `[question]` **How an API path names a BusinessItem** (story 35). Recommended: its `id`, which never changes, with the web client finding an item for its `/items/{canonicalId}` route through the list's canonical ID filter. The alternative is the canonical ID itself, as the vision allows, which saves that lookup, but would break links if changing a canonical ID ever arrives.

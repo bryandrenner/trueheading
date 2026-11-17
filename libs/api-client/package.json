@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./internal": "./src/internal.ts"
+    "./internal": "./src/internal.ts",
+    "./public": "./src/public.ts"
   },
   "dependencies": {
     "openapi-fetch": "^0.17.0"

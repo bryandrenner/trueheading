@@ -128,7 +128,7 @@ In VS Code, F5 debugs `app-host` and Ctrl+F5 runs it without debugging. Other co
 | `just clean`                                                | Deletes build output through every project's `clean` target, then runs `nx reset`                                                                                                                                                                                    |
 | `npx nx report`                                             | Shows Nx's versions and where its cache is                                                                                                                                                                                                                           |
 
-Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_internal.json`. Review and commit them with the change that alters them, along with `libs/api-client/src/internal.gen.ts`, which typechecking the SPA regenerates.
+Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_internal.json`. Review and commit them with the change that alters them, along with `libs/api-client/src/internal.gen.ts` and `public.gen.ts`, which typechecking the SPA regenerates.
 
 ### Images and scans
 

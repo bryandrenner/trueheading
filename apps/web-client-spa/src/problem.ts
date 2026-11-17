@@ -7,19 +7,25 @@ export interface Problem {
   code: string
   /** The fields that were refused, by name, such as `displayName`. */
   errors?: Record<string, string[]>
+  /**
+   * What's wrong with each field in `errors`, as stable codes, such as `taken`, for the
+   * operations that say, so that a page words each in the user's language.
+   */
+  errorCodes?: Record<string, string[]>
 }
 
-export type Result = { ok: true } | { ok: false; problem: Problem }
+export type Result<T = unknown> =
+  { ok: true; data: T } | { ok: false; problem: Problem }
 
 /**
  * Calls the API through `call`, such as an `internalApi` method, and says whether it
- * succeeded, or what it was refused with, rather than throwing, so that a page can show
- * a refusal by its `code`.
+ * succeeded, with what it answered, or what it was refused with, rather than throwing,
+ * so that a page can show a refusal by its `code`.
  */
-export async function attempt(
-  call: () => Promise<{ error?: unknown; response: Response }>,
-): Promise<Result> {
-  let outcome: { error?: unknown; response: Response }
+export async function attempt<T>(
+  call: () => Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<Result<T>> {
+  let outcome: { data?: T; error?: unknown; response: Response }
   try {
     outcome = await call()
   } catch {
@@ -28,9 +34,9 @@ export async function attempt(
     return { ok: false, problem: { status: 0, code: 'networkError' } }
   }
 
-  const { error, response } = outcome
+  const { data, error, response } = outcome
   return response.ok
-    ? { ok: true }
+    ? { ok: true, data: data as T }
     : { ok: false, problem: problemOf(response, error) }
 }
 
@@ -49,6 +55,9 @@ function problemOf(response: Response, body: unknown): Problem {
     status: response.status,
     code: problem.code ?? 'serverError',
     ...(problem.errors === undefined ? {} : { errors: problem.errors }),
+    ...(problem.errorCodes === undefined
+      ? {}
+      : { errorCodes: problem.errorCodes }),
   }
 }
 
