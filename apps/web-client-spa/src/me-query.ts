@@ -1,11 +1,14 @@
 import { queryOptions } from '@tanstack/react-query'
 import { internalApi } from './internal-api.ts'
 
-/** The API's placeholder greeting, which the authenticated landing view replaces. */
-export const greetingQuery = queryOptions({
-  queryKey: ['greeting'],
+/**
+ * Who's signed in, as the API sees them, from the access token that the BFF attaches to
+ * the call.
+ */
+export const meQuery = queryOptions({
+  queryKey: ['me'],
   queryFn: async ({ signal }) => {
-    const { data, response } = await internalApi.GET('/internal/greeting', {
+    const { data, response } = await internalApi.GET('/internal/me', {
       signal,
     })
     if (data === undefined) {

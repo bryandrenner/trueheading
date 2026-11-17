@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
@@ -10,12 +11,15 @@ namespace B2cStarter.WebClient.Tests;
 
 /// <summary>
 /// Stands in for the identity host, as the BFF's backchannel reaches it: its discovery
-/// document, its signing keys, and its token endpoint. A test plays the browser's part at
-/// its authorization endpoint with <see cref="Authorize"/>.
+/// document, its signing keys, and its token endpoint, which redeems codes and refresh
+/// tokens. A test plays the browser's part at its authorization endpoint with
+/// <see cref="Authorize"/>, or signs a browser in with <see cref="SignInAsync"/>.
 /// </summary>
 /// <remarks>
 /// It checks what the identity host would, of what the BFF sends it: the client's secret,
-/// the code, its redirect URI, and the PKCE verifier against the challenge.
+/// the code, its redirect URI, and the PKCE verifier against the challenge, and the latest
+/// refresh token. Each redemption issues new access and refresh tokens, valid for
+/// <see cref="AccessTokenLifetime"/>.
 /// </remarks>
 public sealed class StandInIdentityProvider : HttpMessageHandler
 {
@@ -28,20 +32,39 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
     // As the identity host's discovery names it, with a trailing slash.
     private const string Issuer = Authority + "/";
 
+    /// <summary>How long each access token lasts, as the identity host's do.</summary>
+    public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(5);
+
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private readonly RSA _rsa = RSA.Create(2048);
     private readonly Dictionary<string, Grant> _grants = [];
 
-    /// <summary>The access token that every redemption issues.</summary>
-    public string AccessToken { get; } = "access-token-" + Guid.NewGuid().ToString("N");
+    /// <summary>The access token that the last redemption issued.</summary>
+    public string? AccessToken { get; private set; }
 
-    /// <summary>The refresh token that every redemption issues.</summary>
-    public string RefreshToken { get; } = "refresh-token-" + Guid.NewGuid().ToString("N");
+    /// <summary>
+    /// The refresh token that the last redemption issued, the only one it accepts.
+    /// </summary>
+    public string? RefreshToken { get; private set; }
 
-    /// <summary>The ID token that the last redemption issued.</summary>
+    /// <summary>The ID token that the last redemption of a code issued.</summary>
     public string? IdToken { get; private set; }
 
     /// <summary>Each code that the BFF redeemed.</summary>
     public List<string> RedeemedCodes { get; } = [];
+
+    /// <summary>How many times the BFF redeemed a refresh token.</summary>
+    public int Refreshes { get; private set; }
+
+    /// <summary>
+    /// Whether it refuses every refresh token, as the identity host does once the
+    /// identity is deleted.
+    /// </summary>
+    public bool RefusesRefreshTokens { get; set; }
+
+    /// <summary>Whether its token endpoint can't be reached, as in an outage.</summary>
+    public bool IsUnreachable { get; set; }
 
     /// <summary>
     /// Answers an authorization request as the identity host does for a browser that's
@@ -65,6 +88,61 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         return code;
     }
 
+    /// <summary>
+    /// Signs the browser in to the BFF, as someone whose identity host session is already
+    /// signed in does, and returns where the BFF sent it once back.
+    /// </summary>
+    public async Task<string> SignInAsync(HttpClient browser, string email, string returnUrl = "/")
+    {
+        var start = await StartSignInAsync(browser, returnUrl);
+        return await FinishSignInAsync(browser, start, email);
+    }
+
+    /// <summary>
+    /// Asks the BFF to sign the browser in, and returns the authorization request that it
+    /// sent the browser to.
+    /// </summary>
+    public static async Task<Uri> StartSignInAsync(HttpClient browser, string returnUrl = "/")
+    {
+        using var response = await browser.GetAsync(
+            QueryHelpers.AddQueryString("/bff/sign-in", "returnUrl", returnUrl),
+            CancellationToken
+        );
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        return response.Headers.Location!;
+    }
+
+    /// <summary>
+    /// Answers the authorization request, sends the browser back to the BFF with the code,
+    /// and returns where the BFF sent it then.
+    /// </summary>
+    public async Task<string> FinishSignInAsync(
+        HttpClient browser,
+        Uri authorizationRequest,
+        string email
+    )
+    {
+        var code = Authorize(authorizationRequest, email);
+        using var callback = await browser.GetAsync(
+            CallbackUri(authorizationRequest, code),
+            CancellationToken
+        );
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+
+        return callback.Headers.Location!.OriginalString;
+    }
+
+    /// <summary>Where the identity host sends the browser back to, with the code.</summary>
+    public static string CallbackUri(Uri authorizationRequest, string code)
+    {
+        var parameters = QueryHelpers.ParseQuery(authorizationRequest.Query);
+        return QueryHelpers.AddQueryString(
+            parameters["redirect_uri"]!,
+            new Dictionary<string, string?> { ["code"] = code, ["state"] = parameters["state"] }
+        );
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken
@@ -73,6 +151,9 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         {
             "/.well-known/openid-configuration" => Json(Discovery()),
             "/.well-known/jwks" => Json(Keys()),
+            "/connect/token" when IsUnreachable => throw new HttpRequestException(
+                "The stand-in identity host can't be reached."
+            ),
             "/connect/token" => await RedeemAsync(request, cancellationToken),
             _ => new HttpResponseMessage(HttpStatusCode.NotFound),
         };
@@ -125,6 +206,11 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         var form = QueryHelpers.ParseQuery(
             await request.Content!.ReadAsStringAsync(cancellationToken)
         );
+        if (form["grant_type"] == "refresh_token")
+        {
+            return Refresh(form);
+        }
+
         var code = form["code"].ToString();
         if (
             form["grant_type"] != "authorization_code"
@@ -140,12 +226,35 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
 
         RedeemedCodes.Add(code);
         IdToken = IssueIdToken(grant);
+        return IssueTokens();
+    }
+
+    private HttpResponseMessage Refresh(Dictionary<string, StringValues> form)
+    {
+        if (
+            RefusesRefreshTokens
+            || form["client_id"] != ClientId
+            || form["client_secret"] != ClientSecret
+            || form["refresh_token"] != RefreshToken
+        )
+        {
+            return Json(new { error = "invalid_grant" }, HttpStatusCode.BadRequest);
+        }
+
+        Refreshes++;
+        return IssueTokens();
+    }
+
+    private HttpResponseMessage IssueTokens()
+    {
+        AccessToken = "access-token-" + Guid.NewGuid().ToString("N");
+        RefreshToken = "refresh-token-" + Guid.NewGuid().ToString("N");
         return Json(
             new
             {
                 access_token = AccessToken,
                 token_type = "Bearer",
-                expires_in = 300,
+                expires_in = (int)AccessTokenLifetime.TotalSeconds,
                 refresh_token = RefreshToken,
                 id_token = IdToken,
             }

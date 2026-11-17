@@ -7,7 +7,8 @@ namespace B2cStarter.WebClient;
 
 /// <summary>
 /// Forwards the SPA's calls to the API, so that the browser talks only to the BFF. A call
-/// keeps the API's path, under <c>/api</c>, which keeps it apart from the SPA's own routes.
+/// keeps the API's path, under <c>/api</c>, which keeps it apart from the SPA's own routes,
+/// and carries the signed-in user's access token, through <see cref="ApiAccessToken"/>.
 /// </summary>
 internal static class ApiForwarder
 {
@@ -39,8 +40,12 @@ internal static class ApiForwarder
                 );
                 transforms.AddPathRemovePrefix(PathPrefix);
 
-                // The BFF's cookies are for the BFF. The API authorizes a call by its token.
+                // The BFF's cookies are for the BFF. The API authorizes a call by its token,
+                // which the BFF attaches itself.
                 transforms.AddRequestHeaderRemove(HeaderNames.Cookie);
+                transforms.AddRequestTransform(transform =>
+                    ApiAccessToken.AttachAsync(transform.HttpContext, transform.ProxyRequest)
+                );
             }
         );
     }

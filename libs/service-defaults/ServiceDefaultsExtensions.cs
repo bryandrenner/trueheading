@@ -75,12 +75,14 @@ public static class ServiceDefaultsExtensions
         app.UseStatusCodePages();
 
         // Both report only a status, such as `Healthy`, so they're safe to
-        // serve in every environment, to the orchestrator and the load balancer.
-        app.MapHealthChecks(HealthPath);
+        // serve in every environment, to anyone, such as the orchestrator and the
+        // load balancer, even in a host that requires a signed-in caller.
+        app.MapHealthChecks(HealthPath).AllowAnonymous();
         app.MapHealthChecks(
-            AlivePath,
-            new HealthCheckOptions { Predicate = check => check.Tags.Contains(LivenessTag) }
-        );
+                AlivePath,
+                new HealthCheckOptions { Predicate = check => check.Tags.Contains(LivenessTag) }
+            )
+            .AllowAnonymous();
 
         return app;
     }

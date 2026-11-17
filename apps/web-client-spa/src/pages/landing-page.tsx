@@ -1,21 +1,21 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
-import { greetingQuery } from '../greeting-query.ts'
 import { useLeavePage } from '../leave-page.ts'
+import { meQuery } from '../me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
 import { useSignedInUser } from '../signed-in-user.ts'
 
 /**
- * What a signed-in user lands on. It says who's signed in, and offers to sign out. Its
- * greeting comes from the API's clock, through the BFF, to prove that path. The API
- * sends only the time, so the page words the greeting, in the browser's time zone.
+ * What a signed-in user lands on. It greets them, for the part of the day in the browser's
+ * time zone, as the API knows them, which proves the path to the API as the signed-in
+ * user, through the BFF. It offers to sign out.
  */
 export function LandingPage() {
   const intl = useIntl()
   const user = useSignedInUser()
   const leavePage = useLeavePage()
-  const greeting = useQuery(greetingQuery)
+  const me = useQuery(meQuery)
 
   return (
     <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
@@ -25,16 +25,7 @@ export function LandingPage() {
           defaultMessage: 'B2C Starter',
         })}
       </h1>
-      <p>
-        {intl.formatMessage(
-          {
-            id: 'landing.signedInAs',
-            defaultMessage: 'Signed in as {email}',
-          },
-          { email: user.email },
-        )}
-      </p>
-      {greeting.isError ? (
+      {me.isError ? (
         <p role="alert">
           {intl.formatMessage({
             id: 'landing.greetingFailed',
@@ -44,7 +35,7 @@ export function LandingPage() {
         </p>
       ) : (
         <p role="status">
-          {greeting.isPending
+          {me.isPending
             ? intl.formatMessage({
                 id: 'landing.greetingLoading',
                 defaultMessage: 'Loading the greeting…',
@@ -53,15 +44,20 @@ export function LandingPage() {
                 {
                   id: 'landing.greeting',
                   defaultMessage:
-                    '{partOfDay, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}',
+                    '{partOfDay, select, morning {Good morning} afternoon {Good afternoon} other {Good evening}}, {name}',
                 },
-                { partOfDay: partOfDay(new Date(greeting.data.serverTime)) },
+                {
+                  partOfDay: partOfDay(new Date()),
+                  // Every first-party client is granted the email, so the subject is
+                  // only a fallback.
+                  name: me.data.email ?? me.data.subject,
+                },
               )}
         </p>
       )}
       <Button
         onPress={() => {
-          void greeting.refetch()
+          void me.refetch()
         }}
       >
         {intl.formatMessage({

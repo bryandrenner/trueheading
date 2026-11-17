@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
-import { badGateway, greetingAt, stubApi } from './support/stub-api.ts'
-
-const greeting = () => greetingAt(new Date())
+import { badGateway, me, stubApi } from './support/stub-api.ts'
 
 describe('a route that needs sign-in', () => {
   afterEach(() => {
@@ -11,7 +9,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('sends a signed-out browser to sign in, then back to the same route', async () => {
-    stubApi(greeting, null)
+    stubApi(me, null)
 
     const { leavePage, screen } = await renderRoute('/?tier=gold#top')
 
@@ -27,7 +25,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('says it is loading until the BFF says who is signed in', async () => {
-    stubApi(greeting, () => new Promise(() => undefined))
+    stubApi(me, () => new Promise(() => undefined))
 
     const { leavePage, screen } = await renderRoute('/')
 
@@ -38,7 +36,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('alerts the user, and tries again when asked, when the BFF fails', async () => {
-    const fetch = stubApi(greeting, badGateway)
+    const fetch = stubApi(me, badGateway)
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('alert'))
@@ -47,7 +45,7 @@ describe('a route that needs sign-in', () => {
       )
 
     fetch.mockRestore()
-    stubApi(greeting)
+    stubApi(me)
     await screen.getByRole('button', { name: 'Try again' }).click()
 
     await expect
@@ -56,7 +54,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('has no accessibility violations while taking the browser to sign in', async () => {
-    stubApi(greeting, null)
+    stubApi(me, null)
     const { screen } = await renderRoute('/')
     await expect
       .element(screen.getByRole('status'))
@@ -66,7 +64,7 @@ describe('a route that needs sign-in', () => {
   })
 
   it('has no accessibility violations when the BFF fails', async () => {
-    stubApi(greeting, badGateway)
+    stubApi(me, badGateway)
     const { screen } = await renderRoute('/')
     await expect.element(screen.getByRole('alert')).toBeVisible()
 

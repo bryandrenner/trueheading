@@ -12,11 +12,27 @@ namespace B2cStarter.Identity;
 /// authorization code flow, with PKCE, refresh tokens, and signing out. Its clients, tokens, and
 /// authorizations are kept in the identity database.
 /// </summary>
+/// <remarks>
+/// Access tokens are signed JWTs for the API, and last minutes, so that the API can validate
+/// them with the signing keys alone, and a BFF refreshes them as they expire.
+/// </remarks>
 internal static class OidcServer
 {
     public const string AuthorizationPath = "/connect/authorize";
     public const string TokenPath = "/connect/token";
     public const string EndSessionPath = "/connect/endsession";
+
+    /// <summary>
+    /// The audience of every access token, which the API accepts only for itself, as
+    /// <c>AccessTokens.Audience</c> says in <c>apps/api</c>.
+    /// </summary>
+    public const string ApiAudience = "api";
+
+    /// <summary>
+    /// How long an access token lasts, so that one that leaks is soon worthless. A BFF
+    /// refreshes it as it expires.
+    /// </summary>
+    public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>The scopes that a client may ask for, besides <c>openid</c>.</summary>
     public static readonly string[] SupportedScopes = [Scopes.Email, Scopes.OfflineAccess];
@@ -42,6 +58,12 @@ internal static class OidcServer
                     .RequireProofKeyForCodeExchange()
                     .AllowRefreshTokenFlow()
                     .RegisterScopes(SupportedScopes)
+                    .SetAccessTokenLifetime(AccessTokenLifetime)
+                    // Signed, but not encrypted, so that the API validates them with the
+                    // public keys from discovery alone, rather than sharing this host's
+                    // encryption key. A client can read what they say, which the ID token
+                    // tells it anyway.
+                    .DisableAccessTokenEncryption()
                     // `plain` would let whoever intercepts a code redeem it with the
                     // challenge itself, which travels in the authorization request.
                     .Configure(options =>

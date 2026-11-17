@@ -96,41 +96,37 @@ public sealed class WebClientTests(AppHostFixture appHost) : IClassFixture<AppHo
         );
     }
 
+    // The API's own problem, since a signed-out browser's call carries no access token.
     [Fact]
-    public async Task ApiCall_GoesThroughTheBffToTheApi()
+    public async Task ApiCall_WhenSignedOut_GoesThroughTheBff_ToTheApi_WhichRefusesIt()
     {
         using var client = await appHost.CreateHttpClientAsync("web-client", CancellationToken);
 
-        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var greeting = await JsonDocument.ParseAsync(
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("Bearer", Assert.Single(response.Headers.WwwAuthenticate).Scheme);
+        using var problem = await JsonDocument.ParseAsync(
             await response.Content.ReadAsStreamAsync(CancellationToken),
             cancellationToken: CancellationToken
         );
-        Assert.Equal(
-            JsonValueKind.String,
-            greeting.RootElement.GetProperty("serverTime").ValueKind
-        );
+        Assert.Equal("unauthorized", problem.RootElement.GetProperty("code").GetString());
     }
 
-    // The API's own problem, for an operation it doesn't have, names the trace that it
-    // handled the call in, which is what the Aspire dashboard shows across both hosts.
+    // The API's own problem, for a signed-out call, names the trace that it handled the
+    // call in, which is what the Aspire dashboard shows across both hosts.
     [Fact]
     public async Task ApiCall_IsOneTraceAcrossTheBffAndTheApi()
     {
         var traceId = ActivityTraceId.CreateRandom().ToHexString();
         var spanId = ActivitySpanId.CreateRandom().ToHexString();
         using var client = await appHost.CreateHttpClientAsync("web-client", CancellationToken);
-        using var request = new HttpRequestMessage(
-            HttpMethod.Get,
-            "/api/internal/no-such-operation"
-        );
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/me");
         request.Headers.Add("traceparent", $"00-{traceId}-{spanId}-01");
 
         using var response = await client.SendAsync(request, CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         using var problem = await JsonDocument.ParseAsync(
             await response.Content.ReadAsStreamAsync(CancellationToken),
             cancellationToken: CancellationToken

@@ -78,6 +78,11 @@ public sealed class ApiContainerFixture : IAsyncLifetime
                     $"PGUSER={DatabaseUsername}",
                     "--env",
                     $"PGPASSWORD={DatabasePassword}",
+                    // Required, though nothing answers there. The API reads the identity
+                    // host's discovery only once a call carries an access token, which
+                    // the component tests cover.
+                    "--env",
+                    "Oidc__Authority=https://auth.example.test",
                     image,
                 ],
                 timeout.Token

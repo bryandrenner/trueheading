@@ -48,6 +48,9 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
             builder
                 .UseSetting("OTEL_SERVICE_NAME", "api-database-tests")
                 .UseSetting("ConnectionStrings:database", connectionString)
+                // Required, though nothing answers there. The component tests, in
+                // `apps/api-tests`, cover access tokens.
+                .UseSetting("Oidc:Authority", "https://auth.example.test")
         );
     }
 

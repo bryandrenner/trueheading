@@ -51,7 +51,7 @@ Sign-up, sign-in, and tenancy, locally:
 | 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                   | Visitors                           | 25, 26a    |
 | 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                          | Visitors                           | 26b        |
 | 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                      | Contributing developers            | 27         |
-| 29  | [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
+| 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                        | Users                              | 27         |
 | 30  | [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
 | 31  | [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
 | 32  | [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
@@ -106,20 +106,7 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 #### 29. Call the API as the signed-in user
 
-As a user, I want the web client's calls to the API to act as me, so that the API can serve my data, and no one else's.
-
-Acceptance:
-
-- The BFF forwards each call to the API with my access token, attached on the server. The browser never sees it.
-- Given my access token has expired, then the BFF refreshes it, and the call succeeds.
-- The API accepts only access tokens that the identity host issued for it, checking the issuer, the audience, the signature, and the lifetime. It answers a protected operation's other callers with a `401` problem.
-- Every operation requires a signed-in caller unless it's explicitly marked anonymous, and a test fails for an operation that's neither.
-- An internal operation returns who I am, from my token, replacing the placeholder greeting, and the landing view uses it.
-- Component tests sign their own access tokens with a test key, so they don't need the identity host.
-
-Notes:
-
-- Access tokens are signed JWTs, valid for minutes, and validated through OpenIddict's validation and the identity host's discovery. Turning off OpenIddict's access token encryption lets the API validate them with the public keys alone.
+✅ Done: the BFF forwards each call to the API with the user's access token, from the session's cookie, through [`ApiAccessToken`](../apps/web-client/ApiAccessToken.cs), in place of any `Authorization` header from the browser. The identity host's access tokens are now JWTs for the `api` audience, signed but not encrypted, and last five minutes, so once one is within 30 seconds of expiring, the BFF redeems the refresh token through its OIDC backchannel, and reissues the cookie with the new tokens. A refused refresh token ends the session, and the call goes on without a token, while an unreachable identity host gets a `502` problem, and keeps it. The API accepts only those tokens, through OpenIddict's validation and the identity host's discovery, in [`AccessTokens`](../apps/api/AccessTokens.cs), and answers other callers with a `401` problem. Every operation requires a signed-in caller, through `RequireAuthorization`, unless it's marked `AllowAnonymous`, as the service defaults' health endpoints now are, and a test fails for an operation that's neither, while a fallback policy covers every other path, so a signed-out caller gets a `401`, rather than a `404`, for a route that doesn't exist. `/internal/me`, in [`Callers`](../apps/api/Callers.cs), replaces the placeholder greeting, saying who's calling from their token, and the landing view greets them as it says, for the part of the day in the browser's time zone. The API's component tests sign their own access tokens, with [`TestTokens`](../apps/api-tests/TestTokens.cs), and the AppHost starts the API once the identity host is healthy, pointing it at the identity host's `https` endpoint.
 
 ### Joining and tenancy
 

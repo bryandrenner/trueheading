@@ -42,7 +42,7 @@ public sealed class ServiceDefaultsTests(ApiFactory factory) : IClassFixture<Api
     [Fact]
     public async Task UnknownRoute_GetsANotFoundProblem()
     {
-        using var client = factory.CreateClient();
+        using var client = factory.CreateSignedInClient();
 
         using var response = await client.GetAsync("/no-such-route", CancellationToken);
 

@@ -162,7 +162,8 @@ internal static partial class OidcEndpoints
         ?? throw new InvalidOperationException("OpenIddict didn't pass on an OIDC request.");
 
     // The `sub` is the identity's ID, which the product's users refer to it by. The
-    // email goes only to a client granted the `email` scope.
+    // email goes only to a client granted the `email` scope. Every client is first-party,
+    // and calls the API, so every access token is for it.
     private static IResult SignIn(IdentityUser<Guid> identity, IEnumerable<string> scopes)
     {
         var claims = new ClaimsIdentity(
@@ -180,6 +181,7 @@ internal static partial class OidcEndpoints
         }
 
         claims.SetScopes(granted);
+        claims.SetAudiences(OidcServer.ApiAudience);
         claims.SetDestinations(_ => [Destinations.AccessToken, Destinations.IdentityToken]);
 
         return Results.SignIn(

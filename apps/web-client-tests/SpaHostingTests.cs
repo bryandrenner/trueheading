@@ -62,7 +62,7 @@ public sealed class SpaHostingTests : IAsyncLifetime
         using var host = InDevelopment();
         using var client = host.CreateClient();
 
-        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }

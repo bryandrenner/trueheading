@@ -2,26 +2,38 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace B2cStarter.WebClient.Tests;
 
 /// <summary>
 /// What the BFF does with the SPA's calls: forward them to the API, here a small stand-in
-/// on a real port, since the BFF forwards over a real connection, unless they change state
-/// without a valid antiforgery token.
+/// on a real port, since the BFF forwards over a real connection, as the signed-in user,
+/// unless they change state without a valid antiforgery token.
 /// </summary>
 public sealed class ApiForwarderTests : IAsyncLifetime
 {
     private const string AntiforgeryHeader = "X-XSRF-TOKEN";
+    private const string Email = "someone@example.test";
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private readonly SpaBuildFactory _spaBuild = new();
+    private readonly StandInIdentityProvider _identityProvider = new();
     private readonly List<ForwardedCall> _forwardedCalls = [];
+
+    // Starts at the real time, which the BFF's token validation reads, until a test
+    // advances it.
+#pragma warning disable RS0030 // Only to start the fake clock where the real one is.
+    private readonly FakeTimeProvider _clock = new(TimeProvider.System.GetUtcNow());
+#pragma warning restore RS0030
 
     private WebApplication? _api;
     private WebApplicationFactory<Program>? _factory;
@@ -43,7 +55,8 @@ public sealed class ApiForwarderTests : IAsyncLifetime
                         request.Method,
                         $"{request.Path}{request.QueryString}",
                         request.Headers.Cookie.ToString(),
-                        request.Headers.TraceParent.ToString()
+                        request.Headers.TraceParent.ToString(),
+                        request.Headers.Authorization.ToString()
                     )
                 );
                 return TypedResults.Ok(new { from = "the API" });
@@ -52,7 +65,17 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         await _api.StartAsync(CancellationToken);
 
         var url = _api.Urls.Single();
-        _factory = _spaBuild.WithWebHostBuilder(host => host.UseSetting("Api:Url", url));
+        _factory = _spaBuild.WithWebHostBuilder(host =>
+            host.UseSetting("Api:Url", url)
+                .ConfigureTestServices(services =>
+                {
+                    services.Configure<OpenIdConnectOptions>(
+                        OpenIdConnectDefaults.AuthenticationScheme,
+                        options => options.BackchannelHttpHandler = _identityProvider
+                    );
+                    services.AddSingleton<TimeProvider>(_clock);
+                })
+        );
     }
 
     [Fact]
@@ -61,7 +84,7 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         using var client = CreateClient();
 
         using var response = await client.GetAsync(
-            "/api/internal/greeting?part=morning",
+            "/api/internal/me?part=morning",
             CancellationToken
         );
 
@@ -70,10 +93,7 @@ public sealed class ApiForwarderTests : IAsyncLifetime
             """{"from":"the API"}""",
             await response.Content.ReadAsStringAsync(CancellationToken)
         );
-        Assert.Equal(
-            "/internal/greeting?part=morning",
-            Assert.Single(_forwardedCalls).PathAndQuery
-        );
+        Assert.Equal("/internal/me?part=morning", Assert.Single(_forwardedCalls).PathAndQuery);
     }
 
     // Only the operations that the SPA's client knows reach the API.
@@ -93,7 +113,7 @@ public sealed class ApiForwarderTests : IAsyncLifetime
     public async Task Call_DoesNotCarryTheBrowsersCookiesToTheApi()
     {
         using var client = CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/greeting");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/me");
         request.Headers.Add("Cookie", "session=secret");
 
         using var response = await client.SendAsync(request, CancellationToken);
@@ -109,12 +129,153 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         var traceId = ActivityTraceId.CreateRandom().ToHexString();
         var spanId = ActivitySpanId.CreateRandom().ToHexString();
         using var client = CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/greeting");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/me");
         request.Headers.Add("traceparent", $"00-{traceId}-{spanId}-01");
 
         using var response = await client.SendAsync(request, CancellationToken);
 
         Assert.Contains(traceId, Assert.Single(_forwardedCalls).TraceParent);
+    }
+
+    [Fact]
+    public async Task Call_WhenSignedIn_CarriesTheUsersAccessToken()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            $"Bearer {_identityProvider.AccessToken}",
+            Assert.Single(_forwardedCalls).Authorization
+        );
+    }
+
+    // The API decides whether a signed-out caller may call an operation.
+    [Fact]
+    public async Task Call_WhenSignedOut_CarriesNoAccessToken()
+    {
+        using var client = CreateClient();
+
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("", Assert.Single(_forwardedCalls).Authorization);
+    }
+
+    // So that the BFF lends its route to the API to no one but its own session's user.
+    [Fact]
+    public async Task Call_DoesNotCarryTheBrowsersOwnAuthorization()
+    {
+        using var signedOut = CreateClient();
+        using var signedIn = CreateClient();
+        await _identityProvider.SignInAsync(signedIn, Email);
+
+        foreach (var client in new[] { signedOut, signedIn })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/internal/me");
+            request.Headers.Add("Authorization", "Bearer the-browsers-own");
+            using var response = await client.SendAsync(request, CancellationToken);
+        }
+
+        Assert.Equal(
+            ["", $"Bearer {_identityProvider.AccessToken}"],
+            _forwardedCalls.Select(call => call.Authorization)
+        );
+    }
+
+    [Fact]
+    public async Task Call_WhileTheAccessTokenLasts_DoesNotRefreshIt()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        var accessToken = _identityProvider.AccessToken;
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime - TimeSpan.FromMinutes(1));
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(0, _identityProvider.Refreshes);
+        Assert.Equal($"Bearer {accessToken}", Assert.Single(_forwardedCalls).Authorization);
+    }
+
+    // The new tokens go in the session's cookie, so the next call needn't refresh them.
+    [Fact]
+    public async Task Call_OnceTheAccessTokenHasExpired_RefreshesIt_AndCarriesTheNewOne()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        var expired = _identityProvider.AccessToken;
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var refreshing = await client.GetAsync("/api/internal/me", CancellationToken);
+        using var next = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, refreshing.StatusCode);
+        Assert.Equal(1, _identityProvider.Refreshes);
+        Assert.NotEqual(expired, _identityProvider.AccessToken);
+        Assert.Equal(
+            [$"Bearer {_identityProvider.AccessToken}", $"Bearer {_identityProvider.AccessToken}"],
+            _forwardedCalls.Select(call => call.Authorization)
+        );
+    }
+
+    [Fact]
+    public async Task Call_OnceTheAccessTokenHasExpired_KeepsTheRefreshedTokensFromThePage()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        var everything = string.Join(
+            "\n",
+            response
+                .Headers.Concat(response.Content.Headers)
+                .SelectMany(header => header.Value)
+                .Append(await response.Content.ReadAsStringAsync(CancellationToken))
+        );
+        Assert.DoesNotContain(_identityProvider.AccessToken!, everything);
+        Assert.DoesNotContain(_identityProvider.RefreshToken!, everything);
+    }
+
+    // As once the identity is deleted. The session can't call the API as the user again.
+    [Fact]
+    public async Task Call_WhenTheRefreshTokenIsRefused_EndsTheSession_AndCarriesNoAccessToken()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        _identityProvider.RefusesRefreshTokens = true;
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal("", Assert.Single(_forwardedCalls).Authorization);
+        using var user = await client.GetAsync("/bff/user", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
+    }
+
+    // An outage isn't the user's doing, so the session survives it.
+    [Fact]
+    public async Task Call_WhenTheIdentityHostCantBeReachedToRefresh_GetsAProblem_AndKeepsTheSession()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        _identityProvider.IsUnreachable = true;
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Empty(_forwardedCalls);
+        _identityProvider.IsUnreachable = false;
+        using var again = await client.GetAsync("/api/internal/me", CancellationToken);
+        Assert.Equal(
+            $"Bearer {_identityProvider.AccessToken}",
+            Assert.Single(_forwardedCalls).Authorization
+        );
     }
 
     [Theory]
@@ -229,7 +390,7 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         await StopApiAsync();
         using var client = CreateClient();
 
-        using var response = await client.GetAsync("/api/internal/greeting", CancellationToken);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -250,13 +411,19 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         // Which also disposes the factories made from it.
         await _spaBuild.DisposeAsync();
         await StopApiAsync();
+        _identityProvider.Dispose();
     }
 
-    // Over HTTPS, since outside Development the antiforgery cookie is `Secure`. So that the
-    // client keeps it, and the BFF accepts it.
+    // Over HTTPS, since outside Development the antiforgery and session cookies are
+    // `Secure`. So that the client keeps them, and the BFF accepts them. It doesn't follow
+    // redirects, so that it can sign in through the stand-in identity host.
     private HttpClient CreateClient() =>
         Factory.CreateClient(
-            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }
+            new WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false,
+            }
         );
 
     private static async Task<string> GetTokenAsync(HttpClient client)
@@ -302,6 +469,7 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         string Method,
         string PathAndQuery,
         string Cookie,
-        string TraceParent
+        string TraceParent,
+        string Authorization
     );
 }

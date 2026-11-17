@@ -8,7 +8,7 @@ import type { paths } from './internal.gen.ts'
  *
  * @example
  * const api = createInternalApiClient({ baseUrl: '/api' })
- * const { data } = await api.GET('/internal/greeting')
+ * const { data } = await api.GET('/internal/me')
  */
 export function createInternalApiClient(options: ClientOptions) {
   return createClient<paths>(options)

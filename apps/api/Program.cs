@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddApiDocuments();
+builder.AddAccessTokens();
 
 builder.Services.AddValidatedOptions<DatabaseOptions>(builder.Configuration);
 builder.Services.AddDbContext<ProductDbContext>(
@@ -22,7 +23,13 @@ builder.Services.AddHealthChecks().AddDbContextCheck<ProductDbContext>("database
 
 var app = builder.Build();
 app.UseServiceDefaults();
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapGroup("/internal").WithGroupName(ApiDocuments.Internal).MapGreetings();
+app.MapGroup("/internal")
+    .WithGroupName(ApiDocuments.Internal)
+    .RequireAuthorization()
+    .ProducesProblem(StatusCodes.Status401Unauthorized)
+    .MapCallers();
 
 app.Run();

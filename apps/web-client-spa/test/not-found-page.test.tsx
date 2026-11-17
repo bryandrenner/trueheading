@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
-import { greetingAt, stubApi } from './support/stub-api.ts'
+import { me, stubApi } from './support/stub-api.ts'
 
 describe('a route the web client does not have', () => {
   afterEach(() => {
@@ -17,7 +17,7 @@ describe('a route the web client does not have', () => {
   })
 
   it('links to the home page, staying in the SPA', async () => {
-    stubApi(() => greetingAt(new Date()))
+    stubApi(me)
     const { router, screen } = await renderRoute('/no/such/route')
 
     await screen.getByRole('link', { name: 'Go to the home page' }).click()

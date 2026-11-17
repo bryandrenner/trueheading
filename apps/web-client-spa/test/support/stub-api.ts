@@ -7,9 +7,17 @@ export const SIGNED_IN_USER: User = {
   signOutUrl: '/bff/sign-out?sessionId=the-session',
 }
 
-/** A response with the shape of the API's placeholder greeting. */
-export function greetingAt(serverTime: Date): Response {
-  return Response.json({ serverTime: serverTime.toISOString() })
+/** Who the API says is calling, unless a test says otherwise. */
+export const CALLER = {
+  subject: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e1f',
+  email: 'someone@example.test',
+}
+
+/** What the API answers `/internal/me` with, for `caller`. */
+export function me(
+  caller: { subject: string; email: string | null } = CALLER,
+): Response {
+  return Response.json(caller)
 }
 
 /** What the BFF answers with when it can't reach the API. */

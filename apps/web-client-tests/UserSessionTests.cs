@@ -144,11 +144,16 @@ public sealed class UserSessionTests : IAsyncLifetime
     public async Task Session_KeepsEveryTokenFromThePage()
     {
         using var browser = CreateBrowser();
-        var start = await StartSignInAsync(browser);
+        var start = await StandInIdentityProvider.StartSignInAsync(browser);
         var code = _identityProvider.Authorize(start, Email);
         var seen = new List<string>();
 
-        using (var callback = await browser.GetAsync(CallbackUri(start, code), CancellationToken))
+        using (
+            var callback = await browser.GetAsync(
+                StandInIdentityProvider.CallbackUri(start, code),
+                CancellationToken
+            )
+        )
         {
             seen.Add(await EverythingInAsync(callback));
         }
@@ -163,8 +168,8 @@ public sealed class UserSessionTests : IAsyncLifetime
         foreach (
             var token in new[]
             {
-                _identityProvider.AccessToken,
-                _identityProvider.RefreshToken,
+                _identityProvider.AccessToken!,
+                _identityProvider.RefreshToken!,
                 _identityProvider.IdToken!,
             }
         )
@@ -180,10 +185,13 @@ public sealed class UserSessionTests : IAsyncLifetime
     public async Task Session_IsAnHttpOnlySecureSameSiteCookie_ThatOutlastsTheBrowser()
     {
         using var browser = CreateBrowser();
-        var start = await StartSignInAsync(browser);
+        var start = await StandInIdentityProvider.StartSignInAsync(browser);
         var code = _identityProvider.Authorize(start, Email);
 
-        using var callback = await browser.GetAsync(CallbackUri(start, code), CancellationToken);
+        using var callback = await browser.GetAsync(
+            StandInIdentityProvider.CallbackUri(start, code),
+            CancellationToken
+        );
 
         var session = Assert
             .Single(
@@ -301,12 +309,12 @@ public sealed class UserSessionTests : IAsyncLifetime
     public async Task Callback_InAnotherBrowser_StartsSigningInAgain_ToTheSameRoute()
     {
         using var firstBrowser = CreateBrowser();
-        var start = await StartSignInAsync(firstBrowser, "/items");
+        var start = await StandInIdentityProvider.StartSignInAsync(firstBrowser, "/items");
         var code = _identityProvider.Authorize(start, Email);
         using var otherBrowser = CreateBrowser();
 
         using var callback = await otherBrowser.GetAsync(
-            CallbackUri(start, code),
+            StandInIdentityProvider.CallbackUri(start, code),
             CancellationToken
         );
 
@@ -321,17 +329,17 @@ public sealed class UserSessionTests : IAsyncLifetime
     public async Task Callback_FailingAfterStartingAgain_LandsOnTheFailurePage()
     {
         using var firstBrowser = CreateBrowser();
-        var start = await StartSignInAsync(firstBrowser);
+        var start = await StandInIdentityProvider.StartSignInAsync(firstBrowser);
         using var secondBrowser = CreateBrowser();
         using var firstFailure = await secondBrowser.GetAsync(
-            CallbackUri(start, _identityProvider.Authorize(start, Email)),
+            StandInIdentityProvider.CallbackUri(start, _identityProvider.Authorize(start, Email)),
             CancellationToken
         );
         var again = firstFailure.Headers.Location!;
         using var thirdBrowser = CreateBrowser();
 
         using var secondFailure = await thirdBrowser.GetAsync(
-            CallbackUri(again, _identityProvider.Authorize(again, Email)),
+            StandInIdentityProvider.CallbackUri(again, _identityProvider.Authorize(again, Email)),
             CancellationToken
         );
 
@@ -361,49 +369,11 @@ public sealed class UserSessionTests : IAsyncLifetime
             }
         );
 
-    /// <summary>
-    /// Signs the browser in, as someone whose identity host session is already signed in
-    /// does, and returns where the BFF sent it once back.
-    /// </summary>
-    private async Task<string> SignInAsync(HttpClient browser, string returnUrl = "/")
-    {
-        var start = await StartSignInAsync(browser, returnUrl);
-        return await FinishSignInAsync(browser, start);
-    }
+    private Task<string> SignInAsync(HttpClient browser, string returnUrl = "/") =>
+        _identityProvider.SignInAsync(browser, Email, returnUrl);
 
-    // Returns the authorization request that the BFF sent the browser to.
-    private static async Task<Uri> StartSignInAsync(HttpClient browser, string returnUrl = "/")
-    {
-        using var response = await browser.GetAsync(
-            QueryHelpers.AddQueryString("/bff/sign-in", "returnUrl", returnUrl),
-            CancellationToken
-        );
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-
-        return response.Headers.Location!;
-    }
-
-    private async Task<string> FinishSignInAsync(HttpClient browser, Uri authorizationRequest)
-    {
-        var code = _identityProvider.Authorize(authorizationRequest, Email);
-        using var callback = await browser.GetAsync(
-            CallbackUri(authorizationRequest, code),
-            CancellationToken
-        );
-        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
-
-        return callback.Headers.Location!.OriginalString;
-    }
-
-    // Where the identity host sends the browser back to, with the code.
-    private static string CallbackUri(Uri authorizationRequest, string code)
-    {
-        var parameters = QueryHelpers.ParseQuery(authorizationRequest.Query);
-        return QueryHelpers.AddQueryString(
-            parameters["redirect_uri"]!,
-            new Dictionary<string, string?> { ["code"] = code, ["state"] = parameters["state"] }
-        );
-    }
+    private Task<string> FinishSignInAsync(HttpClient browser, Uri authorizationRequest) =>
+        _identityProvider.FinishSignInAsync(browser, authorizationRequest, Email);
 
     private static async Task<JsonElement> UserAsync(HttpClient browser)
     {

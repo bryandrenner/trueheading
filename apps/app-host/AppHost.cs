@@ -68,16 +68,6 @@ var migrator = builder
     .WaitFor(database)
     .WaitFor(identityDatabase);
 
-// The health check calls the `http` endpoint, since on Linux, such as on a CI
-// runner, the HTTPS development certificate isn't trusted.
-var api = builder
-    .AddProject<Projects.B2cStarter_Api>("api")
-    .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
-    .WithEnvironment("PGUSER", apiDatabaseRole)
-    .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
-    .WithHttpHealthCheck("/health", endpointName: "http")
-    .WaitForCompletion(migrator);
-
 // The identity host's sign-in UI, which the browser reaches through the identity host,
 // as it reaches the web client's SPA through the BFF.
 var identitySpa = builder
@@ -128,6 +118,21 @@ var identity = builder
     .WaitFor(identitySpa)
     .WaitFor(mailpit);
 identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
+
+// The health check calls the `http` endpoint, since on Linux, such as on a CI
+// runner, the HTTPS development certificate isn't trusted. The API accepts the access
+// tokens that the identity host issues at its `https` endpoint, which they name as their
+// issuer, and reads the signing keys from there, whose development certificate Aspire has
+// the API trust, as it has the BFF.
+var api = builder
+    .AddProject<Projects.B2cStarter_Api>("api")
+    .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
+    .WithEnvironment("PGUSER", apiDatabaseRole)
+    .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
+    .WithEnvironment("Oidc__Authority", identity.GetEndpoint("https"))
+    .WithHttpHealthCheck("/health", endpointName: "http")
+    .WaitForCompletion(migrator)
+    .WaitFor(identity);
 
 // `npm install` at the repository's root installs every workspace's packages,
 // so the AppHost doesn't install them itself.

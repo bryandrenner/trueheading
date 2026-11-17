@@ -62,12 +62,12 @@ async function askToSignInWithNewEmail(page: Page): Promise<string> {
   return email
 }
 
-// Back at the web client, signed in, once its greeting from the API has loaded.
+// Back at the web client, signed in, once the API, which the BFF calls with the user's
+// access token, has said who they are.
 async function expectLandingView(page: Page, email: string): Promise<void> {
   await expect(page).toHaveURL(`${WEB_CLIENT_URL}/`)
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
-  await expect(page.getByRole('status')).toHaveText(
-    /^Good (morning|afternoon|evening)$/,
-  )
+  const greeting = page.getByRole('status')
+  await expect(greeting).toHaveText(/^Good (morning|afternoon|evening), /)
+  await expect(greeting).toContainText(email)
   await expectNoAccessibilityViolations(page)
 }

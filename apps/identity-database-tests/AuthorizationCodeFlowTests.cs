@@ -37,6 +37,33 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         Assert.True(claims.GetProperty("email_verified").GetBoolean());
     }
 
+    // What the API validates, with the public keys alone: a signed JWT, rather than an
+    // encrypted one, for the API, that soon expires.
+    [Fact]
+    public async Task AccessToken_IsASignedJwtForTheApi_ThatLastsFiveMinutes()
+    {
+        using var client = identity.CreateClient();
+        var identityId = await identity.SignInAsync(client, "access@example.test");
+        var pkce = Pkce.New();
+        var code = await AuthorizeAsync(client, pkce);
+
+        using var response = await RedeemAsync(client, code, pkce.Verifier);
+
+        var tokens = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var accessToken = tokens.GetProperty("access_token").GetString()!;
+        Assert.Equal(3, accessToken.Split('.').Length);
+        Assert.Equal("at+jwt", Header(accessToken).GetProperty("typ").GetString());
+        var claims = Payload(accessToken);
+        Assert.Equal(client.BaseAddress!.ToString(), claims.GetProperty("iss").GetString());
+        Assert.Equal("api", claims.GetProperty("aud").GetString());
+        Assert.Equal(identityId.ToString(), claims.GetProperty("sub").GetString());
+        Assert.Equal("access@example.test", claims.GetProperty("email").GetString());
+        Assert.Equal(
+            300,
+            claims.GetProperty("exp").GetInt64() - claims.GetProperty("iat").GetInt64()
+        );
+    }
+
     [Fact]
     public async Task RefreshToken_RedeemsForNewTokens()
     {
@@ -422,6 +449,9 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     }
 
     // A JWT's claims, which an ID token carries readably, since it's signed, not encrypted.
+    private static JsonElement Header(string jwt) =>
+        JsonDocument.Parse(Base64Url.DecodeFromChars(jwt.Split('.')[0])).RootElement;
+
     private static JsonElement Payload(string jwt) =>
         JsonDocument.Parse(Base64Url.DecodeFromChars(jwt.Split('.')[1])).RootElement;
 }
