@@ -12,10 +12,6 @@
         }
       }
     },
-    "machine-check": {
-      "command": "node {projectRoot}/src/machine-check.ts --quiet",
-      "cache": false
-    },
     "ops-check": {
       "command": "node {projectRoot}/src/ops-check.ts",
       "cache": false
@@ -31,7 +27,6 @@
     "test": {
       "command": "vitest run",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": ["machine-check"],
       "inputs": [
         "default",
         "{workspaceRoot}/.remarkrc.json",

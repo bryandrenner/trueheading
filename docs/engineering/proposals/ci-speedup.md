@@ -74,7 +74,7 @@ Each option is a changeset of its own, so that each can be measured on its own.
 | [Cache Playwright's browser](#cache-playwrights-browser)                                                                            | 10–20 s off the end-to-end and browser jobs                                           | Small                 | Fairly sure                                 |
 | [Skip the .NET restore in jobs that don't build .NET](#skip-the-net-restore-in-jobs-that-dont-build-net)                            | 15–20 s off three jobs that are off the critical path                                 | Small                 | Fairly sure                                 |
 | [Merge jobs that build the same .NET projects](#merge-jobs-that-build-the-same-net-projects)                                        | About 1–2 runner minutes for each pair merged; may lengthen the run                   | Small                 | Fairly sure                                 |
-| [Install only the tools that CI needs](#install-only-the-tools-that-ci-needs)                                                       | 5–10 s per job                                                                        | Medium                | Blocked by `machine-check`                  |
+| [Install only the tools that CI needs](#install-only-the-tools-that-ci-needs)                                                       | 5–10 s per job                                                                        | Small                 | Fairly sure                                 |
 
 > [!NOTE]
 > The repository is private, so runner minutes count against the account's allowance. Saving runner minutes is worth something even where it doesn't shorten the run.
@@ -126,7 +126,7 @@ GitHub's larger runners have 8, 16, or more vCPUs. A matrix entry can choose its
 
 The infrastructure job's 20 tasks are mostly waiting on the network, so more than 3 at once would likely finish sooner. Pass `--parallel` to that job's `nx run-many`, such as with a `parallel` value in its matrix entry.
 
-- **Risk:** each task runs a container. `machine-check` asks a Podman machine for 4 GiB, because the OpenTofu checks ran out of memory in 2 GiB. GitHub's 4-vCPU runners have 16 GB, and run Podman without a virtual machine, so there's likely room. Try 5 or 6, and watch for failures.
+- **Risk:** each task runs a container. `session-check` asks a Podman machine for 4 GiB, because the OpenTofu checks ran out of memory in 2 GiB. GitHub's 4-vCPU runners have 16 GB, and run Podman without a virtual machine, so there's likely room. Try 5 or 6, and watch for failures.
 - **Not for the other jobs:** their tasks are mostly CPU-bound, and 4 vCPUs are already busy.
 
 ### Cache Playwright's browser
@@ -156,7 +156,7 @@ Each job pays 40–64 s of setup, and most rebuild the same .NET projects. Mergi
 mise's cache holds every tool in `mise.toml`, such as `aws-cli`, which is about 200 MB unpacked. CI's checks seem not to need `aws-cli`, `sops`, or `gh`, since those serve the deploy workflow and the ops commands. mise-action's `install_args` can install only some tools.
 
 - **What it saves:** about 5–10 s per job, from restoring a smaller cache.
-- **Blocked:** `machine-check`, which most targets depend on, fails unless mise has installed every tool that `mise.toml` lists. This needs a way for `machine-check` to accept a CI subset first, which costs more than it saves.
+- **Caveat:** by default, mise installs any missing tool that `mise.toml` pins before it runs a task. CI's Nx steps run `npx nx` directly, so they don't, but its `mise repo-wire` and `mise deps-restore` steps would install every tool left out, whatever the task needs, unless CI sets `MISE_TASK_RUN_AUTO_INSTALL=false`, or runs those steps' commands directly. No check that CI runs needs the tools left out: `ops-check`, which needs `aws`, runs only before ops targets, in the deploy workflow.
 
 ### Not recommended: cache node_modules
 

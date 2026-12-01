@@ -12,7 +12,6 @@
     "build": {
       "command": "astro build",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": true,
       "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist"]
@@ -25,7 +24,6 @@
         "env": { "NODE_OPTIONS": "--inspect" }
       },
       "dependsOn": [
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "repo-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
@@ -36,7 +34,6 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "package",
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
       "cache": false
@@ -46,7 +43,6 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "build",
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
       "cache": false
@@ -62,14 +58,12 @@
     "smoke-test": {
       "command": "vitest run --project smoke",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": false
     },
     "start": {
       "command": "astro dev --ignore-lock",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "repo-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
@@ -78,8 +72,7 @@
     },
     "test": {
       "command": "vitest run --project unit",
-      "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }]
+      "options": { "cwd": "{projectRoot}" }
     },
     "typecheck": {
       "command": "astro check",

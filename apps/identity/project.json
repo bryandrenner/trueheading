@@ -23,7 +23,6 @@
       "dependsOn": [
         "restore",
         { "projects": ["identity-spa"], "target": "build" },
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
       "cache": false
@@ -42,7 +41,6 @@
       },
       "dependsOn": [
         "restore",
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "repo-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],

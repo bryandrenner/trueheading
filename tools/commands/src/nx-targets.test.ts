@@ -32,7 +32,6 @@ interface NxJson {
     'push-image': { command: string }
     'roll-out': { command: string; dependsOn: unknown[] }
   }
-  plugins: { options: Record<string, { dependsOn: unknown[] }> }[]
 }
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -102,9 +101,7 @@ describe('each host', () => {
     ['web-client-spa', 'start'],
   ])('%s checks everything before its %s', (host, name) => {
     expect(target(host, name).dependsOn).toEqual(
-      expect.arrayContaining(
-        checks('machine-check', 'repo-check', 'session-check'),
-      ),
+      expect.arrayContaining(checks('repo-check', 'session-check')),
     )
   })
 })
@@ -112,19 +109,10 @@ describe('each host', () => {
 describe('building', () => {
   // So that it fails naming the fix, rather than partway through a build.
   it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
-    '%s checks the workstation and the session before it packages',
+    '%s checks the session before it packages',
     (host) => {
-      expect(target(host, 'package').dependsOn).toEqual(
-        expect.arrayContaining(checks('machine-check', 'session-check')),
-      )
-    },
-  )
-
-  it.each(['identity-spa', 'public-website', 'web-client-spa'])(
-    'checks the workstation for %s',
-    (project) => {
-      expect(target(project, 'build').dependsOn).toContainEqual(
-        check('machine-check'),
+      expect(target(host, 'package').dependsOn).toContainEqual(
+        check('session-check'),
       )
     },
   )
@@ -139,19 +127,6 @@ describe('building', () => {
       target: 'build',
     })
   })
-
-  it.each(NX_JSON.plugins.flatMap((_, index) => [index]))(
-    'checks the workstation for each inferred .NET target, in entry %i',
-    (index) => {
-      const options = NX_JSON.plugins[index]?.options
-      expect(options?.['restore']?.dependsOn).toContainEqual(
-        check('machine-check'),
-      )
-      expect(options?.['build']?.dependsOn).toContainEqual(
-        check('machine-check'),
-      )
-    },
-  )
 })
 
 describe('the API client', () => {
@@ -215,32 +190,14 @@ describe('testing', () => {
 
   // So that it fails naming the fix, rather than partway through the suite.
   it.each([
-    ['api-database-tests', 'database-test', ['machine-check', 'session-check']],
-    ['api-image-tests', 'image-test', ['machine-check', 'session-check']],
-    ['email-smtp-tests', 'smtp-test', ['machine-check', 'session-check']],
-    [
-      'app-host-tests',
-      'cross-host-test',
-      ['machine-check', 'repo-check', 'session-check'],
-    ],
-    [
-      'db-migrator-image-tests',
-      'image-test',
-      ['machine-check', 'session-check'],
-    ],
-    ['public-website', 'image-test', ['machine-check', 'session-check']],
-    ['ui', 'story-test', ['machine-check']],
-    [
-      'web-client-image-tests',
-      'image-test',
-      ['machine-check', 'session-check'],
-    ],
-    ['identity-spa', 'component-test', ['machine-check']],
-    ['web-client-spa', 'component-test', ['machine-check']],
-    ['web-client-spa', 'test', ['machine-check']],
-    ['public-website', 'smoke-test', ['machine-check']],
-    ['public-website', 'test', ['machine-check']],
-    ['web-client-e2e', 'e2e', ['machine-check', 'repo-check', 'session-check']],
+    ['api-database-tests', 'database-test', ['session-check']],
+    ['api-image-tests', 'image-test', ['session-check']],
+    ['email-smtp-tests', 'smtp-test', ['session-check']],
+    ['app-host-tests', 'cross-host-test', ['repo-check', 'session-check']],
+    ['db-migrator-image-tests', 'image-test', ['session-check']],
+    ['public-website', 'image-test', ['session-check']],
+    ['web-client-image-tests', 'image-test', ['session-check']],
+    ['web-client-e2e', 'e2e', ['repo-check', 'session-check']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
     expect(target(project, name).dependsOn).toEqual(
       expect.arrayContaining(checks(...needed)),
@@ -300,18 +257,6 @@ describe('testing', () => {
   ])('runs the %s tests only with everything else', (_kind, name) => {
     expect(VERIFY_TARGETS.ci).toContain(name)
     expect(VERIFY_TARGETS.local).not.toContain(name)
-  })
-
-  it('checks the workstation before the commands tests', () => {
-    expect(target('commands', 'test').dependsOn).toContain('machine-check')
-  })
-
-  // Only the first plugin entry's `test` runs as inferred. The others are
-  // renamed, and their projects declare their own `dependsOn`.
-  it('checks the workstation before each inferred test', () => {
-    expect(NX_JSON.plugins[0]?.options['test']?.dependsOn).toContainEqual(
-      check('machine-check'),
-    )
   })
 })
 

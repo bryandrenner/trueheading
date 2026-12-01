@@ -53,3 +53,10 @@ When a task exits nonzero, mise prints `[<task>] ERROR task failed` after the ta
 
 - **Effect:** one redundant line at the end of each failure's output.
 - **Fix, if mise adds a setting for it:** turn the line off in `mise.toml`.
+
+## Nothing checks which install of a tool the `PATH` finds
+
+mise installs every pinned tool before a task runs, and a task runs mise's own. But an Nx target run directly, such as `npx nx test api`, runs whatever the `PATH` finds first, which is mise's only where mise is activated, and nothing else that has the same tools comes ahead of it, such as a Node from nvm.
+
+- **Effect:** in a misconfigured shell, a target can run an unpinned version, and fail in a way that doesn't name the cause. npm's `engine-strict` still stops npm commands on an incompatible Node, and `global.json` pins the .NET SDK.
+- **Fix, if it bites:** a check that compares what the `PATH` finds with `mise bin-paths`, in the checks that the affected targets already depend on.

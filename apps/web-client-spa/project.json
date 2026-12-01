@@ -5,7 +5,6 @@
     "build": {
       "command": "vite build",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": true,
       "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist"]
@@ -14,10 +13,7 @@
     "component-test": {
       "command": "vitest run --project component",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [
-        { "projects": ["ui"], "target": "browsers" },
-        { "projects": ["commands"], "target": "machine-check" }
-      ],
+      "dependsOn": [{ "projects": ["ui"], "target": "browsers" }],
       "cache": true,
       "inputs": ["default", "^production"]
     },
@@ -26,7 +22,6 @@
       "command": "vite",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "repo-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
@@ -36,7 +31,6 @@
     "test": {
       "command": "vitest run --project unit",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "inputs": ["default", "^production"]
     },
     "typecheck": {

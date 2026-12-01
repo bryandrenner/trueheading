@@ -50,7 +50,7 @@ On your workstation, install:
 - [The GitHub CLI](https://cli.github.com/).
 - [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends.
 
-[`mise machine-check`](../../../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
+mise installs each of these, at the version that [mise.toml](../../../mise.toml) pins, as [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup) describes.
 
 You'll also need administrator access to the AWS account that manages your organization, or that will.
 

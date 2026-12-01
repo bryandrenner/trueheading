@@ -34,15 +34,16 @@ main() {
   mise catchup --quiet
 }
 
-# Whether machine-check, under mise's environment, finds every pinned tool
-# installed, the setup's `podman` link is the one it makes now, and TFLint's AWS
-# ruleset is installed at the version infra/.tflint.hcl pins, none of which
-# machine-check looks at, since they're particular to cloud sessions. It avoids
-# `mise exec`, which would install a missing tool without the lockfile.
+# Whether mise has installed every pinned tool, the setup's `podman` link is the
+# one it makes now, and TFLint's AWS ruleset is installed at the version
+# infra/.tflint.hcl pins. It only asks mise, since a task, or `mise exec`, would
+# install a missing tool without the lockfile, rather than through the setup.
 provisioned() {
+  local missing
   command -v mise >/dev/null &&
     mise trust --quiet &&
-    (eval "$(mise env --shell bash)" && node tools/commands/src/machine-check.ts --quiet) >/dev/null 2>&1 &&
+    missing="$(mise ls --current --missing --no-header 2>/dev/null)" &&
+    [[ -z $missing ]] &&
     [[ $(readlink /root/.local/bin/podman) == "$PWD/tools/podman-on-docker.sh" ]] &&
     [[ -x $TFLINT_PLUGINS/github.com/terraform-linters/tflint-ruleset-aws/$(tflint_aws_ruleset_version)/tflint-ruleset-aws ]]
 }

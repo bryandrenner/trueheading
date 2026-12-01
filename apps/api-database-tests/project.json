@@ -6,7 +6,6 @@
     "database-test": {
       "dependsOn": [
         "build",
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ]
     }

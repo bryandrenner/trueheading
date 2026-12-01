@@ -20,7 +20,6 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "restore",
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ],
       "cache": false

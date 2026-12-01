@@ -92,10 +92,7 @@
       ],
       "options": {
         "restore": {
-          "dependsOn": [
-            "^restore",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["^restore"],
           "configurations": {
             "ci": {
               "env": {
@@ -105,11 +102,7 @@
           }
         },
         "build": {
-          "dependsOn": [
-            "restore",
-            "^build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["restore", "^build"],
           "configurations": {
             "ci": {
               "env": {
@@ -119,10 +112,7 @@
           }
         },
         "test": {
-          "dependsOn": [
-            "build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["build"],
           "configurations": {
             "ci": {
               "args": [
@@ -142,10 +132,7 @@
       "include": ["apps/app-host-tests/**"],
       "options": {
         "restore": {
-          "dependsOn": [
-            "^restore",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["^restore"],
           "configurations": {
             "ci": {
               "env": {
@@ -155,11 +142,7 @@
           }
         },
         "build": {
-          "dependsOn": [
-            "restore",
-            "^build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["restore", "^build"],
           "configurations": {
             "ci": {
               "env": {
@@ -179,10 +162,7 @@
       "include": ["apps/*-database-tests/**"],
       "options": {
         "restore": {
-          "dependsOn": [
-            "^restore",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["^restore"],
           "configurations": {
             "ci": {
               "env": {
@@ -192,11 +172,7 @@
           }
         },
         "build": {
-          "dependsOn": [
-            "restore",
-            "^build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["restore", "^build"],
           "configurations": {
             "ci": {
               "env": {
@@ -216,10 +192,7 @@
       "include": ["libs/*-smtp-tests/**"],
       "options": {
         "restore": {
-          "dependsOn": [
-            "^restore",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["^restore"],
           "configurations": {
             "ci": {
               "env": {
@@ -229,11 +202,7 @@
           }
         },
         "build": {
-          "dependsOn": [
-            "restore",
-            "^build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["restore", "^build"],
           "configurations": {
             "ci": {
               "env": {
@@ -253,10 +222,7 @@
       "include": ["apps/*-image-tests/**"],
       "options": {
         "restore": {
-          "dependsOn": [
-            "^restore",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["^restore"],
           "configurations": {
             "ci": {
               "env": {
@@ -266,11 +232,7 @@
           }
         },
         "build": {
-          "dependsOn": [
-            "restore",
-            "^build",
-            { "projects": ["commands"], "target": "machine-check" }
-          ],
+          "dependsOn": ["restore", "^build"],
           "configurations": {
             "ci": {
               "env": {

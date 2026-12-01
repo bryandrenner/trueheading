@@ -17,8 +17,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
   - [Command summary](#command-summary)
   - [Diagnose](#diagnose)
     - [`diagnose`](#diagnose)
-  - [Machine and repository](#machine-and-repository)
-    - [`machine-check`](#machine-check)
+  - [Repository](#repository)
     - [`repo-wire`](#repo-wire)
   - [Dependencies](#dependencies)
     - [`deps-restore`](#deps-restore)
@@ -70,7 +69,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
 - **No aliases.** Each command has one name.
 - **One meaning per verb.** `start` and `debug` start an app or service, and never run tests. Each kind of test has its own target.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db-create` creates the database only if it's missing, and seeds upsert rather than insert.
-- **Prerequisites.** mise tasks run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
+- **Prerequisites.** mise tasks run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Before it runs a task, mise installs any missing tool that `mise.toml` or `global.json` pins. Contributors install the few tools that mise doesn't, such as Podman, themselves, and a check reports one that's missing, such as `session-check` for Podman.
 - **Quiet prerequisites.** mise tasks that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
 - **Explicit destruction.** Commands that destroy say so: `db-drop`, `db-recreate`, `db-reset`, `destroy`, `undeploy`, `nuke`.
 - **CI-aware.** Commands may behave differently when the `CI` environment variable is set, such as failing on warnings or never prompting. Each command's section says how.
@@ -114,18 +113,19 @@ Each script is the single implementation of what it does. A mise task calls its 
 
 Other projects' targets depend on these to fail fast with a useful message. Nx runs each check at most once per invocation, however many targets depend on it. Checks read workstation state, so none is cached.
 
-A check exists only where the failure it catches would otherwise surface late in a task graph or with an unclear error. For example, without `machine-check`, `nx deploy api` could build and package for minutes before failing on a missing CLI.
+A check exists only where the failure it catches would otherwise surface late in a task graph or with an unclear error. For example, without `ops-check`, `nx deploy api` could build and package for minutes before failing on a missing CLI.
 
-| Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                     | Targets that depend on it                                                                                      |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `machine-check` | mise is installed, has installed every tool that `mise.toml` and `global.json` pin, and is where the `PATH` finds each of their commands, and every CLI that mise doesn't install, such as Podman, is installed                                                                                                              | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
-| `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `mise repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
-| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `mise session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
-| `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `mise session-up` | Ops targets                                                                                                    |
+| Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                                     | Targets that depend on it                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `mise repo-wire`                                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
+| `session-check` | Podman is installed, and on macOS, its machine exists and has at least 4 GiB of memory. The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                               | How to install Podman, the `podman machine` command to run, or `mise session-up` | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
+| `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `mise session-up`                 | Ops targets                                                                                                    |
 
 `repo-check` requires a trusted certificate only on macOS. Elsewhere, trust varies by distribution, so `repo-wire` may be unable to provide it, and everything still runs, with the browser warning about the dashboard.
 
-`ops-check` is separate from the others so that a contributor who never deploys can build, test, and run everything without deployment tools or AWS access. `machine-check` stays unaware of ops, so a contributor missing the AWS CLI can still run `nx test web-ui`. OpenTofu is the exception. It stays in `machine-check`, since the commit hook and `check-syntax` need it.
+`session-check` reads the Podman machine's configuration, which works while the machine is stopped, so it can say how to create the machine or give it more memory before saying to start it. A `podman` command that's a link to Docker, and Linux, where Podman runs containers without a virtual machine, skip the machine's checks.
+
+`ops-check` is separate from the others so that a contributor who never deploys can build, test, and run everything without AWS access. mise installs the tools that only deployment needs with the rest, but an Nx target can run outside a mise task, so `ops-check` checks for them too, before a deployment gets partway.
 
 #### Ops targets
 
@@ -136,7 +136,7 @@ A check exists only where the failure it catches would otherwise surface late in
 A target declares each check in its own `dependsOn`, even where that repeats across projects:
 
 ```json
-"dependsOn": [{ "projects": ["commands"], "target": "machine-check" }]
+"dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
 ```
 
 > [!WARNING]
@@ -146,13 +146,13 @@ A target declares each check in its own `dependsOn`, even where that repeats acr
 
 Scripts are TypeScript, run directly by Node, which strips the types without compiling them. mise, which installs Node, is the repository's one root prerequisite: without Node, every command fails immediately, so no check is needed for its absence.
 
-- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `mise.toml` pins an exact version that supports it. On an older Node, a script fails with an unknown file extension error rather than `machine-check`'s message.
+- **Node version.** Type stripping is on by default in Node 22.18 and 23.6 or later. `mise.toml` pins an exact version that supports it. On an older Node, such as one that comes before mise's on the `PATH`, a script fails with an unknown file extension error.
 - **Erasable syntax only.** Node removes types but doesn't transform code, so scripts can't use enums, namespaces with runtime code, parameter properties, or import aliases. The project's `tsconfig.json` sets `erasableSyntaxOnly` and `verbatimModuleSyntax`, so `typecheck` catches these, and type-only imports use `import type`.
 - **Explicit extensions.** Relative imports name the `.ts` file, such as `import { findCli } from './cli.ts'`, which `allowImportingTsExtensions` lets `tsc` accept.
-- **Bootstrap scripts.** Scripts that run before `deps-restore`, such as `machine-check`, import only Node's built-in modules, since no packages are installed yet.
+- **Bootstrap scripts.** Scripts that may run before `deps-restore`, such as `session-check`, import only Node's built-in modules, since no packages are installed yet.
 - **Testing.** Scripts are linted with ESLint, type-checked with `tsc --noEmit`, and unit-tested with Vitest, like every other TypeScript project.
 
-`mise machine-check` runs `node tools/commands/src/machine-check.ts`, and the `commands` project's `machine-check` target runs the same file. `mise diagnose` runs each check's script for its matching scope.
+`mise session-up` runs `node tools/commands/src/session-check.ts --quiet`, and the `commands` project's `session-check` target runs the same file. `mise diagnose` runs each check's script for its matching scope.
 
 ## Command summary
 
@@ -161,12 +161,11 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | Command                          | Default    | Depends on                           |
 | -------------------------------- | ---------- | ------------------------------------ |
 | `diagnose [scope]`               | All scopes | —                                    |
-| `machine-check`                  | —          | —                                    |
-| `repo-wire`                      | —          | `machine-check`                      |
-| `deps-restore`                   | —          | `machine-check`                      |
+| `repo-wire`                      | —          | —                                    |
+| `deps-restore`                   | —          | —                                    |
 | `deps-audit`                     | —          | `deps-restore`                       |
 | `deps-upgrade`                   | —          | `deps-restore`                       |
-| `session-up`                     | —          | `machine-check`                      |
+| `session-up`                     | —          | —                                    |
 | `session-down`                   | —          | —                                    |
 | `catchup`                        | —          | `deps-restore`, then all `db-prep`   |
 | `prep`                           | —          | `catchup`, `repo-wire`, `session-up` |
@@ -180,24 +179,24 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 
 **Nx targets**
 
-| Target                                                      | Projects that have it                                        | Depends on                                | Checks                                                         |
-| ----------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- | -------------------------------------------------------------- |
-| `machine-check`, `repo-check`, `session-check`, `ops-check` | `commands`                                                   | —                                         | —                                                              |
-| `start`, and a `debug` that starts something                | Apps and services                                            | —                                         | `machine-check`, `repo-check`, `session-check`                 |
-| `test`                                                      | Projects with fast tests                                     | —                                         | `machine-check`                                                |
-| `image-test`                                                | Deployables with image tests                                 | `package`                                 | `machine-check`, `session-check`                               |
-| `smoke-test`                                                | Projects with smoke suites                                   | —                                         | `machine-check`                                                |
-| `cross-host-test`, `e2e`                                    | Projects with that kind of suite                             | —                                         | `machine-check`, `repo-check`, `session-check`                 |
-| `check-syntax`, `typecheck`, `lint`                         | Projects with source files; `check-syntax` is on `workspace` | —                                         | `machine-check`                                                |
-| `build`                                                     | Projects that compile or transpile                           | `^build`                                  | `machine-check`                                                |
-| `package`                                                   | Deployables and publishable libraries                        | `build`                                   | `machine-check`, plus `session-check` where it builds an image |
-| `db-create`, `db-drop`, `db-migrate`, `db-seed`, `db-prep`  | Projects that own a database schema                          | See [Database targets](#database-targets) | `machine-check`                                                |
-| `db-recreate`, `db-reset`                                   | Projects that own a database schema                          | Run other targets in sequence             | `machine-check`                                                |
-| `plan`, `apply`, `destroy`                                  | Each shared root (`infra-*`)                                 | —                                         | `ops-check`                                                    |
-| `deploy`                                                    | Apps and services                                            | `package`, `^deploy`                      | `ops-check`, directly or through its steps                     |
-| `apply-infra`, `deploy-code`                                | Deployables that use two deployment tools                    | See [`deploy`](#deploy)                   | `ops-check`                                                    |
-| `undeploy`                                                  | Apps and services                                            | —                                         | `ops-check`                                                    |
-| `clean`                                                     | Projects with build output                                   | —                                         | —                                                              |
+| Target                                                     | Projects that have it                                        | Depends on                                | Checks                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------ |
+| `repo-check`, `session-check`, `ops-check`                 | `commands`                                                   | —                                         | —                                          |
+| `start`, and a `debug` that starts something               | Apps and services                                            | —                                         | `repo-check`, `session-check`              |
+| `test`                                                     | Projects with fast tests                                     | —                                         | —                                          |
+| `image-test`                                               | Deployables with image tests                                 | `package`                                 | `session-check`                            |
+| `smoke-test`                                               | Projects with smoke suites                                   | —                                         | —                                          |
+| `cross-host-test`, `e2e`                                   | Projects with that kind of suite                             | —                                         | `repo-check`, `session-check`              |
+| `check-syntax`, `typecheck`, `lint`                        | Projects with source files; `check-syntax` is on `workspace` | —                                         | —                                          |
+| `build`                                                    | Projects that compile or transpile                           | `^build`                                  | —                                          |
+| `package`                                                  | Deployables and publishable libraries                        | `build`                                   | `session-check` where it builds an image   |
+| `db-create`, `db-drop`, `db-migrate`, `db-seed`, `db-prep` | Projects that own a database schema                          | See [Database targets](#database-targets) | —                                          |
+| `db-recreate`, `db-reset`                                  | Projects that own a database schema                          | Run other targets in sequence             | —                                          |
+| `plan`, `apply`, `destroy`                                 | Each shared root (`infra-*`)                                 | —                                         | `ops-check`                                |
+| `deploy`                                                   | Apps and services                                            | `package`, `^deploy`                      | `ops-check`, directly or through its steps |
+| `apply-infra`, `deploy-code`                               | Deployables that use two deployment tools                    | See [`deploy`](#deploy)                   | `ops-check`                                |
+| `undeploy`                                                 | Apps and services                                            | —                                         | `ops-check`                                |
+| `clean`                                                    | Projects with build output                                   | —                                         | —                                          |
 
 Every target needs `deps-restore`, since Nx loads its plugins from installed packages. Database targets need their database server running, and fail fast on their own without it. The mise tasks table omits `--quiet`, which [Design principles](#design-principles) describes.
 
@@ -207,17 +206,17 @@ Every target needs `deps-restore`, since Nx loads its plugins from installed pac
 
 Reports whether each layer of the workstation and repository is ready, without changing anything. For each failed check, it names the command that fixes it, if there is one, and it exits nonzero if any check fails.
 
-| Scope     | Checks                                                                  |
-| --------- | ----------------------------------------------------------------------- |
-| `machine` | Everything that `machine-check` checks                                  |
-| `repo`    | Everything that `repo-check` checks                                     |
-| `session` | Everything that `session-check` checks, and local databases are running |
-| `deps`    | Installed runtimes and packages match the lockfiles                     |
-| `db`      | Each database exists and has no pending migrations                      |
-| `ops`     | Everything that `ops-check` checks                                      |
-| `env`     | An environment is selected, and its foundation has no pending changes   |
+| Scope     | Checks                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `machine` | mise can read `mise.toml`, and has installed every tool that it and `global.json` pin, as `mise ls --current --missing` reports |
+| `repo`    | Everything that `repo-check` checks                                                                                             |
+| `session` | Everything that `session-check` checks, and local databases are running                                                         |
+| `deps`    | Installed runtimes and packages match the lockfiles                                                                             |
+| `db`      | Each database exists and has no pending migrations                                                                              |
+| `ops`     | Everything that `ops-check` checks                                                                                              |
+| `env`     | An environment is selected, and its foundation has no pending changes                                                           |
 
-Each scope runs a script in the [`commands` project](#commands-project). The `machine`, `repo`, `session`, and `ops` scopes run the same scripts as the [check targets](#check-targets).
+Each scope runs a script in the [`commands` project](#commands-project). The `repo`, `session`, and `ops` scopes run the same scripts as the [check targets](#check-targets).
 
 - **Usage:** `mise diagnose [machine|repo|session|deps|db|ops|env]`
 - **Default:** all scopes, except that `ops` and `env` run only when the target environment has a `workstation-config.yaml`
@@ -226,28 +225,7 @@ Each scope runs a script in the [`commands` project](#commands-project). The `ma
 > [!NOTE]
 > The `env` scope needs a valid session and can take noticeably longer than the other scopes.
 
-## Machine and repository
-
-### `machine-check`
-
-Reports whether the workstation has the tools every contributor needs, without changing anything. mise installs every tool it can, at the versions that `mise.toml` and `global.json` pin, so that workstations, CI, and cloud sessions all run the same ones. Tools that only deployment needs are checked by `ops-check` too, for their presence.
-
-| Finding                                                                                 | Severity | Exit code |
-| --------------------------------------------------------------------------------------- | -------- | --------- |
-| mise, or a tool it doesn't install, such as the container runtime, is unavailable       | Problem  | Nonzero   |
-| mise can't read `mise.toml`, such as because it doesn't trust it                        | Problem  | Nonzero   |
-| mise hasn't installed a pinned version of a tool                                        | Problem  | Nonzero   |
-| The `PATH` finds a pinned tool's command somewhere other than mise                      | Problem  | Nonzero   |
-| The container runtime is misconfigured, such as with too little memory for the workload | Problem  | Nonzero   |
-
-It asks mise which tools it has installed, and where their commands are, and compares those with what the `PATH` finds first, through any links, so that a mise shim counts as mise's. So every pinned tool, Node included, is checked to the exact version. `engines` in `package.json` names Node's version too, so npm agrees, and a test keeps `engines` and every image with a Node base in step with `mise.toml`. Where a command fixes a finding, such as `mise install` or `mise trust`, the report names it.
-
-It finds CLIs by looking them up on the `PATH` rather than running them, and asks mise only twice, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
-
-With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Tasks that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
-
-- **Usage:** `mise machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
-- **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
+## Repository
 
 ### `repo-wire`
 
@@ -256,7 +234,6 @@ Registers the repository with workstation-global setup and restores local-only f
 With `--quiet`, it prints nothing if everything is already wired. It still explains a change it has to make, such as one that asks for a password.
 
 - **Usage:** `mise repo-wire [--quiet]`
-- **Depends on:** `machine-check`, because the repository's only wiring, trusting the dev certificate, needs just the .NET SDK
 - **Similar:** .NET `dotnet dev-certs https --trust`, `dotnet user-secrets` · Node `mkcert -install` · Other `direnv allow`, `mise trust`
 
 > [!IMPORTANT]
@@ -268,10 +245,9 @@ With `--quiet`, it prints nothing if everything is already wired. It still expla
 
 Installs the packages recorded in the lockfiles. It finishes quickly when everything installed already matches. It changes a lockfile only when a project file no longer matches it. When `CI` is set, it fails on a stale lockfile instead.
 
-It fails early if an incompatible runtime is active, before installing anything, because its prerequisite `machine-check` finds any tool that isn't the version mise pins. A command can't change the runtime of the shell that ran it, so it doesn't install one: installing a version would still leave the contributor's own commands on the wrong one, until mise's shell activation selects it. `.npmrc` also sets `engine-strict`, so npm commands run directly fail on an incompatible runtime too.
+Before it runs, mise installs any missing tool that `mise.toml` or `global.json` pins, so it installs packages with the pinned runtimes. A command can't change the runtime of the shell that ran it, so the contributor's own commands use the pinned versions only where mise's shell activation selects them. `.npmrc` sets `engine-strict`, so npm commands run directly fail on an incompatible Node.
 
 - **Usage:** `mise deps-restore [--quiet]`
-- **Depends on:** `machine-check`
 - **Similar:** .NET `dotnet restore` · Node `npm ci`, `npm install` · Python `uv sync`, `poetry install`, `pip install -r` · Rust `cargo fetch` · Go `go mod download` · Other `mise install`
 
 ### `deps-audit`
@@ -296,12 +272,11 @@ Upgrades dependencies to the latest versions allowed, and updates the lockfiles.
 
 Starts everything that expires or stops at logout: authenticates cloud and registry CLIs, starts the container runtime, and starts local databases.
 
-In this repository, it starts the Podman machine. It selects the `dev` [target environment](#target-environment) if none is selected, which it says even with `--quiet`. When the target environment has a `workstation-config.yaml`, which marks a contributor as one who deploys, it also signs in to that AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
+In this repository, it starts the Podman machine, if there is one, then runs `session-check`, which says how to create a missing machine or install Podman. It selects the `dev` [target environment](#target-environment) if none is selected, which it says even with `--quiet`. When the target environment has a `workstation-config.yaml`, which marks a contributor as one who deploys, it also signs in to that AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
 
 Nx targets that need a session don't run this. They depend on `session-check`, or `ops-check` for AWS, which fail fast with a message naming `mise session-up`.
 
 - **Usage:** `mise session-up [--quiet]`
-- **Depends on:** `machine-check`
 - **Similar:** .NET Aspire AppHost · Other `aws sso login`, `az login`, `gcloud auth login`, `podman machine start`, `docker compose up -d`
 
 ### `session-down`
@@ -317,7 +292,7 @@ Stops local databases and the container runtime, and signs out of CLIs where sup
 
 Brings dependencies and every database up to date after pulling or switching branches: runs `deps-restore`, then `nx run-many -t db-prep`. Until a project has a `db-prep` target, it only runs `deps-restore`.
 
-`deps-restore` runs first so that an incompatible runtime stops the task before anything needs a database.
+`deps-restore` runs first, since `nx run-many` loads Nx's plugins from installed packages.
 
 - **Usage:** `mise catchup [--quiet]`
 - **Depends on:** `deps-restore`, then every project's `db-prep`
@@ -325,7 +300,7 @@ Brings dependencies and every database up to date after pulling or switching bra
 
 ### `prep`
 
-The one command to run after cloning and at the start of each day. It catches up, wires the repository, and starts the session. Catching up comes first so that an incompatible runtime stops it before anything asks the contributor to sign in.
+The one command to run after cloning and at the start of each day. It catches up, wires the repository, and starts the session. Catching up comes first so that a failed install stops it before anything asks the contributor to sign in.
 
 - **Usage:** `mise prep`
 - **Depends on:** `catchup`, `repo-wire`, `session-up`
@@ -386,12 +361,12 @@ Runs a project's unit tests. In this repository, this includes .NET component te
 
 Each runs a project's slow tests of one kind. Nx fails if the project doesn't have the target, and `run-many` skips projects that don't.
 
-| Target            | Tests                                    | Checks besides `machine-check` |
-| ----------------- | ---------------------------------------- | ------------------------------ |
-| `image-test`      | A deployable's image, in a container     | `session-check`                |
-| `smoke-test`      | A deployment, at `DEPLOYED_URL`          | —                              |
-| `cross-host-test` | Hosts together, as the AppHost runs them | `repo-check`, `session-check`  |
-| `e2e`             | User journeys, in a browser              | `repo-check`, `session-check`  |
+| Target            | Tests                                    | Checks                        |
+| ----------------- | ---------------------------------------- | ----------------------------- |
+| `image-test`      | A deployable's image, in a container     | `session-check`               |
+| `smoke-test`      | A deployment, at `DEPLOYED_URL`          | —                             |
+| `cross-host-test` | Hosts together, as the AppHost runs them | `repo-check`, `session-check` |
+| `e2e`             | User journeys, in a browser              | `repo-check`, `session-check` |
 
 `e2e` keeps the name Nx's Playwright plugin gives it, since that's what Nx users expect.
 
@@ -657,7 +632,7 @@ The checks run in `verify`.
 
 - **Two command surfaces instead of one.** Contributors type `nx` for project work and `mise` for everything else. Nx alone can't express workstation and repository work ergonomically, and mise tasks alone would duplicate Nx's graph, caching, and change filtering.
 - **Nx targets don't run workstation prerequisites.** `nx deploy api` doesn't sign in for the contributor; its `session-check` says to run `mise session-up`.
-- **Checks add latency.** A check runs on every invocation of a target that depends on it, so even `nx test web-ui` starts Node once more for `machine-check`. Checks look up CLIs rather than running them, to keep that cost small.
+- **Tools aren't checked outside mise.** mise installs the tools it pins before each task, and its shell activation puts them first on the `PATH`, so no check repeats that. An `nx` command run from a shell where mise isn't activated, or where another install of a tool comes first on the `PATH`, can fail late or with an unclear error. `.npmrc` sets `engine-strict`, so npm commands still stop on an incompatible Node, and `global.json` pins the .NET SDK.
 - **Checks repeat across projects.** Each target declares its checks in its own `dependsOn`, since `targetDefaults` can't hold them safely. The guardrails catch a missing one.
 - **TypeScript instead of a scripting language.** Ops tooling is more often Python or shell, but TypeScript adds no language or runtime the repository doesn't already have, and reuses its lint, type-check, and test setup.
 - **Sequential composites repeat their steps.** `db-reset` lists the migrate and seed steps that `db-prep` also reaches through its chain, so a step added to one must be added to the other. In exchange, every composite's full sequence is visible in one place.

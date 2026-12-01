@@ -34,16 +34,12 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 # The tasks follow, in the order that work happens. Run one with `mise <task>`,
 # and list them with `mise tasks`. Each runs with the repository's root as its
 # working directory, and `CI` is set in CI, where they fail rather than change a
-# lockfile, and `verify` runs everything. A test fails if a task's name is one of
-# mise's own commands, which `mise <task>` would run instead. Real logic belongs
-# in a script in tools/commands/, rather than here.
+# lockfile, and `verify` runs everything. Before a task runs, mise installs any
+# tool above that's missing. A test fails if a task's name is one of mise's own
+# commands, which `mise <task>` would run instead. Real logic belongs in a script
+# in tools/commands/, rather than here.
 
-# --- Machine and repository ---
-
-[tasks.machine-check]
-description = "Reports what this workstation lacks, changing nothing. --quiet prints only that."
-usage = 'flag "--quiet" help="Print only what the workstation lacks"'
-run = 'node tools/commands/src/machine-check.ts ${usage_quiet:+--quiet}'
+# --- Repository ---
 
 # Failing to trust the certificate is only a warning, since everything still
 # runs, and the browser warns about the dashboard. Trust also varies by Linux
@@ -52,7 +48,6 @@ run = 'node tools/commands/src/machine-check.ts ${usage_quiet:+--quiet}'
 [tasks.repo-wire]
 description = "Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is."
 usage = 'flag "--quiet" help="Print nothing if it is already trusted"'
-depends = ["machine-check --quiet"]
 run = '''
 dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} \
   || dotnet dev-certs https --trust \
@@ -67,7 +62,6 @@ dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} \
 [tasks.deps-restore]
 description = "Installs what the lockfiles record. --quiet prints nothing if it's already installed."
 usage = 'flag "--quiet" help="Print nothing if it is already installed"'
-depends = ["machine-check --quiet"]
 run = '''
 if [ -n "${CI:-}" ]; then npm_install=ci locked=--locked-mode; else npm_install=install locked=; fi
 if [ -n "${usage_quiet:-}" ]; then
@@ -110,21 +104,24 @@ run = [
 
 # The steps run in this order, since signing in needs a selected environment.
 # Starting Podman: on Linux, Podman runs containers without a virtual machine,
-# and Docker Engine, through a `podman` symlink, has none either. Selecting the
-# environment is never quiet when it selects one, since that decides what ops
-# targets act on. Signing in is only for a contributor with a
-# workstation-config.yaml for the environment.
+# and Docker Engine, through a `podman` symlink, has none either. Without a
+# machine, it starts nothing, and the session check that follows says how to
+# create one, as it says if Podman is missing, or its machine has too little
+# memory. Selecting the environment is never quiet when it selects one, since
+# that decides what ops targets act on. Signing in is only for a contributor
+# with a workstation-config.yaml for the environment.
 [tasks.session-up]
-description = "Starts Podman, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. It says how to set AWS_PROFILE, unless your shell has the right one. --quiet otherwise prints only what it changes."
+description = "Starts Podman, and checks that it can run the repository's containers, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. It says how to set AWS_PROFILE, unless your shell has the right one. --quiet otherwise prints only what it changes."
 usage = 'flag "--quiet" help="Print only what it changes"'
-depends = ["machine-check --quiet"]
 run = [
   '''
   [ "$(uname)" != Darwin ] \
     || ! podman --version | grep -q '^podman' \
+    || ! podman machine inspect >/dev/null 2>&1 \
     || [ "$(podman machine inspect --format '{% raw %}{{.State}}{% endraw %}')" = running ] \
     || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
   ''',
+  "node tools/commands/src/session-check.ts --quiet",
   "node tools/commands/src/target-environment.ts select-default",
   "node tools/commands/src/aws-session.ts sign-in",
   '[ -n "${usage_quiet:-}" ] || echo "==> The session is up"',

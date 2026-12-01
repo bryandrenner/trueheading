@@ -5,7 +5,6 @@
     "browsers": {
       "command": "playwright install --only-shell chromium",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": false,
       "configurations": {
         "ci": { "args": "--with-deps" }
@@ -14,7 +13,6 @@
     "build": {
       "command": "storybook build --quiet",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": true,
       "outputs": ["{projectRoot}/storybook-static"]
     },
@@ -22,16 +20,12 @@
     "story-test": {
       "command": "vitest run",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [
-        "browsers",
-        { "projects": ["commands"], "target": "machine-check" }
-      ],
+      "dependsOn": ["browsers"],
       "cache": true
     },
     "storybook": {
       "command": "storybook dev --port 6006",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["commands"], "target": "machine-check" }],
       "cache": false,
       "continuous": true
     },

@@ -2,8 +2,9 @@
  * Reports whether this contributor can act on the target environment, changing
  * nothing. Each problem names its fix. Exits nonzero if it finds a problem.
  *
- * Tools that only deploying needs are checked here, rather than in
- * machine-check.ts, so that a contributor who never deploys doesn't need them.
+ * mise installs the tools that only deploying needs with the rest, before any
+ * task runs, but an Nx target can run outside a task, so this checks for them
+ * too, before a deployment gets partway.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.

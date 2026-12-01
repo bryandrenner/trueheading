@@ -7,7 +7,6 @@
       "dependsOn": [
         "build",
         { "projects": ["web-client"], "target": "package" },
-        { "projects": ["commands"], "target": "machine-check" },
         { "projects": ["commands"], "target": "session-check" }
       ]
     }
