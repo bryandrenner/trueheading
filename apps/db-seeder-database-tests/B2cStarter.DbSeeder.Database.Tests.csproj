@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Tests of the DB seeder against a real PostgreSQL, in a container, through
-    Testcontainers. They're in a project of their own, so that `just verify` starts no
+    Testcontainers. They're in a project of their own, so that `mise verify` starts no
     container.
   -->
   <PropertyGroup>

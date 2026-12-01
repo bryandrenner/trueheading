@@ -10,7 +10,7 @@
  *
  * Usage, from anywhere in the repository, as part of:
  *
- *     just deps-upgrade
+ *     mise deps-upgrade
  */
 
 import { execFileSync } from 'node:child_process'

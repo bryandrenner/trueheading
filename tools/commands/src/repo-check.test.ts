@@ -58,9 +58,9 @@ describe('the certificate', () => {
     expect(workstation.calls).toEqual([CHECK_TRUST])
   })
 
-  it('on macOS, names just repo-wire when untrusted', () => {
+  it('on macOS, names mise repo-wire when untrusted', () => {
     expect(problems(new FakeWorkstation(false))).toEqual([
-      "The HTTPS development certificate isn't trusted. Trust it with: just repo-wire",
+      "The HTTPS development certificate isn't trusted. Trust it with: mise repo-wire",
     ])
   })
 

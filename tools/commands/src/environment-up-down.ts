@@ -8,8 +8,8 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     just env-down dev
- *     just env-up dev
+ *     mise env-down dev
+ *     mise env-up dev
  */
 
 import { main as runOpsCheck } from './ops-check.ts'

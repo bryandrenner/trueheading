@@ -37,16 +37,16 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 ## How to read this document
 
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
-- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `just start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
+- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `mise start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
 - Every epic keeps two promises from the walking skeleton on:
-  - `just start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
+  - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
 - Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here, and trim each finished one down to a short summary.
 - The sequence follows four rules:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
-  - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `just start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
+  - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since from [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host.
 
 ## The sequence
@@ -75,8 +75,8 @@ The first five are firm, and nothing that needs a cloud account comes before the
 
 ✅ Done: a thin slice through every layer of the stack, with no product features, so that the first feature's pull request is about the feature, not about plumbing.
 
-- `just start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
-- `just verify` and `CI=true just verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
+- `mise start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
+- `mise verify` and `CI=true mise verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
 - The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#production-on-aws).
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#walking-skeleton-fast-follow).
@@ -85,7 +85,7 @@ The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](e
 
 ### Goal
 
-A person signs up at the locally running web client with an emailed link or code, gets a user, a hidden personal team, and an owner membership, and lands on an authenticated landing view. Every team's data is isolated twice: by the API's queries, and by the database. All of it runs under `just start`; it goes live with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live).
+A person signs up at the locally running web client with an emailed link or code, gets a user, a hidden personal team, and an owner membership, and lands on an authenticated landing view. Every team's data is isolated twice: by the API's queries, and by the database. All of it runs under `mise start`; it goes live with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live).
 
 Why now:
 
@@ -104,7 +104,7 @@ People signing up, locally, with their email delivered to Mailpit:
 
 Contributing developers, human or agent:
 
-- Run the identity host and Mailpit under `just start`, and sign in as a seeded demo user through Mailpit. `just db-seed` reapplies the demo data, and `just db-reset` rebuilds the local database from scratch.
+- Run the identity host and Mailpit under `mise start`, and sign in as a seeded demo user through Mailpit. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database from scratch.
 - Copy a working example of an authenticated operation, a permission decided by the one policy check, and a team-owned table, with tests that prove one team can't see another's data.
 - Run a Playwright test of the sign-up journey, with accessibility checks, and copy it.
 
@@ -142,11 +142,11 @@ Each story records the decisions it implements in the [technical spec](engineeri
 
 ### Done when
 
-- After `just start`, a person signs up at the web client with a new email, using either the link or the code from Mailpit, joins, and sees the landing view greet them by name. They sign out, sign in again, and aren't asked to join again.
+- After `mise start`, a person signs up at the web client with a new email, using either the link or the code from Mailpit, joins, and sees the landing view greet them by name. They sign out, sign in again, and aren't asked to join again.
 - Each signup has its age attestation and its terms and privacy acceptance recorded, with their versions.
 - The isolation tests pass: one team's user can't read another team's rows, even with the API's query filters turned off.
-- After `just db-reset`, each demo user can sign in through Mailpit.
-- The Playwright test of the sign-up journey passes in `CI=true just verify` and in CI.
+- After `mise db-reset`, each demo user can sign in through Mailpit.
+- The Playwright test of the sign-up journey passes in `CI=true mise verify` and in CI.
 
 ## The BusinessItem exemplar (local)
 
@@ -156,7 +156,7 @@ A signed-in user manages BusinessItems in their personal team at the locally run
 
 Why now: every later business entity copies it, and it exercises tenancy, validation, concurrency, paging, and soft delete end to end, before more features depend on them.
 
-It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `just start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws).
+It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws).
 
 [Upcoming stories](upcoming-stories.md#the-businessitem-exemplar-local) breaks the epic into stories.
 
@@ -171,7 +171,7 @@ Users:
 
 Contributing developers, human or agent:
 
-- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `just db-reset`.
+- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise db-reset`.
 - Sign in as a demo user who already has BusinessItems, including drafts and trashed items.
 - Follow a recipe to add a business entity, including its demo data and its tests at each level.
 
@@ -201,7 +201,7 @@ Contributing developers, human or agent:
 - A demo user adds, lists, edits, deletes, and restores BusinessItems at the locally started web client, and meets every `[mvp]` validation rule in the vision as an error by its field.
 - Two browsers editing the same item produce the conflict message, and both of its choices work.
 - The BusinessItem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
-- The Playwright journey covers BusinessItems, and passes in `CI=true just verify` and in CI.
+- The Playwright journey covers BusinessItems, and passes in `CI=true mise verify` and in CI.
 - Someone who didn't write `CONTRIBUTING.md` follows it from a fresh clone, on a clean workstation, to the demo.
 - Someone who didn't write the recipe adds a throwaway entity by following it.
 
@@ -234,7 +234,7 @@ Plan it in detail from the external repository's interface: how it takes images,
 - **Run each host with an init process** as PID 1, so that a host that fails at startup exits (see [debt](engineering/debt.md)).
 - **Deliver sign-in email** to people on the tailnet, as the first question below decides. Real email goes through an SMTP service, from an `Email__SenderAddress` at a domain with DKIM, SPF, and DMARC records. The email library's [`EmailOptions`](../libs/email/EmailOptions.cs) takes no credentials yet, since Mailpit needs none, so add a username and password, which it authenticates with when both are set, and leave `SmtpSecurity` at its default, `StartTls`. If the service has a sandbox, as SES does, ask to leave it at the start of the epic, since that can take days.
 - **Prove each rollout end to end.** The Playwright test's base URLs, and how it reads email, become configurable, so that the same test runs against the local system and against `dev`. It runs against `dev` after each rollout, replacing the plain HTTP check, and covers signing up and BusinessItems. A failure fails the workflow.
-- `[question]` How the smoke test receives its email in `dev`. Candidates: Mailpit, reachable only over the tailnet, in place of real email, as `just start` does; a dedicated test mailbox; or receiving mail for a test subdomain.
+- `[question]` How the smoke test receives its email in `dev`. Candidates: Mailpit, reachable only over the tailnet, in place of real email, as `mise start` does; a dedicated test mailbox; or receiving mail for a test subdomain.
 - `[question]` Whether `dev` seeds demo data. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
 Depends on both local epics.

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace B2cStarter.DbSeeder.DataSets;
 
 /// <summary>
-/// Users to sign in as, right after <c>just start</c>, through Mailpit, each with an
+/// Users to sign in as, right after <c>mise start</c>, through Mailpit, each with an
 /// identity, a personal team, an owner membership, an age attestation, and acceptances
 /// of the current terms and privacy policy, so that each lands on the landing view,
 /// without joining, and BusinessItems in their team. CONTRIBUTING.md lists them, so
@@ -126,7 +126,7 @@ public sealed class DemoDataSet : IDataSet
         if (other)
         {
             throw new InvalidOperationException(
-                $"{user.Email} already has an identity that isn't the demo user's. Run `just db-reset` to start over."
+                $"{user.Email} already has an identity that isn't the demo user's. Run `mise db-reset` to start over."
             );
         }
 

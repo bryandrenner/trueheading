@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 import { WEB_CLIENT_URL } from './src/support/system.ts'
 
 /**
- * The end-to-end tests: user journeys, in a browser, through every host, as `just
- * start` runs them. They use the system that `just start` is running, or else start
+ * The end-to-end tests: user journeys, in a browser, through every host, as `mise
+ * start` runs them. They use the system that `mise start` is running, or else start
  * the AppHost themselves, and stop it once they're done.
  */
 export default defineConfig({

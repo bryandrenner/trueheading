@@ -25,7 +25,7 @@ Reports whether this checkout is wired up for local work, without changing anyth
 
   --quiet  print only what's wrong, if anything`
 
-const WIRE = 'just repo-wire'
+const WIRE = 'mise repo-wire'
 
 /** Checks this checkout, and returns the process's exit code. */
 export function main(
@@ -50,7 +50,7 @@ export function* check(
   yield checkCertificate(workstation)
 }
 
-// Off macOS, an untrusted certificate isn't a problem, as with `just repo-wire`,
+// Off macOS, an untrusted certificate isn't a problem, as with `mise repo-wire`,
 // which only warns. Everything still runs, the browser warns about the dashboard,
 // and trust varies by Linux distribution, so that fix may be unable to help. CI
 // doesn't trust it either.

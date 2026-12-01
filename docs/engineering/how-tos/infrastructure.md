@@ -80,7 +80,7 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `just session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
 npx nx plan infra-dns
@@ -92,14 +92,14 @@ Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alert
 > [!IMPORTANT]
 > `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
 
-Each deployable's configuration has no targets yet, so use `just tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
+Each deployable's configuration has no targets yet, so use `mise tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
 
 ```sh
-just tofu apps/api/infra init
-just tofu apps/api/infra apply
+mise tofu apps/api/infra init
+mise tofu apps/api/infra apply
 ```
 
-Each configuration's backend reads the state bucket from those settings, so run OpenTofu through one of these, rather than directly. To check that a configuration matches what's deployed, plan it with `just tofu <configuration> plan -detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
+Each configuration's backend reads the state bucket from those settings, so run OpenTofu through one of these, rather than directly. To check that a configuration matches what's deployed, plan it with `mise tofu <configuration> plan -detailed-exitcode`: it exits with `0` when there are no changes, and `2` when there are.
 
 ## Setting up DNS for the first time
 
@@ -124,7 +124,7 @@ It doesn't wait for the certificate, which can't be issued until the delegation 
 To show the name servers again later:
 
 ```sh
-just tofu infra/dns output name_servers
+mise tofu infra/dns output name_servers
 ```
 
 ### 2. Delegate the base domain from the parent domain
@@ -206,7 +206,7 @@ If it asks for `var.alert_emails`, that file is missing `TF_VAR_alert_emails` (s
 
 ### 3. Confirm each address's subscription
 
-SNS emails each address once, from `AWS Notifications`, asking it to confirm its subscription to the topic. An address gets no reminders until it does, and an unconfirmed subscription expires after 3 days. To send a fresh request, apply again with `-replace` for that address's subscription, such as `just tofu infra/cost-alerts apply '-replace=aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'`.
+SNS emails each address once, from `AWS Notifications`, asking it to confirm its subscription to the topic. An address gets no reminders until it does, and an unconfirmed subscription expires after 3 days. To send a fresh request, apply again with `-replace` for that address's subscription, such as `mise tofu infra/cost-alerts apply '-replace=aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'`.
 
 The budget's alerts need no confirmation.
 
@@ -233,7 +233,7 @@ It counts costs from then on, not before.
 Start the check by hand, rather than waiting for the evening:
 
 ```sh
-aws stepfunctions start-execution --state-machine-arn "$(just tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
+aws stepfunctions start-execution --state-machine-arn "$(mise tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
 ```
 
 If the NAT gateway or the load balancer is up, each confirmed address gets a reminder within a minute. If neither is, no email comes, and the execution ends in `AllTornDown`, in the Step Functions console.
@@ -321,7 +321,7 @@ aws elbv2 describe-target-health --target-group-arn "$target_group" --query 'Tar
 It answers `["healthy"]`, which means that the API's `/health` reports healthy, so its role can reach the database. The internal load balancer's name resolves only to private addresses, in the VPC's range, so nothing outside the VPC can reach it:
 
 ```sh
-dig +short "$(just tofu apps/api/infra output -raw internal_load_balancer_dns_name)"
+dig +short "$(mise tofu apps/api/infra output -raw internal_load_balancer_dns_name)"
 ```
 
 And the API has no public host:
@@ -350,13 +350,13 @@ aws ec2 describe-security-group-rules --filters Name=group-id,Values="$database_
 It answers with two rules, each on port `5432`, described as `PostgreSQL from the API tasks.` and `PostgreSQL from the DB migrator tasks.`. And the master credentials are in the secret that RDS manages, which this shows without revealing them:
 
 ```sh
-aws secretsmanager describe-secret --secret-id "$(just tofu infra/database output -raw master_user_secret_arn)" --query '{Name:Name,OwningService:OwningService,RotationEnabled:RotationEnabled}'
+aws secretsmanager describe-secret --secret-id "$(mise tofu infra/database output -raw master_user_secret_arn)" --query '{Name:Name,OwningService:OwningService,RotationEnabled:RotationEnabled}'
 ```
 
 Its `OwningService` is `rds`. The API's role has a secret of its own, which isn't RDS's, and this shows that it has a value, without revealing it:
 
 ```sh
-aws secretsmanager list-secret-version-ids --secret-id "$(just tofu infra/database output -raw api_role_secret_arn)" --query 'Versions[?contains(VersionStages, `AWSCURRENT`)].CreatedDate'
+aws secretsmanager list-secret-version-ids --secret-id "$(mise tofu infra/database output -raw api_role_secret_arn)" --query 'Versions[?contains(VersionStages, `AWSCURRENT`)].CreatedDate'
 ```
 
 ### 7. Confirm that a second apply of each changes nothing
@@ -384,7 +384,7 @@ WAF counts approximately, so it starts and stops blocking an address a little af
 Apply `platform` with WAF's lowest limit, 10 requests in 5 minutes:
 
 ```sh
-just tofu infra/platform apply -var=rate_limit_per_ip=10
+mise tofu infra/platform apply -var=rate_limit_per_ip=10
 ```
 
 The plan changes only the web ACL, in place. It shows the rule removed and added back, since the web ACL's rules are a set, but only `limit` differs. Changing the limit resets WAF's counts and pauses the rule for up to a minute, so wait a minute before the next step.
@@ -450,7 +450,7 @@ Apply `platform` again, without `-var`, as in [Applying a configuration](#applyi
 
 ## Tearing down
 
-Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `just tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
+Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `mise tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
 
 To cut `dev`'s cost while no one's using it, destroy each deployable's configuration, `platform`, and `egress`, and keep the rest: `dns`, so the delegation and the certificate survive, `cost-alerts`, so the reminders do too, and `database`, so its data survives, with the `network` it sits in. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
@@ -459,17 +459,17 @@ The database goes on costing about $15 a month while `dev` is down, and AWS won'
 > [!CAUTION]
 > Destroying `database` by hand deletes the instance's data and its automated backups, with no final snapshot, so keep nothing there that you can't lose. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#launch-readiness) decides.
 
-`just env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `egress`. OpenTofu still shows each plan, and asks before destroying anything:
+`mise env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `egress`. OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
-just session-up
-just env-down dev
+mise session-up
+mise env-down dev
 ```
 
 To bring them back, applying `egress`, then `platform`, then each deployable's configuration, then roll out `main`:
 
 ```sh
-just env-up dev
+mise env-up dev
 gh workflow run deploy.yml --ref main
 ```
 
@@ -496,7 +496,7 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
 ## Troubleshooting
 
 - **`AccessDenied`, `ExpiredToken`, `account ID not allowed`, or a decryption error:** see the [bootstrap's troubleshooting](bootstrap.md#troubleshooting), which applies to every configuration.
-- **OpenTofu asks for `var.aws_account_id`, `var.environment`, `var.region`, or `var.state_bucket`:** the command is running `tofu` directly. Press Ctrl+C, rather than typing the values, and run it through `just tofu` (see [Applying a configuration](#applying-a-configuration)).
+- **OpenTofu asks for `var.aws_account_id`, `var.environment`, `var.region`, or `var.state_bucket`:** the command is running `tofu` directly. Press Ctrl+C, rather than typing the values, and run it through `mise tofu` (see [Applying a configuration](#applying-a-configuration)).
 - **The certificate stays `PENDING_VALIDATION`:** check the delegation with [step 3](#3-confirm-the-delegation). Then check that the validation record resolves, using the record's name from the certificate:
 
   ```sh
@@ -507,15 +507,15 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
 - **The certificate's status is `VALIDATION_TIMED_OUT` or `FAILED`:** ACM stops checking 72 hours after the certificate is requested. Fix the delegation, then replace the certificate, which creates a new validation record too:
 
   ```sh
-  just tofu infra/dns apply -replace=aws_acm_certificate.base_domain
+  mise tofu infra/dns apply -replace=aws_acm_certificate.base_domain
   ```
 
 - **A plan of `platform` fails with `no matching EC2 VPC found`:** apply `network` first.
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
 - **A plan of `database` or `egress` fails with `no matching EC2 VPC found`, or can't find a route table:** apply `network` first.
 - **An apply of `egress` fails with `RouteAlreadyExists`:** the private route table still has a route to the internet, such as from before the NAT gateway moved out of `network`. Apply `network` first, which removes it.
-- **`just env-up` fails, saying it can't find the database's security group:** `database` isn't applied, since `just env-up` leaves it alone. Apply it, as in [step 1 of standing up the network](#1-apply-the-network-then-the-database), then run `just env-up` again.
-- **Destroying `network` fails, saying a subnet or the VPC has dependencies:** the database is using them. `just env-down` leaves both up, so this comes only from destroying `network` by hand. Destroy `database` first, which deletes its data.
+- **`mise env-up` fails, saying it can't find the database's security group:** `database` isn't applied, since `mise env-up` leaves it alone. Apply it, as in [step 1 of standing up the network](#1-apply-the-network-then-the-database), then run `mise env-up` again.
+- **Destroying `network` fails, saying a subnet or the VPC has dependencies:** the database is using them. `mise env-down` leaves both up, so this comes only from destroying `network` by hand. Destroy `database` first, which deletes its data.
 - **A plan of a deployable's configuration fails, saying it can't find the cluster, the load balancer, or a security group:** apply `platform` and `database` first. If they're applied, check that the name in the configuration's `lookups.tf` still matches the platform's. Their tests run against mocks, so a rename in one doesn't fail the other's.
 - **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
 - **The deploy workflow fails with `AccessDenied`:** the deploy role lacks a permission that the rollout needs. Apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later), which holds the role's permissions, then run the workflow again.

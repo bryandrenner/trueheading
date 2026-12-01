@@ -13,7 +13,7 @@
  *     nx plan infra-dns
  *     nx apply infra-dns
  *     nx destroy infra-dns
- *     just tofu infra/dns output name_servers
+ *     mise tofu infra/dns output name_servers
  */
 
 import { spawnSync } from 'node:child_process'
@@ -187,7 +187,7 @@ function runTofu(
   ]
 
   if (invocation.kind === 'pass-through') {
-    // To stderr, so that `$(just tofu ...)` captures only what OpenTofu prints.
+    // To stderr, so that `$(mise tofu ...)` captures only what OpenTofu prints.
     terminal.err(`==> ${configuration} in ${target.name}`)
     return host.run(
       tofu(invocation.subcommand, ...invocation.args),

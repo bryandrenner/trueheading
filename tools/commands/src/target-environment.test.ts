@@ -75,7 +75,7 @@ describe('resolveTargetEnvironment', () => {
   ])('fails naming the fix, and never defaults, with %s', (_case, text) => {
     expect(resolveTargetEnvironment({ ...local, read: inFile(text) })).toEqual({
       status: 'unavailable',
-      problem: expect.stringContaining('just session-up') as string,
+      problem: expect.stringContaining('mise session-up') as string,
     })
   })
 
@@ -208,7 +208,7 @@ describe('show', () => {
     const result = run(['show'], hostWith(undefined))
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just session-up')
+    expect(result.stderr).toContain('mise session-up')
   })
 })
 

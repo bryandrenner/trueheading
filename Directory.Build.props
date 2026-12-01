@@ -14,7 +14,7 @@
 
   <!--
     Warnings fail the build in CI, but stay warnings locally, so they don't
-    block the inner loop. `CI=true just verify` fails the same way.
+    block the inner loop. `CI=true mise verify` fails the same way.
   -->
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

@@ -146,7 +146,7 @@ describe('seed', () => {
     const result = run(['seed'], fake.host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just start')
+    expect(result.stderr).toContain('mise start')
     expect(fake.aspireCalls).not.toContainEqual(['resource', SEEDER, 'start'])
   })
 
@@ -187,7 +187,7 @@ describe('reset', () => {
     const result = run(['reset'], fake.host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('Stop `just start`')
+    expect(result.stderr).toContain('Stop `mise start`')
     expect(fake.podmanCalls).not.toContainEqual(['volume', 'rm', VOLUME])
   })
 
@@ -207,7 +207,7 @@ describe('reset', () => {
     const result = run(['reset'], fake.host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just session-up')
+    expect(result.stderr).toContain('mise session-up')
   })
 })
 

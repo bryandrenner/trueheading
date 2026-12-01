@@ -138,7 +138,7 @@ function checkSignedIn(
   )
     ? fine(`The AWS profile ${awsProfile} is signed in`)
     : problem(
-        `The AWS profile ${awsProfile} isn't signed in. Sign in with: just session-up`,
+        `The AWS profile ${awsProfile} isn't signed in. Sign in with: mise session-up`,
       )
 }
 

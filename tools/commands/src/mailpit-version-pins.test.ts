@@ -1,5 +1,5 @@
 /**
- * Tests that Mailpit is the same image under `just start` as in the email library's SMTP
+ * Tests that Mailpit is the same image under `mise start` as in the email library's SMTP
  * tests, since each pins it in a file of its own.
  */
 

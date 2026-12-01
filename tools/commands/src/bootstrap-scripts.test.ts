@@ -1,5 +1,5 @@
 /**
- * Tests what lets these scripts run on a fresh clone: `just prep` and the check
+ * Tests what lets these scripts run on a fresh clone: `mise prep` and the check
  * targets run before anything is installed, on Node alone.
  */
 

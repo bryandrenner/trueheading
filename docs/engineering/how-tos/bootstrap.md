@@ -50,7 +50,7 @@ On your workstation, install:
 - [The GitHub CLI](https://cli.github.com/).
 - [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends.
 
-[`just machine-check`](../../../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
+[`mise machine-check`](../../../CONTRIBUTING.md#one-time-workstation-setup) reports any that are unavailable.
 
 You'll also need administrator access to the AWS account that manages your organization, or that will.
 
@@ -183,7 +183,7 @@ gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefi
 
 With [immutable subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims), it includes the owner's and the repository's numeric IDs, such as `repo:octo-org@123/octo-repo@456`, so a repository deleted and recreated with the same name can't assume the role. Without them, it's `repo:<owner>/<name>`. If GitHub's answer has no `sub_claim_prefix`, use that form.
 
-Commit both files. Then select the environment, such as with `just env-switch dev`, so that the OpenTofu commands below act on it.
+Commit both files. Then select the environment, such as with `mise env-switch dev`, so that the OpenTofu commands below act on it.
 
 ## 7. Create the state bucket
 
@@ -253,7 +253,7 @@ What each setting is for:
 ## 8. Apply the deploy role
 
 ```sh
-just session-up
+mise session-up
 npx nx apply infra-bootstrap --no-tui
 ```
 
@@ -262,13 +262,13 @@ Review the plan, then answer `yes`. It creates the deploy role, and keeps its st
 Then set the role's ARN as `role-to-assume` in [the deploy workflow](../../../.github/workflows/deploy.yml):
 
 ```sh
-just tofu infra/bootstrap output deploy_role_arn
+mise tofu infra/bootstrap output deploy_role_arn
 ```
 
 ## 9. Confirm that a second apply changes nothing
 
 ```sh
-just tofu infra/bootstrap plan -detailed-exitcode
+mise tofu infra/bootstrap plan -detailed-exitcode
 ```
 
 It reports `No changes`, and exits with `0`. Exit code `2` means the plan has changes, and the bootstrap isn't idempotent, which is a bug to fix.
@@ -278,7 +278,7 @@ It reports `No changes`, and exits with `0`. Exit code `2` means the plan has ch
 After a change to [infra/bootstrap/](../../../infra/bootstrap) lands on `main`, an operator applies it. So merge a change to the deploy role's permissions on its own, before what needs it:
 
 ```sh
-just session-up
+mise session-up
 npx nx plan infra-bootstrap
 npx nx apply infra-bootstrap --no-tui
 ```
@@ -288,5 +288,5 @@ npx nx apply infra-bootstrap --no-tui
 - **`AccessDenied` or `ExpiredToken`:** your Identity Center session has expired. Sign in again with `aws sso login --sso-session b2c-starter`.
 - **An error reading the IAM OIDC provider, such as none found:** the account lacks GitHub's OIDC provider. Add it (see step 4).
 - **`account ID not allowed`:** The AWS profile names a different account than `awsAccountId` in the environment's `live-config.yaml`. Check `aws sts get-caller-identity`.
-- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `just tofu`, and the environment's `workstation-secrets.enc.yaml`.
+- **`Unable to use unencrypted method` or a decryption error:** `TF_VAR_state_passphrase` isn't set, or isn't the passphrase that encrypted the state. Check that the command runs through `mise tofu`, and the environment's `workstation-secrets.enc.yaml`.
 - **The passphrase is lost:** the state can't be decrypted. Re-create it by importing each resource into a fresh state, with [OpenTofu's `import` blocks](https://opentofu.org/docs/language/import/), under a new passphrase.

@@ -187,7 +187,7 @@ describe('sign-in', () => {
     const result = run(['sign-in'], aws, { read: without('.env') })
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just session-up')
+    expect(result.stderr).toContain('mise session-up')
     expect(aws.calls).toEqual([])
   })
 })

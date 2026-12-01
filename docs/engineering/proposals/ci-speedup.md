@@ -139,7 +139,7 @@ Cache `~/.cache/ms-playwright`, keyed by Playwright's version in `package-lock.j
 
 The browser tests, infrastructure checks, and security scans don't build .NET. Yet each restores the 493 MB NuGet cache, and runs `dotnet tool restore` and `dotnet restore`.
 
-- **How:** give `just deps-restore` a way to skip .NET, such as a flag, and set it in those jobs' matrix entries. Skip the NuGet cache step for them too.
+- **How:** give `mise deps-restore` a way to skip .NET, such as a flag, and set it in those jobs' matrix entries. Skip the NuGet cache step for them too.
 - **What it saves:** 15–20 s for each of the three jobs. None is on the critical path, so this saves runner minutes, not the run's time.
 - **Trade-off:** CI's setup moves slightly further from a workstation's.
 
@@ -149,7 +149,7 @@ Each job pays 40–64 s of setup, and most rebuild the same .NET projects. Mergi
 
 - **What it saves:** about 1–2 runner minutes for each pair merged.
 - **Trade-off:** the merged job runs both groups' targets on one runner, so it may take longer than either did, which could lengthen the run. A failure is also harder to place, by its job's name.
-- **To change:** the `check` job's matrix, in `.github/workflows/ci.yml`. A test in `tools/commands/src/nx-targets.test.ts` keeps the matrix's targets the same as `CI=true just verify`'s, so it still passes, as long as no target is dropped.
+- **To change:** the `check` job's matrix, in `.github/workflows/ci.yml`. A test in `tools/commands/src/nx-targets.test.ts` keeps the matrix's targets the same as `CI=true mise verify`'s, so it still passes, as long as no target is dropped.
 
 ### Install only the tools that CI needs
 

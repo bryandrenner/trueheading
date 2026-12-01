@@ -11,7 +11,7 @@ export default mergeConfig(
       projects: [
         {
           // In a real browser, since color contrast and focus can't be checked
-          // without one. So these are in `CI=true just verify`, not `just verify`.
+          // without one. So these are in `CI=true mise verify`, not `mise verify`.
           extends: true,
           test: {
             name: 'component',
@@ -22,7 +22,7 @@ export default mergeConfig(
               headless: true,
               instances: [{ browser: 'chromium' }],
               // Chromium writes each frame's console to stderr, which Playwright
-              // shows only when DEBUG includes `pw:browser`, as `CI=true just
+              // shows only when DEBUG includes `pw:browser`, as `CI=true mise
               // verify` sets.
               provider: playwright({
                 launchOptions: { args: ['--enable-logging=stderr'] },

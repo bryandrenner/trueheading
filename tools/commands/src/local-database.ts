@@ -1,15 +1,15 @@
 /**
- * Seeds or resets the local databases, which the AppHost runs under `just start`.
+ * Seeds or resets the local databases, which the AppHost runs under `mise start`.
  *
- * `seed` runs the DB seeder again, in the AppHost that `just start` runs, through the
+ * `seed` runs the DB seeder again, in the AppHost that `mise start` runs, through the
  * Aspire CLI, and waits until it exits. `reset` deletes PostgreSQL's volume, once
- * `just start` has stopped, so that the next start creates, migrates, and seeds the
+ * `mise start` has stopped, so that the next start creates, migrates, and seeds the
  * databases from scratch.
  *
  * Usage, from anywhere in the repository:
  *
- *     just db-seed
- *     just db-reset
+ *     mise db-seed
+ *     mise db-reset
  */
 
 import { spawnSync } from 'node:child_process'
@@ -19,8 +19,8 @@ import { hostTerminal, type Terminal } from './workstation.ts'
 
 const USAGE = `Usage: local-database <seed|reset>
 
-seed   Runs the DB seeder again, in the AppHost that \`just start\` runs.
-reset  Deletes the local databases' volume, once \`just start\` has stopped.`
+seed   Runs the DB seeder again, in the AppHost that \`mise start\` runs.
+reset  Deletes the local databases' volume, once \`mise start\` has stopped.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -84,7 +84,7 @@ function seed(host: LocalDatabaseHost, terminal: Terminal): number {
   const before = describeSeeder(host)
   if (before === undefined) {
     terminal.err(
-      'The AppHost isn’t running, so there’s no database to seed. Start it with `just start`, which seeds it too.',
+      'The AppHost isn’t running, so there’s no database to seed. Start it with `mise start`, which seeds it too.',
     )
     return 1
   }
@@ -169,13 +169,13 @@ function reset(host: LocalDatabaseHost, terminal: Terminal): number {
   ])
   if (using.status !== 0) {
     terminal.err(
-      `Podman couldn’t list the containers:\n${using.stderr}Run \`just session-up\`, then try again.`,
+      `Podman couldn’t list the containers:\n${using.stderr}Run \`mise session-up\`, then try again.`,
     )
     return 1
   }
   if (using.stdout.trim() !== '') {
     terminal.err(
-      'The local databases are in use. Stop `just start`, with Ctrl+C, then run this again.',
+      'The local databases are in use. Stop `mise start`, with Ctrl+C, then run this again.',
     )
     return 1
   }

@@ -1,6 +1,6 @@
 # Proposal: Repository terminal commands
 
-This proposal defines a small, consistent set of commands for each stage of a contributor's work in a repository, from checking a workstation to deploying. Commands are split between two tools by scope: Nx runs everything that acts on a project, and just runs everything that acts on the workstation or the repository as a whole. Names favor what a full-stack engineer fluent in npm and Nx conventions would type first.
+This proposal defines a small, consistent set of commands for each stage of a contributor's work in a repository, from checking a workstation to deploying. Commands are split between two tools by scope: Nx runs everything that acts on a project, and mise runs everything that acts on the workstation or the repository as a whole, as tasks. Names favor what a full-stack engineer fluent in npm and Nx conventions would type first.
 
 ## Contents
 
@@ -16,7 +16,7 @@ This proposal defines a small, consistent set of commands for each stage of a co
     - [Scripts](#scripts)
   - [Command summary](#command-summary)
   - [Diagnose](#diagnose)
-    - [`doctor`](#doctor)
+    - [`diagnose`](#diagnose)
   - [Machine and repository](#machine-and-repository)
     - [`machine-check`](#machine-check)
     - [`repo-wire`](#repo-wire)
@@ -65,30 +65,30 @@ This proposal defines a small, consistent set of commands for each stage of a co
 
 ## Design principles
 
-- **Split by scope.** Work on a project is an Nx target. Work on the workstation or the repository as a whole is a just recipe. package.json scripts are reserved for npm's own lifecycle. See [Command surfaces](#command-surfaces).
-- **Least surprising names.** Nx targets are invoked as `nx <target> <project>`, and just recipes as `just <recipe>`. Each name is what a newcomer would type first, such as `build`, `test`, `lint`, and `start`, and is invented only where no convention exists, such as `image-test`. Names of more than one word are hyphenated: `deps-restore`, `db-migrate`.
+- **Split by scope.** Work on a project is an Nx target. Work on the workstation or the repository as a whole is a mise task. package.json scripts are reserved for npm's own lifecycle. See [Command surfaces](#command-surfaces).
+- **Least surprising names.** Nx targets are invoked as `nx <target> <project>`, and mise tasks as `mise <task>`, so a task's name must not be one of mise's own commands or their aliases, such as `doctor` or `dr`. Each name is what a newcomer would type first, such as `build`, `test`, `lint`, and `start`, and is invented only where no convention exists, such as `image-test`. Names of more than one word are hyphenated: `deps-restore`, `db-migrate`.
 - **No aliases.** Each command has one name.
 - **One meaning per verb.** `start` and `debug` start an app or service, and never run tests. Each kind of test has its own target.
 - **Idempotent and convergent.** Every command is safe to rerun, so when in doubt, run it. For example, `db-create` creates the database only if it's missing, and seeds upsert rather than insert.
-- **Prerequisites.** Just recipes run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
-- **Quiet prerequisites.** Just recipes that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
+- **Prerequisites.** mise tasks run their own prerequisites; one that's already satisfied finishes quickly. Nx targets declare their prerequisites in `dependsOn`, including check targets in the [`commands` project](#commands-project) for the workstation tools and state they need, such as a CLI or a signed-in session. A check fails fast, naming the command that fixes it, and runs at most once per `nx` invocation. Workstation tools are installed by contributors themselves: `machine-check` reports what's missing.
+- **Quiet prerequisites.** mise tasks that others depend on accept `--quiet`, which prints only warnings and problems, so a prerequisite that's already satisfied prints nothing.
 - **Explicit destruction.** Commands that destroy say so: `db-drop`, `db-recreate`, `db-reset`, `destroy`, `undeploy`, `nuke`.
 - **CI-aware.** Commands may behave differently when the `CI` environment variable is set, such as failing on warnings or never prompting. Each command's section says how.
 - **Side effects are never cached.** Every target that changes or reads state outside the repository sets `cache: false`.
 
 ## Command surfaces
 
-| Surface     | Owns                                                                                | Examples                                                                | Must not contain                                             |
-| ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Nx          | Every command that acts on a project, including deployment                          | `nx test web-ui`, `nx build api`, `nx deploy api`, `nx plan foundation` | —                                                            |
-| just        | The workstation, the session, the target environment, and repository-wide workflows | `just prep`, `just session-up`, `just env-switch`, `just verify`        | A recipe that wraps a single `nx <target> <project>` command |
-| npm scripts | npm lifecycle events only                                                           | `prepare`, `preinstall`, `postinstall`, `version`, `prepublishOnly`     | Custom verbs, or anything run as `npm run <custom>`          |
+| Surface     | Owns                                                                                | Examples                                                                | Must not contain                                           |
+| ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Nx          | Every command that acts on a project, including deployment                          | `nx test web-ui`, `nx build api`, `nx deploy api`, `nx plan foundation` | —                                                          |
+| mise tasks  | The workstation, the session, the target environment, and repository-wide workflows | `mise prep`, `mise session-up`, `mise env-switch`, `mise verify`        | A task that wraps a single `nx <target> <project>` command |
+| npm scripts | npm lifecycle events only                                                           | `prepare`, `preinstall`, `postinstall`, `version`, `prepublishOnly`     | Custom verbs, or anything run as `npm run <custom>`        |
 
-Just invokes Nx only for commands that compose many targets, such as `nx run-many` across several targets or projects. It never wraps `nx <target> <project>`; contributors run that directly. The one exception is [`just start`](#just-start), since starting the whole system is what a newcomer tries first, and which project does that is a detail they shouldn't need to know.
+A task invokes Nx only for commands that compose many targets, such as `nx run-many` across several targets or projects. It never wraps `nx <target> <project>`; contributors run that directly. The one exception is [`mise start`](#mise-start), since starting the whole system is what a newcomer tries first, and which project does that is a detail they shouldn't need to know.
 
 To see what's available:
 
-- `just` lists every recipe, grouped by stage, in the order that work happens.
+- `mise tasks` lists every task, and `mise.toml` defines them in the order that work happens.
 - `nx show project <project>` lists a project's targets.
 - `nx show projects --with-target <target>` lists the projects that have a target.
 
@@ -106,9 +106,9 @@ Where steps must run in order, and a chain of `dependsOn` can't express it, a ta
 
 ## Commands project
 
-The `commands` project, in `tools/commands/`, holds the repository's own command tooling: the scripts behind complex just recipes, the prerequisite checks, and the unit tests for both. Its scripts are linted, type-checked, and tested by the same targets as every other project, so `just verify` covers them.
+The `commands` project, in `tools/commands/`, holds the repository's own command tooling: the scripts behind complex mise tasks, the prerequisite checks, and the unit tests for both. Its scripts are linted, type-checked, and tested by the same targets as every other project, so `mise verify` covers them.
 
-Each script is the single implementation of what it does. A just recipe calls its script directly, rather than through Nx, and an Nx target in `commands` calls the same script. Neither wraps the other.
+Each script is the single implementation of what it does. A mise task calls its script directly, rather than through Nx, and an Nx target in `commands` calls the same script. Neither wraps the other.
 
 ### Check targets
 
@@ -119,9 +119,9 @@ A check exists only where the failure it catches would otherwise surface late in
 | Target          | Passes when                                                                                                                                                                                                                                                                                                                  | Fails naming                                                     | Targets that depend on it                                                                                      |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `machine-check` | mise is installed, has installed every tool that `mise.toml` and `global.json` pin, and is where the `PATH` finds each of their commands, and every CLI that mise doesn't install, such as Podman, is installed                                                                                                              | The missing or wrong tool                                        | Every target that runs a command, except [ops targets](#ops-targets) and checks                                |
-| `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `just repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
-| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `just session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
-| `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `just session-up` | Ops targets                                                                                                    |
+| `repo-check`    | Dev certificates are trusted, on macOS, and local server routes are registered                                                                                                                                                                                                                                               | `mise repo-wire`                                                 | `dev`, `debug`, `cross-host-test`, `e2e`                                                                       |
+| `session-check` | The container runtime is running, and any registry auth that local work needs is valid                                                                                                                                                                                                                                       | `mise session-up`                                                | `dev`, `debug`, `cross-host-test`, `e2e`, `image-test`, and `package` for projects that build container images |
+| `ops-check`     | An environment is selected, and its folder in `envs/` exists, every CLI that deployment needs is installed, such as the AWS CLI and SOPS, the files that deployment needs exist and are valid, and the environment's AWS profile is signed in. In CI, `DEPLOY_ENV` is set, and the session is that environment's deploy role | The `ops` section to add, the missing tool, or `mise session-up` | Ops targets                                                                                                    |
 
 `repo-check` requires a trusted certificate only on macOS. Elsewhere, trust varies by distribution, so `repo-wire` may be unable to provide it, and everything still runs, with the browser warning about the dashboard.
 
@@ -152,15 +152,15 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 - **Bootstrap scripts.** Scripts that run before `deps-restore`, such as `machine-check`, import only Node's built-in modules, since no packages are installed yet.
 - **Testing.** Scripts are linted with ESLint, type-checked with `tsc --noEmit`, and unit-tested with Vitest, like every other TypeScript project.
 
-`just machine-check` runs `node tools/commands/src/machine-check.ts`, and the `commands` project's `machine-check` target runs the same file. `just doctor` runs each check's script for its matching scope.
+`mise machine-check` runs `node tools/commands/src/machine-check.ts`, and the `commands` project's `machine-check` target runs the same file. `mise diagnose` runs each check's script for its matching scope.
 
 ## Command summary
 
-**Just recipes**
+**mise tasks**
 
 | Command                          | Default    | Depends on                           |
 | -------------------------------- | ---------- | ------------------------------------ |
-| `doctor [scope]`                 | All scopes | —                                    |
+| `diagnose [scope]`               | All scopes | —                                    |
 | `machine-check`                  | —          | —                                    |
 | `repo-wire`                      | —          | `machine-check`                      |
 | `deps-restore`                   | —          | `machine-check`                      |
@@ -199,11 +199,11 @@ Scripts are TypeScript, run directly by Node, which strips the types without com
 | `undeploy`                                                  | Apps and services                                            | —                                         | `ops-check`                                                    |
 | `clean`                                                     | Projects with build output                                   | —                                         | —                                                              |
 
-Every target needs `deps-restore`, since Nx loads its plugins from installed packages. Database targets need their database server running, and fail fast on their own without it. The just table omits `--quiet`, which [Design principles](#design-principles) describes.
+Every target needs `deps-restore`, since Nx loads its plugins from installed packages. Database targets need their database server running, and fail fast on their own without it. The mise tasks table omits `--quiet`, which [Design principles](#design-principles) describes.
 
 ## Diagnose
 
-### `doctor`
+### `diagnose`
 
 Reports whether each layer of the workstation and repository is ready, without changing anything. For each failed check, it names the command that fixes it, if there is one, and it exits nonzero if any check fails.
 
@@ -219,7 +219,7 @@ Reports whether each layer of the workstation and repository is ready, without c
 
 Each scope runs a script in the [`commands` project](#commands-project). The `machine`, `repo`, `session`, and `ops` scopes run the same scripts as the [check targets](#check-targets).
 
-- **Usage:** `just doctor [machine|repo|session|deps|db|ops|env]`
+- **Usage:** `mise diagnose [machine|repo|session|deps|db|ops|env]`
 - **Default:** all scopes, except that `ops` and `env` run only when the target environment has a `workstation-config.yaml`
 - **Similar:** .NET `dotnet --info`, `dotnet sdk check` · Node `npm doctor`, `npm ls` · Python `pip check` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`, `prisma migrate status`, `tofu plan -detailed-exitcode`
 
@@ -244,9 +244,9 @@ It asks mise which tools it has installed, and where their commands are, and com
 
 It finds CLIs by looking them up on the `PATH` rather than running them, and asks mise only twice, so it stays quick enough to run at the head of every task graph. It reads the container runtime's configuration, which works while the runtime is stopped, and doesn't start it.
 
-With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Recipes that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
+With `--quiet`, it prints only problems, so a healthy workstation prints nothing. Tasks that depend on it use this, and so does its target, so that it doesn't bury warnings in a run's output.
 
-- **Usage:** `just machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
+- **Usage:** `mise machine-check [--quiet]` · as a prerequisite: the `commands` project's `machine-check` target
 - **Similar:** .NET `dotnet sdk check` · Node `npm doctor` · Rust `rustup show` · Go `go env` · Other `brew doctor`, `flutter doctor`
 
 ### `repo-wire`
@@ -255,7 +255,7 @@ Registers the repository with workstation-global setup and restores local-only f
 
 With `--quiet`, it prints nothing if everything is already wired. It still explains a change it has to make, such as one that asks for a password.
 
-- **Usage:** `just repo-wire [--quiet]`
+- **Usage:** `mise repo-wire [--quiet]`
 - **Depends on:** `machine-check`, because the repository's only wiring, trusting the dev certificate, needs just the .NET SDK
 - **Similar:** .NET `dotnet dev-certs https --trust`, `dotnet user-secrets` · Node `mkcert -install` · Other `direnv allow`, `mise trust`
 
@@ -270,7 +270,7 @@ Installs the packages recorded in the lockfiles. It finishes quickly when everyt
 
 It fails early if an incompatible runtime is active, before installing anything, because its prerequisite `machine-check` finds any tool that isn't the version mise pins. A command can't change the runtime of the shell that ran it, so it doesn't install one: installing a version would still leave the contributor's own commands on the wrong one, until mise's shell activation selects it. `.npmrc` also sets `engine-strict`, so npm commands run directly fail on an incompatible runtime too.
 
-- **Usage:** `just deps-restore [--quiet]`
+- **Usage:** `mise deps-restore [--quiet]`
 - **Depends on:** `machine-check`
 - **Similar:** .NET `dotnet restore` · Node `npm ci`, `npm install` · Python `uv sync`, `poetry install`, `pip install -r` · Rust `cargo fetch` · Go `go mod download` · Other `mise install`
 
@@ -278,7 +278,7 @@ It fails early if an incompatible runtime is active, before installing anything,
 
 Reports security advisories and outdated dependencies, without changing anything. It only reports, so it exits zero whatever it finds. A scan in CI is what fails on an advisory.
 
-- **Usage:** `just deps-audit`
+- **Usage:** `mise deps-audit`
 - **Depends on:** `deps-restore`
 - **Similar:** .NET `dotnet list package --vulnerable`, `dotnet list package --outdated` · Node `npm audit`, `npm outdated` · Python `pip-audit`, `pip list --outdated` · Rust `cargo audit`, `cargo outdated` · Go `govulncheck`, `go list -u -m all`
 
@@ -286,7 +286,7 @@ Reports security advisories and outdated dependencies, without changing anything
 
 Upgrades dependencies to the latest versions allowed, and updates the lockfiles. It never moves past an npm range or an exact version. .NET's packages name a minimum that resolves to itself, so they have no range to follow, and .NET has no command to stay within one. So a script moves each to the newest version in its major version, which matches `^`, except for those that move in step with something else, which it reports and holds.
 
-- **Usage:** `just deps-upgrade`
+- **Usage:** `mise deps-upgrade`
 - **Depends on:** `deps-restore`
 - **Similar:** .NET `dotnet outdated --upgrade` · Node `npm update`, `npm-check-updates`, `nx migrate` · Python `uv lock --upgrade`, `poetry update` · Rust `cargo update`, `cargo upgrade` · Go `go get -u ./...`
 
@@ -298,9 +298,9 @@ Starts everything that expires or stops at logout: authenticates cloud and regis
 
 In this repository, it starts the Podman machine. It selects the `dev` [target environment](#target-environment) if none is selected, which it says even with `--quiet`. When the target environment has a `workstation-config.yaml`, which marks a contributor as one who deploys, it also signs in to that AWS profile. GitHub CLI isn't included, since its sign-in doesn't normally expire, and local databases won't be, since the Aspire AppHost starts them. When `CI` is set, it only verifies that credentials and the container runtime are available, since the pipeline provides them.
 
-Nx targets that need a session don't run this. They depend on `session-check`, or `ops-check` for AWS, which fail fast with a message naming `just session-up`.
+Nx targets that need a session don't run this. They depend on `session-check`, or `ops-check` for AWS, which fail fast with a message naming `mise session-up`.
 
-- **Usage:** `just session-up [--quiet]`
+- **Usage:** `mise session-up [--quiet]`
 - **Depends on:** `machine-check`
 - **Similar:** .NET Aspire AppHost · Other `aws sso login`, `az login`, `gcloud auth login`, `podman machine start`, `docker compose up -d`
 
@@ -308,7 +308,7 @@ Nx targets that need a session don't run this. They depend on `session-check`, o
 
 Stops local databases and the container runtime, and signs out of CLIs where supported, including the target environment's AWS profile.
 
-- **Usage:** `just session-down`
+- **Usage:** `mise session-down`
 - **Similar:** `docker compose down`, `podman machine stop`, `aws sso logout`
 
 ## Entry points
@@ -317,9 +317,9 @@ Stops local databases and the container runtime, and signs out of CLIs where sup
 
 Brings dependencies and every database up to date after pulling or switching branches: runs `deps-restore`, then `nx run-many -t db-prep`. Until a project has a `db-prep` target, it only runs `deps-restore`.
 
-`deps-restore` runs first so that an incompatible runtime stops the recipe before anything needs a database.
+`deps-restore` runs first so that an incompatible runtime stops the task before anything needs a database.
 
-- **Usage:** `just catchup [--quiet]`
+- **Usage:** `mise catchup [--quiet]`
 - **Depends on:** `deps-restore`, then every project's `db-prep`
 - **Similar:** Scripts to Rule Them All `script/update` · Python `uv sync` (dependencies only)
 
@@ -327,19 +327,19 @@ Brings dependencies and every database up to date after pulling or switching bra
 
 The one command to run after cloning and at the start of each day. It catches up, wires the repository, and starts the session. Catching up comes first so that an incompatible runtime stops it before anything asks the contributor to sign in.
 
-- **Usage:** `just prep`
+- **Usage:** `mise prep`
 - **Depends on:** `catchup`, `repo-wire`, `session-up`
 - **Similar:** Scripts to Rule Them All `script/setup` · Rails `bin/setup` · Other `make setup`, `bootstrap`, `init`
 
 ## Workflows
 
-Each workflow is a just recipe that composes many Nx targets, or Nx and other steps, across the whole repository. To run one step for a single project, use its Nx target, such as `nx lint web-ui`.
+Each workflow is a mise task that composes many Nx targets, or Nx and other steps, across the whole repository. To run one step for a single project, use its Nx target, such as `nx lint web-ui`.
 
-### `just start`
+### `mise start`
 
-Starts every app and service, by restoring dependencies, then running [`nx start app-host`](#start). This is the one recipe that wraps a single Nx target, as [Command surfaces](#command-surfaces) explains. `just run` does the same. To start one project alone, use its `start` target.
+Starts every app and service, by restoring dependencies, then running [`nx start app-host`](#start). This is the one task that wraps a single Nx target, as [Command surfaces](#command-surfaces) explains. To start one project alone, use its `start` target.
 
-- **Usage:** `just start [--no-tui]`, `just run [--no-tui]`
+- **Usage:** `mise start [--no-tui]`
 - **Depends on:** `deps-restore`
 - **Similar:** Node `npm start` · Other `docker compose up`, `foreman start`
 
@@ -347,11 +347,11 @@ Starts every app and service, by restoring dependencies, then running [`nx start
 
 The gate to pass before pushing. It runs `nx run-many -t check-syntax typecheck lint build test`, in one Nx run, so that they share one terminal UI. `check-syntax` asks each formatter to parse its files, and ignores whether they're formatted. `build` is included since .NET's compiler and analyzers run only in a build.
 
-The CI pipeline runs it too. When `CI` is set, warnings are errors, and it adds what's slow or needs a container runtime: `cross-host-test`, `check-openapi`, `image-test`, `scan-image`, `tofu-check`, `tflint`, `scan-secrets`, and `scan-dependencies`. So `CI=true just verify` reproduces the pipeline's verification locally, given a running session.
+The CI pipeline runs it too. When `CI` is set, warnings are errors, and it adds what's slow or needs a container runtime: `cross-host-test`, `check-openapi`, `image-test`, `scan-image`, `tofu-check`, `tflint`, `scan-secrets`, and `scan-dependencies`. So `CI=true mise verify` reproduces the pipeline's verification locally, given a running session.
 
-There are no separate `check` or `fix` recipes. To run one step, use its Nx target, and the commit hook formats files.
+There are no separate `check` or `fix` tasks. To run one step, use its Nx target, and the commit hook formats files.
 
-- **Usage:** `just verify`
+- **Usage:** `mise verify`
 - **Depends on:** `deps-restore`
 - **Similar:** GNU `make check` · Maven `verify` · Python `tox`, `nox` · Scripts to Rule Them All `script/cibuild` · Other `pre-commit run --all-files`
 
@@ -498,7 +498,7 @@ Each deployment environment has a folder in `envs/`, such as `envs/dev/`, which 
 | `live-config.yaml`             | Settings that aren't secret, such as the state bucket's name              | No        | Yes        |
 | `live-obfuscated.enc.yaml`     | What shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
 
-The plain files use a small part of YAML, read by a small reader using only Node's built-ins, since `doctor` must work before anything is installed. A file that needs more fails, naming its line.
+The plain files use a small part of YAML, read by a small reader using only Node's built-ins, since `diagnose` must work before anything is installed. A file that needs more fails, naming its line.
 
 `live-config.yaml` holds what every OpenTofu configuration shares: the state bucket, the account ID, the region, and the base domain. They reach OpenTofu as `TF_VAR_*` variables, along with the folder's name as `environment`, and a `.tfvars` file beside a configuration holds only what that configuration needs. The bucket is a name, rather than an ARN, since that's what OpenTofu's S3 backend takes. These files may grow, split, or merge as they need to.
 
@@ -506,21 +506,21 @@ The plain files use a small part of YAML, read by a small reader using only Node
 
 Shows the target environment.
 
-- **Usage:** `just env-show`
+- **Usage:** `mise env-show`
 - **Similar:** Pulumi `pulumi stack` · Terraform `terraform workspace show` · Kubernetes `kubectl config current-context`
 
 #### `tofu`
 
 Runs any OpenTofu command on a configuration, with the target environment's settings and secrets, for what has no target, such as `output`, `-replace`, the bootstrap, and each deployable's configuration until it has `apply-infra`. It runs only what's named, so it doesn't initialize first.
 
-- **Usage:** `just tofu <configuration> <opentofu-command> [arguments...]`
+- **Usage:** `mise tofu <configuration> <opentofu-command> [arguments...]`
 - **Similar:** Terragrunt `terragrunt run`
 
 #### `env-switch`
 
 Selects the target environment, by setting `DEPLOY_ENV` in `.env`. It fails if the environment's folder doesn't exist.
 
-- **Usage:** `just env-switch <name>`
+- **Usage:** `mise env-switch <name>`
 - **Similar:** Pulumi `pulumi stack select` · Terraform `terraform workspace select` · Kubernetes `kubectl config use-context`
 
 ### Foundation
@@ -623,7 +623,7 @@ Removes an app or service from the target environment. When `CI` is set, it neve
 
 Deletes compiled and packaged build output, and clears tool caches: runs `nx run-many -t clean`, then `nx reset`. It has no options. Installed packages, Podman's images, and OpenTofu's `.terraform/` folders are untouched.
 
-- **Usage:** `just clean`
+- **Usage:** `mise clean`
 - **Similar:** .NET `dotnet clean` · Node `nx reset` · Rust `cargo clean` · Go `go clean -cache` · Git `git clean -X`
 
 > [!CAUTION]
@@ -633,30 +633,30 @@ Deletes compiled and packaged build output, and clears tool caches: runs `nx run
 
 Returns the repository to nearly a fresh clone: runs `clean`, drops every local database with `nx run-many -t db-drop`, deletes all remaining generated files and installed packages, and unsets `core.hooksPath` if it's set. Otherwise, commits would run hooks whose packages it deleted. `deps-restore` sets it again, through husky's `prepare` script. Source files, uncommitted work, what `repo-wire` set up, the target environment selection, and anything deployed are untouched.
 
-- **Usage:** `just nuke`
+- **Usage:** `mise nuke`
 - **Depends on:** `clean`, then every project's `db-drop`
 - **Similar:** GNU `make distclean` · Git `git clean -fdx`, which also deletes untracked files
 
 ## Guardrails
 
-| Risk                                                                              | Guardrail                                                                                                                                                           |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A side-effectful target is cached, including by a remote cache                    | A check verifies that every `plan`, `apply`, `deploy`, `undeploy`, `apply-infra`, `deploy-code`, `db-*`, `start`, `debug`, and `*-check` target sets `cache: false` |
-| A target loses its prerequisite check, such as by overriding `targetDefaults`     | A check verifies each target's effective `dependsOn` against the [check targets](#check-targets) table                                                              |
-| A sequential composite reruns dependencies or nests another composite             | A check fails if a composite's nested `nx` command omits `--exclude-task-dependencies` or names a composite                                                         |
-| The foundation enters the deployment graph                                        | A check fails if `foundation` has a `deploy` target or any project depends on it                                                                                    |
-| A custom npm script appears, and Nx silently turns it into a target               | A check fails if any package.json `scripts` key isn't an npm lifecycle event                                                                                        |
-| A just recipe, other than `start`, wraps a single `nx <target> <project>` command | Code review, against [Command surfaces](#command-surfaces)                                                                                                          |
-| Interactive prompts break CI                                                      | Every command has a non-interactive path when `CI` is set                                                                                                           |
-| Consumers deploy in the wrong order                                               | `^deploy`, with runtime dependencies declared in `implicitDependencies`                                                                                             |
-| A resource is managed by two tools                                                | Code review, against [State and tool ownership](#state-and-tool-ownership)                                                                                          |
+| Risk                                                                            | Guardrail                                                                                                                                                           |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A side-effectful target is cached, including by a remote cache                  | A check verifies that every `plan`, `apply`, `deploy`, `undeploy`, `apply-infra`, `deploy-code`, `db-*`, `start`, `debug`, and `*-check` target sets `cache: false` |
+| A target loses its prerequisite check, such as by overriding `targetDefaults`   | A check verifies each target's effective `dependsOn` against the [check targets](#check-targets) table                                                              |
+| A sequential composite reruns dependencies or nests another composite           | A check fails if a composite's nested `nx` command omits `--exclude-task-dependencies` or names a composite                                                         |
+| The foundation enters the deployment graph                                      | A check fails if `foundation` has a `deploy` target or any project depends on it                                                                                    |
+| A custom npm script appears, and Nx silently turns it into a target             | A check fails if any package.json `scripts` key isn't an npm lifecycle event                                                                                        |
+| A mise task, other than `start`, wraps a single `nx <target> <project>` command | Code review, against [Command surfaces](#command-surfaces)                                                                                                          |
+| Interactive prompts break CI                                                    | Every command has a non-interactive path when `CI` is set                                                                                                           |
+| Consumers deploy in the wrong order                                             | `^deploy`, with runtime dependencies declared in `implicitDependencies`                                                                                             |
+| A resource is managed by two tools                                              | Code review, against [State and tool ownership](#state-and-tool-ownership)                                                                                          |
 
 The checks run in `verify`.
 
 ## Accepted trade-offs
 
-- **Two command surfaces instead of one.** Contributors type `nx` for project work and `just` for everything else. Nx alone can't express workstation and repository work ergonomically, and just alone would duplicate Nx's graph, caching, and change filtering.
-- **Nx targets don't run workstation prerequisites.** `nx deploy api` doesn't sign in for the contributor; its `session-check` says to run `just session-up`.
+- **Two command surfaces instead of one.** Contributors type `nx` for project work and `mise` for everything else. Nx alone can't express workstation and repository work ergonomically, and mise tasks alone would duplicate Nx's graph, caching, and change filtering.
+- **Nx targets don't run workstation prerequisites.** `nx deploy api` doesn't sign in for the contributor; its `session-check` says to run `mise session-up`.
 - **Checks add latency.** A check runs on every invocation of a target that depends on it, so even `nx test web-ui` starts Node once more for `machine-check`. Checks look up CLIs rather than running them, to keep that cost small.
 - **Checks repeat across projects.** Each target declares its checks in its own `dependsOn`, since `targetDefaults` can't hold them safely. The guardrails catch a missing one.
 - **TypeScript instead of a scripting language.** Ops tooling is more often Python or shell, but TypeScript adds no language or runtime the repository doesn't already have, and reuses its lint, type-check, and test setup.
@@ -672,7 +672,7 @@ The checks run in `verify`.
 
 ## Implementation notes
 
-**just.** Keep one flat justfile, with hyphenated recipe names and a `[group]` attribute per stage, so `just --list` reads like this proposal's sections. Use recipe dependencies for prerequisites, which just runs at most once per invocation, and recipe parameters for scopes, such as `doctor [scope]`. Read `CI` with `env("CI", "")`.
+**mise tasks.** Keep the tasks inline in `mise.toml`, in the order of this proposal's sections, with hyphenated names, and a `description` for each, which `mise tasks` lists. mise has no groups, so the shared prefixes, such as `deps-` and `env-`, keep each stage together. Declare flags and arguments in a `usage` spec, and read them as `usage_*` variables. List prerequisites in `depends`, with arguments, such as `"deps-restore --quiet"`, which mise runs at most once per invocation. mise runs `depends` at once, so where steps must run in order, list them in `run`, as `{ task = "…" }` entries. Set `raw = true`, so that tasks run one at a time, connected to the terminal, for prompts and Nx's terminal UI, and `task.quiet`, so that mise doesn't echo each command. A task that wraps another CLI, such as `tofu`, sets `raw_args`, so that every argument reaches it. Read `CI` in shell, with `${CI:-}`. `run` is a Tera template, so wrap a literal `{{` in `{% raw %}`.
 
 **Nx target names.** `nx <target> <project>` works only when the target's name isn't an Nx command. That's why the dev loop target is `start` rather than `run`, there's no `format` target, and database targets are prefixed (`db-migrate`, not `migrate`). Avoid `run`, `format`, `migrate`, `watch`, `show`, `reset`, `release`, `graph`, and `exec`, among others. Where a plugin infers a target under another name, set the plugin's target name option to match this proposal.
 

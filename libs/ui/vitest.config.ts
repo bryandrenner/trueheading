@@ -12,7 +12,7 @@ const browser = () => ({
   headless: true,
   instances: [{ browser: 'chromium' as const }],
   // Chromium writes each frame's console to stderr, which Playwright shows only
-  // when DEBUG includes `pw:browser`, as `CI=true just verify` sets.
+  // when DEBUG includes `pw:browser`, as `CI=true mise verify` sets.
   provider: playwright({
     launchOptions: { args: ['--enable-logging=stderr'] },
   }),
@@ -22,7 +22,7 @@ const browser = () => ({
 })
 
 // Runs each story as a test, in a real browser, since color contrast and focus can't
-// be checked without one. So these are in `CI=true just verify`, not `just verify`.
+// be checked without one. So these are in `CI=true mise verify`, not `mise verify`.
 export default defineConfig({
   plugins: [tailwindcss()],
   test: {

@@ -90,7 +90,7 @@ test.describe('signing up to the web client', () => {
 })
 
 /**
- * A contributing developer signs in as a demo user, whom the DB seeder seeds as `just
+ * A contributing developer signs in as a demo user, whom the DB seeder seeds as `mise
  * start` starts, with the code from the email, and lands on the landing view at once,
  * since the demo user has joined, with BusinessItems in their team. A developer may sign in as them too, so the test waits
  * for one more email than Mailpit already has.

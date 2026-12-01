@@ -5,15 +5,15 @@
  * workstation config, so there it uses the process's credentials.
  *
  * It doesn't check that the profile is signed in. The AWS CLI says so if it isn't,
- * and `just session-up` signs it in.
+ * and `mise session-up` signs it in.
  *
- * It says what it's acting as on stderr, so that `$(just aws ...)` captures only
+ * It says what it's acting as on stderr, so that `$(mise aws ...)` captures only
  * what the AWS CLI prints.
  *
  * Usage, from anywhere in the repository:
  *
- *     just aws sts get-caller-identity
- *     just aws logs tail /ecs/b2c-starter-dev-api --since 1h
+ *     mise aws sts get-caller-identity
+ *     mise aws logs tail /ecs/b2c-starter-dev-api --since 1h
  */
 
 import { spawnSync } from 'node:child_process'

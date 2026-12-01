@@ -5,7 +5,7 @@
     folder, imports this, and has its `package` target build the SPA first.
 
     It's added here, rather than through the SDK's static web assets, since those would
-    also need the build at build time, when `just start` has no need of it.
+    also need the build at build time, when `mise start` has no need of it.
   -->
   <Target Name="PublishSpaBuild" AfterTargets="ComputeResolvedFilesToPublishList">
     <Error

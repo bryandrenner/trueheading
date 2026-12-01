@@ -12,8 +12,8 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     just machine-check
- *     just machine-check --quiet
+ *     mise machine-check
+ *     mise machine-check --quiet
  */
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
@@ -32,7 +32,7 @@ Reports whether this workstation has what the repository needs, without changing
 
   --quiet  print only what's wrong, if anything`
 
-// `CI=true just verify` runs several containers at once, and the OpenTofu checks run out
+// `CI=true mise verify` runs several containers at once, and the OpenTofu checks run out
 // of memory in the virtual machine's default 2 GiB.
 const PODMAN_MACHINE_MEMORY_MIB = 4096
 

@@ -138,7 +138,7 @@ export function reportShellAwsProfile(
 ): void {
   if (shellAwsProfile === undefined || shellAwsProfile === '') {
     terminal.out(
-      `==> To run AWS CLI commands yourself: just aws <command>, or export AWS_PROFILE=${awsProfile}`,
+      `==> To run AWS CLI commands yourself: mise aws <command>, or export AWS_PROFILE=${awsProfile}`,
     )
   } else if (shellAwsProfile !== awsProfile) {
     terminal.err(

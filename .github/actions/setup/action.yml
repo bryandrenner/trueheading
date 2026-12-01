@@ -10,11 +10,14 @@ runs:
     # It installs what mise.lock records, checking each download, and exports
     # mise's environment, such as node_modules/.bin on the PATH, to later steps. A
     # test keeps this version the same as min_version in mise.toml, and the cloud
-    # setup reads it from here.
+    # setup reads it from here. --locked fails rather than look up a download that
+    # mise.lock doesn't record. The action adds it by default, and naming it keeps
+    # that if the default changes.
     - name: Set up mise
       uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       with:
         version: 2026.11.9
+        install_args: --locked
 
     - name: Cache npm packages
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

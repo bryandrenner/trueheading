@@ -1,6 +1,6 @@
 /**
- * Signs in to the target environment's AWS profile, or out of AWS, for `just
- * session-up` and `just session-down`. A contributor with no workstation-config.yaml
+ * Signs in to the target environment's AWS profile, or out of AWS, for `mise
+ * session-up` and `mise session-down`. A contributor with no workstation-config.yaml
  * for the environment doesn't deploy, so this does nothing for them.
  *
  * This runs before any packages are installed, so it imports only Node's
@@ -8,8 +8,8 @@
  *
  * Usage, from anywhere in the repository, as part of:
  *
- *     just session-up
- *     just session-down
+ *     mise session-up
+ *     mise session-down
  */
 
 import { spawnSync } from 'node:child_process'
@@ -70,7 +70,7 @@ export function main(
     isContinuousIntegration: false,
   })
   if (target.status === 'unavailable') {
-    // Signing out needs no selection. Signing in does, and `just session-up` has
+    // Signing out needs no selection. Signing in does, and `mise session-up` has
     // already selected one, unless what's selected is wrong, which this says.
     if (command === 'sign-out') {
       return 0

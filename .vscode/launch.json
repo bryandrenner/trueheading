@@ -12,7 +12,7 @@
       // The API alone, without the AppHost, so with no telemetry dashboard. It
       // stops at once unless `ConnectionStrings__database` is set, such as to the
       // connection string that the Aspire dashboard shows for the `database`
-      // resource, while `just start` runs.
+      // resource, while `mise start` runs.
       "name": "api",
       "type": "dotnet",
       "request": "launch",
@@ -56,7 +56,7 @@
       // The DB migrator alone, without the AppHost. It stops at once unless
       // `ConnectionStrings__database` is set, such as to the connection string
       // that the Aspire dashboard shows for the `database` resource, while
-      // `just start` runs.
+      // `mise start` runs.
       "name": "db-migrator",
       "type": "dotnet",
       "request": "launch",
@@ -83,7 +83,7 @@
       // stops at once unless `ConnectionStrings__database` and
       // `ConnectionStrings__identityDatabase` are set, such as to the connection
       // strings that the Aspire dashboard shows for the `database` and
-      // `identity-database` resources, while `just start` runs.
+      // `identity-database` resources, while `mise start` runs.
       "name": "db-seeder",
       "type": "dotnet",
       "request": "launch",
@@ -101,7 +101,7 @@
       // The identity host alone, without the AppHost, at http://localhost:5300. It
       // stops at once unless `ConnectionStrings__identityDatabase` is set, such as to
       // the connection string that the Aspire dashboard shows for the
-      // `identity-database` resource, while `just start` runs. It forwards its
+      // `identity-database` resource, while `mise start` runs. It forwards its
       // sign-in UI to the Vite dev server at port 5174, so start the identity-spa
       // configuration too.
       "name": "identity",
@@ -345,7 +345,7 @@
       "projectPath": "${workspaceFolder}/apps/web-client-image-tests/B2cStarter.WebClient.Image.Tests.csproj"
     },
     {
-      // Uses the system that `just start` is running, or else builds and starts the
+      // Uses the system that `mise start` is running, or else builds and starts the
       // AppHost, as `npx nx e2e web-client` does. To debug the test at the cursor, use
       // the Playwright extension's gutter icons instead.
       "name": "web-client-e2e: end-to-end tests",

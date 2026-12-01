@@ -1,4 +1,4 @@
-# Keep build logic in just recipes and Nx targets, so this workflow ports to
+# Keep build logic in mise tasks and Nx targets, so this workflow ports to
 # other CI services. Pin every action by commit SHA, since tags can be moved.
 name: CI
 
@@ -17,9 +17,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Runs what `CI=true just verify` runs, split across runners, so that the
+  # Runs what `CI=true mise verify` runs, split across runners, so that the
   # groups run at once. A test in tools/commands keeps these targets the same
-  # as that recipe's.
+  # as that task's.
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -72,15 +72,15 @@ jobs:
       # for .NET, so that the BFF can reach the identity host's `https` endpoint.
       # It only warns that OpenSSL doesn't trust it, which needs root.
       - name: Wire the repository
-        run: just repo-wire
+        run: mise repo-wire
 
       - name: Install dependencies
-        run: just deps-restore
+        run: mise deps-restore
 
       - name: Run ${{ matrix.targets }}
         run: npx nx run-many -t ${{ matrix.targets }} -c ci
         env:
-          # As `CI=true just verify` does. The browser tests' output, which Nx
+          # As `CI=true mise verify` does. The browser tests' output, which Nx
           # shows only for a task that fails, then includes the browser's
           # console, each request that fails, and when Vite pre-bundles
           # dependencies, which reloads the page if it's partway through a run.

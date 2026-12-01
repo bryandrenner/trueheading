@@ -66,7 +66,7 @@ Once the quota allows another account:
    ```
 
 3. **Tear down `dev` in the management account,** while `envs/dev/live-config.yaml` and the `b2c-starter-dev` profile still point to it.
-   Destroy each environment configuration, including the bootstrap, in the reverse of [their order](../how-tos/infrastructure.md#the-configurations), with `just tofu <configuration> destroy`.
+   Destroy each environment configuration, including the bootstrap, in the reverse of [their order](../how-tos/infrastructure.md#the-configurations), with `mise tofu <configuration> destroy`.
 
 4. **Undo each row of the footprint log,** which removes the state bucket. Then confirm that nothing is left: in the management account, [Tag Editor](https://docs.aws.amazon.com/tag-editor/latest/userguide/find-resources-to-tag.html) finds no resources tagged `Project` `b2c-starter` in any region. Check IAM by hand for roles and policies named `b2c-starter-dev-*`, and watch Cost Explorer for charges over the following days.
 5. **Remove your `AdministratorAccess` assignment on the management account** in Identity Center. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`, rather than `b2c-starter-dev`.
@@ -78,7 +78,7 @@ Once the quota allows another account:
    3. Update the deploy role's ARN in [the deploy workflow](../../../.github/workflows/deploy.yml), since it includes the account ID.
    4. Re-enable deploys with `gh workflow enable deploy.yml`, and roll out `main`'s latest commit with `gh workflow run deploy.yml --ref main`. The new registries are empty, so it builds and pushes every image.
 9. **Verify:** each deployed host loads under the base domain, and a second `plan` of each configuration reports `No changes`.
-10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](../how-tos/bootstrap.md), the [technical spec](../technical-spec.md), and the Instances section of [CONTRIBUTING.md](../../../CONTRIBUTING.md#instances). Then delete this document, and fix each link to it that `just validate-links` reports.
+10. **Remove the temporary notes,** each of which links here: in [bootstrap.md](../how-tos/bootstrap.md), the [technical spec](../technical-spec.md), and the Instances section of [CONTRIBUTING.md](../../../CONTRIBUTING.md#instances). Then delete this document, and fix each link to it that `mise validate-links` reports.
 
 ## Then production
 

@@ -194,7 +194,7 @@ describe('RepositoryParsers', () => {
 })
 
 // Runs the pinned CSharpier, since a new version could reword its message.
-// `just verify` restores it, so this runs there.
+// `mise verify` restores it, so this runs there.
 describe('CSharpier', () => {
   const restored =
     spawnSync('dotnet', ['csharpier', '--version'], { cwd: REPOSITORY_ROOT })

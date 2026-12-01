@@ -48,14 +48,14 @@ export function* check(
 
 // `podman info` has to reach the runtime, so it fails while a Podman machine is
 // stopped. So does `docker info`, through a `podman` symlink. A missing runtime
-// fails it too, and `just session-up` starts by reporting that.
+// fails it too, and `mise session-up` starts by reporting that.
 function checkContainerRuntime(
   workstation: Pick<Workstation, 'succeeds'>,
 ): Finding {
   return workstation.succeeds('podman', 'info')
     ? fine('The container runtime is running')
     : problem(
-        "The container runtime isn't running. Start it with: just session-up",
+        "The container runtime isn't running. Start it with: mise session-up",
       )
 }
 

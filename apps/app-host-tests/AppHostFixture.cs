@@ -87,7 +87,7 @@ public sealed class AppHostFixture : IAsyncLifetime
     public Uri Endpoint(string resourceName, string endpointName) =>
         App.GetEndpoint(resourceName, endpointName);
 
-    // So that a test starts from an empty database, and can run beside `just
+    // So that a test starts from an empty database, and can run beside `mise
     // start`, whose PostgreSQL has the named volume to itself. Each container's
     // data goes when the container does.
     private static void KeepContainerDataToThemselves(IDistributedApplicationBuilder builder)

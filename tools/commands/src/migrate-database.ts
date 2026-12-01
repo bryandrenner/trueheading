@@ -301,7 +301,7 @@ function reportStopped(
 // Only where, since a database's errors can quote its data, and workflow logs are
 // read more widely than the environment's own.
 function whereItsOutputIs({ family }: OneOffTask): string {
-  return `Its output is in its log group: just aws logs tail /ecs/${family} --since 1h`
+  return `Its output is in its log group: mise aws logs tail /ecs/${family} --since 1h`
 }
 
 function describeTask(

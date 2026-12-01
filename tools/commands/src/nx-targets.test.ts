@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { readVerifyTargets } from './support/mise-config.ts'
 
 interface Target {
   executor?: string
@@ -35,6 +36,7 @@ interface NxJson {
 }
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+const VERIFY_TARGETS = readVerifyTargets()
 
 function readJson(path: string): unknown {
   return JSON.parse(readFileSync(join(REPOSITORY_ROOT, path), 'utf8'))
@@ -180,14 +182,10 @@ describe('the API client', () => {
   })
 
   it('fails all checks if the committed client is stale', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-
     expect(target('api-client', 'check-generated').dependsOn).toEqual([
       'generate',
     ])
-    expect(justfile).toMatch(
-      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bcheck-generated\b/m,
-    )
+    expect(VERIFY_TARGETS.ci).toContain('check-generated')
   })
 })
 
@@ -295,26 +293,13 @@ describe('testing', () => {
     ).toBe(false)
   })
 
-  it('runs the end-to-end tests only with everything else', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-
-    expect(justfile).toMatch(/^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\be2e\b/m)
-  })
-
-  it('runs the browser tests only with everything else', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-
-    expect(justfile).toMatch(
-      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bcomponent-test\b/m,
-    )
-  })
-
-  it('runs the SMTP tests only with everything else', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-
-    expect(justfile).toMatch(
-      /^verify:.*\n.*\{\{ if ci != "" \{ "[^"]*\bsmtp-test\b/m,
-    )
+  it.each([
+    ['end-to-end', 'e2e'],
+    ['browser', 'component-test'],
+    ['SMTP', 'smtp-test'],
+  ])('runs the %s tests only with everything else', (_kind, name) => {
+    expect(VERIFY_TARGETS.ci).toContain(name)
+    expect(VERIFY_TARGETS.local).not.toContain(name)
   })
 
   it('checks the workstation before the commands tests', () => {
@@ -393,7 +378,7 @@ describe('the ops targets', () => {
   )
 
   // Destroying the deploy role cuts CI off from AWS, so it takes a deliberate
-  // `just tofu`.
+  // `mise tofu`.
   it('infra-bootstrap has no destroy target', () => {
     expect(Object.keys(PROJECTS.get('infra-bootstrap') ?? {})).not.toContain(
       'destroy',
@@ -431,7 +416,7 @@ describe('the ops targets', () => {
 })
 
 describe('the clean target', () => {
-  // `just clean` runs this target in every project, and `nx run-many` silently
+  // `mise clean` runs this target in every project, and `nx run-many` silently
   // skips a project without it, which would leave its output.
   it.each([...PROJECTS.keys()])('%s can be cleaned', (project) => {
     expect(Object.keys(PROJECTS.get(project) ?? {})).toContain('clean')
@@ -560,10 +545,8 @@ describe('the link check', () => {
     ).toBe(0)
   })
 
-  it('is a part of `just verify`', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-
-    expect(justfile).toMatch(/^verify:.*\n.*run-many -t [^{]*validate-links /m)
+  it('is a part of `mise verify`', () => {
+    expect(VERIFY_TARGETS.local).toContain('validate-links')
   })
 })
 
@@ -624,23 +607,23 @@ describe('the CI workflow', () => {
     'utf8',
   )
 
-  // So that `CI=true just verify` runs what CI runs, and a target added to one
+  // So that `CI=true mise verify` runs what CI runs, and a target added to one
   // can't be left out of the other.
-  it('runs each target of `CI=true just verify` once, and no other', () => {
-    const justfile = readFileSync(join(REPOSITORY_ROOT, 'justfile'), 'utf8')
-    const recipe =
-      /^verify:.*\n.*run-many -t ([^{]*)\{\{ if ci != "" \{ "([^"]*) -c ci" \}/m.exec(
-        justfile,
-      )
-    const verifyTargets = `${recipe?.[1] ?? ''} ${recipe?.[2] ?? ''}`
-      .split(/\s+/)
-      .filter(Boolean)
+  it('runs each target of `CI=true mise verify` once, and no other', () => {
     const workflowTargets = [...workflow.matchAll(/^ +targets: (.+)$/gm)]
       .flatMap((match) => (match[1] ?? '').split(/\s+/))
       .filter(Boolean)
 
-    expect(verifyTargets).not.toHaveLength(0)
-    expect(workflowTargets.toSorted()).toEqual(verifyTargets.toSorted())
+    expect(VERIFY_TARGETS.ci).not.toHaveLength(0)
+    expect(workflowTargets.toSorted()).toEqual(VERIFY_TARGETS.ci.toSorted())
+  })
+
+  // So that `CI=true mise verify` is everything `mise verify` is, and more.
+  it('runs every target of `mise verify` in CI too', () => {
+    expect(VERIFY_TARGETS.local).not.toHaveLength(0)
+    expect(VERIFY_TARGETS.ci).toEqual(
+      expect.arrayContaining([...VERIFY_TARGETS.local]),
+    )
   })
 
   it('runs each group of targets with the ci configuration', () => {

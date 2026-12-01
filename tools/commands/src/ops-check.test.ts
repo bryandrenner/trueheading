@@ -104,7 +104,7 @@ describe('on a workstation', () => {
     const found = problems(workstation, inputs({ read: without('.env') }))
 
     expect(found).toHaveLength(1)
-    expect(found[0]).toContain('just session-up')
+    expect(found[0]).toContain('mise session-up')
     expect(workstation.calls).toEqual([])
   })
 
@@ -165,7 +165,7 @@ describe('on a workstation', () => {
     const workstation = new FakeWorkstation({ signedIn: false })
 
     expect(problems(workstation, inputs())).toEqual([
-      "The AWS profile acme-dev isn't signed in. Sign in with: just session-up",
+      "The AWS profile acme-dev isn't signed in. Sign in with: mise session-up",
     ])
     expect(workstation.calls).toEqual([
       'aws sts get-caller-identity --profile acme-dev',
@@ -288,6 +288,6 @@ describe('main', () => {
     const result = run(new FakeWorkstation({ signedIn: false }), inputs())
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('just session-up')
+    expect(result.stderr).toContain('mise session-up')
   })
 })

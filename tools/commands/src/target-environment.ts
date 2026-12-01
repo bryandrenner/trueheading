@@ -12,9 +12,9 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     just env-show
- *     just env-switch dev
- *     just session-up, which selects dev if none is selected
+ *     mise env-show
+ *     mise env-switch dev
+ *     mise session-up, which selects dev if none is selected
  */
 
 import { writeFileSync } from 'node:fs'
@@ -49,7 +49,7 @@ const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
 /** Says how to select an environment, for a command that needs one. */
 export const SELECT_ENVIRONMENT =
-  'No target environment is selected. Select dev with: just session-up. Or select another with: just env-switch <name>.'
+  'No target environment is selected. Select dev with: mise session-up. Or select another with: mise env-switch <name>.'
 
 export type TargetEnvironment =
   | {
@@ -155,7 +155,7 @@ function selectDefault(
   }
   write(DEFAULT_ENVIRONMENT, host)
   terminal.out(
-    `==> No target environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: just env-switch <name>`,
+    `==> No target environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: mise env-switch <name>`,
   )
   return 0
 }

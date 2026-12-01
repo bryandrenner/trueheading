@@ -293,7 +293,7 @@ describe('a failed migration', () => {
     expect(result.stderr).toContain('failed, with exit code 1')
     expect(result.stderr).toContain('Essential container exited')
     expect(result.stderr).toContain(
-      `just aws logs tail /ecs/${FAMILY} --since 1h`,
+      `mise aws logs tail /ecs/${FAMILY} --since 1h`,
     )
     expect(result.stdout).not.toContain('up to date')
   })

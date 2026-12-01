@@ -15,7 +15,7 @@ Found with the identity host's image tests, and reproduced with the API's image.
 
 ## A DB migrator image test hides why its first run failed
 
-`DbMigratorImageTests.SecondRun_AppliesNothing` ignores the exit code of the migrator's first run. Under the load of `CI=true just verify`, which runs every image's tests at once, that run has been seen to fail, and the test then reports only that `__EFMigrationsHistory` doesn't exist. It passed on rerunning, so the cause wasn't found.
+`DbMigratorImageTests.SecondRun_AppliesNothing` ignores the exit code of the migrator's first run. Under the load of `CI=true mise verify`, which runs every image's tests at once, that run has been seen to fail, and the test then reports only that `__EFMigrationsHistory` doesn't exist. It passed on rerunning, so the cause wasn't found.
 
 - **Fix:** assert that the first run exits `0`, with its output in the message, as the second run's assertion does, so that the next failure says why.
 
@@ -37,5 +37,19 @@ The per-address limit counts the address's emails, then adds one, without a lock
 
 The web client's BFF keeps each session's tokens in a cookie that data protection encrypts, with keys that stay where ASP.NET Core keeps them by default: in the user's profile, on the machine the process runs on, which no other instance shares, and which a new container doesn't keep.
 
-- **Effect:** once deployed, a restart or a new instance of the BFF can't read the sessions that another issued, so everyone signed in is signed out. Under `just start`, sessions survive restarts.
+- **Effect:** once deployed, a restart or a new instance of the BFF can't read the sessions that another issued, so everyone signed in is signed out. Under `mise start`, sessions survive restarts.
 - **Fix:** when the live epic deploys the web client, persist its keys where every instance shares them, as the identity host does in its database, and protect them at rest.
+
+## `mise tasks` doesn't list the tasks by stage
+
+mise has no field that groups tasks, as just's `[group]` did, and `mise tasks` lists them in alphabetical order, not the order of `mise.toml`. Shared prefixes, such as `deps-` and `env-`, keep most stages together, but `catchup`, `prep`, `verify`, and `start` scatter.
+
+- **Effect:** a newcomer reading `mise tasks` doesn't see the order that work happens in. [CONTRIBUTING.md](../../CONTRIBUTING.md) and `mise.toml` still show it.
+- **Fix, if mise adds one:** group the tasks by stage. Tags don't help, since `mise tasks` doesn't group by them.
+
+## A failing task adds mise's own error line
+
+When a task exits nonzero, mise prints `[<task>] ERROR task failed` after the task's own output, which neither `quiet` nor `silent` suppresses. A task's own message, such as a check's, already says what failed, as just's `[no-exit-message]` left it.
+
+- **Effect:** one redundant line at the end of each failure's output.
+- **Fix, if mise adds a setting for it:** turn the line off in `mise.toml`.

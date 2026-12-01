@@ -174,24 +174,24 @@ describe("mise's tools", () => {
       machine: podmanMachine(),
       miseTools: {
         node: [{ version: '26.12.1', installed: true }],
-        just: [{ version: '1.59.0', installed: false }],
+        gh: [{ version: '2.104.0', installed: false }],
         sops: [{ version: '3.13.3', installed: false }],
       },
     })
 
     expect(problemsOn(workstation)).toEqual([
-      "mise hasn't installed just 1.59.0, sops 3.13.3. Install them with: mise install",
+      "mise hasn't installed gh 2.104.0, sops 3.13.3. Install them with: mise install",
     ])
   })
 
   it("doesn't look for the commands of tools that mise has yet to install", () => {
     const workstation = new FakeWorkstation({
       machine: podmanMachine(),
-      miseTools: { just: [{ version: '1.59.0', installed: false }] },
+      miseTools: { gh: [{ version: '2.104.0', installed: false }] },
     })
 
     expect(problemsOn(workstation)).toEqual([
-      "mise hasn't installed just 1.59.0. Install it with: mise install",
+      "mise hasn't installed gh 2.104.0. Install it with: mise install",
     ])
     expect(workstation.calls).not.toContain('mise bin-paths')
   })

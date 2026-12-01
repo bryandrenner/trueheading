@@ -1,7 +1,7 @@
 # Scratch space
 .local
 
-# The selected environment, which `just session-up` and `just env-switch` set
+# The selected environment, which `mise session-up` and `mise env-switch` set
 /.env
 
 # OS detritus

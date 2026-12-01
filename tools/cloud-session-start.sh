@@ -31,7 +31,7 @@ main() {
 
   use_mise_environment
   start_docker
-  just catchup --quiet
+  mise catchup --quiet
 }
 
 # Whether machine-check, under mise's environment, finds every pinned tool

@@ -54,13 +54,13 @@ describe('main', () => {
     })
   })
 
-  it('names just session-up when the runtime is stopped, and exits nonzero', () => {
+  it('names mise session-up when the runtime is stopped, and exits nonzero', () => {
     const result = run(new FakeWorkstation(false))
 
     expect(result.exitCode).toBe(1)
     expect(result.stdout).not.toContain('No problems found')
     expect(result.stderr).toContain(
-      "Problem: The container runtime isn't running. Start it with: just session-up",
+      "Problem: The container runtime isn't running. Start it with: mise session-up",
     )
   })
 
@@ -69,7 +69,7 @@ describe('main', () => {
 
     expect(result.exitCode).toBe(1)
     expect(result.stdout).toBe('')
-    expect(result.stderr).toContain('just session-up')
+    expect(result.stderr).toContain('mise session-up')
   })
 
   it('refuses an unknown argument', () => {
