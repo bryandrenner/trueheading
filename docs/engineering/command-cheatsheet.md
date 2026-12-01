@@ -188,7 +188,6 @@ The commit hook runs `npx lint-staged`, which formats staged files with Prettier
 | `npm install --save-dev --save-exact prettier@latest`          | Upgrades Prettier; reformat in the same dedicated commit                            |
 | `dotnet tool update --local csharpier`                         | Upgrades CSharpier; reformat in the same dedicated commit                           |
 | `npx nx migrate latest` then `npx nx migrate --run-migrations` | Upgrades Nx                                                                         |
-| `npm ls undici`                                                | Checks whether Nx's `undici` pin is patched, so the override can go                 |
 | `npm install-scripts ls`                                       | Reviews install scripts that `allowScripts` doesn't cover                           |
 | `npm outdated` **(likely)**                                    | Lists npm packages with newer versions                                              |
 | `dotnet list package --outdated` **(likely)**                  | Lists NuGet packages with newer versions                                            |

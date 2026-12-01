@@ -10,11 +10,6 @@
 # reason = "Why the vulnerability doesn't affect this repository."
 
 [[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-01
-reason = "minimatch is only a dev dependency, of Nx, which runs on workstations and CI against the repository's own files, and ships in no image. The fix is in minimatch 11, which ESLint and typescript-eslint now use, but Nx 24 still pins 10.2.5, even in its 24.1 beta. Review again once Nx accepts it."
-
-[[IgnoredVulns]]
 id = "GHSA-fc5q-39xc-vjpf"
 ignoreUntil = 2026-12-01
 reason = "picomatch is only a dev dependency, of build and test tools such as Vite, Astro, Vitest, and lint-staged, which run on workstations and CI against the repository's own glob patterns, and ships in no image. No fixed version has been published yet. Review again once one is, and update to it."
