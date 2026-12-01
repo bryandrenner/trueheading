@@ -107,6 +107,14 @@ describe('each host', () => {
 })
 
 describe('building', () => {
+  // Otherwise a workstation reuses the layer of an earlier `apk upgrade`, and
+  // its image misses fixes that a fresh build, as in CI, gets.
+  it("builds the public website's image without Podman's layer cache", () => {
+    expect(target('public-website', 'package').command).toContain(
+      'podman build --no-cache ',
+    )
+  })
+
   // So that it fails naming the fix, rather than partway through a build.
   it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
     '%s checks the session before it packages',

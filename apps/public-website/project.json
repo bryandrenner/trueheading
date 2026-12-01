@@ -39,7 +39,7 @@
       "cache": false
     },
     "package": {
-      "command": "podman build --file Containerfile --tag b2c-starter-{projectName}:$(git rev-parse HEAD) .",
+      "command": "podman build --no-cache --file Containerfile --tag b2c-starter-{projectName}:$(git rev-parse HEAD) .",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "build",

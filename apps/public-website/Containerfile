@@ -7,7 +7,9 @@
 FROM docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 
 # Alpine often patches packages before nginx republishes its image, and the
-# image scan fails on any fixable vulnerability, so upgrade them. nginx doesn't
+# image scan fails on any fixable vulnerability, so upgrade them. `nx package`
+# builds without Podman's layer cache, so that this runs every time, rather than
+# reusing a layer from before Alpine published a fix. nginx doesn't
 # use curl, which the base image includes only for convenience, so remove it
 # and the libraries only it needs. Behind a proxy that intercepts TLS, pass a CA
 # bundle that trusts it as the optional `proxy-ca` build secret, as a Claude Code
