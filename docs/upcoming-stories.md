@@ -20,7 +20,7 @@ The stories that deliver the immediate epics, in the order they should land: [si
 
 Besides its own acceptance scenarios, each story:
 
-- Updates tests for what it changes, and passes all checks, locally and in CI, with warnings treated as errors in CI.
+- Updates tests for what it changes, and passes all checks, in `CI=true mise verify`, and in CI while it's on, with warnings treated as errors in both.
 - Updates `CONTRIBUTING.md` wherever it changes setup, commands, deployables, instances, the codebase tour, or gotchas.
 - Updates the [technical spec](engineering/technical-spec.md) if it changes a decision recorded there, and the [vision](product/product-vision.md) if it settles one of its open questions.
 - Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.

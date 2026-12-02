@@ -367,13 +367,14 @@ Each rollout's task definition revisions outlive `tofu destroy`. Deregister, the
 
 ## Git and GitHub
 
-CI runs what `CI=true mise verify` runs, in groups that run at once, on every pull request and every commit to `main`. The **Verify** check passes once every group does; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
+CI is turned off for now, so run `CI=true mise verify` before pushing. When it's on, it runs what `CI=true mise verify` runs, in groups that run at once, on every pull request and every commit to `main`. The **Verify** check passes once every group does; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
 
 | Command                                      | What it does                                                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `git rev-parse HEAD`                         | The full SHA that tags each image                                                                                  |
 | `gh auth token`                              | A token for `GITHUB_TOKEN`, for TFLint's rate limit                                                                |
 | `gh workflow disable <workflow>`             | Pauses a workflow, such as deploys during the account split                                                        |
+| `gh workflow enable ci.yml`                  | Turns CI back on                                                                                                   |
 | `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `mise install` when it changes tool pins, `mise catchup` when it changes dependencies |
 | `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                                                          |
 | `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                                               |
