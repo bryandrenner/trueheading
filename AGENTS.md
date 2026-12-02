@@ -3,7 +3,7 @@
 This file points to the repository's docs. They're written for every contributor, human or agent, so this file doesn't repeat them.
 
 > [!IMPORTANT]
-> This repository is currently a WIP being implemented by a solo developer. For any "dev-done" changeset / story, merge directly to `main` and push. No PR necessary. And reassure that you've merged to `main` and pushed.
+> This repository is currently a WIP being implemented by a solo developer. For any "dev-done" changeset / story, merge directly to `main` and push. No PR necessary. And reassure that you've merged to `main` and pushed. And don't worry about the CI run. Only consider services, checks, and tests that can run locally. Don't wait for the full CI check. It's excessive for now.
 
 ## Read first
 

@@ -78,3 +78,8 @@ reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images
 id = "UBUNTU-CVE-2026-124709"
 ignoreUntil = 2026-12-15
 reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
+id = "USN-9225-1"
+ignoreUntil = 2027-01-01
+reason = "In ca-certificates, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.14 base images, which Microsoft hasn't rebuilt with Ubuntu's fix. Nothing is deployed while the local epics run. Once a base image has the fix, such as a newer .NET patch's, update the .NET base images' digests to it, and remove this."
