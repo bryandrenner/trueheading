@@ -65,12 +65,32 @@ ignoreUntil = 2026-12-15
 reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
 
 [[IgnoredVulns]]
+id = "UBUNTU-CVE-2026-120665"
+ignoreUntil = 2026-12-15
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
+id = "UBUNTU-CVE-2026-120666"
+ignoreUntil = 2026-12-15
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
+id = "UBUNTU-CVE-2026-120667"
+ignoreUntil = 2026-12-15
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-121481"
 ignoreUntil = 2026-12-15
 reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-121482"
+ignoreUntil = 2026-12-15
+reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
+id = "UBUNTU-CVE-2026-123780"
 ignoreUntil = 2026-12-15
 reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
 
