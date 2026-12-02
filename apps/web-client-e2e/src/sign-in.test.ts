@@ -119,5 +119,13 @@ test.describe('signing in as a demo user', () => {
       page.getByRole('heading', { name: 'Aurora desk lamp' }),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
+
+    // And drafts, marked as drafts.
+    await page.goto(`${WEB_CLIENT_URL}/items/elm-planter`)
+    await expect(
+      page.getByRole('heading', { name: 'Elm planter' }),
+    ).toBeVisible()
+    await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+    await expectNoAccessibilityViolations(page)
   })
 })

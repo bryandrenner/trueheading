@@ -45,9 +45,10 @@ export const NOT_JOINED: JoinStatus = {
 }
 
 /** A BusinessItem of the caller's team, unless a test says otherwise. */
-export const ITEM: BusinessItem = {
+export const ITEM = {
   id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e30',
   canonicalId: 'widget-1',
+  draft: false,
   name: 'Widget',
   start: '2026-11-17T15:30:00+00:00',
   end: '2026-11-17T17:30:00+00:00',
@@ -61,7 +62,7 @@ export const ITEM: BusinessItem = {
   updatedAt: '2026-11-17T13:00:00+00:00',
   updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
   updatedDevice: null,
-}
+} satisfies BusinessItem
 
 /** What the API answers a list of BusinessItems with. */
 export function businessItems(...items: BusinessItem[]): Response {

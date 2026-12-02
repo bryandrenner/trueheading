@@ -61,7 +61,7 @@ The BusinessItem exemplar, locally:
 | #   | Story                                                                                                          | For                     | Depends on     |
 | --- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- |
 | 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                          | Users                   | 31, 32, 34     |
-| 36  | [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
+| 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                  | Users                   | 35             |
 | 37  | [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
 | 38  | [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
 | 39  | [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                       | Users                   | 38             |
@@ -139,18 +139,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 36. Save a BusinessItem as a draft
 
-As a user, I want to save an unfinished BusinessItem as a draft, so that I can come back to it without losing what I've entered.
-
-Acceptance:
-
-- Given I mark an item as a draft, then I can save it with required fields empty. Types, formats, uniqueness, and the cross-field rules still apply to what I've filled in.
-- Drafts are marked as drafts, in text and not by color alone, wherever items are shown.
-- Given I clear the draft flag on an item that's missing required fields, then each is an error by its field.
-- The demo data includes drafts.
-
-Notes:
-
-- An empty rank doesn't collide with another draft's.
+✅ Done: at `/items/new`, a user checks **Save as a draft**, and saves an item with only its canonical ID, which a draft still needs, since it names the item's page, and can't be changed. [`BusinessItemContent`](../libs/database/BusinessItemContent.cs) leaves a draft's empty fields out, rather than requiring them, and checks what it has as it checks any item, so types, formats, uniqueness, and the end's rule still apply, and the web client's schema does the same, in [`business-item-form.ts`](../apps/web-client-spa/src/business-item-form.ts). Clearing the flag shows each empty field that's required at once. `createBusinessItem` takes `draft`, which is false when left out, and the API answers each field that a draft leaves out as `null`. The [`AddBusinessItemDrafts`](../libs/database/Migrations/20261202043527_AddBusinessItemDrafts.cs) migration adds `is_draft`, makes the other fields nullable, and adds `ck_business_items_complete`, which keeps every item that isn't a draft complete. Ranks are compared only when given, so drafts without one don't collide, as the unique index's nulls don't. An item's page names a draft "Draft", in text, beside its heading, which falls back to the canonical ID, and shows each field it leaves out as "Not set". A nullable enum no longer puts `null` among the values of its shared OpenAPI schema. Each demo user's team has two drafts, `elm-planter` and `fern-mister`. The end-to-end journey saves a draft, clears the flag to see the required fields, and opens a demo user's draft.
 
 #### 37. Find BusinessItems by sorting, filtering, and paging
 

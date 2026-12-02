@@ -128,9 +128,12 @@ public static class BusinessItemEndpoints
         CancellationToken cancellationToken
     )
     {
+        // Only a rank that's given, since EF would compare a missing one with `IS NULL`,
+        // and drafts without a rank don't collide.
+        var rank = content.Rank;
         var others = await database
             .BusinessItems.AsNoTracking()
-            .Where(i => i.CanonicalId == content.CanonicalId || i.Rank == content.Rank)
+            .Where(i => i.CanonicalId == content.CanonicalId || (rank != null && i.Rank == rank))
             .Select(i => new { i.CanonicalId, i.Rank })
             .ToListAsync(cancellationToken);
 
@@ -148,7 +151,7 @@ public static class BusinessItemEndpoints
             taken.Add(TakenError(BusinessItemFields.CanonicalIdField));
         }
 
-        if (others.Any(other => other.Rank == content.Rank))
+        if (rank is not null && others.Any(other => other.Rank == rank))
         {
             taken.Add(TakenError(BusinessItemFields.RankField));
         }

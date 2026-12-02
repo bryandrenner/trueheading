@@ -47,15 +47,16 @@ export interface components {
             /** Format: uuid */
             id: string;
             canonicalId: string;
-            name: string;
+            draft: boolean;
+            name: null | string;
             /** Format: date-time */
-            start: string;
+            start: null | string;
             /** Format: date-time */
-            end: string;
-            measure: string;
+            end: null | string;
+            measure: null | string;
             /** Format: int32 */
-            rank: number;
-            tier: components["schemas"]["BusinessItemTier"];
+            rank: null | number;
+            tier: null | components["schemas"]["BusinessItemTier"];
             notes: null | string;
             /** Format: date-time */
             createdAt: string;
@@ -83,6 +84,7 @@ export interface components {
             rank: null | number;
             tier: null | string;
             notes: null | string;
+            draft: null | boolean;
         };
         /** @enum {string} */
         BusinessItemTier: "A" | "B" | "C";

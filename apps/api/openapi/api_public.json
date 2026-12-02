@@ -185,6 +185,7 @@
         "required": [
           "id",
           "canonicalId",
+          "draft",
           "name",
           "start",
           "end",
@@ -208,26 +209,51 @@
           "canonicalId": {
             "type": "string"
           },
+          "draft": {
+            "type": "boolean"
+          },
           "name": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "start": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "end": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           },
           "measure": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "rank": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "tier": {
-            "$ref": "#/components/schemas/BusinessItemTier"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BusinessItemTier"
+              }
+            ]
           },
           "notes": {
             "type": [
@@ -288,7 +314,8 @@
           "measure",
           "rank",
           "tier",
-          "notes"
+          "notes",
+          "draft"
         ],
         "type": "object",
         "properties": {
@@ -341,6 +368,12 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "draft": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

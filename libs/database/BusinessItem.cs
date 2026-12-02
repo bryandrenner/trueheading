@@ -5,8 +5,9 @@ namespace B2cStarter.Database;
 /// <summary>
 /// The exemplar of a business entity, which every later one copies: a team's item, with
 /// a canonical ID that its users choose, a name, a period, a measure, a rank, a tier, and
-/// notes, each as <see cref="BusinessItemContent"/> checks them. It records who wrote it,
-/// when, and on what device, from its first row, since none of that can be backfilled.
+/// notes, each as <see cref="BusinessItemContent"/> checks them. A draft may leave out
+/// every field but its canonical ID. It records who wrote it, when, and on what device,
+/// from its first row, since none of that can be backfilled.
 /// </summary>
 public sealed class BusinessItem : ITeamOwned
 {
@@ -24,18 +25,27 @@ public sealed class BusinessItem : ITeamOwned
     /// </summary>
     public required string CanonicalId { get; init; }
 
-    public required string Name { get; set; }
+    /// <summary>
+    /// Whether it's a draft, which may leave out every field but its canonical ID. One
+    /// that isn't has each field but its notes, as a check constraint makes sure.
+    /// </summary>
+    public required bool IsDraft { get; set; }
 
-    public required DateTimeOffset StartsAt { get; set; }
+    public required string? Name { get; set; }
 
-    public required DateTimeOffset EndsAt { get; set; }
+    public required DateTimeOffset? StartsAt { get; set; }
 
-    public required decimal Measure { get; set; }
+    public required DateTimeOffset? EndsAt { get; set; }
 
-    /// <summary>Unique within the team. Saving another item's rank doesn't shift it.</summary>
-    public required int Rank { get; set; }
+    public required decimal? Measure { get; set; }
 
-    public required BusinessItemTier Tier { get; set; }
+    /// <summary>
+    /// Unique within the team, when it's given. Saving another item's rank doesn't shift
+    /// it, and drafts without one don't collide.
+    /// </summary>
+    public required int? Rank { get; set; }
+
+    public required BusinessItemTier? Tier { get; set; }
 
     public string? Notes { get; set; }
 
@@ -71,6 +81,7 @@ public sealed class BusinessItem : ITeamOwned
             Id = id,
             TeamId = teamId,
             CanonicalId = content.CanonicalId,
+            IsDraft = content.IsDraft,
             Name = content.Name,
             StartsAt = content.StartsAt,
             EndsAt = content.EndsAt,

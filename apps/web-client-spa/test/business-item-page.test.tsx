@@ -60,6 +60,53 @@ describe('a BusinessItem', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
+  it('marks a draft as one in text, and shows what it leaves out as not set', async () => {
+    stubApi({
+      'GET /api/business-items': () =>
+        businessItems({
+          ...ITEM,
+          draft: true,
+          name: null,
+          start: null,
+          end: null,
+          measure: null,
+          rank: null,
+          tier: null,
+          notes: null,
+        }),
+    })
+
+    const { screen } = await renderRoute('/items/widget-1')
+
+    // Named by its canonical ID, since it has no name.
+    await expect
+      .element(screen.getByRole('heading', { name: 'widget-1' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('Draft', { exact: true }))
+      .toBeVisible()
+    for (const term of ['Start', 'End', 'Measure', 'Rank', 'Tier']) {
+      await expect
+        .element(screen.getByRole('term').filter({ hasText: term }).first())
+        .toBeVisible()
+    }
+    expect(
+      screen.getByRole('definition').filter({ hasText: 'Not set' }).all(),
+    ).toHaveLength(5)
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('doesn’t mark an item that isn’t a draft', async () => {
+    stubApi({ 'GET /api/business-items': () => businessItems(ITEM) })
+
+    const { screen } = await renderRoute('/items/widget-1')
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Widget' }))
+      .toBeVisible()
+    expect(screen.getByText('Draft', { exact: true }).all()).toHaveLength(0)
+  })
+
   it('says so when no item has the canonical ID, offering to add one', async () => {
     stubApi({ 'GET /api/business-items': () => businessItems() })
 

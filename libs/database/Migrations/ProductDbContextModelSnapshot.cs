@@ -49,17 +49,20 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("created_device");
 
-                    b.Property<DateTimeOffset>("EndsAt")
+                    b.Property<DateTimeOffset?>("EndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at");
 
-                    b.Property<decimal>("Measure")
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_draft");
+
+                    b.Property<decimal?>("Measure")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")
                         .HasColumnName("measure");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
@@ -69,11 +72,11 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnType("character varying(4000)")
                         .HasColumnName("notes");
 
-                    b.Property<int>("Rank")
+                    b.Property<int?>("Rank")
                         .HasColumnType("integer")
                         .HasColumnName("rank");
 
-                    b.Property<DateTimeOffset>("StartsAt")
+                    b.Property<DateTimeOffset?>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
 
@@ -82,7 +85,6 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnName("team_id");
 
                     b.Property<string>("Tier")
-                        .IsRequired()
                         .HasMaxLength(1)
                         .HasColumnType("character varying(1)")
                         .HasColumnName("tier");
@@ -119,6 +121,8 @@ namespace B2cStarter.Database.Migrations
 
                     b.ToTable("business_items", null, t =>
                         {
+                            t.HasCheckConstraint("ck_business_items_complete", "is_draft OR (name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_business_items_ends_at_starts_at", "ends_at >= starts_at");
 
                             t.HasCheckConstraint("ck_business_items_tier", "tier IN ('A', 'B', 'C')");

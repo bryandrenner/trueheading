@@ -11,6 +11,8 @@ export type BusinessItemRequest = components['schemas']['BusinessItemRequest']
  * until users can choose their own.
  */
 export interface BusinessItemValues {
+  /** Whether it's a draft, which may leave out every field but its canonical ID. */
+  draft: boolean
   canonicalId: string
   name: string
   start: ZonedDateTime | null
@@ -21,8 +23,8 @@ export interface BusinessItemValues {
   notes: string
 }
 
-/** Each field, by the name that the API's errors key it by. */
-export type BusinessItemField = keyof BusinessItemValues
+/** Each field that can have an error, by the name that the API's errors key it by. */
+export type BusinessItemField = Exclude<keyof BusinessItemValues, 'draft'>
 
 export const FIELDS: readonly BusinessItemField[] = [
   'canonicalId',
@@ -36,6 +38,7 @@ export const FIELDS: readonly BusinessItemField[] = [
 ]
 
 export const EMPTY_VALUES: BusinessItemValues = {
+  draft: false,
   canonicalId: '',
   name: '',
   start: null,
@@ -70,10 +73,12 @@ const dateTime = z.custom<ZonedDateTime>((value) => value != null, REQUIRED)
 
 /**
  * The API's rules for a BusinessItem, but uniqueness, so that the user sees each mistake
- * as they make it. The API checks them again, and stays the authority.
+ * as they make it. The API checks them again, and stays the authority. A draft's empty
+ * fields are left out by `fieldErrorCodes`, rather than here.
  */
 export const businessItemSchema = z
   .object({
+    draft: z.boolean(),
     canonicalId: z
       .string()
       .trim()
@@ -134,7 +139,11 @@ export const businessItemSchema = z
     },
   })
 
-/** What's wrong with each field, as its first error's code, by the field's name. */
+/**
+ * What's wrong with each field, as its first error's code, by the field's name. A
+ * draft's empty field has no error, as the API leaves it out, but its canonical ID,
+ * which names it, is still required. What a draft has is checked as any item's is.
+ */
 export function fieldErrorCodes(
   values: BusinessItemValues,
 ): Partial<Record<BusinessItemField, string>> {
@@ -146,23 +155,27 @@ export function fieldErrorCodes(
 
   for (const issue of result.error.issues) {
     const field = issue.path[0] as BusinessItemField
+    if (values.draft && field !== 'canonicalId' && isEmpty(values[field])) {
+      continue
+    }
     codes[field] ??= issue.message
   }
   return codes
 }
 
-/** What the API takes, from values that pass the schema. */
+/** What the API takes, from values that pass the schema, with each empty field as `null`. */
 export function toRequest(values: BusinessItemValues): BusinessItemRequest {
-  const notes = values.notes.trim()
+  const rank = values.rank.trim()
   return {
     canonicalId: values.canonicalId.trim(),
-    name: values.name.trim(),
+    name: textOrNull(values.name),
     start: values.start?.toAbsoluteString() ?? null,
     end: values.end?.toAbsoluteString() ?? null,
-    measure: values.measure.trim(),
-    rank: Number(values.rank.trim()),
-    tier: values.tier,
-    notes: notes === '' ? null : notes,
+    measure: textOrNull(values.measure),
+    rank: rank === '' ? null : Number(rank),
+    tier: textOrNull(values.tier),
+    notes: textOrNull(values.notes),
+    draft: values.draft,
   }
 }
 
@@ -290,4 +303,13 @@ export function fieldErrorMessage(
         defaultMessage: 'Check this field.',
       })
   }
+}
+
+function isEmpty(value: BusinessItemValues[BusinessItemField]): boolean {
+  return value === null || (typeof value === 'string' && value.trim() === '')
+}
+
+function textOrNull(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
 }

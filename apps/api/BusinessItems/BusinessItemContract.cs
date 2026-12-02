@@ -3,9 +3,10 @@ using B2cStarter.Database;
 namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>
-/// What a client gives for a BusinessItem. Every field but <c>notes</c> is required, and
-/// each mistake is answered by its field, in a validation problem's <c>errors</c>, with
-/// a stable code for each in its <c>errorCodes</c>.
+/// What a client gives for a BusinessItem. Every field but <c>notes</c> is required,
+/// unless it's a draft, which needs only its <c>canonicalId</c>. Whatever is given is
+/// checked, draft or not, and each mistake is answered by its field, in a validation
+/// problem's <c>errors</c>, with a stable code for each in its <c>errorCodes</c>.
 /// </summary>
 /// <param name="CanonicalId">
 /// What the team's users call it: 1 to 64 letters, digits, <c>.</c>, <c>_</c>, and
@@ -21,10 +22,14 @@ namespace B2cStarter.Api.BusinessItems;
 /// </param>
 /// <param name="Rank">
 /// A whole number, from 1, unique within the team. Saving it doesn't shift another
-/// item's.
+/// item's. Drafts without one don't collide.
 /// </param>
 /// <param name="Tier"><c>A</c>, <c>B</c>, or <c>C</c>.</param>
 /// <param name="Notes">Anything else, of at most 4,000 characters.</param>
+/// <param name="Draft">
+/// Whether it's a draft, which may leave out every field but <c>canonicalId</c>. Left
+/// out, it isn't one.
+/// </param>
 public sealed record BusinessItemRequest(
     string? CanonicalId,
     string? Name,
@@ -33,16 +38,20 @@ public sealed record BusinessItemRequest(
     string? Measure,
     double? Rank,
     string? Tier,
-    string? Notes
+    string? Notes,
+    bool? Draft
 )
 {
     public BusinessItemFields ToFields() =>
-        new(CanonicalId, Name, Start, End, Measure, Rank, Tier, Notes);
+        new(CanonicalId, Name, Start, End, Measure, Rank, Tier, Notes, Draft ?? false);
 }
 
-/// <summary>A team's BusinessItem.</summary>
+/// <summary>
+/// A team's BusinessItem. Each field but <c>notes</c> is present, unless it's a draft.
+/// </summary>
 /// <param name="Id">Its ID, which names it in the API, and never changes.</param>
 /// <param name="CanonicalId">What the team's users call it, which never changes.</param>
+/// <param name="Draft">Whether it's a draft, which may leave out every other field.</param>
 /// <param name="Name">What it's called.</param>
 /// <param name="Start">When it starts.</param>
 /// <param name="End">When it ends.</param>
@@ -62,12 +71,13 @@ public sealed record BusinessItemRequest(
 public sealed record BusinessItem(
     Guid Id,
     string CanonicalId,
-    string Name,
-    DateTimeOffset Start,
-    DateTimeOffset End,
-    string Measure,
-    int Rank,
-    BusinessItemTier Tier,
+    bool Draft,
+    string? Name,
+    DateTimeOffset? Start,
+    DateTimeOffset? End,
+    string? Measure,
+    int? Rank,
+    BusinessItemTier? Tier,
     string? Notes,
     DateTimeOffset CreatedAt,
     Guid CreatedBy,
@@ -84,10 +94,11 @@ public sealed record BusinessItem(
         return new BusinessItem(
             item.Id,
             item.CanonicalId,
+            item.IsDraft,
             item.Name,
             item.StartsAt,
             item.EndsAt,
-            BusinessItemContent.FormatMeasure(item.Measure),
+            item.Measure is { } measure ? BusinessItemContent.FormatMeasure(measure) : null,
             item.Rank,
             item.Tier,
             item.Notes,

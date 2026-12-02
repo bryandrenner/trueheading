@@ -18,6 +18,9 @@ namespace B2cStarter.Database;
 /// <param name="Rank">A whole number, unique within the team.</param>
 /// <param name="Tier"><c>A</c>, <c>B</c>, or <c>C</c>.</param>
 /// <param name="Notes">Anything else, which may be left out.</param>
+/// <param name="Draft">
+/// Whether it's a draft, which may leave out every field but its canonical ID.
+/// </param>
 public sealed record BusinessItemFields(
     string? CanonicalId,
     string? Name,
@@ -26,7 +29,8 @@ public sealed record BusinessItemFields(
     string? Measure,
     double? Rank,
     string? Tier,
-    string? Notes
+    string? Notes,
+    bool Draft
 )
 {
     // The names that a client knows each field by, which its errors are keyed by.
@@ -38,6 +42,7 @@ public sealed record BusinessItemFields(
     public const string RankField = "rank";
     public const string TierField = "tier";
     public const string NotesField = "notes";
+    public const string DraftField = "draft";
 }
 
 /// <summary>What's wrong with one field, as a stable code, and in English.</summary>
@@ -52,7 +57,7 @@ public sealed record FieldError(string Field, string Code, string Message);
 /// <summary>The code of each error that a BusinessItem's field can have.</summary>
 public static class BusinessItemErrorCodes
 {
-    /// <summary>It's required, and was left out.</summary>
+    /// <summary>It's required, and was left out, for an item that isn't a draft.</summary>
     public const string Required = "required";
 
     /// <summary>It isn't what the field takes, such as a rank that isn't a whole number.</summary>
@@ -71,7 +76,9 @@ public static class BusinessItemErrorCodes
 /// <summary>
 /// A BusinessItem's content, once checked, so that nothing unchecked can be stored. Text
 /// is trimmed and normalized to NFC, and times are in UTC, to the microsecond, as
-/// PostgreSQL keeps them.
+/// PostgreSQL keeps them. A draft may leave out every field but its canonical ID, which
+/// names it, and can't be changed. Otherwise, only its notes may be left out. What a
+/// draft holds is checked as anything else's is.
 /// </summary>
 public sealed partial record BusinessItemContent
 {
@@ -95,12 +102,15 @@ public sealed partial record BusinessItemContent
     private BusinessItemContent() { }
 
     public required string CanonicalId { get; init; }
-    public required string Name { get; init; }
-    public required DateTimeOffset StartsAt { get; init; }
-    public required DateTimeOffset EndsAt { get; init; }
-    public required decimal Measure { get; init; }
-    public required int Rank { get; init; }
-    public required BusinessItemTier Tier { get; init; }
+    public required bool IsDraft { get; init; }
+
+    // Each is present unless it's a draft, as `TryParse` makes sure.
+    public required string? Name { get; init; }
+    public required DateTimeOffset? StartsAt { get; init; }
+    public required DateTimeOffset? EndsAt { get; init; }
+    public required decimal? Measure { get; init; }
+    public required int? Rank { get; init; }
+    public required BusinessItemTier? Tier { get; init; }
     public string? Notes { get; init; }
 
     /// <summary>The content, or every field's error, in the order of the fields.</summary>
@@ -113,10 +123,13 @@ public sealed partial record BusinessItemContent
         ArgumentNullException.ThrowIfNull(fields);
 
         var found = new List<FieldError>();
+        // A draft's empty field is left out, rather than an error, but a draft still needs
+        // its canonical ID, which names it.
+        var isRequired = !fields.Draft;
         var canonicalId = ParseCanonicalId(fields.CanonicalId, found);
-        var name = ParseName(fields.Name, found);
-        var startsAt = ParseTime(fields.Start, BusinessItemFields.StartField, found);
-        var endsAt = ParseTime(fields.End, BusinessItemFields.EndField, found);
+        var name = ParseName(fields.Name, isRequired, found);
+        var startsAt = ParseTime(fields.Start, BusinessItemFields.StartField, isRequired, found);
+        var endsAt = ParseTime(fields.End, BusinessItemFields.EndField, isRequired, found);
         if (startsAt is { } start && endsAt is { } end && end < start)
         {
             found.Add(
@@ -128,9 +141,9 @@ public sealed partial record BusinessItemContent
             );
         }
 
-        var measure = ParseMeasure(fields.Measure, found);
-        var rank = ParseRank(fields.Rank, found);
-        var tier = ParseTier(fields.Tier, found);
+        var measure = ParseMeasure(fields.Measure, isRequired, found);
+        var rank = ParseRank(fields.Rank, isRequired, found);
+        var tier = ParseTier(fields.Tier, isRequired, found);
         var notes = ParseNotes(fields.Notes, found);
 
         errors = found;
@@ -139,12 +152,13 @@ public sealed partial record BusinessItemContent
                 ? new BusinessItemContent
                 {
                     CanonicalId = canonicalId!,
-                    Name = name!,
-                    StartsAt = startsAt!.Value,
-                    EndsAt = endsAt!.Value,
-                    Measure = measure!.Value,
-                    Rank = rank!.Value,
-                    Tier = tier!.Value,
+                    IsDraft = fields.Draft,
+                    Name = name,
+                    StartsAt = startsAt,
+                    EndsAt = endsAt,
+                    Measure = measure,
+                    Rank = rank,
+                    Tier = tier,
                     Notes = notes,
                 }
                 : null;
@@ -209,12 +223,16 @@ public sealed partial record BusinessItemContent
         return value;
     }
 
-    private static string? ParseName(string? input, List<FieldError> errors)
+    private static string? ParseName(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim().Normalize(NormalizationForm.FormC);
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(BusinessItemFields.NameField, "Enter a name."));
+            if (isRequired)
+            {
+                errors.Add(Required(BusinessItemFields.NameField, "Enter a name."));
+            }
+
             return null;
         }
 
@@ -235,19 +253,24 @@ public sealed partial record BusinessItemContent
     private static DateTimeOffset? ParseTime(
         DateTimeOffset? input,
         string field,
+        bool isRequired,
         List<FieldError> errors
     )
     {
         if (input is not { } value)
         {
-            errors.Add(
-                Required(
-                    field,
-                    field == BusinessItemFields.StartField
-                        ? "Enter when it starts."
-                        : "Enter when it ends."
-                )
-            );
+            if (isRequired)
+            {
+                errors.Add(
+                    Required(
+                        field,
+                        field == BusinessItemFields.StartField
+                            ? "Enter when it starts."
+                            : "Enter when it ends."
+                    )
+                );
+            }
+
             return null;
         }
 
@@ -257,12 +280,16 @@ public sealed partial record BusinessItemContent
         return utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
-    private static decimal? ParseMeasure(string? input, List<FieldError> errors)
+    private static decimal? ParseMeasure(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim();
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(BusinessItemFields.MeasureField, "Enter a measure."));
+            if (isRequired)
+            {
+                errors.Add(Required(BusinessItemFields.MeasureField, "Enter a measure."));
+            }
+
             return null;
         }
 
@@ -284,11 +311,15 @@ public sealed partial record BusinessItemContent
         );
     }
 
-    private static int? ParseRank(double? input, List<FieldError> errors)
+    private static int? ParseRank(double? input, bool isRequired, List<FieldError> errors)
     {
         if (input is not { } value)
         {
-            errors.Add(Required(BusinessItemFields.RankField, "Enter a rank."));
+            if (isRequired)
+            {
+                errors.Add(Required(BusinessItemFields.RankField, "Enter a rank."));
+            }
+
             return null;
         }
 
@@ -306,12 +337,20 @@ public sealed partial record BusinessItemContent
         return (int)value;
     }
 
-    private static BusinessItemTier? ParseTier(string? input, List<FieldError> errors)
+    private static BusinessItemTier? ParseTier(
+        string? input,
+        bool isRequired,
+        List<FieldError> errors
+    )
     {
         switch (input)
         {
             case null or "":
-                errors.Add(Required(BusinessItemFields.TierField, "Choose a tier."));
+                if (isRequired)
+                {
+                    errors.Add(Required(BusinessItemFields.TierField, "Choose a tier."));
+                }
+
                 return null;
             case "A":
                 return BusinessItemTier.A;

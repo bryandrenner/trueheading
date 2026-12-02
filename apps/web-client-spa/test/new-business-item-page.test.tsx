@@ -221,6 +221,98 @@ describe('adding a BusinessItem', () => {
       .not.toHaveAttribute('aria-invalid')
   })
 
+  it('saves a draft with only its canonical ID', async () => {
+    const draft = {
+      ...ITEM,
+      draft: true,
+      name: null,
+      start: null,
+      end: null,
+      measure: null,
+      rank: null,
+      tier: null,
+      notes: null,
+    }
+    const fetch = stubApi({
+      'POST /api/business-items': () => Response.json(draft, { status: 201 }),
+      'GET /api/business-items': () => Response.json({ items: [draft] }),
+    })
+    const { screen, router } = await renderRoute('/items/new')
+
+    await toggleDraft(screen)
+    for (const name of ['Name', 'Measure', 'Rank']) {
+      await expect
+        .element(screen.getByRole('textbox', { name }))
+        .not.toHaveAttribute('aria-required')
+    }
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
+      .toHaveAttribute('aria-required', 'true')
+    await expectNoAccessibilityViolations(screen.container)
+    await type(screen, 'Canonical ID', 'widget-1')
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'widget-1' }))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/items/widget-1')
+    const [saved] = requestsTo(fetch, 'POST /api/business-items')
+    expect(await saved?.json()).toEqual({
+      canonicalId: 'widget-1',
+      name: null,
+      start: null,
+      end: null,
+      measure: null,
+      rank: null,
+      tier: null,
+      notes: null,
+      draft: true,
+    })
+  })
+
+  it('still shows a draft’s mistakes by their fields', async () => {
+    const fetch = stubSaving()
+    const { screen } = await renderRoute('/items/new')
+
+    await toggleDraft(screen)
+    await type(screen, 'Rank', '2.5')
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expectError(screen, 'Canonical ID', 'Enter a canonical ID.')
+    await expectError(
+      screen,
+      'Rank',
+      'Enter a whole number from 1 to 2,147,483,647.',
+    )
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .not.toHaveAttribute('aria-invalid')
+    expect(requestsTo(fetch, 'POST /api/business-items')).toEqual([])
+  })
+
+  it('shows each empty required field at once, once the draft flag is cleared', async () => {
+    stubSaving()
+    const { screen } = await renderRoute('/items/new')
+    await toggleDraft(screen)
+    await type(screen, 'Canonical ID', 'widget-1')
+    await type(screen, 'Name', 'Widget')
+
+    await toggleDraft(screen)
+
+    await expectError(screen, 'Measure', 'Enter a measure.')
+    await expectError(screen, 'Rank', 'Enter a rank.')
+    await expect
+      .element(screen.getByRole('radiogroup', { name: 'Tier' }))
+      .toHaveAccessibleDescription(/Choose a tier\./)
+    await expect
+      .element(screen.getByRole('spinbutton', { name: /^month, Start/ }))
+      .toHaveAccessibleDescription(/Enter when it starts\./)
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .not.toHaveAttribute('aria-invalid')
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
   it('alerts the user when they seem to be offline', async () => {
     stubSaving(() => Promise.reject(new TypeError('Failed to fetch')))
     const { screen } = await renderRoute('/items/new')
@@ -239,6 +331,11 @@ describe('adding a BusinessItem', () => {
 async function type(screen: Screen, name: string, text: string) {
   const field = screen.getByRole('textbox', { name })
   await field.fill(text)
+}
+
+// By its label, which is what a user presses, since React Aria hides the input itself.
+async function toggleDraft(screen: Screen) {
+  await screen.getByText('Save as a draft', { exact: true }).click()
 }
 
 async function expectError(screen: Screen, name: string, message: string) {

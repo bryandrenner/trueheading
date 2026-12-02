@@ -8,6 +8,7 @@ import {
 } from '../src/business-item-form.ts'
 
 const VALID: BusinessItemValues = {
+  draft: false,
   canonicalId: ' widget-1 ',
   name: ' Widget ',
   start: parseZonedDateTime('2026-11-17T09:30[America/Chicago]'),
@@ -74,6 +75,54 @@ describe('the BusinessItem schema', () => {
       rank: 3,
       tier: 'B',
       notes: null,
+      draft: false,
+    })
+  })
+})
+
+describe('a draft', () => {
+  const DRAFT: BusinessItemValues = { ...EMPTY_VALUES, draft: true }
+
+  it('requires only its canonical ID', () => {
+    expect(fieldErrorCodes(DRAFT)).toEqual({ canonicalId: 'required' })
+    expect(
+      fieldErrorCodes({ ...DRAFT, canonicalId: 'widget-1', name: '  ' }),
+    ).toEqual({})
+  })
+
+  it('is still checked for what it has', () => {
+    expect(
+      fieldErrorCodes({
+        ...DRAFT,
+        canonicalId: 'new',
+        name: 'Two\nlines',
+        start: VALID.start,
+        end: parseZonedDateTime('2026-11-17T09:29[America/Chicago]'),
+        measure: '1e3',
+        rank: '2.5',
+        tier: 'D',
+      }),
+    ).toEqual({
+      canonicalId: 'reserved',
+      name: 'invalid',
+      end: 'beforeStart',
+      measure: 'invalid',
+      rank: 'invalid',
+      tier: 'invalid',
+    })
+  })
+
+  it('sends what it leaves out as null', () => {
+    expect(toRequest({ ...DRAFT, canonicalId: ' widget-1 ' })).toEqual({
+      canonicalId: 'widget-1',
+      name: null,
+      start: null,
+      end: null,
+      measure: null,
+      rank: null,
+      tier: null,
+      notes: null,
+      draft: true,
     })
   })
 })

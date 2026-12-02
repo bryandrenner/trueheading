@@ -95,6 +95,9 @@ public sealed class DemoDataSetTests : IAsyncLifetime
                 DemoDataSet.Items.Select(i => i.Fields.CanonicalId).Order(),
                 theirs.Select(i => i.CanonicalId).Order()
             );
+            // So that the demo shows drafts beside complete items.
+            Assert.Contains(theirs, item => item.IsDraft && item.Tier is null);
+            Assert.Contains(theirs, item => !item.IsDraft);
             Assert.All(
                 theirs,
                 item =>

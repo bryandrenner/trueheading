@@ -9,8 +9,9 @@ namespace B2cStarter.Api.Database.Tests;
 
 /// <summary>
 /// Adding a BusinessItem, and finding it again, against a real database: what's stored,
-/// each mistake answered by its field, uniqueness within a team, which the database
-/// enforces under concurrent saves, and each team's items kept from every other team.
+/// each mistake answered by its field, drafts, which may leave fields out, uniqueness
+/// within a team, which the database enforces under concurrent saves, and each team's
+/// items kept from every other team.
 /// </summary>
 public sealed class BusinessItemsTests : IAsyncLifetime
 {
@@ -178,6 +179,123 @@ public sealed class BusinessItemsTests : IAsyncLifetime
             .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
             .SingleAsync(CancellationToken);
         Assert.Equal(("widget-1", 3, "Widget"), (stored.CanonicalId, stored.Rank, stored.Name));
+    }
+
+    [Fact]
+    public async Task Create_ADraftWithOnlyACanonicalId_StoresIt_AndAnswersWhatItLeftOutAsNull()
+    {
+        using var client = await JoinedClientAsync();
+
+        using var response = await CreateAsync(
+            client,
+            new { canonicalId = "widget-1", draft = true }
+        );
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.True(created.GetProperty("draft").GetBoolean());
+        foreach (var field in new[] { "name", "start", "end", "measure", "rank", "tier", "notes" })
+        {
+            Assert.Equal(JsonValueKind.Null, created.GetProperty(field).ValueKind);
+        }
+
+        await using var context = _database.NewContext();
+        var stored = await context
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
+        Assert.True(stored.IsDraft);
+        Assert.Equal((null, null), (stored.Name, stored.Rank));
+    }
+
+    [Fact]
+    public async Task Create_WithoutTheDraftFlag_RequiresEveryFieldButNotes()
+    {
+        using var client = await JoinedClientAsync();
+
+        using var response = await CreateAsync(client, new { canonicalId = "widget-1" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ReadProblemAsync(response);
+        Assert.Equal(
+            ["end", "measure", "name", "rank", "start", "tier"],
+            problem
+                .RootElement.GetProperty("errorCodes")
+                .EnumerateObject()
+                .Where(f => Assert.Single(f.Value.EnumerateArray()).GetString() == "required")
+                .Select(f => f.Name)
+                .Order()
+        );
+    }
+
+    [Fact]
+    public async Task Create_DraftsWithoutARank_DontCollide()
+    {
+        using var client = await JoinedClientAsync();
+
+        using var first = await CreateAsync(client, new { canonicalId = "widget-1", draft = true });
+        using var second = await CreateAsync(
+            client,
+            new { canonicalId = "widget-2", draft = true }
+        );
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_ADraftWithACanonicalIdAndARankThatAreTaken_IsAnErrorOfEach()
+    {
+        using var client = await JoinedClientAsync();
+        (await CreateAsync(client, Widget())).EnsureSuccessStatusCode();
+
+        using var response = await CreateAsync(
+            client,
+            new
+            {
+                canonicalId = "Widget-1",
+                rank = 3,
+                draft = true,
+            }
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = await ReadProblemAsync(response);
+        Assert.Equal(
+            [("canonicalId", "taken"), ("rank", "taken")],
+            problem
+                .RootElement.GetProperty("errorCodes")
+                .EnumerateObject()
+                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
+                .OrderBy(f => f.Name)
+        );
+    }
+
+    // So that nothing but a draft can be stored without a required field, even by a write
+    // that skips `BusinessItemContent`.
+    [Fact]
+    public async Task TheDatabase_RefusesAnItemThatIsntADraft_WithoutARequiredField()
+    {
+        using var client = await JoinedClientAsync();
+        using var created = await CreateAsync(
+            client,
+            new { canonicalId = "widget-1", draft = true }
+        );
+        created.EnsureSuccessStatusCode();
+        await using var context = _database.NewContext();
+        var stored = await context
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
+
+        stored.IsDraft = false;
+        var refused = await Assert.ThrowsAsync<DbUpdateException>(() =>
+            context.SaveChangesAsync(CancellationToken)
+        );
+
+        Assert.Contains(
+            "ck_business_items_complete",
+            refused.InnerException?.Message,
+            StringComparison.Ordinal
+        );
     }
 
     // The database's unique indexes decide, so no two saves at once both take one.

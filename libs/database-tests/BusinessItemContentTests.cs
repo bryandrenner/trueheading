@@ -20,7 +20,20 @@ public sealed class BusinessItemContentTests
         Measure: "12.5",
         Rank: 3,
         Tier: "B",
-        Notes: "Fragile."
+        Notes: "Fragile.",
+        Draft: false
+    );
+
+    private static readonly BusinessItemFields Nothing = new(
+        CanonicalId: null,
+        Name: null,
+        Start: null,
+        End: null,
+        Measure: null,
+        Rank: null,
+        Tier: null,
+        Notes: null,
+        Draft: false
     );
 
     [Fact]
@@ -29,6 +42,7 @@ public sealed class BusinessItemContentTests
         Assert.True(BusinessItemContent.TryParse(Valid, out var content, out var errors));
 
         Assert.Empty(errors);
+        Assert.False(content.IsDraft);
         Assert.Equal("widget-1", content.CanonicalId);
         Assert.Equal("Widget", content.Name);
         Assert.Equal(Start, content.StartsAt);
@@ -42,9 +56,7 @@ public sealed class BusinessItemContentTests
     [Fact]
     public void TryParse_WithNothing_IsRequired_ForEveryFieldButNotes()
     {
-        var errors = ErrorsOf(
-            new BusinessItemFields(null, null, null, null, null, null, null, null)
-        );
+        var errors = ErrorsOf(Nothing);
 
         Assert.Equal(
             [
@@ -57,6 +69,106 @@ public sealed class BusinessItemContentTests
                 ("tier", "required"),
             ],
             errors
+        );
+    }
+
+    [Fact]
+    public void TryParse_ADraftWithOnlyACanonicalId_GivesTheDraft()
+    {
+        Assert.True(
+            BusinessItemContent.TryParse(
+                Nothing with
+                {
+                    CanonicalId = "widget-1",
+                    Draft = true,
+                },
+                out var content,
+                out var errors
+            )
+        );
+
+        Assert.Empty(errors);
+        Assert.True(content.IsDraft);
+        Assert.Equal("widget-1", content.CanonicalId);
+        Assert.Equal(
+            (null, null, null, null, null, null, null),
+            (
+                content.Name,
+                content.StartsAt,
+                content.EndsAt,
+                content.Measure,
+                content.Rank,
+                content.Tier,
+                content.Notes
+            )
+        );
+    }
+
+    // It names the item, at `/items/{canonicalId}`, and can't be changed once saved.
+    [Fact]
+    public void TryParse_ADraftWithoutACanonicalId_IsRequired()
+    {
+        Assert.Equal([("canonicalId", "required")], ErrorsOf(Nothing with { Draft = true }));
+    }
+
+    [Fact]
+    public void TryParse_ADraftWithEmptyText_LeavesItOut()
+    {
+        Assert.True(
+            BusinessItemContent.TryParse(
+                Nothing with
+                {
+                    CanonicalId = "widget-1",
+                    Name = "  ",
+                    Measure = "",
+                    Tier = "",
+                    Draft = true,
+                },
+                out var content,
+                out _
+            )
+        );
+
+        Assert.Equal((null, null, null), (content.Name, content.Measure, content.Tier));
+    }
+
+    [Fact]
+    public void TryParse_ADraft_IsStillCheckedForWhatItHas()
+    {
+        var errors = ErrorsOf(
+            Nothing with
+            {
+                CanonicalId = "new",
+                Name = "Line one\nline two",
+                Start = Start,
+                End = Start.AddMinutes(-1),
+                Measure = "twelve",
+                Rank = 2.5,
+                Tier = "D",
+                Notes = new string('n', 4001),
+                Draft = true,
+            }
+        );
+
+        Assert.Equal(
+            [
+                ("canonicalId", "reserved"),
+                ("name", "invalid"),
+                ("end", "beforeStart"),
+                ("measure", "invalid"),
+                ("rank", "invalid"),
+                ("tier", "invalid"),
+                ("notes", "invalid"),
+            ],
+            errors
+        );
+    }
+
+    [Fact]
+    public void TryParse_ADraftWithAnEndButNoStart_IsValid()
+    {
+        Assert.Empty(
+            ErrorsOf(Nothing with { CanonicalId = "widget-1", End = Start, Draft = true })
         );
     }
 
@@ -163,7 +275,7 @@ public sealed class BusinessItemContentTests
 
         Assert.True(BusinessItemContent.TryParse(fields, out var content, out _));
 
-        Assert.Equal(TimeSpan.Zero, content.StartsAt.Offset);
+        Assert.Equal(TimeSpan.Zero, content.StartsAt?.Offset);
         Assert.Equal(Start.AddTicks(12_345_670), content.StartsAt);
     }
 

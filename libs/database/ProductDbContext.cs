@@ -208,6 +208,11 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                         "ck_business_items_ends_at_starts_at",
                         "ends_at >= starts_at"
                     );
+                    // Only a draft may leave out a field but its notes.
+                    table.HasCheckConstraint(
+                        "ck_business_items_complete",
+                        "is_draft OR (name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)"
+                    );
                 }
             );
             item.HasKey(i => i.Id).HasName("pk_business_items");
@@ -218,6 +223,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                 .HasColumnName("canonical_id")
                 .HasMaxLength(BusinessItemContent.CanonicalIdMaxLength)
                 .UseCollation(CaseInsensitiveCollation);
+            item.Property(i => i.IsDraft).HasColumnName("is_draft");
             item.Property(i => i.Name)
                 .HasColumnName("name")
                 .HasMaxLength(BusinessItemContent.NameMaxLength);

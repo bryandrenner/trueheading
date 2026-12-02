@@ -11,7 +11,8 @@ const RouterLinkButton = createLink(LinkButton)
 
 /**
  * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
- * in the browser's time zone, and who wrote it, when, and on what device.
+ * in the browser's time zone, and who wrote it, when, and on what device. A draft says
+ * so in text, and each field it leaves out shows as not set.
  */
 export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const intl = useIntl()
@@ -90,6 +91,11 @@ function ItemDetails({ item }: { item: BusinessItem }) {
   const intl = useIntl()
   const dateTime = (value: string) =>
     intl.formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
+  // Only a draft leaves a field out.
+  const notSet = intl.formatMessage({
+    id: 'businessItems.item.notSet',
+    defaultMessage: 'Not set',
+  })
   const written = (at: string, device: string | null) =>
     device === null
       ? dateTime(at)
@@ -103,7 +109,12 @@ function ItemDetails({ item }: { item: BusinessItem }) {
 
   return (
     <Page>
-      <h1 className="text-2xl font-medium">{item.name}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-medium">
+          {item.name ?? item.canonicalId}
+        </h1>
+        {item.draft ? <DraftBadge /> : null}
+      </div>
       <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <Detail
           term={intl.formatMessage({
@@ -119,7 +130,7 @@ function ItemDetails({ item }: { item: BusinessItem }) {
             defaultMessage: 'Start',
           })}
         >
-          {dateTime(item.start)}
+          {item.start === null ? notSet : dateTime(item.start)}
         </Detail>
         <Detail
           term={intl.formatMessage({
@@ -127,7 +138,7 @@ function ItemDetails({ item }: { item: BusinessItem }) {
             defaultMessage: 'End',
           })}
         >
-          {dateTime(item.end)}
+          {item.end === null ? notSet : dateTime(item.end)}
         </Detail>
         <Detail
           term={intl.formatMessage({
@@ -135,7 +146,7 @@ function ItemDetails({ item }: { item: BusinessItem }) {
             defaultMessage: 'Measure',
           })}
         >
-          {item.measure}
+          {item.measure ?? notSet}
         </Detail>
         <Detail
           term={intl.formatMessage({
@@ -143,7 +154,7 @@ function ItemDetails({ item }: { item: BusinessItem }) {
             defaultMessage: 'Rank',
           })}
         >
-          {intl.formatNumber(item.rank)}
+          {item.rank === null ? notSet : intl.formatNumber(item.rank)}
         </Detail>
         <Detail
           term={intl.formatMessage({
@@ -151,7 +162,7 @@ function ItemDetails({ item }: { item: BusinessItem }) {
             defaultMessage: 'Tier',
           })}
         >
-          {item.tier}
+          {item.tier ?? notSet}
         </Detail>
         {item.notes === null ? null : (
           <Detail
@@ -195,6 +206,19 @@ function ItemDetails({ item }: { item: BusinessItem }) {
         </RouterLinkButton>
       </div>
     </Page>
+  )
+}
+
+// In text, so that it doesn't rely on color alone.
+function DraftBadge() {
+  const intl = useIntl()
+  return (
+    <span className="rounded-md border border-border px-2 py-0.5 text-sm font-medium text-muted-foreground">
+      {intl.formatMessage({
+        id: 'businessItems.item.draft',
+        defaultMessage: 'Draft',
+      })}
+    </span>
   )
 }
 

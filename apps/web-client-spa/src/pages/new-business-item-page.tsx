@@ -1,4 +1,5 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { Checkbox } from '@bryandrenner/ui/components/checkbox'
 import { DateTimeField } from '@bryandrenner/ui/components/date-time-field'
 import { RadioGroup } from '@bryandrenner/ui/components/radio-group'
 import { TextField } from '@bryandrenner/ui/components/text-field'
@@ -34,7 +35,9 @@ type Codes = Partial<Record<BusinessItemField, string>>
  * Where a user adds a BusinessItem to their team. Each mistake shows by its field, from
  * the client's schema, as the user types, once they've changed or left the field, or
  * tried to save, and from the API's problem, for what only it can tell, such as a
- * canonical ID that another item has. Once saved, it shows the item.
+ * canonical ID that another item has. A draft may leave every field but its canonical
+ * ID empty, and clearing the draft flag shows each empty field that's then required.
+ * Once saved, it shows the item.
  */
 export function NewBusinessItemPage() {
   const intl = useIntl()
@@ -80,6 +83,15 @@ export function NewBusinessItemPage() {
       },
       isInvalid: error !== undefined,
       ...(error === undefined ? {} : { errorMessage: error }),
+    }
+  }
+
+  // Clearing it asks for every rule, so each field shows what's wrong with it at once.
+  function setDraft(draft: boolean) {
+    setValues((current) => ({ ...current, draft }))
+    setServerCodes({})
+    if (!draft) {
+      setTouched(new Set(FIELDS))
     }
   }
 
@@ -151,6 +163,20 @@ export function NewBusinessItemPage() {
           void save()
         }}
       >
+        <Checkbox
+          name="draft"
+          isSelected={values.draft}
+          onChange={setDraft}
+          label={intl.formatMessage({
+            id: 'businessItems.draft.label',
+            defaultMessage: 'Save as a draft',
+          })}
+          description={intl.formatMessage({
+            id: 'businessItems.draft.description',
+            defaultMessage:
+              'A draft can leave every field but the canonical ID empty, to finish later.',
+          })}
+        />
         <TextField
           {...bind('canonicalId')}
           isRequired
@@ -168,7 +194,7 @@ export function NewBusinessItemPage() {
         />
         <TextField
           {...bind('name')}
-          isRequired
+          isRequired={!values.draft}
           maxLength={NAME_MAX_LENGTH}
           autoComplete="off"
           label={intl.formatMessage({
@@ -178,7 +204,7 @@ export function NewBusinessItemPage() {
         />
         <DateTimeField
           {...bind('start')}
-          isRequired
+          isRequired={!values.draft}
           granularity="minute"
           placeholderValue={now(getLocalTimeZone()).set({
             second: 0,
@@ -191,7 +217,7 @@ export function NewBusinessItemPage() {
         />
         <DateTimeField
           {...bind('end')}
-          isRequired
+          isRequired={!values.draft}
           granularity="minute"
           placeholderValue={
             values.start ??
@@ -204,7 +230,7 @@ export function NewBusinessItemPage() {
         />
         <TextField
           {...bind('measure')}
-          isRequired
+          isRequired={!values.draft}
           inputMode="decimal"
           autoComplete="off"
           label={intl.formatMessage({
@@ -218,7 +244,7 @@ export function NewBusinessItemPage() {
         />
         <TextField
           {...bind('rank')}
-          isRequired
+          isRequired={!values.draft}
           inputMode="numeric"
           autoComplete="off"
           label={intl.formatMessage({
@@ -232,7 +258,7 @@ export function NewBusinessItemPage() {
         />
         <RadioGroup
           {...bind('tier')}
-          isRequired
+          isRequired={!values.draft}
           orientation="horizontal"
           options={TIERS.map((tier) => ({ value: tier, label: tier }))}
           label={intl.formatMessage({

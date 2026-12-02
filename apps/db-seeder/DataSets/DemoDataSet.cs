@@ -28,8 +28,8 @@ public sealed class DemoDataSet : IDataSet
     ];
 
     /// <summary>
-    /// The BusinessItems in each demo user's team, numbered for their IDs, each checked as
-    /// the API checks what a user gives, so that a seed can't break a rule.
+    /// The BusinessItems in each demo user's team, numbered for their IDs, including drafts,
+    /// each checked as the API checks what a user gives, so that a seed can't break a rule.
     /// </summary>
     public static readonly IReadOnlyList<(int Number, BusinessItemFields Fields)> Items =
     [
@@ -43,7 +43,8 @@ public sealed class DemoDataSet : IDataSet
                 Measure: "42.5",
                 Rank: 1,
                 Tier: "A",
-                Notes: "Warm white, and dimmable."
+                Notes: "Warm white, and dimmable.",
+                Draft: false
             )
         ),
         (
@@ -56,7 +57,8 @@ public sealed class DemoDataSet : IDataSet
                 Measure: "12.75",
                 Rank: 2,
                 Tier: "B",
-                Notes: null
+                Notes: null,
+                Draft: false
             )
         ),
         (
@@ -69,7 +71,8 @@ public sealed class DemoDataSet : IDataSet
                 Measure: "310",
                 Rank: 3,
                 Tier: "C",
-                Notes: "Assemble before delivery.\nKeep out of the rain."
+                Notes: "Assemble before delivery.\nKeep out of the rain.",
+                Draft: false
             )
         ),
         (
@@ -82,7 +85,37 @@ public sealed class DemoDataSet : IDataSet
                 Measure: "-0.125",
                 Rank: 5,
                 Tier: "A",
-                Notes: null
+                Notes: null,
+                Draft: false
+            )
+        ),
+        // Drafts, with only some of their fields, which leave a gap in the ranks above.
+        (
+            5,
+            new BusinessItemFields(
+                CanonicalId: "elm-planter",
+                Name: "Elm planter",
+                Start: null,
+                End: null,
+                Measure: null,
+                Rank: null,
+                Tier: null,
+                Notes: null,
+                Draft: true
+            )
+        ),
+        (
+            6,
+            new BusinessItemFields(
+                CanonicalId: "fern-mister",
+                Name: "Fern mister",
+                Start: new DateTimeOffset(2026, 5, 1, 9, 0, 0, TimeSpan.Zero),
+                End: null,
+                Measure: "8.4",
+                Rank: 4,
+                Tier: null,
+                Notes: "Waiting on the supplier's price.",
+                Draft: true
             )
         ),
     ];

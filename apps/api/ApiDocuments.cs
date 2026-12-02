@@ -67,14 +67,18 @@ public static class ApiDocuments
     }
 
     // The API writes each enum as a string, but the generator lists its values without
-    // saying so, which leaves a generated client unsure of their type.
+    // saying so, which leaves a generated client unsure of their type. For a nullable
+    // enum, such as a draft's tier, it also lists `null` among the values of the shared
+    // schema, though the property that uses it already allows `null` through `oneOf`.
     private static void DescribeEnumsAsStrings(OpenApiOptions options) =>
         options.AddSchemaTransformer(
             (schema, context, _) =>
             {
-                if (context.JsonTypeInfo.Type.IsEnum)
+                var type = context.JsonTypeInfo.Type;
+                if ((Nullable.GetUnderlyingType(type) ?? type).IsEnum)
                 {
                     schema.Type = JsonSchemaType.String;
+                    schema.Enum = schema.Enum?.Where(value => value is not null).ToList();
                 }
 
                 return Task.CompletedTask;

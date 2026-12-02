@@ -6,7 +6,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
 /**
  * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
- * field. Each test signs up as a new email, whose personal team has no items yet.
+ * field, and saves a draft with only a canonical ID. Each test signs up as a new email,
+ * whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -62,6 +63,51 @@ test.describe('adding a BusinessItem', () => {
     await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
   })
 })
+
+test.describe('saving a BusinessItem as a draft', () => {
+  test('saves it with only a canonical ID, and marks it as a draft', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Grace Hopper')
+    await page.getByRole('link', { name: 'Add an item' }).click()
+
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+    await expectNoAccessibilityViolations(page)
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/sketch-1`)
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+    await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+  })
+
+  test('requires each empty field again once the draft flag is cleared', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Katherine Johnson')
+    await page.getByRole('link', { name: 'Add an item' }).click()
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-2')
+
+    await draftCheckbox(page).click()
+
+    await expect(
+      page.getByRole('textbox', { name: 'Name' }),
+    ).toHaveAccessibleDescription(/Enter a name\./)
+    await expect(
+      page.getByRole('textbox', { name: 'Rank' }),
+    ).toHaveAccessibleDescription(/Enter a rank\./)
+    await expectNoAccessibilityViolations(page)
+  })
+})
+
+// By its label, which is what a user presses, since React Aria hides the input itself.
+function draftCheckbox(page: Page) {
+  return page.getByText('Save as a draft', { exact: true })
+}
 
 async function fillInItem(
   page: Page,

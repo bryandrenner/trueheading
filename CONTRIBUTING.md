@@ -175,7 +175,7 @@ Both check commands run through [Nx](https://nx.dev/docs), the same way locally 
 | `kenji@example.test` | Kenji Watanabe  |
 | `lucia@example.test` | Lucía Hernández |
 
-Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, which the dashboard links to, at <http://localhost:8025>, and sign in with the email's link or code. No one can receive email at `example.test`, so the demo users' emails reach only Mailpit. They're defined in [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs), with their BusinessItems, so update this section with it. Each demo user's team has the same four BusinessItems, such as `aurora-lamp`, which the web client shows at `/items/aurora-lamp`.
+Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, which the dashboard links to, at <http://localhost:8025>, and sign in with the email's link or code. No one can receive email at `example.test`, so the demo users' emails reach only Mailpit. They're defined in [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs), with their BusinessItems, so update this section with it. Each demo user's team has the same six BusinessItems, such as `aurora-lamp`, which the web client shows at `/items/aurora-lamp`. Two of them, `elm-planter` and `fern-mister`, are drafts.
 
 **Reapply the demo data:**
 
