@@ -5,6 +5,8 @@ public sealed class ProblemCodesTests
     [Theory]
     [InlineData(400, "badRequest")]
     [InlineData(404, "notFound")]
+    [InlineData(412, "preconditionFailed")]
+    [InlineData(428, "preconditionRequired")]
     [InlineData(429, "tooManyRequests")]
     [InlineData(500, "internalError")]
     [InlineData(503, "serviceUnavailable")]

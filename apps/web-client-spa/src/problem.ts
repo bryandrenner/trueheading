@@ -73,6 +73,12 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
         defaultMessage:
           'The terms or the privacy policy changed while you were reading. Read the new version, then accept it.',
       })
+    case 'preconditionFailed':
+      return intl.formatMessage({
+        id: 'errors.preconditionFailed',
+        defaultMessage:
+          'This item changed after you started editing it, so your changes weren’t saved. Cancel to see the newer version, then edit it again.',
+      })
     case 'networkError':
       return intl.formatMessage({
         id: 'errors.networkError',

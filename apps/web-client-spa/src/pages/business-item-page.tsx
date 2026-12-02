@@ -1,8 +1,9 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { createLink } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { BusinessItemEditor } from '../business-item-editor.tsx'
 import type { BusinessItem } from '../business-item-form.ts'
 import { businessItemQuery } from '../business-item-query.ts'
 import { DraftBadge } from '../draft-badge.tsx'
@@ -13,11 +14,34 @@ const RouterLinkButton = createLink(LinkButton)
 /**
  * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
  * in the browser's time zone, and who wrote it, when, and on what device. A draft says
- * so in text, and each field it leaves out shows as not set.
+ * so in text, and each field it leaves out shows as not set. The user edits it in place,
+ * then sees it again.
  */
 export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const intl = useIntl()
   const item = useQuery(businessItemQuery(canonicalId))
+  // The item as it was when editing started, rather than as it's fetched, so that saving
+  // can't overwrite a newer version unknowingly, and nothing fetched takes the form away.
+  const [editing, setEditing] = useState<BusinessItem>()
+  const [lastEdit, setLastEdit] = useState<'saved' | 'cancelled'>()
+
+  if (editing !== undefined) {
+    return (
+      <BusinessItemEditor
+        item={editing}
+        onSaved={() => {
+          setEditing(undefined)
+          setLastEdit('saved')
+        }}
+        onCancel={() => {
+          setEditing(undefined)
+          setLastEdit('cancelled')
+          // It may have changed elsewhere, such as when saving was refused.
+          void item.refetch()
+        }}
+      />
+    )
+  }
 
   if (item.isError) {
     return (
@@ -85,11 +109,37 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
     )
   }
 
-  return <ItemDetails item={item.data} />
+  return (
+    <ItemDetails
+      item={item.data}
+      lastEdit={lastEdit}
+      onEdit={() => {
+        setEditing(item.data ?? undefined)
+      }}
+    />
+  )
 }
 
-function ItemDetails({ item }: { item: BusinessItem }) {
+function ItemDetails({
+  item,
+  lastEdit,
+  onEdit,
+}: {
+  item: BusinessItem
+  /** How editing it ended, if the user has just edited it. */
+  lastEdit: 'saved' | 'cancelled' | undefined
+  onEdit: () => void
+}) {
   const intl = useIntl()
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  // Since the form, which had the focus, is gone.
+  useEffect(() => {
+    if (lastEdit !== undefined) {
+      heading.current?.focus()
+    }
+  }, [lastEdit])
+
   const dateTime = (value: string) =>
     intl.formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
   // Only a draft leaves a field out.
@@ -111,11 +161,19 @@ function ItemDetails({ item }: { item: BusinessItem }) {
   return (
     <Page>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-medium">
+        <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium">
           {item.name ?? item.canonicalId}
         </h1>
         {item.draft ? <DraftBadge /> : null}
       </div>
+      {lastEdit === 'saved' ? (
+        <p role="status">
+          {intl.formatMessage({
+            id: 'businessItems.edit.saved',
+            defaultMessage: 'Your changes are saved.',
+          })}
+        </p>
+      ) : null}
       <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
         <Detail
           term={intl.formatMessage({
@@ -193,7 +251,13 @@ function ItemDetails({ item }: { item: BusinessItem }) {
         </Detail>
       </dl>
       <div className="flex flex-wrap gap-3">
-        <RouterLinkButton to="/items/new">
+        <Button onPress={onEdit}>
+          {intl.formatMessage({
+            id: 'businessItems.item.edit',
+            defaultMessage: 'Edit',
+          })}
+        </Button>
+        <RouterLinkButton to="/items/new" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.item.addAnother',
             defaultMessage: 'Add another item',

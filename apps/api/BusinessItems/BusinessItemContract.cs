@@ -47,6 +47,26 @@ public sealed record BusinessItemRequest(
 }
 
 /// <summary>
+/// What a client gives to change a BusinessItem, which replaces every field but the
+/// <c>canonicalId</c>, which can't be changed. Each is as
+/// <see cref="BusinessItemRequest"/> says, and one that's left out is empty.
+/// </summary>
+public sealed record BusinessItemUpdateRequest(
+    string? Name,
+    DateTimeOffset? Start,
+    DateTimeOffset? End,
+    string? Measure,
+    double? Rank,
+    string? Tier,
+    string? Notes,
+    bool? Draft
+)
+{
+    public BusinessItemFields ToFields(string canonicalId) =>
+        new(canonicalId, Name, Start, End, Measure, Rank, Tier, Notes, Draft ?? false);
+}
+
+/// <summary>
 /// A team's BusinessItem. Each field but <c>notes</c> is present, unless it's a draft.
 /// </summary>
 /// <param name="Id">Its ID, which names it in the API, and never changes.</param>
@@ -59,6 +79,10 @@ public sealed record BusinessItemRequest(
 /// <param name="Rank">A whole number, unique within the team.</param>
 /// <param name="Tier">Its tier.</param>
 /// <param name="Notes">Anything else, if given.</param>
+/// <param name="Version">
+/// Which writing of it this is, from 1. Its <c>ETag</c> is the same, in quotes, which an
+/// update gives as <c>If-Match</c>.
+/// </param>
 /// <param name="CreatedAt">When it was created.</param>
 /// <param name="CreatedBy">The ID of the user who created it.</param>
 /// <param name="CreatedDevice">
@@ -79,6 +103,7 @@ public sealed record BusinessItem(
     int? Rank,
     BusinessItemTier? Tier,
     string? Notes,
+    int Version,
     DateTimeOffset CreatedAt,
     Guid CreatedBy,
     string? CreatedDevice,
@@ -102,6 +127,7 @@ public sealed record BusinessItem(
             item.Rank,
             item.Tier,
             item.Notes,
+            item.Version,
             item.CreatedAt,
             item.CreatedBy,
             item.CreatedDevice,

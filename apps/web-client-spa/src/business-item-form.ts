@@ -1,10 +1,12 @@
 import type { components } from '@bryandrenner/api-client/public'
-import type { ZonedDateTime } from '@internationalized/date'
+import { parseAbsolute, type ZonedDateTime } from '@internationalized/date'
 import type { IntlShape } from 'react-intl'
 import { z } from 'zod'
 
 export type BusinessItem = components['schemas']['BusinessItem']
 export type BusinessItemRequest = components['schemas']['BusinessItemRequest']
+export type BusinessItemUpdateRequest =
+  components['schemas']['BusinessItemUpdateRequest']
 
 /**
  * What the form holds, as the user enters it. Dates are in the browser's time zone,
@@ -165,17 +167,41 @@ export function fieldErrorCodes(
 
 /** What the API takes, from values that pass the schema, with each empty field as `null`. */
 export function toRequest(values: BusinessItemValues): BusinessItemRequest {
-  const rank = values.rank.trim()
+  return { canonicalId: values.canonicalId.trim(), ...toUpdateable(values) }
+}
+
+/** What the form starts with, to change an item, with its times in the time zone. */
+export function toValues(
+  item: BusinessItem,
+  timeZone: string,
+): BusinessItemValues {
   return {
-    canonicalId: values.canonicalId.trim(),
-    name: textOrNull(values.name),
-    start: values.start?.toAbsoluteString() ?? null,
-    end: values.end?.toAbsoluteString() ?? null,
-    measure: textOrNull(values.measure),
-    rank: rank === '' ? null : Number(rank),
-    tier: textOrNull(values.tier),
-    notes: textOrNull(values.notes),
-    draft: values.draft,
+    draft: item.draft,
+    canonicalId: item.canonicalId,
+    name: item.name ?? '',
+    start: item.start === null ? null : parseAbsolute(item.start, timeZone),
+    end: item.end === null ? null : parseAbsolute(item.end, timeZone),
+    measure: item.measure ?? '',
+    rank: item.rank === null ? '' : String(item.rank),
+    tier: item.tier ?? '',
+    notes: item.notes ?? '',
+  }
+}
+
+/**
+ * What the API takes to change the item, which is everything but its canonical ID. A time
+ * that isn't edited is sent as it was, since the API keeps more digits of it than the form
+ * does.
+ */
+export function toUpdateRequest(
+  values: BusinessItemValues,
+  item: BusinessItem,
+): BusinessItemUpdateRequest {
+  const request = toUpdateable(values)
+  return {
+    ...request,
+    start: isSameTime(values.start, item.start) ? item.start : request.start,
+    end: isSameTime(values.end, item.end) ? item.end : request.end,
   }
 }
 
@@ -307,6 +333,29 @@ export function fieldErrorMessage(
 
 function isEmpty(value: BusinessItemValues[BusinessItemField]): boolean {
   return value === null || (typeof value === 'string' && value.trim() === '')
+}
+
+// Every field but the canonical ID, which can't be changed.
+function toUpdateable(values: BusinessItemValues): BusinessItemUpdateRequest {
+  const rank = values.rank.trim()
+  return {
+    name: textOrNull(values.name),
+    start: values.start?.toAbsoluteString() ?? null,
+    end: values.end?.toAbsoluteString() ?? null,
+    measure: textOrNull(values.measure),
+    rank: rank === '' ? null : Number(rank),
+    tier: textOrNull(values.tier),
+    notes: textOrNull(values.notes),
+    draft: values.draft,
+  }
+}
+
+function isSameTime(value: ZonedDateTime | null, time: string | null): boolean {
+  return (
+    value !== null &&
+    time !== null &&
+    value.compare(parseAbsolute(time, value.timeZone)) === 0
+  )
 }
 
 function textOrNull(value: string): string | null {

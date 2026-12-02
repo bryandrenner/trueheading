@@ -27,6 +27,7 @@ export async function renderRoute(path: string) {
   })
 
   return {
+    queryClient,
     router,
     leavePage,
     screen: await render(

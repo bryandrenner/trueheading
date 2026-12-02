@@ -26,6 +26,7 @@ public static class ProblemCodes
     public const string Conflict = "conflict";
     public const string PreconditionFailed = "preconditionFailed";
     public const string UnsupportedMediaType = "unsupportedMediaType";
+    public const string PreconditionRequired = "preconditionRequired";
     public const string TooManyRequests = "tooManyRequests";
     public const string ClientError = "clientError";
     public const string InternalError = "internalError";
@@ -51,6 +52,7 @@ public static class ProblemCodes
             StatusCodes.Status409Conflict => Conflict,
             StatusCodes.Status412PreconditionFailed => PreconditionFailed,
             StatusCodes.Status415UnsupportedMediaType => UnsupportedMediaType,
+            StatusCodes.Status428PreconditionRequired => PreconditionRequired,
             StatusCodes.Status429TooManyRequests => TooManyRequests,
             StatusCodes.Status500InternalServerError => InternalError,
             StatusCodes.Status503ServiceUnavailable => ServiceUnavailable,

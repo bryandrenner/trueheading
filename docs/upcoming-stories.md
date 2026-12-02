@@ -63,7 +63,7 @@ The BusinessItem exemplar, locally:
 | 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                                   | Users                   | 31, 32, 34     |
 | 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
 | 37  | ✅ Done: [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
-| 38  | [Edit a BusinessItem](#38-edit-a-businessitem)                                                                          | Users                   | 35             |
+| 38  | ✅ Done: [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
 | 39  | [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                                | Users                   | 38             |
 | 40  | [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                                | Users                   | 38             |
 | 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                                  | Contributing developers | 36, 37, 39, 40 |
@@ -149,14 +149,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 38. Edit a BusinessItem
 
-As a user, I want to edit a BusinessItem, so that it stays correct as things change.
-
-Acceptance:
-
-- At `/items/{canonicalId}`, I can edit every field but the canonical ID, with the same validation as adding one, and save.
-- Each response carries the item's version as an `ETag`, and each update sends it back as `If-Match`. Given a stale version, then the API answers `412` and changes nothing. Given no `If-Match`, then it answers `428`.
-- Each update increments the version, and records who, when, and the device's label.
-- The update operation is in the `public` OpenAPI document.
+✅ Done: at `/items/{canonicalId}`, a user presses **Edit**, changes any field but the canonical ID, in place, and saves, then sees the item again, in [`BusinessItemEditor`](../apps/web-client-spa/src/business-item-editor.tsx). It's the form that adds an item, extracted to [`BusinessItemForm`](../apps/web-client-spa/src/business-item-form-view.tsx), with the same validation, and it can set or clear the draft flag. It saves over only the version that editing started from, whatever has been fetched since, and a time that isn't edited is sent as it was. `updateBusinessItem`, `PUT /business-items/{id}`, in the `public` document, replaces every field but the canonical ID, which its body doesn't have. [`BusinessItem.Update`](../libs/database/BusinessItem.cs) increments the version, and records who, when, and the device's label, and the [`AddBusinessItemVersions`](../libs/database/Migrations/20261202170714_AddBusinessItemVersions.cs) migration adds `version`, which is EF's concurrency token, so that the database decides concurrent saves. Adding, reading, and updating an item carry its version as an `ETag`, through [`EntityVersions`](../apps/api/EntityVersions.cs), and each item has its `version` in its body, since the web client finds it through the list. A stale `If-Match` gets a `412`, and none, or `*`, gets a `428`, whose `code` is the new `preconditionRequired`. Until story 39, the web client says that the item changed, keeping what the user entered, and cancelling shows the newer version. The end-to-end journey edits a draft until it's finished.
 
 #### 39. Resolve an edit conflict
 

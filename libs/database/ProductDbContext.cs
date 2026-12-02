@@ -243,6 +243,12 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             item.Property(i => i.Notes)
                 .HasColumnName("notes")
                 .HasMaxLength(BusinessItemContent.NotesMaxLength);
+            // Every item that's there already is in its first version.
+            item.Property(i => i.Version)
+                .HasColumnName("version")
+                .HasDefaultValue(1)
+                .ValueGeneratedNever()
+                .IsConcurrencyToken();
             item.Property(i => i.CreatedAt).HasColumnName("created_at");
             item.Property(i => i.CreatedBy).HasColumnName("created_by");
             item.Property(i => i.CreatedDevice)

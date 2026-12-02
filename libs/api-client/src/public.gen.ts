@@ -34,7 +34,11 @@ export interface paths {
         };
         /** A BusinessItem, by its ID. */
         get: operations["getBusinessItem"];
-        put?: never;
+        /**
+         * Replaces every field of a BusinessItem but its canonical ID.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it replaces only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version.
+         */
+        put: operations["updateBusinessItem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -61,6 +65,8 @@ export interface components {
             rank: null | number;
             tier: null | components["schemas"]["BusinessItemTier"];
             notes: null | string;
+            /** Format: int32 */
+            version: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
@@ -92,6 +98,19 @@ export interface components {
         };
         /** @enum {string} */
         BusinessItemTier: "A" | "B" | "C";
+        BusinessItemUpdateRequest: {
+            name: null | string;
+            /** Format: date-time */
+            start: null | string;
+            /** Format: date-time */
+            end: null | string;
+            measure: null | string;
+            /** Format: double */
+            rank: null | number;
+            tier: null | string;
+            notes: null | string;
+            draft: null | boolean;
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -267,6 +286,88 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateBusinessItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessItemUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

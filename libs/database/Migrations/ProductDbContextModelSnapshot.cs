@@ -102,6 +102,12 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("updated_device");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
                     b.HasKey("Id")
                         .HasName("pk_business_items");
 

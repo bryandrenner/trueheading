@@ -58,6 +58,7 @@ export const ITEM = {
   rank: 3,
   tier: 'B',
   notes: 'Fragile.\nKeep dry.',
+  version: 3,
   createdAt: '2026-11-17T12:00:00+00:00',
   createdBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
   createdDevice: 'iPhone · Safari',

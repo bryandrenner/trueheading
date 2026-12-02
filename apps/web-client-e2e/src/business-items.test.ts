@@ -6,8 +6,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
 /**
  * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
- * field, saves a draft with only a canonical ID, and finds their items by sorting and
- * filtering the list. Each test signs up as a new email,
+ * field, saves a draft with only a canonical ID, edits it until it's finished, and finds
+ * their items by sorting and filtering the list. Each test signs up as a new email,
  * whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -105,6 +105,50 @@ test.describe('saving a BusinessItem as a draft', () => {
   })
 })
 
+test.describe('editing a BusinessItem', () => {
+  test('saves the changes, again and again, and finishes a draft', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Dorothy Vaughan')
+    await page.getByRole('link', { name: 'Add an item' }).click()
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Edit sketch-1' }),
+    ).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await page.getByRole('textbox', { name: 'Name' }).fill('Sketch')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
+    await expect(page.getByText('Your changes are saved.')).toBeVisible()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/sketch-1`)
+    await expectNoAccessibilityViolations(page)
+
+    // Over the version that it just saved.
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await draftCheckbox(page).click()
+    await fillInFields(page, { name: 'Finished widget', rank: '5' })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Finished widget' }),
+    ).toBeVisible()
+    await expect(page.getByText('Draft', { exact: true })).toBeHidden()
+
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { name: 'Finished widget' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('definition').filter({ hasText: '12.5' }),
+    ).toBeVisible()
+  })
+})
+
 test.describe('finding BusinessItems', () => {
   test('lists them, sorts and filters them, and keeps the view on reload', async ({
     page,
@@ -198,6 +242,14 @@ async function fillInItem(
   await page
     .getByRole('textbox', { name: 'Canonical ID' })
     .fill(item.canonicalId)
+  await fillInFields(page, item)
+}
+
+// Every field but the canonical ID, which can't be edited.
+async function fillInFields(
+  page: Page,
+  item: { name: string; rank: string },
+): Promise<void> {
   await page.getByRole('textbox', { name: 'Name' }).fill(item.name)
   await enterDateTime(page, 'Start', '111720260930A')
   await enterDateTime(page, 'End', '111720261130A')

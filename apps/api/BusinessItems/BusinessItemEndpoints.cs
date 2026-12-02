@@ -1,6 +1,7 @@
 using B2cStarter.Api.Access;
 using B2cStarter.Database;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -28,6 +29,17 @@ public static class BusinessItemEndpoints
             .WithSummary("A BusinessItem, by its ID.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequirePermission(ProductScopes.BusinessItemsRead);
+        endpoints
+            .MapPut("/{id:guid}", UpdateAsync)
+            .WithName("updateBusinessItem")
+            .WithSummary("Replaces every field of a BusinessItem but its canonical ID.")
+            .WithDescription(
+                "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it replaces only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version."
+            )
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .RequirePermission(ProductScopes.BusinessItemsWrite);
         endpoints
             .MapGet("", ListAsync)
             .WithName("listBusinessItems")
@@ -59,7 +71,7 @@ public static class BusinessItemEndpoints
 
         // Each that's taken, together, though the unique indexes are what decide, below,
         // when another save takes one first.
-        var taken = await TakenAsync(database, content, cancellationToken);
+        var taken = await TakenAsync(database, content, exceptId: null, cancellationToken);
         if (taken.Count > 0)
         {
             return FieldProblems.Of(taken);
@@ -70,41 +82,102 @@ public static class BusinessItemEndpoints
             Guid.CreateVersion7(now),
             member.Membership.TeamId,
             content,
-            new BusinessItemWrite(
-                now,
-                member.User.Id,
-                DeviceLabels.FromUserAgent(http.Request.Headers.UserAgent)
-            )
+            WriteOf(now, member, http)
         );
         database.BusinessItems.Add(item);
-        try
+        if (await SaveAsync(database, cancellationToken) is { } takenField)
         {
-            // In a savepoint of the operation's transaction, which a refusal rolls back
-            // to, so that the transaction goes on.
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (TakenBy(exception) is { } takenField)
-        {
-            database.ChangeTracker.Clear();
             return FieldProblems.Of([TakenError(takenField)]);
         }
 
+        EntityVersions.Set(http.Response, item.Version);
         return TypedResults.Created($"{Path}/{item.Id}", BusinessItem.From(item));
     }
 
     private static async Task<Results<Ok<BusinessItem>, ProblemHttpResult>> GetAsync(
         Guid id,
         ProductDbContext database,
+        HttpContext http,
         CancellationToken cancellationToken
     )
     {
         var item = await database
             .BusinessItems.AsNoTracking()
             .SingleOrDefaultAsync(i => i.Id == id, cancellationToken);
+        if (item is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
 
-        return item is null
-            ? TypedResults.Problem(statusCode: StatusCodes.Status404NotFound)
-            : TypedResults.Ok(BusinessItem.From(item));
+        EntityVersions.Set(http.Response, item.Version);
+        return TypedResults.Ok(BusinessItem.From(item));
+    }
+
+    private static async Task<
+        Results<Ok<BusinessItem>, ValidationProblem, ProblemHttpResult>
+    > UpdateAsync(
+        Guid id,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        BusinessItemUpdateRequest request,
+        CurrentMember member,
+        ProductDbContext database,
+        TimeProvider clock,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(member);
+
+        var item = await database.BusinessItems.SingleOrDefaultAsync(
+            i => i.Id == id,
+            cancellationToken
+        );
+        if (item is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
+
+        // Before the content, which was written for the version that's named.
+        if (EntityVersions.Check(ifMatch, item.Version) is { } refusal)
+        {
+            return TypedResults.Problem(statusCode: refusal);
+        }
+
+        if (
+            !BusinessItemContent.TryParse(
+                request.ToFields(item.CanonicalId),
+                out var content,
+                out var errors
+            )
+        )
+        {
+            return FieldProblems.Of(errors);
+        }
+
+        var taken = await TakenAsync(database, content, exceptId: id, cancellationToken);
+        if (taken.Count > 0)
+        {
+            return FieldProblems.Of(taken);
+        }
+
+        item.Update(content, WriteOf(clock.GetUtcNow(), member, http));
+        try
+        {
+            if (await SaveAsync(database, cancellationToken) is { } takenField)
+            {
+                return FieldProblems.Of([TakenError(takenField)]);
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another save took the version first.
+            database.ChangeTracker.Clear();
+            return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed);
+        }
+
+        EntityVersions.Set(http.Response, item.Version);
+        return TypedResults.Ok(BusinessItem.From(item));
     }
 
     // The web client finds the item at `/items/{canonicalId}` by its `canonicalId` filter.
@@ -134,9 +207,37 @@ public static class BusinessItemEndpoints
         );
     }
 
+    private static BusinessItemWrite WriteOf(
+        DateTimeOffset now,
+        CurrentMember member,
+        HttpContext http
+    ) => new(now, member.User.Id, DeviceLabels.FromUserAgent(http.Request.Headers.UserAgent));
+
+    // The field that's taken, if another save took it first, in which case nothing is saved.
+    private static async Task<string?> SaveAsync(
+        ProductDbContext database,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            // In a savepoint of the operation's transaction, which a refusal rolls back
+            // to, so that the transaction goes on.
+            await database.SaveChangesAsync(cancellationToken);
+            return null;
+        }
+        catch (DbUpdateException exception) when (TakenBy(exception) is { } takenField)
+        {
+            database.ChangeTracker.Clear();
+            return takenField;
+        }
+    }
+
+    // Of what the content has, what an item other than the one with the ID has too.
     private static async Task<List<FieldError>> TakenAsync(
         ProductDbContext database,
         BusinessItemContent content,
+        Guid? exceptId,
         CancellationToken cancellationToken
     )
     {
@@ -145,6 +246,7 @@ public static class BusinessItemEndpoints
         var rank = content.Rank;
         var others = await database
             .BusinessItems.AsNoTracking()
+            .Where(i => i.Id != exceptId)
             .Where(i => i.CanonicalId == content.CanonicalId || (rank != null && i.Rank == rank))
             .Select(i => new { i.CanonicalId, i.Rank })
             .ToListAsync(cancellationToken);

@@ -49,6 +49,13 @@ public sealed class BusinessItem : ITeamOwned
 
     public string? Notes { get; set; }
 
+    /// <summary>
+    /// Which writing of it this is, from 1, so that a write that names the version it
+    /// changes can't overwrite a newer one unknowingly. The database checks it too, as EF's
+    /// concurrency token, when several write at once.
+    /// </summary>
+    public int Version { get; private set; } = 1;
+
     public required DateTimeOffset CreatedAt { get; init; }
 
     /// <summary>The ID of the user who created it.</summary>
@@ -96,6 +103,35 @@ public sealed class BusinessItem : ITeamOwned
             UpdatedBy = write.By,
             UpdatedDevice = write.Device,
         };
+    }
+
+    /// <summary>
+    /// The item's next version, with the content, as the user writes it.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// The content has another canonical ID, which can't be changed.
+    /// </exception>
+    public void Update(BusinessItemContent content, BusinessItemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(write);
+        if (content.CanonicalId != CanonicalId)
+        {
+            throw new ArgumentException("A canonical ID can't be changed.", nameof(content));
+        }
+
+        IsDraft = content.IsDraft;
+        Name = content.Name;
+        StartsAt = content.StartsAt;
+        EndsAt = content.EndsAt;
+        Measure = content.Measure;
+        Rank = content.Rank;
+        Tier = content.Tier;
+        Notes = content.Notes;
+        UpdatedAt = write.At;
+        UpdatedBy = write.By;
+        UpdatedDevice = write.Device;
+        Version++;
     }
 }
 

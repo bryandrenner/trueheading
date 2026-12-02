@@ -1,10 +1,13 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it } from 'vitest'
 import {
+  type BusinessItem,
   type BusinessItemValues,
   EMPTY_VALUES,
   fieldErrorCodes,
   toRequest,
+  toUpdateRequest,
+  toValues,
 } from '../src/business-item-form.ts'
 
 const VALID: BusinessItemValues = {
@@ -124,5 +127,90 @@ describe('a draft', () => {
       notes: null,
       draft: true,
     })
+  })
+})
+
+describe('editing a BusinessItem', () => {
+  const item: BusinessItem = {
+    id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e30',
+    canonicalId: 'widget-1',
+    draft: false,
+    name: 'Widget',
+    // To the microsecond, as the API keeps a time, and a browser doesn't.
+    start: '2026-11-17T15:30:45.123456+00:00',
+    end: '2026-11-17T17:30:00+00:00',
+    measure: '12.5',
+    rank: 3,
+    tier: 'B',
+    notes: 'Fragile.',
+    version: 3,
+    createdAt: '2026-11-17T12:00:00+00:00',
+    createdBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+    createdDevice: null,
+    updatedAt: '2026-11-17T12:00:00+00:00',
+    updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+    updatedDevice: null,
+  }
+
+  const draft: BusinessItem = {
+    ...item,
+    draft: true,
+    name: null,
+    start: null,
+    end: null,
+    measure: null,
+    rank: null,
+    tier: null,
+    notes: null,
+  }
+
+  it('starts with what the item has, in the time zone', () => {
+    const values = toValues(item, 'America/Chicago')
+
+    expect(values).toMatchObject({
+      draft: false,
+      canonicalId: 'widget-1',
+      name: 'Widget',
+      measure: '12.5',
+      rank: '3',
+      tier: 'B',
+      notes: 'Fragile.',
+    })
+    expect(values.end?.toString()).toBe(
+      '2026-11-17T11:30:00-06:00[America/Chicago]',
+    )
+    expect(fieldErrorCodes(values)).toEqual({})
+  })
+
+  it('starts with each field that a draft leaves out empty', () => {
+    expect(toValues(draft, 'America/Chicago')).toEqual({
+      ...EMPTY_VALUES,
+      draft: true,
+      canonicalId: 'widget-1',
+    })
+  })
+
+  it('sends what it was, unchanged, when nothing is edited', () => {
+    expect(toUpdateRequest(toValues(item, 'America/Chicago'), item)).toEqual({
+      draft: false,
+      name: 'Widget',
+      start: item.start,
+      end: item.end,
+      measure: '12.5',
+      rank: 3,
+      tier: 'B',
+      notes: 'Fragile.',
+    })
+  })
+
+  it('sends a time that’s edited', () => {
+    const values = toValues(item, 'America/Chicago')
+
+    expect(
+      toUpdateRequest(
+        { ...values, end: values.end?.add({ hours: 1 }) ?? null },
+        item,
+      ).end,
+    ).toBe('2026-11-17T18:30:00.000Z')
   })
 })
