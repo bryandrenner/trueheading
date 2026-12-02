@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import {
+  type BusinessItemListSearch,
+  hasFilters,
+  parseListSearch,
+  primarySort,
+  sortBy,
+  toListQuery,
+} from '../src/business-item-list.ts'
+
+describe('the list’s search params', () => {
+  it('keep each that the list takes', () => {
+    const search = {
+      sort: '-start,name',
+      tier: 'B',
+      draft: false,
+      startFrom: '2026-01-31',
+      startTo: '2026-02-28',
+    }
+
+    expect(parseListSearch(search)).toEqual(search)
+  })
+
+  it('leave out anything else, rather than failing the page', () => {
+    expect(
+      parseListSearch({
+        sort: 'notes',
+        tier: 'D',
+        draft: 'perhaps',
+        startFrom: 'yesterday',
+        startTo: '2026-02-30',
+        other: 1,
+      }),
+    ).toEqual({})
+  })
+
+  it.each(['', 'name,-name', 'name,', '+name', 'id'])(
+    'leave out the sort %j',
+    (sort) => {
+      expect(parseListSearch({ sort })).toEqual({})
+    },
+  )
+
+  it.each<[BusinessItemListSearch, boolean]>([
+    [{}, false],
+    [{ sort: 'name' }, false],
+    [{ tier: 'A' }, true],
+    [{ draft: false }, true],
+    [{ startFrom: '2026-01-01' }, true],
+    [{ startTo: '2026-01-01' }, true],
+  ])('of %j have filters: %j', (search, expected) => {
+    expect(hasFilters(search)).toBe(expected)
+  })
+})
+
+describe('sorting the list by a column', () => {
+  it('shows the first field as the sort, or the default', () => {
+    expect(primarySort('-start,name')).toEqual({
+      field: 'start',
+      isDescending: true,
+    })
+    expect(primarySort(undefined)).toEqual({
+      field: 'canonicalId',
+      isDescending: false,
+    })
+  })
+
+  it('keeps the sort before it, to break ties', () => {
+    expect(sortBy(undefined, 'tier', false)).toBe('tier')
+    expect(sortBy('tier', 'name', true)).toBe('-name,tier')
+    expect(sortBy('-name,tier', 'start', false)).toBe('start,-name')
+  })
+
+  it('reverses a column that it’s sorted by already', () => {
+    expect(sortBy('tier,-name', 'tier', true)).toBe('-tier,-name')
+  })
+
+  // Since it has no ties, and it's the default.
+  it('keeps nothing else when sorted by the canonical ID', () => {
+    expect(sortBy('tier,name', 'canonicalId', true)).toBe('-canonicalId')
+    expect(sortBy('tier,name', 'canonicalId', false)).toBeUndefined()
+  })
+})
+
+describe('what the list asks the API for', () => {
+  it('is nothing, for no search params', () => {
+    expect(toListQuery({}, 'America/Chicago')).toEqual({})
+  })
+
+  it('is each search param, with the dates’ whole days in the time zone', () => {
+    expect(
+      toListQuery(
+        {
+          sort: '-start',
+          tier: 'A',
+          draft: true,
+          startFrom: '2026-01-31',
+          // The day the clocks go forward, which is 23 hours long.
+          startTo: '2026-03-08',
+        },
+        'America/Chicago',
+      ),
+    ).toEqual({
+      sort: '-start',
+      tier: 'A',
+      draft: true,
+      startFrom: '2026-01-31T06:00:00.000Z',
+      startBefore: '2026-03-09T05:00:00.000Z',
+    })
+  })
+})

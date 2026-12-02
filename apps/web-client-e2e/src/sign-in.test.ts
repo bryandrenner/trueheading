@@ -127,5 +127,14 @@ test.describe('signing in as a demo user', () => {
     ).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeVisible()
     await expectNoAccessibilityViolations(page)
+
+    // And more than the list's first page.
+    await page.getByRole('link', { name: 'Your items' }).click()
+    const items = page.getByRole('grid').getByRole('link')
+    await expect(items).toHaveCount(25)
+    await page.getByRole('button', { name: 'Load more' }).click()
+    await expect(items).not.toHaveCount(25)
+    expect(await items.count()).toBeGreaterThan(25)
+    await expectNoAccessibilityViolations(page)
   })
 })

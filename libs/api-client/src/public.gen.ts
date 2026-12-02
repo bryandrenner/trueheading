@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The BusinessItems that have the canonical ID, ignoring case. */
+        /**
+         * The team's BusinessItems that every filter matches, a page at a time.
+         * @description `canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, and `draft`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.
+         */
         get: operations["listBusinessItems"];
         put?: never;
         /** Adds a BusinessItem to the caller's team. */
@@ -71,6 +74,7 @@ export interface components {
         };
         BusinessItemPage: {
             items: components["schemas"]["BusinessItem"][];
+            nextCursor: null | string;
         };
         BusinessItemRequest: {
             canonicalId: null | string;
@@ -118,8 +122,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listBusinessItems: {
         parameters: {
-            query: {
-                canonicalId: string;
+            query?: {
+                canonicalId?: string;
+                tier?: string;
+                draft?: boolean;
+                startFrom?: string;
+                startBefore?: string;
+                sort?: string;
+                limit?: number;
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -134,6 +145,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessItemPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */

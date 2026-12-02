@@ -6,7 +6,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
 /**
  * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
- * field, and saves a draft with only a canonical ID. Each test signs up as a new email,
+ * field, saves a draft with only a canonical ID, and finds their items by sorting and
+ * filtering the list. Each test signs up as a new email,
  * whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -103,6 +104,87 @@ test.describe('saving a BusinessItem as a draft', () => {
     await expectNoAccessibilityViolations(page)
   })
 })
+
+test.describe('finding BusinessItems', () => {
+  test('lists them, sorts and filters them, and keeps the view on reload', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Mary Jackson')
+
+    await page.getByRole('link', { name: 'Your items' }).click()
+    await expect(page.getByText('You have no items yet.')).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    await page.getByRole('link', { name: 'Add an item' }).click()
+    await fillInItem(page, {
+      canonicalId: 'widget-1',
+      name: 'Alpha widget',
+      rank: '1',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Alpha widget' }),
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Add another item' }).click()
+    await fillInItem(page, {
+      canonicalId: 'widget-2',
+      name: 'Beta widget',
+      rank: '2',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Beta widget' }),
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Add another item' }).click()
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Your items' }).click()
+    await expect(itemLinks(page)).toHaveText([
+      'sketch-1',
+      'widget-1',
+      'widget-2',
+    ])
+    await expectNoAccessibilityViolations(page)
+
+    const name = page.getByRole('columnheader', { name: 'Name' })
+    await name.click()
+    await expect(name).toHaveAttribute('aria-sort', 'ascending')
+    await name.click()
+    await expect(name).toHaveAttribute('aria-sort', 'descending')
+    // The draft has no name, which comes first when descending.
+    await expect(itemLinks(page)).toHaveText([
+      'sketch-1',
+      'widget-2',
+      'widget-1',
+    ])
+
+    await page.getByText('Leave out', { exact: true }).click()
+    await page.getByRole('button', { name: 'Apply filters' }).click()
+    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/items?sort=-name&draft=false`,
+    )
+
+    await page.reload()
+    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
+    await expect(page.getByRole('radio', { name: 'Leave out' })).toBeChecked()
+    await expectNoAccessibilityViolations(page)
+
+    await page.getByRole('link', { name: 'widget-2' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Beta widget' }),
+    ).toBeVisible()
+  })
+})
+
+// Each item's link, in the list's order.
+function itemLinks(page: Page) {
+  return page.getByRole('grid', { name: 'Your items' }).getByRole('link')
+}
 
 // By its label, which is what a user presses, since React Aria hides the input itself.
 function draftCheckbox(page: Page) {

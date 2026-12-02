@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
 using B2cStarter.DbMigrator;
@@ -43,6 +44,10 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
 {
     public const string TermsUrl = "https://example.test/terms";
     public const string PrivacyPolicyUrl = "https://example.test/privacy";
+
+    // As `appsettings.json` names them.
+    private const string TermsVersion = "2026-11-17";
+    private const string PrivacyPolicyVersion = "2026-11-17";
 
     // Pinned by tag and digest, as the AppHost's is, so update them together.
     private const string PostgresImage =
@@ -122,6 +127,28 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
             "Bearer",
             TestTokens.Issue(subject: subject)
         );
+
+        return client;
+    }
+
+    /// <summary>
+    /// A client that calls as a user who has joined, so that they have a personal team.
+    /// </summary>
+    public async Task<HttpClient> CreateJoinedClientAsync(string subject = TestTokens.Subject)
+    {
+        var client = CreateSignedInClient(subject);
+        using var joined = await client.PostAsJsonAsync(
+            "/internal/join",
+            new
+            {
+                displayName = subject,
+                attestsMinimumAge = true,
+                termsVersion = TermsVersion,
+                privacyPolicyVersion = PrivacyPolicyVersion,
+            },
+            TestContext.Current.CancellationToken
+        );
+        joined.EnsureSuccessStatusCode();
 
         return client;
     }

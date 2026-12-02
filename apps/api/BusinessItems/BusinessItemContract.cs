@@ -112,6 +112,10 @@ public sealed record BusinessItem(
     }
 }
 
-/// <summary>The items that a list found.</summary>
+/// <summary>A page of the items that a list found, in its order.</summary>
 /// <param name="Items">The items.</param>
-public sealed record BusinessItemPage(IReadOnlyList<BusinessItem> Items);
+/// <param name="NextCursor">
+/// What to give as <c>cursor</c>, with the same sort and filters, for the next page, or
+/// none, on the last.
+/// </param>
+public sealed record BusinessItemPage(IReadOnlyList<BusinessItem> Items, string? NextCursor);

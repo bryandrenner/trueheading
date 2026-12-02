@@ -70,13 +70,65 @@
         "tags": [
           "BusinessItems"
         ],
-        "summary": "The BusinessItems that have the canonical ID, ignoring case.",
+        "summary": "The team's BusinessItems that every filter matches, a page at a time.",
+        "description": "`canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, and `draft`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.",
         "operationId": "listBusinessItems",
         "parameters": [
           {
             "name": "canonicalId",
             "in": "query",
-            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tier",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "startFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "startBefore",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -109,6 +161,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BusinessItemPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -293,7 +355,8 @@
       },
       "BusinessItemPage": {
         "required": [
-          "items"
+          "items",
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -302,6 +365,12 @@
             "items": {
               "$ref": "#/components/schemas/BusinessItem"
             }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

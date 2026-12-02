@@ -15,10 +15,6 @@ namespace B2cStarter.Api.Database.Tests;
 /// </summary>
 public sealed class BusinessItemsTests : IAsyncLifetime
 {
-    // As `appsettings.json` names them.
-    private const string TermsVersion = "2026-11-17";
-    private const string PrivacyPolicyVersion = "2026-11-17";
-
     private const string SafariOnAMac =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
 
@@ -33,7 +29,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_StoresTheItem_WhoWroteItWhenAndOnWhatDevice_AndAnswersIt()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         client.DefaultRequestHeaders.UserAgent.ParseAdd(SafariOnAMac);
 
         using var response = await CreateAsync(client, Widget());
@@ -74,7 +70,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Get_AtItsLocation_AnswersWhatCreatingAnswered()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         using var created = await CreateAsync(client, Widget());
 
         using var response = await client.GetAsync(created.Headers.Location, CancellationToken);
@@ -89,7 +85,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task List_ByCanonicalId_FindsTheItem_IgnoringCase()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         using var created = await CreateAsync(client, Widget());
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
             .GetProperty("id")
@@ -106,7 +102,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_WithAMistakeInEachField_GetsAValidationProblem_WithEachFieldsErrorAndCode()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
 
         using var response = await CreateAsync(
             client,
@@ -156,7 +152,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_WithACanonicalIdAndARankThatAreTaken_IsAnErrorOfEach_AndShiftsNothing()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         (await CreateAsync(client, Widget())).EnsureSuccessStatusCode();
 
         using var response = await CreateAsync(
@@ -184,7 +180,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_ADraftWithOnlyACanonicalId_StoresIt_AndAnswersWhatItLeftOutAsNull()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
 
         using var response = await CreateAsync(
             client,
@@ -210,7 +206,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_WithoutTheDraftFlag_RequiresEveryFieldButNotes()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
 
         using var response = await CreateAsync(client, new { canonicalId = "widget-1" });
 
@@ -230,7 +226,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_DraftsWithoutARank_DontCollide()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
 
         using var first = await CreateAsync(client, new { canonicalId = "widget-1", draft = true });
         using var second = await CreateAsync(
@@ -245,7 +241,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_ADraftWithACanonicalIdAndARankThatAreTaken_IsAnErrorOfEach()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         (await CreateAsync(client, Widget())).EnsureSuccessStatusCode();
 
         using var response = await CreateAsync(
@@ -275,7 +271,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task TheDatabase_RefusesAnItemThatIsntADraft_WithoutARequiredField()
     {
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
         using var created = await CreateAsync(
             client,
             new { canonicalId = "widget-1", draft = true }
@@ -307,7 +303,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     )
     {
         const int saves = 8;
-        using var client = await JoinedClientAsync();
+        using var client = await _database.CreateJoinedClientAsync();
 
         var responses = await Task.WhenAll(
             Enumerable
@@ -351,8 +347,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task Create_TheSameCanonicalIdAndRank_InAnotherTeam_IsFine()
     {
-        using var ada = await JoinedClientAsync("ada");
-        using var grace = await JoinedClientAsync("grace");
+        using var ada = await _database.CreateJoinedClientAsync("ada");
+        using var grace = await _database.CreateJoinedClientAsync("grace");
 
         using var adas = await CreateAsync(ada, Widget());
         using var graces = await CreateAsync(grace, Widget());
@@ -365,8 +361,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
     [Fact]
     public async Task AnotherTeamsItem_IsNotFound_ByItsIdOrItsCanonicalId()
     {
-        using var ada = await JoinedClientAsync("ada");
-        using var grace = await JoinedClientAsync("grace");
+        using var ada = await _database.CreateJoinedClientAsync("ada");
+        using var grace = await _database.CreateJoinedClientAsync("grace");
         using var created = await CreateAsync(ada, Widget());
 
         using var response = await grace.GetAsync(created.Headers.Location, CancellationToken);
@@ -387,24 +383,6 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         using var problem = await ReadProblemAsync(response);
         Assert.Equal("joinRequired", problem.RootElement.GetProperty("code").GetString());
-    }
-
-    private async Task<HttpClient> JoinedClientAsync(string subject = TestTokens.Subject)
-    {
-        var client = _database.CreateSignedInClient(subject);
-        using var joined = await client.PostAsJsonAsync(
-            "/internal/join",
-            new
-            {
-                displayName = subject,
-                attestsMinimumAge = true,
-                termsVersion = TermsVersion,
-                privacyPolicyVersion = PrivacyPolicyVersion,
-            },
-            CancellationToken
-        );
-        joined.EnsureSuccessStatusCode();
-        return client;
     }
 
     private static object Widget(

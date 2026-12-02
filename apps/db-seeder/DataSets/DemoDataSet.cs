@@ -118,6 +118,9 @@ public sealed class DemoDataSet : IDataSet
                 Draft: true
             )
         ),
+        // Enough more that the list has a second page, with each tier, over a range of
+        // starts.
+        .. Enumerable.Range(7, 24).Select(number => (number, GravelBag(number))),
     ];
 
     /// <summary>The device that each demo item was written on.</summary>
@@ -135,6 +138,22 @@ public sealed class DemoDataSet : IDataSet
             await ApplyUserAsync(target, user, cancellationToken);
             await ApplyItemsAsync(target, user, cancellationToken);
         }
+    }
+
+    private static BusinessItemFields GravelBag(int number)
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero).AddDays(number * 7);
+        return new BusinessItemFields(
+            CanonicalId: $"gravel-bag-{number:D2}",
+            Name: $"Gravel bag, {number} kg",
+            Start: start,
+            End: start.AddDays(30),
+            Measure: $"{number}.25",
+            Rank: number,
+            Tier: "ABC"[number % 3].ToString(),
+            Notes: null,
+            Draft: false
+        );
     }
 
     // As the identity host creates an identity once its email is proven, with the email

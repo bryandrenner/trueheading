@@ -1,10 +1,12 @@
 import type { components } from '@bryandrenner/api-client/internal'
+import type { components as publicComponents } from '@bryandrenner/api-client/public'
 import { vi } from 'vitest'
 import type { BusinessItem } from '../../src/business-item-form.ts'
 import type { JoinStatus } from '../../src/join-query.ts'
 import type { User } from '../../src/user-query.ts'
 
 type Caller = components['schemas']['Caller']
+type BusinessItemPage = publicComponents['schemas']['BusinessItemPage']
 
 /** Who's signed in, unless a test says otherwise. */
 export const SIGNED_IN_USER: User = {
@@ -64,9 +66,17 @@ export const ITEM = {
   updatedDevice: null,
 } satisfies BusinessItem
 
-/** What the API answers a list of BusinessItems with. */
+/** What the API answers a list of BusinessItems with, on its only page. */
 export function businessItems(...items: BusinessItem[]): Response {
-  return Response.json({ items })
+  return businessItemPage(items, null)
+}
+
+/** What the API answers a page of BusinessItems with. */
+export function businessItemPage(
+  items: BusinessItem[],
+  nextCursor: string | null,
+): Response {
+  return Response.json({ items, nextCursor } satisfies BusinessItemPage)
 }
 
 /** The antiforgery token that the BFF gives, unless a test says otherwise. */

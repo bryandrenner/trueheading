@@ -98,6 +98,8 @@ public sealed class DemoDataSetTests : IAsyncLifetime
             // So that the demo shows drafts beside complete items.
             Assert.Contains(theirs, item => item.IsDraft && item.Tier is null);
             Assert.Contains(theirs, item => !item.IsDraft);
+            // So that the demo shows loading more than the list's first page, of 25.
+            Assert.True(theirs.Count > 25);
             Assert.All(
                 theirs,
                 item =>

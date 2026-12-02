@@ -13,7 +13,8 @@ const RouterLinkButton = createLink(LinkButton)
 /**
  * What a signed-in user lands on. It greets them by their display name, for the part of
  * the day in the browser's time zone, as the API knows them, which proves the path to the API as the signed-in
- * user, through the BFF. It offers to add a BusinessItem, and to sign out.
+ * user, through the BFF. It offers to list the team's BusinessItems, to add one, and to sign
+ * out.
  */
 export function LandingPage() {
   const intl = useIntl()
@@ -57,6 +58,12 @@ export function LandingPage() {
               )}
         </p>
       )}
+      <RouterLinkButton to="/items">
+        {intl.formatMessage({
+          id: 'businessItems.list.heading',
+          defaultMessage: 'Your items',
+        })}
+      </RouterLinkButton>
       <RouterLinkButton to="/items/new">
         {intl.formatMessage({
           id: 'businessItems.addItem',

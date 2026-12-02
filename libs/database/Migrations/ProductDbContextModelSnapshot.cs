@@ -119,6 +119,24 @@ namespace B2cStarter.Database.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_business_items_team_id_rank");
 
+                    b.HasIndex("TeamId", "EndsAt", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_ends_at_id");
+
+                    b.HasIndex("TeamId", "IsDraft", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_is_draft_id");
+
+                    b.HasIndex("TeamId", "Measure", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_measure_id");
+
+                    b.HasIndex("TeamId", "Name", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_name_id");
+
+                    b.HasIndex("TeamId", "StartsAt", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_starts_at_id");
+
+                    b.HasIndex("TeamId", "Tier", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_tier_id");
+
                     b.ToTable("business_items", null, t =>
                         {
                             t.HasCheckConstraint("ck_business_items_complete", "is_draft OR (name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)");

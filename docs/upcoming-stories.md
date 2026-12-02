@@ -58,16 +58,16 @@ Sign-up, sign-in, and tenancy, locally:
 
 The BusinessItem exemplar, locally:
 
-| #   | Story                                                                                                          | For                     | Depends on     |
-| --- | -------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- |
-| 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                          | Users                   | 31, 32, 34     |
-| 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                  | Users                   | 35             |
-| 37  | [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
-| 38  | [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
-| 39  | [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                       | Users                   | 38             |
-| 40  | [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                       | Users                   | 38             |
-| 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                         | Contributing developers | 36, 37, 39, 40 |
-| 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity)             | Contributing developers | 36, 37, 39, 40 |
+| #   | Story                                                                                                                   | For                     | Depends on     |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- |
+| 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                                   | Users                   | 31, 32, 34     |
+| 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
+| 37  | ✅ Done: [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
+| 38  | [Edit a BusinessItem](#38-edit-a-businessitem)                                                                          | Users                   | 35             |
+| 39  | [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                                | Users                   | 38             |
+| 40  | [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                                | Users                   | 38             |
+| 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                                  | Contributing developers | 36, 37, 39, 40 |
+| 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity)                      | Contributing developers | 36, 37, 39, 40 |
 
 Story 41 is the local demo, but the product can be shown before it: signing in once story 27 lands, signing up and joining once story 30 does, demo users once story 34 does, and BusinessItems a feature at a time from story 35 on.
 
@@ -143,21 +143,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 37. Find BusinessItems by sorting, filtering, and paging
 
-As a user, I want to sort and filter my BusinessItems and page through them, so that I can find an item however many I have.
-
-Acceptance:
-
-- `/items` lists my team's items in an accessible table, with an empty state that links to adding one.
-- I can sort by any column, filter by tier, draft, and a range of start dates, and load more with an opaque cursor, in base64url. The API sorts by one or more fields.
-- The sort and filters are in the URL's search params, through TanStack Router, so reloading or sharing the URL keeps the view.
-- Given items are added while I page, then no page repeats or skips an item, and a test shows it.
-- Given a cursor from a different sort or filter, then the API answers with a problem, rather than a wrong page.
-- The list operation is in the `public` OpenAPI document.
-
-Notes:
-
-- Keyset cursors need an index for each sort. Choose a default page size, and a maximum, deliberately: they become part of the contract.
-- `listBusinessItems` exists already, requiring its `canonicalId` filter, through which the web client finds the item at `/items/{canonicalId}`. Making the filter optional, and adding the others, keeps that backward compatible.
+✅ Done: at `/items`, which the landing view links to, a user sorts their BusinessItems by any column, filters them by tier, draft, and a range of start dates, and loads more, in [`BusinessItemsPage`](../apps/web-client-spa/src/pages/business-items-page.tsx). The URL's search params keep the sort and the filters, as [`business-item-list.ts`](../apps/web-client-spa/src/business-item-list.ts) reads them, leaving out what it can't. Sorting by one column, then another, keeps the first to break ties, and the filters apply together, once the user says so. The dates are whole days, in the browser's time zone. `listBusinessItems` no longer requires its `canonicalId` filter, and gains `tier`, `draft`, `startFrom`, `startBefore`, `sort`, `limit`, and `cursor`, checked by [`BusinessItemListQuery`](../apps/api/BusinessItems/BusinessItemListQuery.cs), and answers `nextCursor`, as the [technical spec](engineering/technical-spec.md#conventions-at-one-way-doors) says. A page holds 25 items by default, and at most 100. [`BusinessItemCursor`](../apps/api/BusinessItems/BusinessItemCursor.cs) holds the last item's sorted values, rather than a position, so that adding items makes no page repeat or skip one, and a cursor from another sort or filter is refused, with the code `mismatched`. The [`AddBusinessItemSortIndexes`](../libs/database/Migrations/20261202161445_AddBusinessItemSortIndexes.cs) migration adds an index for each field that can be sorted by and didn't have one. `ui` gained a table, from the registry's `aria-vega` style. Each demo user's team now has 30 BusinessItems, so that the list has a second page. The end-to-end journey sorts, filters, and reloads the list, and loads more of a demo user's.
 
 ### Changing and deleting
 

@@ -279,6 +279,52 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             item.HasIndex(i => new { i.TeamId, i.Rank })
                 .IsUnique()
                 .HasDatabaseName(BusinessItemIndexes.TeamRank);
+
+            // What a team's items can be sorted by, besides the two above, each then by its
+            // ID, as a page's cursor breaks ties, so that the database reads them in order.
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.Name,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_name_id");
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.StartsAt,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_starts_at_id");
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.EndsAt,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_ends_at_id");
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.Measure,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_measure_id");
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.Tier,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_tier_id");
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.IsDraft,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_is_draft_id");
+
             item.HasIndex(i => i.CreatedBy).HasDatabaseName("ix_business_items_created_by");
             item.HasIndex(i => i.UpdatedBy).HasDatabaseName("ix_business_items_updated_by");
         });

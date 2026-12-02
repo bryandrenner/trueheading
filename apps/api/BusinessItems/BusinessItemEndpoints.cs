@@ -31,7 +31,10 @@ public static class BusinessItemEndpoints
         endpoints
             .MapGet("", ListAsync)
             .WithName("listBusinessItems")
-            .WithSummary("The BusinessItems that have the canonical ID, ignoring case.")
+            .WithSummary("The team's BusinessItems that every filter matches, a page at a time.")
+            .WithDescription(
+                $"`canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, and `draft`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `{BusinessItemSort.Default}` when left out. A draft's empty field comes after every value, and so first when descending. `limit` is {BusinessItemListQuery.DefaultLimit} when left out, and at most {BusinessItemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added."
+            )
             .RequirePermission(ProductScopes.BusinessItemsRead);
 
         return endpoints;
@@ -104,22 +107,31 @@ public static class BusinessItemEndpoints
             : TypedResults.Ok(BusinessItem.From(item));
     }
 
-    // Until sorting, filtering, and paging arrive, it finds an item by its canonical ID,
-    // which is how the web client finds the item at `/items/{canonicalId}`.
-    private static async Task<Ok<BusinessItemPage>> ListAsync(
-        string canonicalId,
+    // The web client finds the item at `/items/{canonicalId}` by its `canonicalId` filter.
+    private static async Task<Results<Ok<BusinessItemPage>, ValidationProblem>> ListAsync(
+        [AsParameters] BusinessItemListRequest request,
         ProductDbContext database,
         CancellationToken cancellationToken
     )
     {
-        // The column's collation ignores case, so the comparison does.
-        var wanted = canonicalId.Trim();
-        var items = await database
-            .BusinessItems.AsNoTracking()
-            .Where(i => i.CanonicalId == wanted)
-            .ToListAsync(cancellationToken);
+        if (!BusinessItemListQuery.TryParse(request, out var query, out var errors))
+        {
+            return FieldProblems.Of(errors);
+        }
 
-        return TypedResults.Ok(new BusinessItemPage([.. items.Select(BusinessItem.From)]));
+        // One more than the page has, which says whether there's another.
+        var found = await query
+            .ApplyTo(database.BusinessItems.AsNoTracking())
+            .Take(query.Limit + 1)
+            .ToListAsync(cancellationToken);
+        var items = found.Take(query.Limit).ToList();
+
+        return TypedResults.Ok(
+            new BusinessItemPage(
+                [.. items.Select(BusinessItem.From)],
+                found.Count > items.Count ? query.CursorAfter(items[^1]).ToString() : null
+            )
+        );
     }
 
     private static async Task<List<FieldError>> TakenAsync(

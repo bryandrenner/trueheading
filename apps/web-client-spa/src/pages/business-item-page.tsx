@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-item-form.ts'
 import { businessItemQuery } from '../business-item-query.ts'
+import { DraftBadge } from '../draft-badge.tsx'
 
 // So that following it stays in the SPA, and its `to` is checked against the routes.
 const RouterLinkButton = createLink(LinkButton)
@@ -191,11 +192,17 @@ function ItemDetails({ item }: { item: BusinessItem }) {
           {written(item.updatedAt, item.updatedDevice)}
         </Detail>
       </dl>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <RouterLinkButton to="/items/new">
           {intl.formatMessage({
             id: 'businessItems.item.addAnother',
             defaultMessage: 'Add another item',
+          })}
+        </RouterLinkButton>
+        <RouterLinkButton to="/items" variant="outline">
+          {intl.formatMessage({
+            id: 'businessItems.list.heading',
+            defaultMessage: 'Your items',
           })}
         </RouterLinkButton>
         <RouterLinkButton to="/" variant="outline">
@@ -206,19 +213,6 @@ function ItemDetails({ item }: { item: BusinessItem }) {
         </RouterLinkButton>
       </div>
     </Page>
-  )
-}
-
-// In text, so that it doesn't rely on color alone.
-function DraftBadge() {
-  const intl = useIntl()
-  return (
-    <span className="rounded-md border border-border px-2 py-0.5 text-sm font-medium text-muted-foreground">
-      {intl.formatMessage({
-        id: 'businessItems.item.draft',
-        defaultMessage: 'Draft',
-      })}
-    </span>
   )
 }
 

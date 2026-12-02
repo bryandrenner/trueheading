@@ -4,6 +4,7 @@ import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
   ANTIFORGERY_TOKEN,
+  businessItems,
   ITEM,
   problem,
   requestsTo,
@@ -19,7 +20,7 @@ function stubSaving(
 ) {
   return stubApi({
     'POST /api/business-items': answer,
-    'GET /api/business-items': () => Response.json({ items: [ITEM] }),
+    'GET /api/business-items': () => businessItems(ITEM),
   })
 }
 

@@ -60,3 +60,17 @@ mise installs every pinned tool before a task runs, and a task runs mise's own. 
 
 - **Effect:** in a misconfigured shell, a target can run an unpinned version, and fail in a way that doesn't name the cause. npm's `engine-strict` still stops npm commands on an incompatible Node, and `global.json` pins the .NET SDK.
 - **Fix, if it bites:** a check that compares what the `PATH` finds with `mise bin-paths`, in the checks that the affected targets already depend on.
+
+## A deep page of BusinessItems reads past the pages before it
+
+A list's condition on its cursor is an `OR` of the sorted fields, since an empty field comes after every value, and each field has its own direction. PostgreSQL reads the sort's index in order, so it sorts nothing, but it can't seek to the cursor, so it filters out the team's items that come before it. Seen with `EXPLAIN`, on 20,000 items in one team: the page at 15,000 read and discarded about 15,000 index rows.
+
+- **Effect:** the deeper a page, the slower, within one team's items. A personal team has few.
+- **Fix, if a team grows large:** add a bound on the first field, such as `starts_at >= @start`, that the index can seek to, with the empty fields' rows as a query of their own.
+
+## In Development, a request that can't be read gets a 500
+
+ASP.NET Core throws for a request that it can't bind, such as `?limit=many`, or a body that isn't JSON, only in Development, where `RouteHandlerOptions.ThrowOnBadRequest` is on by default, and the exception handler answers `500`. Outside Development, it answers `400` itself.
+
+- **Effect:** a contributor sees an unexpected error, in the API's logs too, for a client's mistake, and a test that hosts the API in Development can't show the `400`.
+- **Fix:** turn `ThrowOnBadRequest` off in the [service defaults](../../libs/service-defaults), or have the exception handler answer a `BadHttpRequestException` with its own status.
