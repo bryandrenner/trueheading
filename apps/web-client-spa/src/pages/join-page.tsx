@@ -9,6 +9,7 @@ import { internalApi } from '../internal-api.ts'
 import { joinQuery, type JoinStatus } from '../join-query.ts'
 import { meQuery } from '../me-query.ts'
 import { attempt, type Problem, problemMessage } from '../problem.ts'
+import { PRODUCT_NAME } from '../product.ts'
 
 // The field names are the API's, so that its validation errors land on the fields. A
 // checked box submits its document's version, which is what accepting it means.
@@ -85,10 +86,13 @@ export function JoinPage({ status }: { status: JoinStatus }) {
               id: 'join.updated.heading',
               defaultMessage: 'We’ve updated our terms',
             })
-          : intl.formatMessage({
-              id: 'join.heading',
-              defaultMessage: 'Join B2C Starter',
-            })}
+          : intl.formatMessage(
+              {
+                id: 'join.heading',
+                defaultMessage: 'Join {productName}',
+              },
+              { productName: PRODUCT_NAME },
+            )}
       </h1>
       <p>
         {status.joined
@@ -281,9 +285,9 @@ function attestationRequired(intl: IntlShape, status: JoinStatus): string {
   return intl.formatMessage(
     {
       id: 'join.attestsMinimumAge.required',
-      defaultMessage: 'You must be at least {minimumAge} to use B2C Starter.',
+      defaultMessage: 'You must be at least {minimumAge} to use {productName}.',
     },
-    { minimumAge: status.minimumAge },
+    { minimumAge: status.minimumAge, productName: PRODUCT_NAME },
   )
 }
 

@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { meQuery } from '../me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
+import { PRODUCT_NAME } from '../product.ts'
 import { useSignedInUser } from '../signed-in-user.ts'
 
 // So that following it stays in the SPA, and its `to` is checked against the routes.
@@ -26,10 +27,10 @@ export function LandingPage() {
   return (
     <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
       <h1 className="text-2xl font-medium">
-        {intl.formatMessage({
-          id: 'landing.heading',
-          defaultMessage: 'B2C Starter',
-        })}
+        {intl.formatMessage(
+          { id: 'landing.heading', defaultMessage: '{productName}' },
+          { productName: PRODUCT_NAME },
+        )}
       </h1>
       {me.isError ? (
         <p role="alert">
