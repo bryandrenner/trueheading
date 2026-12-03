@@ -77,7 +77,7 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
       return intl.formatMessage({
         id: 'errors.preconditionFailed',
         defaultMessage:
-          'This item changed after you started editing it, so your changes weren’t saved. Cancel to see the newer version, then edit it again.',
+          'This item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
       })
     case 'networkError':
       return intl.formatMessage({

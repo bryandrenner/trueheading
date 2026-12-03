@@ -22,6 +22,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const item = useQuery(businessItemQuery(canonicalId))
   // The item as it was when editing started, rather than as it's fetched, so that saving
   // can't overwrite a newer version unknowingly, and nothing fetched takes the form away.
+  // The editor follows any newer version that the user reloads.
   const [editing, setEditing] = useState<BusinessItem>()
   const [lastEdit, setLastEdit] = useState<'saved' | 'cancelled'>()
 

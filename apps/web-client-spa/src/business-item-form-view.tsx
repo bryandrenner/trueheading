@@ -4,7 +4,13 @@ import { DateTimeField } from '@bryandrenner/ui/components/date-time-field'
 import { RadioGroup } from '@bryandrenner/ui/components/radio-group'
 import { TextField } from '@bryandrenner/ui/components/text-field'
 import { getLocalTimeZone, now } from '@internationalized/date'
-import { type ReactNode, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
 import {
@@ -23,27 +29,51 @@ import { type Problem, problemMessage, type Result } from './problem.ts'
 
 type Codes = Partial<Record<BusinessItemField, string>>
 
+type Save = (values: BusinessItemValues) => Promise<Result<BusinessItem>>
+
+/** What a caller can do with the form, beside what the user does. */
+export interface BusinessItemFormHandle {
+  /**
+   * Saves what the user entered through `save`, rather than the form's own, as pressing
+   * Save does, showing what it's refused with by each field.
+   */
+  saveWith: (save: Save) => void
+}
+
 /**
  * Where a user fills in a BusinessItem, to add it or to change it. Each mistake shows by
  * its field, from the client's schema, as the user types, once they've changed or left
  * the field, or tried to save, and from the API's problem, for what only it can tell, such
  * as a rank that another item has. A draft may leave every field but its canonical ID
  * empty, and clearing the draft flag shows each empty field that's then required.
+ * A refusal that isn't any field's is offered to `onRefused` first, such as a conflict,
+ * which the caller shows in `notice`.
  */
 export function BusinessItemForm({
   initialValues,
   isNew,
   save,
   onSaved,
+  onRefused,
+  notice,
   cancel,
+  ref,
 }: {
   initialValues: BusinessItemValues
   /** Whether it's being added, when its canonical ID, which can't be changed, is asked for. */
   isNew: boolean
-  save: (values: BusinessItemValues) => Promise<Result<BusinessItem>>
+  save: Save
   onSaved: (item: BusinessItem) => void
+  /**
+   * Handles a refusal that isn't any field's, saying whether it did, so that the form
+   * doesn't show it too. The form stays pending until it says.
+   */
+  onRefused?: (problem: Problem, values: BusinessItemValues) => Promise<boolean>
+  /** What the caller shows above the buttons, such as how it handled a refusal. */
+  notice?: ReactNode
   /** What leaves the form, beside what saves it. */
   cancel: ReactNode
+  ref?: Ref<BusinessItemFormHandle>
 }) {
   const intl = useIntl()
   const form = useRef<HTMLFormElement>(null)
@@ -98,7 +128,7 @@ export function BusinessItemForm({
     }
   }
 
-  async function trySave() {
+  async function trySave(saveValues: Save = save) {
     setTriedToSave(true)
     setProblem(undefined)
     if (Object.keys(clientCodes).length > 0) {
@@ -107,19 +137,25 @@ export function BusinessItemForm({
     }
 
     setPending(true)
-    const result = await save(values)
-    setPending(false)
+    const result = await saveValues(values)
 
     if (result.ok) {
+      setPending(false)
       onSaved(result.data)
       return
     }
 
     const codes = codesOf(result.problem)
     if (Object.keys(codes).length > 0) {
+      setPending(false)
       setServerCodes(codes)
       focusFirstInvalidField()
-    } else {
+      return
+    }
+
+    const isHandled = (await onRefused?.(result.problem, values)) ?? false
+    setPending(false)
+    if (!isHandled) {
       setProblem(result.problem)
     }
   }
@@ -137,6 +173,12 @@ export function BusinessItemForm({
       }
     })
   }
+
+  useImperativeHandle(ref, () => ({
+    saveWith: (other) => {
+      void trySave(other)
+    },
+  }))
 
   return (
     <Form
@@ -264,6 +306,7 @@ export function BusinessItemForm({
           defaultMessage: 'Notes (optional)',
         })}
       />
+      {notice}
       {problem === undefined ? null : (
         <p role="alert" className="text-sm text-destructive">
           {problemMessage(intl, problem)}

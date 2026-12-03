@@ -4,6 +4,7 @@ import {
   type BusinessItem,
   type BusinessItemValues,
   EMPTY_VALUES,
+  editedFields,
   fieldErrorCodes,
   toRequest,
   toUpdateRequest,
@@ -212,5 +213,45 @@ describe('editing a BusinessItem', () => {
         item,
       ).end,
     ).toBe('2026-11-17T18:30:00.000Z')
+  })
+
+  it('finds no edits in what the item has', () => {
+    expect(
+      editedFields(toValues(item, 'America/Chicago'), item, 'America/Chicago'),
+    ).toEqual([])
+  })
+
+  it('finds each field that differs, in the form’s order, ignoring spaces around text', () => {
+    const values = toValues(item, 'America/Chicago')
+
+    expect(
+      editedFields(
+        {
+          ...values,
+          notes: '',
+          name: ' Widget ',
+          rank: '4',
+          end: values.end?.add({ minutes: 1 }) ?? null,
+          draft: true,
+        },
+        item,
+        'America/Chicago',
+      ),
+    ).toEqual(['draft', 'end', 'rank', 'notes'])
+  })
+
+  it('finds a time that’s set or cleared', () => {
+    const values = toValues(item, 'America/Chicago')
+
+    expect(
+      editedFields({ ...values, start: null }, item, 'America/Chicago'),
+    ).toEqual(['start'])
+    expect(
+      editedFields(
+        { ...toValues(draft, 'America/Chicago'), end: values.end },
+        draft,
+        'America/Chicago',
+      ),
+    ).toEqual(['end'])
   })
 })

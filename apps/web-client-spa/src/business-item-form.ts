@@ -28,6 +28,9 @@ export interface BusinessItemValues {
 /** Each field that can have an error, by the name that the API's errors key it by. */
 export type BusinessItemField = Exclude<keyof BusinessItemValues, 'draft'>
 
+/** Each field that editing can change, which is every one but the canonical ID. */
+export type EditableField = Exclude<keyof BusinessItemValues, 'canonicalId'>
+
 export const FIELDS: readonly BusinessItemField[] = [
   'canonicalId',
   'name',
@@ -189,6 +192,21 @@ export function toValues(
 }
 
 /**
+ * The fields whose values differ from the item's, in the form's order, such as what a
+ * user edited, ignoring the spaces around text, which saving trims.
+ */
+export function editedFields(
+  values: BusinessItemValues,
+  item: BusinessItem,
+  timeZone: string,
+): EditableField[] {
+  const original = toValues(item, timeZone)
+  return EDITABLE_FIELDS.filter(
+    (field) => !isSameValue(values[field], original[field]),
+  )
+}
+
+/**
  * What the API takes to change the item, which is everything but its canonical ID. A time
  * that isn't edited is sent as it was, since the API keeps more digits of it than the form
  * does.
@@ -329,6 +347,32 @@ export function fieldErrorMessage(
         defaultMessage: 'Check this field.',
       })
   }
+}
+
+const EDITABLE_FIELDS: readonly EditableField[] = [
+  'draft',
+  'name',
+  'start',
+  'end',
+  'measure',
+  'rank',
+  'tier',
+  'notes',
+]
+
+function isSameValue(
+  value: BusinessItemValues[EditableField],
+  other: BusinessItemValues[EditableField],
+): boolean {
+  if (typeof value === 'string' && typeof other === 'string') {
+    return value.trim() === other.trim()
+  }
+  if (typeof value === 'object' && typeof other === 'object') {
+    return value === null || other === null
+      ? value === other
+      : value.compare(other) === 0
+  }
+  return value === other
 }
 
 function isEmpty(value: BusinessItemValues[BusinessItemField]): boolean {

@@ -9,6 +9,7 @@ import {
   ITEM,
   problem,
   requestsTo,
+  type Routes,
   stubApi,
 } from './support/stub-api.ts'
 
@@ -30,13 +31,16 @@ const DRAFT: BusinessItem = {
 
 const EDITED: BusinessItem = { ...ITEM, name: 'Edited widget', version: 4 }
 
-// Stands in for the API, which finds `item`, then what it answers a save with.
+// Stands in for the API, which finds `item`, then what it answers a save with, and each
+// of `routes` as it says.
 function stubEditing(
   answer: () => Response | Promise<Response> = () => Response.json(EDITED),
   item: BusinessItem = ITEM,
+  routes: Routes = {},
 ) {
   let found = item
   return stubApi({
+    ...routes,
     'GET /api/business-items': () => businessItems(found),
     [PUT]: async () => {
       const response = await answer()
@@ -46,6 +50,60 @@ function stubEditing(
       return response
     },
   })
+}
+
+// The item as another device saved it, after editing started, today.
+const NEWER: BusinessItem = {
+  ...ITEM,
+  name: 'Changed elsewhere',
+  version: 9,
+  updatedAt: new Date().toISOString(),
+  updatedDevice: 'iPhone · Safari',
+}
+
+const GET = `GET /api/business-items/${ITEM.id}`
+
+/**
+ * Stands in for the API, where the item changes after editing starts: the first save is
+ * refused as stale, `findNewer` answers for the newer version, and each later save is
+ * answered by `afterConflict`.
+ */
+function stubConflict({
+  newer = NEWER,
+  findNewer = () => Response.json(newer),
+  afterConflict = () => Response.json(EDITED),
+}: {
+  newer?: BusinessItem
+  findNewer?: () => Response
+  afterConflict?: () => Response
+} = {}) {
+  let saves = 0
+  return stubEditing(
+    () => {
+      saves += 1
+      return saves === 1 ? problem(412, 'preconditionFailed') : afterConflict()
+    },
+    ITEM,
+    { [GET]: findNewer },
+  )
+}
+
+// As the page shows a time, in the browser's time zone and the `en` locale.
+function formatted(time: string, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat('en', options).format(new Date(time))
+}
+
+// What the user enters, then saves.
+async function saveEdits(screen: Screen) {
+  await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
+  await screen.getByRole('button', { name: 'Save' }).click()
+}
+
+// The version that each save named.
+function ifMatches(fetch: ReturnType<typeof stubApi>) {
+  return requestsTo(fetch, PUT).map((request) =>
+    request.headers.get('If-Match'),
+  )
 }
 
 async function startEditing(screen: Screen) {
@@ -183,23 +241,131 @@ describe('editing a BusinessItem', () => {
       .toHaveValue('Edited widget')
   })
 
-  it('says that the item changed elsewhere, keeping what the user entered', async () => {
-    stubEditing(() => problem(412, 'preconditionFailed'))
+  it('says where and when the item changed, keeping what the user entered', async () => {
+    stubConflict()
     const { screen } = await renderRoute('/items/widget-1')
     await startEditing(screen)
 
-    await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
-    await screen.getByRole('button', { name: 'Save' }).click()
+    await saveEdits(screen)
 
+    const alert = screen.getByRole('alert')
     await expect
-      .element(screen.getByRole('alert'))
+      .element(alert)
       .toHaveTextContent(
-        'This item changed after you started editing it, so your changes weren’t saved. Cancel to see the newer version, then edit it again.',
+        `This item was changed on iPhone · Safari at ${formatted(NEWER.updatedAt, { timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
       )
+    await expect.element(alert).toHaveFocus()
     await expect
       .element(screen.getByRole('textbox', { name: 'Name' }))
       .toHaveValue('Edited widget')
     await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('says the date too when the item changed on an earlier day, and no device when it has none', async () => {
+    stubConflict({
+      newer: { ...NEWER, updatedAt: ITEM.updatedAt, updatedDevice: null },
+    })
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+
+    await saveEdits(screen)
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        `This item was changed at ${formatted(ITEM.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
+      )
+  })
+
+  it('reloads the newer version, listing what the user entered, then saves over it', async () => {
+    const fetch = stubConflict()
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+    await saveEdits(screen)
+
+    await screen.getByRole('button', { name: 'Reload' }).click()
+
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Changed elsewhere')
+    const unsaved = screen.getByRole('region', { name: 'Your unsaved edits' })
+    await expect
+      .element(unsaved.getByRole('heading', { name: 'Your unsaved edits' }))
+      .toHaveFocus()
+    await expect.element(unsaved.getByRole('term')).toHaveTextContent('Name')
+    await expect
+      .element(unsaved.getByRole('definition'))
+      .toHaveTextContent('Edited widget')
+    expect(screen.getByRole('alert').all()).toHaveLength(0)
+    await expectNoAccessibilityViolations(screen.container)
+
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Edited widget' }))
+      .toBeVisible()
+    expect(ifMatches(fetch)).toEqual(['"3"', '"9"'])
+  })
+
+  it('overwrites the newer version with what the user entered', async () => {
+    const fetch = stubConflict()
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+    await saveEdits(screen)
+
+    await screen.getByRole('button', { name: 'Overwrite' }).click()
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Edited widget' }))
+      .toHaveFocus()
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('Your changes are saved.')
+    expect(ifMatches(fetch)).toEqual(['"3"', '"9"'])
+    const overwritten: unknown = await requestsTo(fetch, PUT)[1]?.json()
+    expect(overwritten).toMatchObject({ name: 'Edited widget', rank: 3 })
+  })
+
+  it('shows what overwriting is refused with by its field', async () => {
+    stubConflict({
+      afterConflict: () =>
+        problem(400, 'badRequest', {
+          errors: { rank: ['Another item in your team has this rank.'] },
+          errorCodes: { rank: ['taken'] },
+        }),
+    })
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+    await saveEdits(screen)
+
+    await screen.getByRole('button', { name: 'Overwrite' }).click()
+
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Rank' }))
+      .toHaveAccessibleDescription(/Another item in your team has this rank\./)
+    await expect
+      .element(screen.getByRole('button', { name: 'Overwrite' }))
+      .toBeVisible()
+  })
+
+  it('says only that the item changed when the newer version can’t be loaded', async () => {
+    stubConflict({ findNewer: badGateway })
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+
+    await saveEdits(screen)
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'This item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
+      )
+    expect(
+      screen.getByRole('button', { name: 'Overwrite' }).all(),
+    ).toHaveLength(0)
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Edited widget')
   })
 
   it('shows the item as it is now when cancelled, saving nothing', async () => {

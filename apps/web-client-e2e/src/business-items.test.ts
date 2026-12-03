@@ -1,14 +1,15 @@
 import { expect, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
-import { signUp } from './support/journeys.ts'
+import { signIn, signUp } from './support/journeys.ts'
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
  * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
  * field, saves a draft with only a canonical ID, edits it until it's finished, and finds
- * their items by sorting and filtering the list. Each test signs up as a new email,
- * whose personal team has no items yet.
+ * their items by sorting and filtering the list, and resolves a conflict between two
+ * of their devices. Each test signs up as a new email, whose personal team has no items
+ * yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -149,6 +150,86 @@ test.describe('editing a BusinessItem', () => {
   })
 })
 
+// Safari on an iPhone, which the API labels "iPhone · Safari".
+const IPHONE_SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+
+test.describe('resolving an edit conflict', () => {
+  test('says where the item changed, then reloads it, or overwrites it', async ({
+    page,
+    browser,
+    request,
+  }) => {
+    const email = await signUp(page, request, 'Annie Easley')
+    await page.getByRole('link', { name: 'Add an item' }).click()
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+
+    // The same user's phone, signed in as them in a browser of its own, which, as a new
+    // context, doesn't take the project's options.
+    const phoneContext = await browser.newContext({
+      userAgent: IPHONE_SAFARI,
+      ignoreHTTPSErrors: true,
+    })
+    const phone = await phoneContext.newPage()
+    await signIn(phone, request, email, 2)
+    await phone.goto(`${WEB_CLIENT_URL}/items/sketch-1`)
+
+    await test.step('reloads the newer version, listing the unsaved edits', async () => {
+      await page.getByRole('button', { name: 'Edit' }).click()
+      await saveName(phone, 'From the phone')
+
+      await page.getByRole('textbox', { name: 'Name' }).fill('From the laptop')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('alert')).toContainText(
+        'This item was changed on iPhone · Safari at ',
+      )
+      await expect(page.getByRole('alert')).toBeFocused()
+      await expectNoAccessibilityViolations(page)
+
+      await page.getByRole('button', { name: 'Reload' }).click()
+      await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(
+        'From the phone',
+      )
+      await expect(
+        page.getByRole('region', { name: 'Your unsaved edits' }),
+      ).toContainText('From the laptop')
+      await expectNoAccessibilityViolations(page)
+
+      await page.getByRole('textbox', { name: 'Name' }).fill('From the laptop')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'From the laptop' }),
+      ).toBeVisible()
+    })
+
+    await test.step('overwrites the newer version', async () => {
+      await page.getByRole('button', { name: 'Edit' }).click()
+      await phone.reload()
+      await saveName(phone, 'Again from the phone')
+
+      await page
+        .getByRole('textbox', { name: 'Name' })
+        .fill('Again from the laptop')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await page.getByRole('button', { name: 'Overwrite' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Again from the laptop' }),
+      ).toBeVisible()
+      await expect(page.getByText('Your changes are saved.')).toBeVisible()
+
+      await phone.reload()
+      await expect(
+        phone.getByRole('heading', { name: 'Again from the laptop' }),
+      ).toBeVisible()
+    })
+
+    await phoneContext.close()
+  })
+})
+
 test.describe('finding BusinessItems', () => {
   test('lists them, sorts and filters them, and keeps the view on reload', async ({
     page,
@@ -224,6 +305,14 @@ test.describe('finding BusinessItems', () => {
     ).toBeVisible()
   })
 })
+
+// Edits the item that the page shows, saving only its name.
+async function saveName(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('textbox', { name: 'Name' }).fill(name)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
 
 // Each item's link, in the list's order.
 function itemLinks(page: Page) {

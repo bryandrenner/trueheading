@@ -64,7 +64,7 @@ The BusinessItem exemplar, locally:
 | 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
 | 37  | ✅ Done: [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
 | 38  | ✅ Done: [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
-| 39  | [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                                | Users                   | 38             |
+| 39  | ✅ Done: [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                       | Users                   | 38             |
 | 40  | [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                                | Users                   | 38             |
 | 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                                  | Contributing developers | 36, 37, 39, 40 |
 | 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity)                      | Contributing developers | 36, 37, 39, 40 |
@@ -153,19 +153,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 39. Resolve an edit conflict
 
-As a user editing on two devices, I want to see what changed when my save conflicts, and choose what wins, so that I never lose an edit without knowing.
-
-Acceptance:
-
-- Given I save over a newer version, then I see where and when the item changed, such as "Changed on iPhone · Safari at 3:42", in my locale's format.
-- **Reload** shows the newer item, keeping my unsaved edits visible beside it.
-- **Overwrite** saves my edits over the newer version.
-- The message is announced to assistive technology, and focus moves to it.
-- The end-to-end journey produces a conflict from two browser contexts, and tries both choices.
-
-Notes:
-
-- "By whom" waits for shared teams, though who changed the item is already recorded.
+✅ Done: when a save is refused as stale, [`BusinessItemEditor`](../apps/web-client-spa/src/business-item-editor.tsx) fetches the newer version through `getBusinessItem`, and [`EditConflict`](../apps/web-client-spa/src/edit-conflict.tsx) says where and when it changed, such as "changed on iPhone · Safari at 3:42 PM", with the time alone when it was today, in the browser's time zone, and the date too otherwise. The message is an alert, and takes the focus. **Reload** fills the form from the newer version, which saving then names, and lists what the user entered in each field they edited, from `editedFields`, in [`UnsavedEdits`](../apps/web-client-spa/src/unsaved-edits.tsx), above the form. **Overwrite** saves what's in the form over the newer version, through the form's `saveWith` handle, so that a field the API refuses still shows by its field. When the newer version can't be fetched, the form says only that the item changed. The API didn't change, and "by whom" waits for shared teams. Overwriting replaces what only the other device changed (see [debt](engineering/debt.md)). The end-to-end journey signs in as the same user in a second browser context, with an iPhone's user agent, and resolves a conflict each way.
 
 #### 40. Trash and restore a BusinessItem
 

@@ -73,15 +73,33 @@ export async function expectLandingView(
 
 /**
  * Signs up as a new email, with the code from the email, and joins, landing on the
- * landing view, so that what a journey adds afterwards is its own.
+ * landing view, so that what a journey adds afterwards is its own. Returns the email.
  */
 export async function signUp(
   page: Page,
   request: APIRequestContext,
   name: string,
-): Promise<void> {
+): Promise<string> {
   const email = await askToSignInWithNewEmail(page)
   await enterCode(page, (await readSignInEmail(request, email)).code)
   await join(page, name)
   await expectLandingView(page, name)
+  return email
+}
+
+/**
+ * Signs in as a user who has joined, such as in a second browser, with the code from the
+ * `nth` email to them, landing on the landing view.
+ */
+export async function signIn(
+  page: Page,
+  request: APIRequestContext,
+  email: string,
+  nth: number,
+): Promise<void> {
+  await page.goto(WEB_CLIENT_URL)
+  await page.getByRole('textbox', { name: 'Email' }).fill(email)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await enterCode(page, (await readSignInEmail(request, email, nth)).code)
+  await expect(page).toHaveURL(`${WEB_CLIENT_URL}/`)
 }

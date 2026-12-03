@@ -81,3 +81,10 @@ The DB seeder's `UpsertAsync` sets every value of a demo BusinessItem, including
 
 - **Effect:** only locally, on demo items, where reapplying the data discards edits anyway.
 - **Fix, if it confuses a demo:** increment the stored version, rather than setting it, when the seeder changes an item.
+
+## Overwriting a conflict replaces what only the other device changed
+
+When a save conflicts, **Overwrite** sends every field in the form, so a field that only the other device changed goes back to what this device had. That's what the vision's "Overwrite" asks for, and the conflict message says the user's edits replace the newer version, but a user who edited the name on one device and the rank on another loses the rank.
+
+- **Effect:** only when a user chooses Overwrite. **Reload** keeps both, with the user's edits listed beside the newer version.
+- **Fix, if users trip over it:** send only the fields edited since the version the form was filled from, merged onto the newer version, as `editedFields` already finds them.
