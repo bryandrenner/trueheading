@@ -4,7 +4,7 @@ import { navigateTo, signIn, signUp } from './support/journeys.ts'
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
- * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
+ * A new user adds a BusinessItem from the list, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
  * field, saves a draft with only a canonical ID, edits it until it's finished, and finds
  * their items by sorting and filtering the list, resolves a conflict between two
@@ -19,7 +19,7 @@ test.describe('adding a BusinessItem', () => {
   }) => {
     await signUp(page, request, 'Ada Lovelace')
 
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
     await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/new`)
     await expect(
       page.getByRole('heading', { name: 'Add a business item' }),
@@ -75,7 +75,7 @@ test.describe('saving a BusinessItem as a draft', () => {
     request,
   }) => {
     await signUp(page, request, 'Grace Hopper')
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
 
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
@@ -93,7 +93,7 @@ test.describe('saving a BusinessItem as a draft', () => {
     request,
   }) => {
     await signUp(page, request, 'Katherine Johnson')
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-2')
 
@@ -115,7 +115,7 @@ test.describe('editing a BusinessItem', () => {
     request,
   }) => {
     await signUp(page, request, 'Dorothy Vaughan')
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -164,7 +164,7 @@ test.describe('resolving an edit conflict', () => {
     request,
   }) => {
     const email = await signUp(page, request, 'Annie Easley')
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -317,7 +317,7 @@ test.describe('trashing a BusinessItem', () => {
     request,
   }) => {
     await signUp(page, request, 'Katherine Johnson')
-    await page.getByRole('link', { name: 'Add a business item' }).click()
+    await startAddingItem(page)
     await fillInItem(page, {
       canonicalId: 'widget-1',
       name: 'Widget',
@@ -403,6 +403,12 @@ function itemLinks(page: Page) {
 }
 
 // By its label, which is what a user presses, since React Aria hides the input itself.
+// From anywhere in the app shell, through the navigation and the list's button.
+async function startAddingItem(page: Page): Promise<void> {
+  await navigateTo(page, 'Business items')
+  await page.getByRole('link', { name: 'Add a business item' }).click()
+}
+
 function draftCheckbox(page: Page) {
   return page.getByText('Save as a draft', { exact: true })
 }

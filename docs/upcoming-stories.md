@@ -39,23 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Pages and paths
 
-#### Story 43: Greet on Home, without what the navigation repeats
-
-As a user, I want Home to greet me without a button that seems to do nothing, or links that the navigation already has, so that what's there means something.
-
-Depends on no other story.
-
-Acceptance:
-
-- Home shows the product's name, and greets the user by their display name, for the part of the day, as it does now.
-- It has no **Refresh the greeting** button, and no **Business items** or **Add a business item** links.
-- When the greeting can't be loaded, Home says so, with **Try again**, as account settings does.
-
-Notes:
-
-- The button fetched `/internal/me` again, which answers the same until something changes the display name, and showed nothing while it did, so it seemed to do nothing. Its tests, in [landing-page.test.tsx](../apps/web-client-spa/test/landing-page.test.tsx), which recover from a failed load, move to **Try again**.
-- The end-to-end journeys that press Home's **Add a business item** after signing up, in [business-items.test.ts](../apps/web-client-e2e/src/business-items.test.ts), go through the navigation and the list's button instead.
-
 #### Story 44: Move business items to `/business-items`
 
 As a user, I want the business items pages at paths named for them, with every page but an item's under `~`, such as `/business-items/~/new`, so that a link says what it opens, and no canonical ID is off limits because a page has it.
@@ -218,4 +201,6 @@ Notes:
 
 ## Done
 
-No story of the immediate epics has landed yet.
+### Story 43: Greet on Home, without what the navigation repeats
+
+Home shows the product's name and the greeting, and offers **Try again** when the greeting can't be loaded. Its refresh button, and its links to the business items list and the new item's page, are gone.

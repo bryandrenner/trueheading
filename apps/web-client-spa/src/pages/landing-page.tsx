@@ -1,20 +1,15 @@
-import { Button, LinkButton } from '@bryandrenner/ui/components/button'
-import { AddIcon } from '@bryandrenner/ui/components/icons'
+import { Button } from '@bryandrenner/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
-import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 import { meQuery } from '../me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
 import { PRODUCT_NAME } from '../product.ts'
 
-// So that following it stays in the SPA, and its `to` is checked against the routes.
-const RouterLinkButton = createLink(LinkButton)
-
 /**
  * What a signed-in user lands on. It greets them by their display name, for the part of
  * the day in the browser's time zone, as the API knows them, which proves the path to the API as the signed-in
- * user, through the BFF. It offers to list the team's BusinessItems, and to add one. The app shell
- * offers to sign out.
+ * user, through the BFF. The app shell's navigation offers the team's BusinessItems, and
+ * its user menu offers to sign out, so the page doesn't repeat them.
  */
 export function LandingPage() {
   const intl = useIntl()
@@ -29,13 +24,25 @@ export function LandingPage() {
         )}
       </h1>
       {me.isError ? (
-        <p role="alert">
-          {intl.formatMessage({
-            id: 'landing.greetingFailed',
-            defaultMessage:
-              "We couldn't load the greeting. Please try again in a moment.",
-          })}
-        </p>
+        <>
+          <p role="alert">
+            {intl.formatMessage({
+              id: 'landing.greetingFailed',
+              defaultMessage:
+                "We couldn't load the greeting. Please try again in a moment.",
+            })}
+          </p>
+          <Button
+            onPress={() => {
+              void me.refetch()
+            }}
+          >
+            {intl.formatMessage({
+              id: 'landing.retry',
+              defaultMessage: 'Try again',
+            })}
+          </Button>
+        </>
       ) : (
         <p role="status">
           {me.isPending
@@ -56,29 +63,6 @@ export function LandingPage() {
               )}
         </p>
       )}
-      <RouterLinkButton to="/items">
-        {intl.formatMessage({
-          id: 'businessItems.list.heading',
-          defaultMessage: 'Business items',
-        })}
-      </RouterLinkButton>
-      <RouterLinkButton to="/items/new">
-        <AddIcon />
-        {intl.formatMessage({
-          id: 'businessItems.addItem',
-          defaultMessage: 'Add a business item',
-        })}
-      </RouterLinkButton>
-      <Button
-        onPress={() => {
-          void me.refetch()
-        }}
-      >
-        {intl.formatMessage({
-          id: 'landing.refreshGreeting',
-          defaultMessage: 'Refresh the greeting',
-        })}
-      </Button>
     </main>
   )
 }

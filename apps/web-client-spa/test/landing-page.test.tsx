@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
-import { badGateway, CALLER, calls, me, stubApi } from './support/stub-api.ts'
+import { badGateway, calls, me, stubApi } from './support/stub-api.ts'
 
 const MORNING = new Date(2026, 0, 15, 9)
 const AFTERNOON = new Date(2026, 0, 15, 15)
@@ -63,23 +63,20 @@ describe('the landing view', () => {
       .toHaveTextContent('Good morning, Ada')
   })
 
-  it('refreshes the greeting when asked', async () => {
-    let caller = CALLER
-    stubApi({ 'GET /api/internal/me': () => me(caller) })
+  it('offers nothing that the navigation repeats, once greeted', async () => {
+    stubApi({ 'GET /api/internal/me': () => me() })
+
     const { screen } = await renderRoute('/')
+
     await expect
       .element(screen.getByRole('status'))
       .toHaveTextContent('Good morning, Ada')
-
-    caller = { ...CALLER, displayName: 'Ada Lovelace' }
-    await screen.getByRole('button', { name: 'Refresh the greeting' }).click()
-
-    await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent('Good morning, Ada Lovelace')
+    const main = screen.getByRole('main')
+    expect(main.getByRole('link').all()).toHaveLength(0)
+    expect(main.getByRole('button').all()).toHaveLength(0)
   })
 
-  it('alerts the user, keeping the page, when the BFF cannot reach the API', async () => {
+  it('alerts the user, keeping the page, and offers to try again, when the BFF cannot reach the API', async () => {
     stubApi({ 'GET /api/internal/me': badGateway })
 
     const { screen } = await renderRoute('/')
@@ -89,6 +86,9 @@ describe('the landing view', () => {
       .toHaveTextContent(
         "We couldn't load the greeting. Please try again in a moment.",
       )
+    await expect
+      .element(screen.getByRole('button', { name: 'Try again' }))
+      .toBeVisible()
     await expect
       .element(screen.getByRole('heading', { name: 'B2C Starter' }))
       .toBeVisible()
@@ -109,19 +109,22 @@ describe('the landing view', () => {
       )
   })
 
-  it('recovers when the user refreshes after the API returns', async () => {
+  it('recovers when the user tries again after the API returns', async () => {
     let respond = badGateway
     stubApi({ 'GET /api/internal/me': () => respond() })
     const { screen } = await renderRoute('/')
     await expect.element(screen.getByRole('alert')).toBeVisible()
 
     respond = () => me()
-    await screen.getByRole('button', { name: 'Refresh the greeting' }).click()
+    await screen.getByRole('button', { name: 'Try again' }).click()
 
     await expect
       .element(screen.getByRole('status'))
       .toHaveTextContent('Good morning, Ada')
     await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: 'Try again' }))
+      .not.toBeInTheDocument()
   })
 
   it('has no accessibility violations once greeted', async () => {

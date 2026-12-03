@@ -29,17 +29,9 @@ describe('adding a BusinessItem', () => {
     vi.restoreAllMocks()
   })
 
-  it('is offered on the landing view', async () => {
-    stubApi({
-      'GET /api/internal/me': () =>
-        Response.json({
-          subject: 's',
-          email: null,
-          displayName: 'Ada',
-          team: { id: 't', role: 'owner' },
-        }),
-    })
-    const { screen, router } = await renderRoute('/')
+  it('is offered on the list', async () => {
+    stubApi({ 'GET /api/business-items': () => businessItems() })
+    const { screen, router } = await renderRoute('/items')
 
     await screen.getByRole('link', { name: 'Add a business item' }).click()
 

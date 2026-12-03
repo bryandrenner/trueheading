@@ -7,7 +7,6 @@ import {
   businessItemPage,
   businessItems,
   ITEM,
-  me,
   requestsTo,
   stubApi,
 } from './support/stub-api.ts'
@@ -44,21 +43,6 @@ function lastQuery(fetch: ReturnType<typeof stubApi>) {
 describe('the list of BusinessItems', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('is offered on the landing view', async () => {
-    stubApi({
-      'GET /api/internal/me': () => me(),
-      [LIST]: () => businessItems(ITEM),
-    })
-    const { screen, router } = await renderRoute('/')
-
-    await screen.getByRole('link', { name: 'Business items' }).click()
-
-    await expect
-      .element(screen.getByRole('heading', { name: 'Business items' }))
-      .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items')
   })
 
   it('shows each item in a table, linked to its page, and marks drafts in text', async () => {
