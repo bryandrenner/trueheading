@@ -103,11 +103,24 @@ Trashing an item records who, when, and on what device as its last change, in `u
 - **Effect:** none yet, since every team is personal, and nothing shows who deleted an item.
 - **Fix, once shared teams show it:** add `deleted_by`, and `deleted_device` if it's shown, set by `Trash` and cleared by `Restore`, or record each in the audit log that the events epic adds.
 
-## The GUIs follow the OS's colour scheme, with no choice of their own
+## A user's colour scheme is chosen for one browser and one GUI
 
-[color-scheme.js](../../libs/ui/public/color-scheme.js) puts the `dark` class on each page from the OS's preference. A user can't choose light or dark in the product.
+The web client's user menu saves a choice of light, dark, or the OS's scheme in the browser's storage, through [color-scheme.ts](../../libs/ui/src/lib/color-scheme.ts), for the web client's origin alone. The identity SPA and the public website, on origins of their own, still follow the OS, and another browser or device doesn't know the choice.
 
-- **Fix, when it's wanted:** a light, dark, or system control that saves the choice, and the script reads it before falling back to the OS's preference, as its comment says.
+- **Effect:** a user who chose dark sees the sign-in page in light, if their OS prefers light, and chooses again on each device.
+- **Fix, with the other user preferences that the localization and notifications epics bring:** save it with the user, through the API, and have each GUI read it, falling back to the browser's saved choice before sign-in.
+
+## The product's name is in four places
+
+The web client takes it from [product.ts](../../apps/web-client-spa/src/product.ts), but the identity SPA, the public website, and the sign-in email's sender name it themselves, as [reskinning](how-tos/reskinning.md#rename-the-product) lists.
+
+- **Fix, when a product renames it:** move the constant into a library that every GUI uses, such as `ui`, and have the email's sender default to it.
+
+## The not-found page has no app shell
+
+The router's not-found page is outside the `_signed-in` layout, so a signed-in user who opens a route that doesn't exist loses the header, the navigation, and their menu, though the page links home.
+
+- **Fix, if it matters:** add a catch-all route under `_signed-in` that shows the not-found page in the shell, which also sends a signed-out visitor to sign in first.
 
 ## The web client's component tests check contrast only in light
 

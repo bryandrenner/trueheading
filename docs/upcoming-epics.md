@@ -255,7 +255,7 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
 
 The `[mvp-non-deferrable]` sign-in protections, plus social login (see [Sign-in methods](product/product-vision.md#sign-in-methods) and [User-owned identity](product/product-vision.md#user-owned-identity)).
 
-- Account settings, starting with viewing and changing the display name.
+- Account settings, starting with changing the display name. The web client's [account settings page](../apps/web-client-spa/src/pages/account-settings-page.tsx), at `/account`, already shows it, and the email, read-only.
 - MFA with recovery codes, and the rule that email alone can't recover an MFA-enrolled user.
 - Google social login, linked to an existing user only after confirmation by email (and MFA, if enrolled).
 - Changing the verified email, and the new-device sign-in email.

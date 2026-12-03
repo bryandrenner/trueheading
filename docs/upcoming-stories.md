@@ -182,7 +182,7 @@ As a contributing developer, human or agent, I want a recipe for adding a busine
 
 Acceptance:
 
-- A how-to in `docs/engineering/how-tos/` walks through each layer, pointing to BusinessItem's code as the example: the domain type, the table and its migration, the operations and their OpenAPI document, `api-client`, the web client's pages, the demo data, and the tests at each level.
+- A how-to in `docs/engineering/how-tos/` walks through each layer, pointing to BusinessItem's code as the example: the domain type, the table and its migration, the operations and their OpenAPI document, `api-client`, the web client's pages and their link in the app shell's navigation, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), the demo data, and the tests at each level.
 - [`AGENTS.md`](../AGENTS.md) points to it.
 - Someone who didn't write it follows it to add a throwaway entity, on a branch that's never merged, and every gap they find is fixed.
 
