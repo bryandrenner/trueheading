@@ -5,9 +5,11 @@
     "dbaeumer.vscode-eslint",
     "EditorConfig.EditorConfig",
     "esbenp.prettier-vscode",
+    "hverlin.mise-vscode",
     "ms-playwright.playwright",
     "ms-dotnettools.csdevkit",
     "nrwl.angular-console",
+    "tombi-toml.tombi",
     "vitest.explorer"
   ]
 }

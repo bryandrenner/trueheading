@@ -7,6 +7,14 @@
 # OS detritus
 .DS_Store
 
+# mise: each contributor's own config, and the VS Code extension's links to the
+# tools it installs
+.vscode/mise-tools/
+mise.*.local.lock
+mise.*.local.toml
+mise.local.lock
+mise.local.toml
+
 # Node
 node_modules/
 

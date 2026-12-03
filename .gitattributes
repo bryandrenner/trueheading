@@ -26,4 +26,6 @@ LICENSE           text
 
 .vscode/*.json    linguist-language=jsonc
 package-lock.json linguist-generated=true -merge
+mise.lock         linguist-generated=true
+mise.*.lock       linguist-generated=true
 .prettierignore   text

@@ -8,6 +8,8 @@
 min_version = "2026.12.2"
 
 [settings]
+# Installs the exact downloads that mise.lock records.
+lockfile = true
 # The .NET SDK's version stays in global.json, which the SDK itself reads, so
 # mise reads it from there too.
 idiomatic_version_file_enable_tools = ["dotnet"]
