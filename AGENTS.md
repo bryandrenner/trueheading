@@ -21,6 +21,7 @@ This file points to the repository's docs. They're written for every contributor
 | [docs/upcoming-stories.md](docs/upcoming-stories.md)                                     | implementing a story. Its "Every story" section applies to each one.                                                                                        |
 | [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md)           | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account                                                    |
 | [docs/engineering/command-cheatsheet.md](docs/engineering/command-cheatsheet.md)         | doing a quick lookup of a CLI command                                                                                                                       |
+| [docs/engineering/how-tos/reskinning.md](docs/engineering/how-tos/reskinning.md)         | changing the GUIs' look, such as colours, fonts, the favicon, or icons                                                                                      |
 | [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md) | adding to, changing, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
 
 ## Commands

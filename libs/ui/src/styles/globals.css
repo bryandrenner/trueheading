@@ -1,10 +1,13 @@
 /*
- * The design tokens, as CSS custom properties, which Tailwind's utilities use through
- * `@theme`, such as `bg-primary`. A GUI imports this once, from its own stylesheet, so
- * that restyling the product means changing these, rather than its components. The
- * tokens are shadcn/ui's names, so that a component from its registry fits as it is.
+ * The contract between the components and the skin: which design tokens exist, and the
+ * Tailwind utilities that use them through `@theme`, such as `bg-primary`. The tokens
+ * are shadcn/ui's names, so that a component from its registry fits as it is. Their
+ * values are the skin, in `theme.css`, so that restyling the product means replacing
+ * that file, rather than changing this one or the components. A GUI imports this once,
+ * from its own stylesheet.
  */
 @import 'tailwindcss';
+@import './theme.css';
 
 /* Tailwind scans only the importing app's own files, unless told otherwise. */
 @source '../components';
@@ -27,39 +30,6 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-}
-
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  /* The brand's green. Dark enough that the button's text passes WCAG AA on its 80% hover. */
-  --primary: oklch(0.42 0.1 155);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  /* Darker than shadcn/ui's, whose text on its own tint falls short of WCAG AA. */
-  --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.12 155);
-  --radius: 0.625rem;
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --primary: oklch(0.78 0.13 155);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.12 155);
 }
 
 @layer base {
