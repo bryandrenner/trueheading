@@ -8,7 +8,8 @@ const LABELS = {
   skipToContent: 'Skip to content',
   navigation: 'Main',
   showNavigation: 'Show navigation',
-  hideNavigation: 'Hide navigation',
+  collapseNavigation: 'Collapse navigation',
+  expandNavigation: 'Expand navigation',
   closeNavigation: 'Close navigation',
 }
 
@@ -21,14 +22,17 @@ const meta = {
     brand: <BrandLink href="#home">B2C Starter</BrandLink>,
     nav: (
       <AppNav>
-        <AppNavLink href="#home" aria-current="page">
-          <HomeIcon />
-          Home
-        </AppNavLink>
-        <AppNavLink href="#items">
-          <BusinessItemsIcon />
-          Business items
-        </AppNavLink>
+        <AppNavLink
+          href="#home"
+          aria-current="page"
+          icon={<HomeIcon />}
+          label="Home"
+        />
+        <AppNavLink
+          href="#items"
+          icon={<BusinessItemsIcon />}
+          label="Business items"
+        />
       </AppNav>
     ),
     userMenu: <Button variant="ghost">Ada</Button>,
@@ -41,7 +45,7 @@ const meta = {
   },
   // The navigation's choices last beyond the page, so each story starts afresh.
   beforeEach: () => {
-    window.localStorage.removeItem('appShell.sidebarHidden')
+    window.localStorage.removeItem('appShell.navigationCollapsed')
   },
 } satisfies Meta<typeof AppShell>
 
@@ -53,23 +57,71 @@ type Story = StoryObj<typeof meta>
 // is a sidebar. Storybook's viewport toolbar shows it narrow, as a sheet.
 export const Default: Story = {}
 
-export const HidingTheSidebar: Story = {
+export const CollapsingTheNavigation: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    const toggle = page.getByRole('button', { name: 'Hide navigation' })
+    const toggle = page.getByRole('button', { name: 'Collapse navigation' })
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(
-      page.getByRole('navigation', { name: 'Main' }),
-    ).toBeInTheDocument()
 
     await userEvent.click(toggle)
 
+    const nav = page.getByRole('navigation', { name: 'Main' })
     await expect(
-      page.queryByRole('navigation', { name: 'Main' }),
+      within(nav).getByRole('link', { name: 'Home' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await expect(
+      within(nav).getByRole('link', { name: 'Business items' }),
+    ).toBeInTheDocument()
+    await expect(within(nav).getByText('Home')).toHaveClass('sr-only')
+    const expand = page.getByRole('button', { name: 'Expand navigation' })
+    await expect(expand).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(expand)
+
+    await expect(within(nav).getByText('Home')).not.toHaveClass('sr-only')
+  },
+}
+
+// Each of the rail's links is named in a tooltip, on keyboard focus and on hover, which
+// stays shown, so that the accessibility checks cover it.
+export const NamingTheRailsLinks: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      page.getByRole('button', { name: 'Collapse navigation' }),
+    )
+
+    // From the toggle, past the product's name and the user's menu.
+    await userEvent.tab()
+    await userEvent.tab()
+    await userEvent.tab()
+    await expect(page.getByRole('link', { name: 'Home' })).toHaveFocus()
+    await expect(
+      await body.findByRole('tooltip', { name: 'Home' }),
+    ).toBeVisible()
+
+    // As a mouse moves, before it reaches the link, as the tooltip's story says.
+    await userEvent.hover(page.getByRole('main'))
+    await userEvent.hover(page.getByRole('link', { name: 'Business items' }))
+
+    await expect(
+      await body.findByRole('tooltip', { name: 'Business items' }),
+    ).toBeVisible()
+  },
+}
+
+// The expanded sidebar's links show their labels, so they need no tooltip.
+export const ExpandedWithoutTooltips: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+
+    await userEvent.hover(page.getByRole('main'))
+    await userEvent.hover(page.getByRole('link', { name: 'Business items' }))
+
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole('tooltip'),
     ).not.toBeInTheDocument()
-    await expect(
-      page.getByRole('button', { name: 'Show navigation' }),
-    ).toHaveAttribute('aria-expanded', 'false')
   },
 }
 

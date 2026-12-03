@@ -32,7 +32,7 @@ The web client takes the product's name from [product.ts](../../../apps/web-clie
 
 ## The app shell
 
-The web client's signed-in pages are framed by [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, and the navigation, as a sidebar on a wide screen, or a sheet on a narrow one. It's `ui`'s, so a skin restyles it through the tokens like any component. Its layout, such as the sidebar's width, is in its own classes, like a component's shape. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
+The web client's signed-in pages are framed by [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, and the navigation, as a sidebar on a wide screen, which the user can collapse to a rail of icons, each named by a tooltip, or a sheet on a narrow one. It's `ui`'s, so a skin restyles it through the tokens like any component. Its layout, such as the sidebar's and the rail's widths, is in its own classes, like a component's shape. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
 
 ## What a skin can't change
 

@@ -1,7 +1,9 @@
 import { cn } from 'cn'
 import {
+  createContext,
   type MouseEvent,
   type ReactNode,
+  useContext,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -12,12 +14,14 @@ import {
 import { IconButton } from './icon-button.tsx'
 import { NavigationIcon } from './icons.tsx'
 import { SheetContent, SheetHeader, SheetTitle } from './sheet.tsx'
+import { Tooltip, TooltipTrigger } from './tooltip.tsx'
 
 // The frame around a GUI's signed-in pages: a header with the product's name, a toggle
 // for the navigation, and the user's menu, and the navigation beside the page. On a wide
-// screen, the navigation is a sidebar that the toggle hides and shows, and that stays
-// as the user left it. On a narrow one, the toggle opens it in a sheet, from the start
-// edge, which closes once the user follows a link in it.
+// screen, the navigation is a sidebar that the toggle collapses to a rail of icons,
+// each named by a tooltip, and expands again, and that stays as the user left it. On a
+// narrow one, the toggle opens it in a sheet, from the start edge, which closes once
+// the user follows a link in it.
 //
 // It knows nothing of the GUI's router. A GUI passes its links already made, from
 // `AppNavLink` and `BrandLink` through its router's own link factory, such as TanStack
@@ -30,10 +34,12 @@ export interface AppShellLabels {
   skipToContent: string
   /** Names the navigation landmark, such as "Main", which a screen reader follows with "navigation". */
   navigation: string
-  /** The toggle's name while the navigation is hidden, such as "Show navigation". */
+  /** The toggle's name on a narrow screen, where it opens the sheet, such as "Show navigation". */
   showNavigation: string
-  /** The toggle's name while the navigation is shown, such as "Hide navigation". */
-  hideNavigation: string
+  /** The toggle's name on a wide screen, while the sidebar is expanded, such as "Collapse navigation". */
+  collapseNavigation: string
+  /** The toggle's name on a wide screen, while the sidebar is a rail, such as "Expand navigation". */
+  expandNavigation: string
   /** The sheet's close button's name, such as "Close navigation". */
   closeNavigation: string
 }
@@ -61,9 +67,8 @@ function AppShell({
   children: ReactNode
 }) {
   const wide = useSyncExternalStore(subscribeToWidth, isWide)
-  const [sidebarHidden, setSidebarHidden] = useState(readSidebarHidden)
+  const [collapsed, setCollapsed] = useState(readNavigationCollapsed)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const navigationShown = wide ? !sidebarHidden : sheetOpen
 
   return (
     <div
@@ -84,13 +89,17 @@ function AppShell({
         {nav === undefined ? null : (
           <IconButton
             aria-label={
-              navigationShown ? labels.hideNavigation : labels.showNavigation
+              wide
+                ? collapsed
+                  ? labels.expandNavigation
+                  : labels.collapseNavigation
+                : labels.showNavigation
             }
-            aria-expanded={navigationShown}
+            aria-expanded={wide ? !collapsed : sheetOpen}
             onPress={() => {
               if (wide) {
-                setSidebarHidden(!sidebarHidden)
-                writeSidebarHidden(!sidebarHidden)
+                setCollapsed(!collapsed)
+                writeNavigationCollapsed(!collapsed)
               } else {
                 setSheetOpen(true)
               }
@@ -103,13 +112,16 @@ function AppShell({
         <div className="ml-auto flex min-w-0 items-center">{userMenu}</div>
       </header>
       <div className="flex min-h-0 flex-1">
-        {nav !== undefined && wide && !sidebarHidden ? (
+        {nav !== undefined && wide ? (
           <nav
             aria-label={labels.navigation}
             data-slot="app-shell-sidebar"
-            className="sticky top-14 h-[calc(100svh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
+            className={cn(
+              'sticky top-14 h-[calc(100svh-3.5rem)] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground',
+              collapsed ? 'w-14' : 'w-60',
+            )}
           >
-            {nav}
+            <AppNavContext value={{ collapsed }}>{nav}</AppNavContext>
           </nav>
         ) : null}
         <div
@@ -170,24 +182,42 @@ function AppNav({
 }
 
 /**
- * A link in the navigation, with an icon from `icons.tsx` before its text. It's marked
- * as the current page by `aria-current="page"`, which a router's link sets, as TanStack
- * Router's does.
+ * A link in the navigation. It's marked as the current page by `aria-current="page"`,
+ * which a router's link sets, as TanStack Router's does.
+ *
+ * @param icon Its icon, from `icons.tsx`, before its label, or alone in the rail.
+ * @param label Its name. In the rail, it's hidden from sight, but still names the link
+ * for assistive technology, and shows in a tooltip.
  */
 function AppNavLink({
+  icon,
+  label,
   className,
   ...props
-}: Omit<LinkPrimitiveProps, 'className'> & { className?: string }) {
+}: Omit<LinkPrimitiveProps, 'className' | 'children'> & {
+  icon: ReactNode
+  label: string
+  className?: string
+}) {
+  const { collapsed } = useContext(AppNavContext)
+
   return (
     <li className="flex">
-      <LinkPrimitive
-        data-slot="app-nav-link"
-        className={cn(
-          "flex h-9 flex-1 items-center gap-2 rounded-md px-3 text-sm font-medium text-sidebar-foreground outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-focus-visible:ring-3 data-focus-visible:ring-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-          className,
-        )}
-        {...props}
-      />
+      <TooltipTrigger isDisabled={!collapsed}>
+        <LinkPrimitive
+          data-slot="app-nav-link"
+          className={cn(
+            "flex h-9 flex-1 items-center gap-2 rounded-md text-sm font-medium text-sidebar-foreground outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-focus-visible:ring-3 data-focus-visible:ring-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+            collapsed ? 'justify-center' : 'px-3',
+            className,
+          )}
+          {...props}
+        >
+          {icon}
+          <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
+        </LinkPrimitive>
+        <Tooltip placement="end">{label}</Tooltip>
+      </TooltipTrigger>
     </li>
   )
 }
@@ -213,11 +243,16 @@ export { AppNav, AppNavLink, AppShell, BrandLink }
 
 const CONTENT_ID = 'app-shell-content'
 
+// Whether the navigation that a link is in is the rail. The sheet's never is.
+const AppNavContext = createContext({ collapsed: false })
+
 // Tailwind's `md` breakpoint, from which the navigation is a sidebar rather than a sheet.
 const WIDE_QUERY = '(min-width: 48rem)'
 
-// So that the user's choice of a hidden sidebar lasts beyond the page.
-const SIDEBAR_HIDDEN_KEY = 'appShell.sidebarHidden'
+// So that the user's choice of a collapsed sidebar lasts beyond the page. Its name
+// changed when the sidebar stopped hiding, so a browser that had hidden it sees it
+// expanded once.
+const NAVIGATION_COLLAPSED_KEY = 'appShell.navigationCollapsed'
 
 function subscribeToWidth(onChange: () => void) {
   const query = window.matchMedia(WIDE_QUERY)
@@ -240,22 +275,22 @@ function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
 
 // A browser can refuse storage, such as for a site whose data the user blocks. The
 // choice then lasts only as long as the page.
-function readSidebarHidden() {
+function readNavigationCollapsed() {
   try {
-    return window.localStorage.getItem(SIDEBAR_HIDDEN_KEY) === 'true'
+    return window.localStorage.getItem(NAVIGATION_COLLAPSED_KEY) === 'true'
   } catch {
     return false
   }
 }
 
-function writeSidebarHidden(hidden: boolean) {
+function writeNavigationCollapsed(collapsed: boolean) {
   try {
-    if (hidden) {
-      window.localStorage.setItem(SIDEBAR_HIDDEN_KEY, 'true')
+    if (collapsed) {
+      window.localStorage.setItem(NAVIGATION_COLLAPSED_KEY, 'true')
     } else {
-      window.localStorage.removeItem(SIDEBAR_HIDDEN_KEY)
+      window.localStorage.removeItem(NAVIGATION_COLLAPSED_KEY)
     }
   } catch {
-    // As `readSidebarHidden` says.
+    // As `readNavigationCollapsed` says.
   }
 }

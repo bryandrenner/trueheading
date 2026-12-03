@@ -51,9 +51,13 @@ export function WebClientShell({
           id: 'shell.showNavigation',
           defaultMessage: 'Show navigation',
         }),
-        hideNavigation: intl.formatMessage({
-          id: 'shell.hideNavigation',
-          defaultMessage: 'Hide navigation',
+        collapseNavigation: intl.formatMessage({
+          id: 'shell.collapseNavigation',
+          defaultMessage: 'Collapse navigation',
+        }),
+        expandNavigation: intl.formatMessage({
+          id: 'shell.expandNavigation',
+          defaultMessage: 'Expand navigation',
         }),
         closeNavigation: intl.formatMessage({
           id: 'shell.closeNavigation',
@@ -78,17 +82,20 @@ function Navigation() {
 
   return (
     <AppNav>
-      <RouterAppNavLink to="/" activeOptions={{ exact: true }}>
-        <HomeIcon />
-        {intl.formatMessage({ id: 'shell.home', defaultMessage: 'Home' })}
-      </RouterAppNavLink>
-      <RouterAppNavLink to="/business-items">
-        <BusinessItemsIcon />
-        {intl.formatMessage({
+      <RouterAppNavLink
+        to="/"
+        activeOptions={{ exact: true }}
+        icon={<HomeIcon />}
+        label={intl.formatMessage({ id: 'shell.home', defaultMessage: 'Home' })}
+      />
+      <RouterAppNavLink
+        to="/business-items"
+        icon={<BusinessItemsIcon />}
+        label={intl.formatMessage({
           id: 'businessItems.list.heading',
           defaultMessage: 'Business items',
         })}
-      </RouterAppNavLink>
+      />
     </AppNav>
   )
 }

@@ -39,27 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The app shell
 
-#### Story 46: Collapse the navigation to icons
-
-As a user, I want to shrink the navigation to its icons, rather than hide it, so that it takes little room, and stays one click away.
-
-Depends on no other story.
-
-Acceptance:
-
-- On a wide screen, the navigation's toggle, named "Collapse navigation" or "Expand navigation", collapses the side panel to a rail of icons, and expands it again.
-- Each icon in the rail shows its link's name in a tooltip, on hover and on keyboard focus, and each link keeps its accessible name.
-- The rail marks the current page's link, as the panel does.
-- The browser keeps the choice, and the navigation opens as the user left it.
-- On a phone, the toggle opens the navigation in a sheet, as it does now.
-
-Notes:
-
-- `ui` gains a tooltip, from the registry's `aria-vega` style, if it has one, or composing React Aria's `TooltipTrigger` and `Tooltip`, with a story. shadcn/ui's sidebar collapses to its icons in the same way.
-- `AppNavLink` takes its icon and its label apart, rather than as children, and learns from `AppShell`, through a context, whether the navigation is collapsed, so that it can hide its label from sight but not from screen readers, and show it in a tooltip.
-- [app-shell.tsx](../libs/ui/src/components/app-shell.tsx) keeps the choice under `appShell.sidebarHidden`. Rename it for what it now means. A browser that had hidden the panel sees it expanded once.
-- The app shell's story, and [web-client-shell.test.tsx](../apps/web-client-spa/test/web-client-shell.test.tsx), at a desktop's viewport, cover both states, and the [reskinning how-to](engineering/how-tos/reskinning.md#the-app-shell) describes the rail.
-
 #### Story 47: End each page with a footer
 
 As a user, I want each page to end with the product's copyright, and links to its terms, its privacy policy, and its homepage, so that I can find them from anywhere, as on other sites.
@@ -161,3 +140,7 @@ The business items pages moved to `/business-items`, with the new item's page an
 ### Story 45: Tidy the business items pages' links
 
 **Trash** is a text link, from `ui`'s new `Link`. An item's page no longer repeats **Add another business item** or **Business items**, and a trashed item's no longer has **Trash**. The new item's page, each item's page, while editing too, and the trash have a back link above their heading, "‹ Business items", or "‹ Trash" on a trashed item's page, and the one to the list brings it back as the user last sorted and filtered it in the tab, as does the new item's **Cancel**. The web client's router links are in one module, `router-links.ts`.
+
+### Story 46: Collapse the navigation to icons
+
+On a wide screen, the navigation's toggle, "Collapse navigation" or "Expand navigation", collapses the sidebar to a rail of icons, each named in a tooltip, from `ui`'s new `Tooltip`, and expands it again, and the browser keeps the choice, under `appShell.navigationCollapsed`. `AppNavLink` takes its `icon` and its `label` apart. A phone keeps the sheet.

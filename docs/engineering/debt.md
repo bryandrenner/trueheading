@@ -126,3 +126,17 @@ The web client takes it from [product.ts](../../apps/web-client-spa/src/product.
 The business items list and the trash link each row to its item with a `RouterLinkButton` whose variant is `link`, which underlines only on hover, while every other link to a page is now `ui`'s text link, `RouterLink`, which is always underlined, as story 45 made the pages' other links.
 
 - **Fix:** make them `RouterLink`s, and check that a row still reads well with its link underlined, when the tables next change, such as for subitems.
+
+## A rail link's tooltip repeats its name to screen readers
+
+React Aria's tooltip describes its trigger, through `aria-describedby`, while it's shown, and a keyboard's focus shows it at once. So a screen reader announces a rail link in the app shell's collapsed navigation by its name, then by its tooltip, which says the same, as shadcn/ui's sidebar does.
+
+- **Effect:** a little noise for screen reader users who collapse the navigation, with nothing missing.
+- **Fix:** if users of screen readers find it noisy, keep the tooltip from describing its trigger, such as by hiding it from assistive technology, and check that the link's name still comes from its hidden label.
+
+## A shown tooltip is outside every landmark
+
+React Aria puts a shown tooltip in a container at the end of the body, which axe's `region` rule, a best practice, reports as content outside every landmark. So the end-to-end journeys check a page with axe only while no tooltip is shown, and `ui`'s stories, whose checks leave out the `region` rule, as Storybook's do, cover the tooltip's own contrast and roles.
+
+- **Effect:** none for users, since the tooltip only repeats its trigger's name, and its trigger is in a landmark. A journey that checked a page with a tooltip shown would fail.
+- **Fix:** if a journey needs to, render tooltips into a container inside the page's landmarks, through React Aria's `UNSTABLE_PortalProvider`, or leave the `region` rule out of the check for tooltips' containers.
