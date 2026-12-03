@@ -21,6 +21,9 @@ const browser = (colorScheme: 'light' | 'dark' = 'light') => ({
   // Visual regression waits for the first real UI, so a failure's output says
   // enough for now.
   screenshotFailures: false,
+  // A desktop's, rather than Vitest's default phone's, so that the stories show what
+  // most users of a GUI see, such as the app shell's sidebar, rather than its sheet.
+  viewport: { width: 1280, height: 800 },
 })
 
 // Runs each story as a test, in a real browser, since color contrast and focus can't
