@@ -70,18 +70,19 @@ describe.skipIf(!canRunImage)('homepage image', () => {
     expect(await response.text()).toContain('--primary:')
   })
 
-  // A file of its own, from the site's own origin, since the Content Security Policy
-  // blocks inline scripts.
-  it('serves the colour-scheme script that the homepage names', async () => {
+  // The skin's files, from `libs/ui/public/`, from the site's own origin, since the
+  // Content Security Policy blocks inline scripts.
+  it.each([
+    ['/color-scheme.js', /^(text|application)\/javascript/],
+    ['/favicon.svg', /^image\/svg\+xml/],
+  ])('serves %s, which the homepage names', async (path, contentType) => {
     const html = await (await fetch(container.baseUrl)).text()
-    expect(html).toContain('<script src="/color-scheme.js"></script>')
+    expect(html).toContain(`"${path}"`)
 
-    const response = await fetch(new URL('/color-scheme.js', container.baseUrl))
+    const response = await fetch(new URL(path, container.baseUrl))
 
     expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toMatch(
-      /^(text|application)\/javascript/,
-    )
+    expect(response.headers.get('content-type')).toMatch(contentType)
   })
 
   it('answers an unknown path with a 404', async () => {

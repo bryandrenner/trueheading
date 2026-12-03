@@ -20,6 +20,7 @@ const { title } = Astro.props
   <head>
     <meta charset="utf-8" />
     <script is:inline src="/color-scheme.js"></script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title === undefined ? productName : `${title} · ${productName}`}</title>
   </head>

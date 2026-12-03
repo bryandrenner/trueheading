@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!--
+    A placeholder mark. Its colours are `theme.css`'s `--primary` and `--primary-foreground`,
+    in light and dark, as hex, since a favicon can't read the page's tokens.
+  -->
+  <style>
+    .tile { fill: #095c34; }
+    .dot { fill: #f9fbf9; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #6cd092; }
+      .dot { fill: #141915; }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7" />
+  <circle class="dot" cx="16" cy="16" r="7" />
+</svg>

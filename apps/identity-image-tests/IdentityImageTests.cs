@@ -46,19 +46,21 @@ public sealed partial class IdentityImageTests(IdentityContainerFixture identity
         }
     }
 
-    // Outside `/assets`, so a build without it would answer with the SPA's document, which
-    // the browser would refuse to run, and the page would ignore the OS's colour scheme.
-    [Fact]
-    public async Task ColorSchemeScript_IsServedAsJavaScript()
+    // The skin's files, from `libs/ui/public/`, outside `/assets`, so a build without one
+    // would answer with the SPA's document, which the browser would refuse to use.
+    [Theory]
+    [InlineData("/color-scheme.js", "text/javascript")]
+    [InlineData("/favicon.svg", "image/svg+xml")]
+    public async Task SkinFile_ThePageNames_IsServedAsItsType(string path, string mediaType)
     {
         using var client = identity.CreateHttpClient();
         var document = await client.GetStringAsync("/sign-in", CancellationToken);
-        Assert.Contains("""<script src="/color-scheme.js"></script>""", document);
+        Assert.Contains($"\"{path}\"", document);
 
-        using var response = await client.GetAsync("/color-scheme.js", CancellationToken);
+        using var response = await client.GetAsync(path, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
     }
 
     // In Production, rather than the relaxed policy that the Vite dev server needs.
