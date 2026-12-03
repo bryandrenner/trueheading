@@ -449,7 +449,7 @@ BusinessItem is a generic domain concept that demonstrates various types of vali
 - `[mvp]` a "name"
 - `[mvp]` "start" and "end" date-time properties
 - `[mvp]` a decimal "measure" property
-- `[mvp]` an integer "rank" property — unique within a team
+- `[mvp]` an integer "rank" property — unique among a team's finished items, outside the trash
 - `[mvp]` a "tier" — a selectable enum of "A", "B", and "C"
 - `[mvp]` a boolean "draft" flag
 - `[mvp]` an optional "notes" property
@@ -459,28 +459,42 @@ BusinessItem is a generic domain concept that demonstrates various types of vali
 **Validation rules:**
 
 - `[mvp]` All properties are required except notes and tags.
-- `[mvp]` "Draft" relaxes validation: drafts have the same validation rules except "required". Types, formats, uniqueness, and cross-field rules still apply.
+- `[mvp]` "Draft" relaxes validation: drafts have the same validation rules except "required" and uniqueness. Types, formats, and cross-field rules still apply, and uniqueness applies once a draft is finished.
 - `[mvp]` Cross-field rules (e.g., end vs start).
 - Tags: free-form, case-insensitive, with some generous but sane limits.
 - `[mvp]` Numeric types: enforcing integer vs decimal (measure is decimal; rank is integer).
-- `[mvp]` Rank already in use by another item: that's a validation error. Other items don't shift.
+- `[mvp]` Rank already in use by another finished item: that's a validation error. Other items don't shift.
 
 **Canonical ID:**
 
 - `[mvp]` Primarily user supplied.
 - Can be generated with extra opt-in, strongly discouraged.
-- `[mvp]` Primarily immutable.
-- Can be changed with extra opt-in, strongly discouraged.
-- `[mvp]` Unique within a team's scope.
+- `[mvp]` Immutable once its item is finished. A draft's can be changed, or left out.
+- A finished item's can be changed with extra opt-in, strongly discouraged.
+- `[mvp]` Unique among a team's finished items, outside the trash.
 
 Nothing internally should relationally key by canonical ID, but API operations and downstream analytics may use the canonical ID instead as an identifier.
+
+**Subitems:**
+
+A BusinessItem has zero or more subitems, each of which belongs to one BusinessItem. They demonstrate a child entity.
+
+- `[mvp-non-deferrable]` a generated database ID
+- `[mvp]` a "canonical ID", with the same rules as a BusinessItem's, but unique among its BusinessItem's finished subitems, outside the trash
+- `[mvp]` a "name", which can be changed
+- `[mvp]` a "month": a year and a month, unique among its BusinessItem's finished subitems, outside the trash
+- `[mvp]` a boolean "draft" flag, which relaxes validation as a BusinessItem's does
+- `[mvp]` created and updated by whom and when
+- `[mvp]` All properties are required, except in a draft.
+- `[mvp]` Their own trash, under their BusinessItem, with the same rules as a BusinessItem's.
+- `[mvp]` Trashing a BusinessItem leaves its subitems as they are, so that restoring it brings them all back. Purging a BusinessItem from the trash purges its subitems with it.
 
 Lifecycle and data movement:
 
 ##### Soft delete and archive
 
 - `[mvp]` Soft delete: a deleted item goes to a trash, can be restored, and is purged after a retention period. This demonstrates the same pattern the grace period for [user deletion](#user-lifecycle-and-deletion) needs.
-- `[mvp]` Canonical ID and rank stay reserved while an item is in the trash, so a restore can't conflict.
+- `[mvp]` The trash reserves nothing: another item may take a trashed item's canonical ID or rank. Restoring an item whose canonical ID or rank another finished item now has brings it back as a draft, to be fixed before it's finished.
 - Archive (hide by default; take extra steps to reveal).
 
 ##### Concurrency conflicts
@@ -490,7 +504,7 @@ Lifecycle and data movement:
 
 ##### Export
 
-- `[mvp]` BusinessItems are included in the self-serve personal data export (see [Data rights and privacy](#data-rights-and-privacy)).
+- `[mvp]` BusinessItems and their subitems are included in the self-serve personal data export (see [Data rights and privacy](#data-rights-and-privacy)).
 
 ### Apps
 
@@ -565,8 +579,8 @@ Notifications and announcements:
 
 BusinessItems:
 
-- `[mvp]` list, create, update, and delete BusinessItems (see [The BusinessItem exemplar](#the-businessitem-exemplar))
-- `[mvp]` a trash view, where deleted BusinessItems can be seen and restored (see [Soft delete and archive](#soft-delete-and-archive))
+- `[mvp]` list, create, update, and delete BusinessItems, and each one's subitems (see [The BusinessItem exemplar](#the-businessitem-exemplar))
+- `[mvp]` a trash view, where deleted BusinessItems and subitems can be seen and restored (see [Soft delete and archive](#soft-delete-and-archive))
 - `[mvp-seam]` on a concurrency conflict, the user sees where and when the item changed ("Changed on your phone at 3:42") — and, once shared teams exist, by whom ("Changed by X at Y") — with **Reload** (keeping their unsaved edits visible) or **Overwrite** (see [Concurrency conflicts](#concurrency-conflicts))
 
 Support:

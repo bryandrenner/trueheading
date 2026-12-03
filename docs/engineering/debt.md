@@ -89,13 +89,6 @@ When a save conflicts, **Overwrite** sends every field in the form, so a field t
 - **Effect:** only when a user chooses Overwrite. **Reload** keeps both, with the user's edits listed beside the newer version.
 - **Fix, if users trip over it:** send only the fields edited since the version the form was filled from, merged onto the newer version, as `editedFields` already finds them.
 
-## A race for a trashed item's canonical ID or rank says only that it's taken
-
-Saving an item first looks for another with its canonical ID or rank, and says `takenInTrash` when the one that has it is in the trash. When two saves race, the unique index decides, and its refusal doesn't say which row holds the value, so the API answers `taken`, as if the holder weren't in the trash.
-
-- **Effect:** rarely, a user is told that another item has the value, rather than that the trash does.
-- **Fix, if it matters:** after a unique index's refusal, look the holder up, as the first check does, before answering.
-
 ## A trashed BusinessItem doesn't say who deleted it
 
 Trashing an item records who, when, and on what device as its last change, in `updated_by`, `updated_at`, and `updated_device`, and sets `deleted_at`, but has no `deleted_by` of its own. While it's in the trash, its last change is the deletion, so the trash can say who deleted it, but restoring it replaces that.
@@ -115,12 +108,6 @@ The web client's user menu saves a choice of light, dark, or the OS's scheme in 
 The web client takes it from [product.ts](../../apps/web-client-spa/src/product.ts), but the identity SPA, the public website, and the sign-in email's sender name it themselves, as [reskinning](how-tos/reskinning.md#rename-the-product) lists.
 
 - **Fix, when a product renames it:** move the constant into a library that every GUI uses, such as `ui`, and have the email's sender default to it.
-
-## The not-found page has no app shell
-
-The router's not-found page is outside the `_signed-in` layout, so a signed-in user who opens a route that doesn't exist loses the header, the navigation, and their menu, though the page links home.
-
-- **Fix, if it matters:** add a catch-all route under `_signed-in` that shows the not-found page in the shell, which also sends a signed-out visitor to sign in first.
 
 ## The web client's component tests check contrast only in light
 

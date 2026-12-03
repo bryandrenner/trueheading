@@ -6,17 +6,37 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 - [The sequence](#the-sequence)
 - [Walking skeleton](#walking-skeleton)
 - [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
+- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
+- [Web client polish (local)](#web-client-polish-local)
   - [Goal](#goal)
   - [Outcomes](#outcomes)
   - [Decisions](#decisions)
   - [Out of scope](#out-of-scope)
   - [Done when](#done-when)
-- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
+- [Account settings (local)](#account-settings-local)
   - [Goal](#goal-1)
   - [Outcomes](#outcomes-1)
   - [Decisions](#decisions-1)
   - [Out of scope](#out-of-scope-1)
   - [Done when](#done-when-1)
+- [Drafts, the trash, and uniqueness (local)](#drafts-the-trash-and-uniqueness-local)
+  - [Goal](#goal-2)
+  - [Outcomes](#outcomes-2)
+  - [Decisions](#decisions-2)
+  - [Out of scope](#out-of-scope-2)
+  - [Done when](#done-when-2)
+- [Subitems (local)](#subitems-local)
+  - [Goal](#goal-3)
+  - [Outcomes](#outcomes-3)
+  - [Decisions](#decisions-3)
+  - [Out of scope](#out-of-scope-3)
+  - [Done when](#done-when-3)
+- [The local demo](#the-local-demo)
+  - [Goal](#goal-4)
+  - [Outcomes](#outcomes-4)
+  - [Decisions](#decisions-4)
+  - [Out of scope](#out-of-scope-4)
+  - [Done when](#done-when-4)
 - [Later epics](#later-epics)
   - [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)
   - [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
@@ -46,30 +66,37 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
-  - **Local first, then live.** The product's core, through [the BusinessItem exemplar](#the-businessitem-exemplar-local), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
-    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since from [story 29](upcoming-stories.md#29-call-the-api-as-the-signed-in-user) on, the API depends on the identity host.
+  - **Local first, then live.** The product's core, through [the local demo](#the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
+    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
 ## The sequence
 
 1. [Walking skeleton](#walking-skeleton) — done
-2. [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local) — immediate
-3. [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local) — immediate, ending with the local demo
-4. [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
-5. [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
-6. [Account security](#account-security)
-7. [Events, audit, and background work](#events-audit-and-background-work)
-8. [Staff console](#staff-console)
-9. [Feature flags, entitlements, and the billing seam](#feature-flags-entitlements-and-the-billing-seam)
-10. [Notifications](#notifications)
-11. [Personal API keys](#personal-api-keys)
-12. [Data export and account deletion](#data-export-and-account-deletion)
-13. [Public website and help center](#public-website-and-help-center)
-14. [Localization](#localization)
-15. [Consent and product analytics](#consent-and-product-analytics)
-16. [Production on AWS](#production-on-aws)
-17. [Launch readiness](#launch-readiness)
+2. [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local) — done
+3. [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local) — done
+4. [Web client polish (local)](#web-client-polish-local) — immediate
+5. [Account settings (local)](#account-settings-local) — immediate
+6. [Drafts, the trash, and uniqueness (local)](#drafts-the-trash-and-uniqueness-local) — immediate
+7. [Subitems (local)](#subitems-local) — immediate
+8. [The local demo](#the-local-demo) — immediate, ending with the demo
+9. [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
+10. [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
+11. [Account security](#account-security)
+12. [Events, audit, and background work](#events-audit-and-background-work)
+13. [Staff console](#staff-console)
+14. [Feature flags, entitlements, and the billing seam](#feature-flags-entitlements-and-the-billing-seam)
+15. [Notifications](#notifications)
+16. [Personal API keys](#personal-api-keys)
+17. [Data export and account deletion](#data-export-and-account-deletion)
+18. [Public website and help center](#public-website-and-help-center)
+19. [Localization](#localization)
+20. [Consent and product analytics](#consent-and-product-analytics)
+21. [Production on AWS](#production-on-aws)
+22. [Launch readiness](#launch-readiness)
 
-The first five are firm, and nothing that needs a cloud account comes before the fourth. From the sixth on, the order is a suggestion, limited only by the dependencies noted under each epic.
+The first ten are firm, and nothing that needs a cloud account comes before the ninth. From the eleventh on, the order is a suggestion, limited only by the dependencies noted under each epic.
+
+The immediate epics come quickest first, except that drafts, the trash, and uniqueness come before subitems, whose first migration follows its rules.
 
 ## Walking skeleton
 
@@ -83,127 +110,273 @@ The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](e
 
 ## Sign-up, sign-in, and tenancy (local)
 
-### Goal
+✅ Done: a person signs up at the locally running web client with an emailed link or code, joins, and lands on the landing view, which greets them by name. They get a user, a hidden personal team, and an owner membership, and every team's data is isolated twice: by the API's queries, and by the database.
 
-A person signs up at the locally running web client with an emailed link or code, gets a user, a hidden personal team, and an owner membership, and lands on an authenticated landing view. Every team's data is isolated twice: by the API's queries, and by the database. All of it runs under `mise start`; it goes live with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live).
+- The identity host proves an email with a link or a 6-digit code, which Mailpit receives, keeps identities in a database of its own, and issues OIDC tokens to the web client's BFF.
+- The BFF keeps the session in an HttpOnly cookie, which lasts until 14 days pass without use, and calls the API with the user's short-lived access token, refreshing it as it expires.
+- On first sign-in, the join step records a display name, an attestation of the minimum age, and acceptance of the current terms and privacy policy, and the API creates the user, their personal team, and their owner membership in one transaction.
+- Each product operation names a resource-shaped scope, which the one policy check decides, and each team-owned table has a named query filter and a row-level security policy.
+- The DB seeder seeds three demo users. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
 
-Why now:
-
-- Signup attestations, terms acceptance, and `team_id` are data-shaped one-way doors: they can't be backfilled for users and records written without them.
-- Every later epic needs a signed-in user, and most need a team.
-
-[Upcoming stories](upcoming-stories.md#sign-up-sign-in-and-tenancy-local) breaks the epic into stories.
-
-### Outcomes
-
-People signing up, locally, with their email delivered to Mailpit:
-
-- Continue with their email, and get an email with a link and a 6-digit code. Either one signs them in. The response is the same whether or not the email already has an account.
-- On first sign-in, give a display name, attest that they're at least the minimum age, and accept the current terms and privacy policy. Then land on the authenticated landing view, which greets them by name.
-- Stay signed in until 14 days pass without using the web client, and sign out.
-
-Contributing developers, human or agent:
-
-- Run the identity host and Mailpit under `mise start`, and sign in as a seeded demo user through Mailpit. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database from scratch.
-- Copy a working example of an authenticated operation, a permission decided by the one policy check, and a team-owned table, with tests that prove one team can't see another's data.
-- Run a Playwright test of the sign-up journey, with accessibility checks, and copy it.
-
-### Decisions
-
-Each story records the decisions it implements in the [technical spec](engineering/technical-spec.md) or the [vision](product/product-vision.md).
-
-- **Identity proves the email; the product provisions the user.** The identity host owns sign-in: proving the email, bot protection, disposable-email blocking, and OIDC. On first sign-in, the web client's join step collects the display name, the age attestation, and the terms acceptance, and the API then creates the user, their personal team, and their owner membership in one transaction, keyed by the OIDC `sub`.
-  - Why: the identity host stays the boundary for swapping in an external identity provider, and the same step asks again whenever the terms change.
-- **Identity's data has its own database,** on the same PostgreSQL server, with its own context in `libs/identity-store`, migrated by the same DB migrator. Product users refer to identities by `sub`, with no foreign key across the two. The product database holds no credentials.
-- **Identity's UI is React,** per the spec, built from `ui`, and served by the identity host as the BFF serves the web client's SPA.
-- **One flow for sign-up and sign-in.** A single "Continue with email" form, which responds the same way, and in the same time, whether or not the email is known.
-- **The email holds a link and a 6-digit code.** Each is single-use, expires after 15 minutes, and is superseded by a newer email. Wrong codes are limited. The link signs in the browser that opens it; the code signs in the browser where it's typed.
-- **The session slides over 14 days.** The BFF holds the tokens, and the browser holds only an HttpOnly cookie (see [Sessions](product/product-vision.md#sessions)). The API validates short-lived access tokens, which the BFF refreshes.
-- **Tenancy is enforced in this epic,** on teams and memberships, so that BusinessItem only applies the pattern: named query filters, plus row-level security set per transaction, against the API's own database role, `b2c_starter_api`.
-- **Team-independent tables have no `team_id` column.** A test fails for any table that has neither `team_id` nor a place on an explicit team-independent allowlist. This settles the vision's [open question](product/product-vision.md#core-entities).
-- **The team is implicit in API paths,** such as `/business-items`. A session acts in its selected team, which is the personal team until team switching exists. A personal API key will act in its membership's team.
-- **Email is sent from the request that triggers it,** until the worker takes it over with [events, audit, and background work](#events-audit-and-background-work).
-
-### Out of scope
-
-| Left out                                                                      | Arrives with                                                            |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Deploying the identity host and the web client, and sending email through SES | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
-| Bot protection and disposable-email blocking on the email form                | [Production on AWS](#production-on-aws)                                 |
-| MFA, Google sign-in, changing the verified email, and the new-device email    | [Account security](#account-security)                                   |
-| Account settings, starting with changing the display name                     | [Account security](#account-security)                                   |
-| Sending email through the outbox, and auditing signups                        | [Events, audit, and background work](#events-audit-and-background-work) |
-| Purging identities that never finished joining                                | [Events, audit, and background work](#events-audit-and-background-work) |
-| Hold and ban, and the message a held or banned user sees on sign-in           | [Staff console](#staff-console)                                         |
-| Per-user rate limits                                                          | [Personal API keys](#personal-api-keys)                                 |
-| The real terms and privacy policy                                             | [Public website and help center](#public-website-and-help-center)       |
-| Email copy in other languages                                                 | [Localization](#localization)                                           |
-| Shared teams, team switching, and invitations                                 | [After the MVP](#after-the-mvp)                                         |
-
-### Done when
-
-- After `mise start`, a person signs up at the web client with a new email, using either the link or the code from Mailpit, joins, and sees the landing view greet them by name. They sign out, sign in again, and aren't asked to join again.
-- Each signup has its age attestation and its terms and privacy acceptance recorded, with their versions.
-- The isolation tests pass: one team's user can't read another team's rows, even with the API's query filters turned off.
-- After `mise db-reset`, each demo user can sign in through Mailpit.
-- The Playwright test of the sign-up journey passes in `CI=true mise verify` and in CI.
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
 
 ## The BusinessItem exemplar (local)
 
+✅ Done: a signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase has its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
+
+- One domain type checks each field, for the API and the DB seeder alike, and each mistake is answered by its field, with a stable code, which the web client words. A draft skips the required-field rules.
+- The list sorts by any column, filters by tier, draft, and start date, and loads more through keyset cursors, keeping its view in the URL.
+- Each write records who, when, and on what device. A save over a newer version is refused, and the web client says where and when the item changed, with **Reload** and **Overwrite**.
+- Deleting moves an item to the trash, with **Undo**, and the trash restores it.
+- Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
+
+Its demo, and its recipe for adding an entity, moved to [the local demo](#the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+## Web client polish (local)
+
 ### Goal
 
-A signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase gains its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document.
+The web client's signed-in pages feel finished. Each action appears once, in the form that says what it does. The navigation collapses to its icons, rather than hiding. Every signed-in page ends with a standard footer. Business items live at `/business-items`, and each page below the list leads back to it. A form with unsaved edits asks before it's left. All of it is in the web client and `ui`, under `mise start`.
 
-Why now: every later business entity copies it, and it exercises tenancy, validation, concurrency, paging, and soft delete end to end, before more features depend on them.
+Why now:
 
-It ends with the local demo. From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the users' outcomes below. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws).
+- Each is a quick, visible fix to what a user sees on every visit.
+- The epics after it build on it. Subitems' pages nest under `/business-items`, and lead back the same way, and account settings and subitems reuse the unsaved-edits guard and the `ui` components that it adds.
 
-[Upcoming stories](upcoming-stories.md#the-businessitem-exemplar-local) breaks the epic into stories.
+[Upcoming stories](upcoming-stories.md#web-client-polish-local) breaks the epic into stories.
 
 ### Outcomes
 
 Users:
 
-- Add, view, edit, and delete BusinessItems, with each validation error shown by its field, and save a draft that skips the required-field rules.
-- List their BusinessItems, sorted by any column, filtered by tier, draft, and start date, and load more, with the view kept in the URL.
-- On saving over a newer version, see where and when the item changed, such as "Changed on iPhone · Safari at 3:42", and choose **Reload**, which keeps their unsaved edits visible, or **Overwrite**.
-- Find deleted items in the trash, and restore them.
+- See Home greet them, without a button that seems to do nothing, or links that the navigation already has.
+- Find business items at `/business-items`, and each of their pages other than an item's under `/business-items/~/`, such as `/business-items/~/new`.
+- Tell links from buttons: **Trash** is a link to a page, while a button changes something. Each page below the list links back to it, and none repeats the navigation.
+- Collapse the navigation to a rail of icons, each named by a tooltip, and find it as they left it.
+- Find a footer on every signed-in page, with the copyright, and links to the terms, the privacy policy, and the product's homepage.
+- Be asked before leaving a form with unsaved edits.
+
+Contributing developers, human or agent:
+
+- Copy `ui`'s new tooltip, text link, and confirmation dialog, each with a story.
+- Guard a form against losing unsaved edits with one hook.
+
+### Decisions
+
+- **The greeting's refresh button goes.** It fetched `/internal/me` again, which answers the same until something changes the display name, so it showed nothing. The greeting itself still shows the round trip to the API.
+- **`~` is the control root of the web client's entity paths.** An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`, and each other page of its resource is under `~`, such as `/business-items/~/new` and `/business-items/~/trash`. Later epics put drafts and trashed items there by their database ID, such as `/business-items/~/drafts/{id}`, and subitems repeat the pattern under their business item's page.
+  - Why: a canonical ID starts with a letter or a digit, so it can never be `~`, and no canonical ID needs reserving for a page, as `new` and `trash` were. `~` is unreserved in URLs (RFC 3986), so it needs no encoding. GitLab's `/-/` does the same job, as in `/group/project/-/issues`.
+- **No redirect from `/items`.** Nothing is deployed, so no one outside a workstation has a link to it.
+- **Links go to pages, and buttons change things.** A secondary link to another page, such as **Trash**, is a text link. A page's main action stays button-styled, even when it opens a page, such as **Add a business item**.
+- **A back link names where it goes,** such as "‹ Business items", above the page's heading, and goes to the parent page, whichever way the user arrived, as a breadcrumb of one step does, rather than repeating the browser's back button. To the list, it brings back the sort and the filters that the user last chose in the tab. Subitems' pages will lead back to their business item the same way.
+- **The navigation collapses to a rail of icons** on a wide screen, with a tooltip for each, on hover and on keyboard focus, and keeps its sheet on a phone. The browser keeps the choice, as it does now.
+- **The footer** reads "© {year} {holder}", and links to the terms, the privacy policy, and the product's homepage. Its URLs come from the join status, `GET /internal/join`, which already names the terms' and the privacy policy's URLs, and which the join gate fetches around every page in the shell.
+  - Why: they differ by environment, so they come from settings at runtime, rather than from the SPA's build, which is the same in every environment. And the technical spec lets a caller who hasn't joined use only the operations that join, while the join step shows the footer too.
+- **One guard keeps unsaved edits,** inside the form. Leaving them within the web client asks in a dialog. Reloading, closing the tab, or signing out gets the browser's own prompt, whose words the browser decides. Saving never asks, and neither does **Cancel**, which says that it discards them.
+
+### Out of scope
+
+| Left out                                                                   | Arrives with                                                                                                            |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| A footer on the sign-in pages, the signed-out page, and the public website | [Public website and help center](#public-website-and-help-center)                                                       |
+| Keeping the navigation's state with the user, across browsers and devices  | The other user preferences, with [localization](#localization), as the colour scheme's [debt](engineering/debt.md) says |
+
+### Done when
+
+- After `mise start`, a demo user sees each of the users' outcomes above.
+- `ui`'s new components each have a story, which passes in light and in dark.
+- The end-to-end journeys use the new paths, and cover the collapsed navigation, the footer's links, the back link, and the unsaved-edits dialog.
+
+## Account settings (local)
+
+### Goal
+
+A signed-in user changes their display name and their verified email in account settings, at the locally running web client, and proves the new email with a link or a code, as signing in does, through Mailpit. It's brought forward from [account security](#account-security), which keeps MFA, Google sign-in, and the new-device email.
+
+Why now: the vision marks updating a user's details, and changing their verified email, `[mvp]` (see [Web client](product/product-vision.md#web-client)). Account settings already shows both, read-only, and neither needs a cloud service.
+
+Its stories are planned once web client polish is nearly done.
+
+### Outcomes
+
+Users:
+
+- Press the pencil beside their display name, change it in place, and save it, and see the greeting and their menu use it at once.
+- Press **Change** beside their email, give a new address on the identity host's page, and prove it with the link or the code from the email sent there. Then return to account settings, which says that their email is now the new address, and shows it.
+- Sign in with the new address afterwards, and no longer with the old one, which gets an email saying that the change was made.
+
+Contributing developers, human or agent:
+
+- Copy an operation that changes the signed-in user's own details.
+- Copy a flow that proves an address for an identity that's already signed in.
+
+### Decisions
+
+- **The display name is edited in place,** behind a pencil icon button, named "Edit display name", which turns it into a text field, with **Save** and **Cancel**, as an item's page edits in place. It keeps joining's rules, through `DisplayName`, and the unsaved-edits guard.
+- **The display name's last save wins.** `users` gets no `version`, and saving takes no `If-Match`, which the story records in the technical spec as an exception to its concurrency convention.
+  - Why: only its user changes it, so a stale tab can replace only their own name, which they see at once.
+- **Changing it needs a scope of its own,** for the user's own details, granted to viewers and up, since it changes the user, not the team's data.
+- **Changing the email is an action at the identity host,** as Keycloak's application-initiated actions are. **Change** goes to a new BFF endpoint, which starts an authorization request that asks the identity host for the change, through a parameter that the OpenID Connect handler's `OnRedirectToIdentityProvider` adds. The identity host turns to its change-email page before it signs the request in, in [OidcEndpoints](../apps/identity/OidcEndpoints.cs), then completes it without the parameter, so that it doesn't ask again. The callback replaces the session with fresh tokens, whose email comes from the identity store. If the identity host's own session has ended, the user proves their current email first.
+  - Why: the identity host owns the email, and stays replaceable by an external identity provider, and the session learns the new email at once. `/bff/sign-in` can't start it, since it returns at once for a browser that's already signed in.
+- **A token refresh updates the session's email,** so that the user's other sessions show the new address within an access token's lifetime. Today, a refresh keeps the cookie's first claims, though the new access token carries the new email.
+- **The new address is proven as a sign-in is:** an email with a link and a 6-digit code, each single-use, for 15 minutes, superseded by a newer email, with at most 5 wrong codes, under the same per-address and per-IP limits. The link's page asks the user to confirm, so that an email scanner can't use it up. Opened in another browser, it makes the change there, and says so, and the tab that asked continues to the web client once it sees the change made.
+- **Pending changes have a table of their own,** `pending_email_changes`, in the identity store, holding the identity's ID and the new address. Sharing `pending_sign_ins` would mix their limits, and each would supersede the other's emails.
+- **An address that another identity has is refused only once it's proven,** so that asking to change to it says nothing about whether it has an account.
+- **The identity store keeps the email as the username too,** so a change updates both, with their normalized forms, and the username's unique index decides a race for an address.
+- **The old address is told** of the change, by email.
+
+### Out of scope
+
+| Left out                                                                     | Arrives with                                                            |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| MFA, and asking for it to change the email                                   | [Account security](#account-security)                                   |
+| An undo link in the email to the old address                                 | [Account security](#account-security)                                   |
+| Sending these emails through the outbox, and purging expired pending changes | [Events, audit, and background work](#events-audit-and-background-work) |
+| Time zone and language                                                       | [Localization](#localization)                                           |
+
+### Done when
+
+- A demo user changes their display name, and sees it in the greeting and in their menu.
+- Through Mailpit, a demo user changes their email, with the link, in the same browser, in one case, and with the code in the other, signs out, and signs in with the new address, and the old address has its notice.
+- Changing to another demo user's email is refused, once it's proven.
+- The end-to-end journey covers both changes.
+
+## Drafts, the trash, and uniqueness (local)
+
+### Goal
+
+Drafts and the trash stop holding values that finished items need. Only a team's finished items outside the trash must have unique canonical IDs and ranks. Drafts and trashed items have addresses of their own, by their database ID, and drafts have their own list. A draft's canonical ID can change, or be left out, and restoring a trashed item whose values another item now has brings it back as a draft.
+
+Why now:
+
+- A trashed item keeps its canonical ID and rank until it's purged, and nothing purges the trash until the worker arrives, so today it holds them for good.
+- Subitems follow the same rules, so the rules settle before subitems' first migration.
+
+Its stories are planned once account settings is nearly done.
+
+### Outcomes
+
+Users:
+
+- Give a new or a finished item the canonical ID or the rank of one in the trash.
+- Save drafts that share a canonical ID or a rank with each other, or with a finished item, and change a draft's canonical ID, or leave it out. Finishing a draft checks that its canonical ID and its rank are unique, by field.
+- Find their drafts at `/business-items/~/drafts`, beside the trash, and only finished items in the list of business items.
+- Open each draft at `/business-items/~/drafts/{id}`, and each trashed item at `/business-items/~/trash/{id}`, however many share its canonical ID.
+- Restore a trashed item whose canonical ID or rank another item now has, by choosing to restore it as a draft.
+
+Contributing developers, human or agent:
+
+- Copy the pattern: unique indexes that cover only finished items outside the trash, and a restore that offers a draft when the item can't come back as it was.
+
+### Decisions
+
+- **Drafts and the trash hold nothing unique.** Each unique index on `business_items` becomes partial, `WHERE NOT is_draft AND deleted_at IS NULL`, so that the database still decides concurrent saves of finished items.
+- **One table holds drafts, finished items, and the trash,** as now, rather than a table for each.
+  - Why: a subitem keeps one foreign key to its business item, whatever its state, so finishing, trashing, and restoring move no rows. WordPress keeps drafts, published posts, and trashed posts in one table too, and needs unique slugs only among published posts.
+- **Addresses:** a finished item is at `/business-items/{canonicalId}`, a draft at `/business-items/~/drafts/{id}`, and a trashed item at `/business-items/~/trash/{id}`, by its database ID. Finishing a draft, or turning a finished item back into one, moves its page to its new address. The web client finds a draft or a trashed item by its ID, through `getBusinessItem`, rather than looking its canonical ID up in the list, then in the trash. The API's paths don't change, since they already name an item by its ID.
+- **A draft's canonical ID is optional, and can change,** while a finished item's can't. A draft's page no longer needs it, so the vision's rule that a draft skips what's required covers it too. `updateBusinessItem` takes `canonicalId` for an item that's a draft before the update, so that finishing a draft can set it.
+- **An item is restored as it was, or as a draft.** `restoreBusinessItem` refuses a finished item whose canonical ID or rank a finished item outside the trash now has, with a `409` problem, such as `restoreConflict`, naming each field, and restores it as a draft when asked to, such as with `asDraft`. The same item comes back, with its ID and its history, and, once they exist, its subitems. A trashed draft always comes back as it was. WordPress, since 5.6, restores every trashed post as a draft.
+- **`takenInTrash` retires,** since the trash holds nothing that another item can take, and with it the race that the debt list recorded. This reverses `CONTRIBUTING.md`'s convention that an entity in the trash keeps its unique values, and the comment on the indexes in [ProductDbContext](../libs/database/ProductDbContext.cs), which its stories update.
+- **Drafts get their own list,** which sorts and pages as the trash does, and the list of business items loses its draft filter.
+- **The demo data** gains a draft that shares a finished item's canonical ID, and a trashed item whose rank a finished item now has, so that a demo can restore it as a draft.
+
+### Out of scope
+
+| Left out                                                 | Arrives with                                                            |
+| -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Purging the trash, and its retention setting             | [Events, audit, and background work](#events-audit-and-background-work) |
+| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged     |
+
+### Done when
+
+- A demo user gives a new item a trashed item's canonical ID, saves two drafts with the same canonical ID, changes one's and finishes it, and restores a trashed item whose rank is taken, as a draft.
+- A database test shows the partial index deciding two saves that finish drafts with the same canonical ID at once.
+- The end-to-end journey covers each of the above.
+
+## Subitems (local)
+
+### Goal
+
+A user manages each business item's subitems on its page, at the locally running web client, and the codebase gains its example of a child entity, which belongs to one business item (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations join BusinessItem's in the `public` document.
+
+Why now: a second entity, and the first child entity, tries the exemplar's patterns before [the recipe](#the-local-demo) writes them down, and shows what two entities repeat.
+
+Its stories are planned once drafts, the trash, and uniqueness is nearly done.
+
+### Outcomes
+
+Users:
+
+- See a business item's subitems on its page, by month, and add, edit, save as a draft, trash, and restore them, with each validation error by its field.
+- Open a subitem at `/business-items/{canonicalId}/subitems/{subitemCanonicalId}`, with a link back to its business item, and find a business item's subitem drafts and trash at `…/subitems/~/drafts` and `…/subitems/~/trash`.
+- Give each finished subitem a month that no other finished subitem of its business item has, outside the trash, and restore a trashed subitem whose month another now has, as a draft.
+- Resolve an edit conflict on a subitem, as on a business item.
+- Trash a business item, and still see its subitems, unchanged and read-only, on its page in the trash, then restore it, and find them all back.
+
+Contributing developers, human or agent:
+
+- Copy a child entity's table, operations, pages, demo data, and tests.
+
+### Decisions
+
+- **A subitem has** a generated ID, a canonical ID, a name, which can change, a month, which is a year and a month, such as `2027-03`, as ISO 8601 writes it, a draft flag, a version, who created and last updated it, when, and on what device, and when it was trashed. Its canonical ID, name, and month are required, except in a draft.
+- **Uniqueness follows drafts, the trash, and uniqueness:** a subitem's canonical ID and month are unique among its business item's finished subitems outside the trash. A canonical ID is unique within its business item, rather than its team, since its address is under its business item's.
+- **`subitems` is team-owned,** with row-level security. A composite foreign key, from `(team_id, business_item_id)` to `business_items (team_id, id)`, keeps each subitem in its business item's team, and needs a unique key on `business_items (team_id, id)`. It deletes a business item's subitems with it, through `ON DELETE CASCADE`, which a database test proves, until the worker's purge arrives.
+- **The API's paths** are `/business-items/{businessItemId}/subitems` and `/business-items/{businessItemId}/subitems/{id}`, each naming an entity by its ID, as the [technical spec](engineering/technical-spec.md#conventions-at-one-way-doors) says, with the scopes `subitems:read` and `subitems:write`. The BFF forwards them already, under `/api/business-items/`.
+- **The web client's paths** follow the `~` control root under the business item's page, whichever of its three addresses that is: `…/subitems/{canonicalId}`, `…/subitems/~/new`, `…/subitems/~/drafts` and `…/subitems/~/drafts/{id}`, and `…/subitems/~/trash` and `…/subitems/~/trash/{id}`, as in `/business-items/~/drafts/{id}/subitems/~/new`. `…/subitems` itself has no page, since the business item's page lists them.
+- **Trashing a business item leaves its subitems as they are.** While it's in the trash, its subitems can't be added, changed, trashed, or restored, and restoring it brings them back as they were.
+- **What the two entities repeat isn't abstracted yet** (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names it.
+- **The demo data** gives demo users' business items subitems, including a draft, one in the trash, one in the trash whose month another now has, and some under `hazel-crate`, which is itself in the trash.
+
+### Out of scope
+
+| Left out                                  | Arrives with                                                            |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| Purging subitems from the trash           | [Events, audit, and background work](#events-audit-and-background-work) |
+| Subitems in the personal data export      | [Data export and account deletion](#data-export-and-account-deletion)   |
+| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it                  |
+
+### Done when
+
+- A demo user adds, edits, drafts, trashes, and restores subitems, restores one whose month is taken as a draft, and trashes and restores a business item with its subitems.
+- The isolation tests cover `subitems`, and a database test shows that deleting a business item deletes its subitems.
+- The subitem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
+- The end-to-end journey covers subitems.
+
+## The local demo
+
+### Goal
+
+From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws). A recipe then lets a contributor add an entity of their own.
+
+Why last: the demo and the recipe cover what each epic before them changes, so each is proven once, rather than again after every epic.
+
+[Upcoming stories](upcoming-stories.md#the-local-demo) breaks the epic into stories.
+
+### Outcomes
 
 Contributing developers, human or agent:
 
 - Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise db-reset`.
-- Sign in as a demo user who already has BusinessItems, including drafts and trashed items.
-- Follow a recipe to add a business entity, including its demo data and its tests at each level.
+- Sign in as a demo user who already has business items, including drafts and trashed items, and subitems.
+- Follow a recipe to add a business entity, or a child of one, including its demo data and its tests at each level.
 
 ### Decisions
 
-- **Separate pages,** rather than dialogs: the list at `/items`, a new item at `/items/new`, an item at `/items/{canonicalId}`, and the trash at `/items/trash`. Each is linkable, and works on a phone.
-- **The list's GUI sorts, filters, and pages,** keeping each in the URL's search params, so that it exercises everything the API offers.
-- **Canonical IDs are slug-like:** 1 to 64 letters, digits, `.`, `_`, and `-`, starting with a letter or digit, except `new` and `trash`, in any case, which name the web client's pages. They're unique within a team, ignoring case, and can't be changed. Generated canonical IDs, and changing one, wait until after the MVP, as the vision leaves them untagged.
-- **Each write records a coarse device label,** such as "iPhone · Safari", with who wrote it and when, for the conflict message. It's derived from the request's `User-Agent`, and recorded from the first row, since it can't be backfilled.
+- **The walkthrough is in `CONTRIBUTING.md`,** beside the setup it follows. It says which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs.
+- **The recipe is a how-to in `docs/engineering/how-tos/`,** with BusinessItem as its example of an entity, and Subitem as its example of a child.
 
 ### Out of scope
 
-| Left out                                           | Arrives with                                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------------- |
-| Deploying BusinessItems                            | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)     |
-| oasdiff's check of the `public` document           | [Walking skeleton fast-follow](#walking-skeleton-fast-follow)           |
-| Purging the trash, and its retention setting       | [Events, audit, and background work](#events-audit-and-background-work) |
-| Business events and an audit entry for each change | [Events, audit, and background work](#events-audit-and-background-work) |
-| Idempotency keys, and per-user rate limits         | [Personal API keys](#personal-api-keys)                                 |
-| BusinessItems in the personal data export          | [Data export and account deletion](#data-export-and-account-deletion)   |
-| The API reference and its try-it console           | [Public website and help center](#public-website-and-help-center)       |
-| "By whom" in the conflict message                  | Shared teams, [after the MVP](#after-the-mvp)                           |
-| Tags and archive                                   | [After the MVP](#after-the-mvp)                                         |
+| Left out                             | Arrives with                                                        |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| Deploying what the local epics built | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) |
 
 ### Done when
 
-- A demo user adds, lists, edits, deletes, and restores BusinessItems at the locally started web client, and meets every `[mvp]` validation rule in the vision as an error by its field.
-- Two browsers editing the same item produce the conflict message, and both of its choices work.
-- The BusinessItem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
-- The Playwright journey covers BusinessItems, and passes in `CI=true mise verify` and in CI.
-- Someone who didn't write `CONTRIBUTING.md` follows it from a fresh clone, on a clean workstation, to the demo.
+- Someone who didn't write `CONTRIBUTING.md` follows it from a fresh clone, on a clean workstation, to the demo, and shows each of the local epics' user outcomes.
 - Someone who didn't write the recipe adds a throwaway entity by following it.
+- The Playwright journeys pass in `CI=true mise verify`.
 
 ## Later epics
 
@@ -211,7 +384,7 @@ Sketches only. Each will be planned in detail when it's next.
 
 ### Sign-up and BusinessItems (live)
 
-People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale. Since no one outside the tailnet can reach it, abuse protection waits for `prod`. Everything the two local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
+People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale. Since no one outside the tailnet can reach it, abuse protection waits for `prod`. Everything the local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
 
 Plan it in detail from the external repository's interface: how it takes images, configuration, secrets, and databases, how hosts are reached and where TLS ends, and what it offers for email and telemetry.
 
@@ -237,7 +410,7 @@ Plan it in detail from the external repository's interface: how it takes images,
 - `[question]` How the smoke test receives its email in `dev`. Candidates: Mailpit, reachable only over the tailnet, in place of real email, as `mise start` does; a dedicated test mailbox; or receiving mail for a test subdomain.
 - `[question]` Whether `dev` seeds demo data. Tenancy hides it from everyone but the demo users, so showing it to visitors would mean publishing a demo user's sign-in.
 
-Depends on both local epics.
+Depends on the local epics.
 
 ### Walking skeleton fast-follow
 
@@ -255,10 +428,9 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
 
 The `[mvp-non-deferrable]` sign-in protections, plus social login (see [Sign-in methods](product/product-vision.md#sign-in-methods) and [User-owned identity](product/product-vision.md#user-owned-identity)).
 
-- Account settings, starting with changing the display name. The web client's [account settings page](../apps/web-client-spa/src/pages/account-settings-page.tsx), at `/account`, already shows it, and the email, read-only.
-- MFA with recovery codes, and the rule that email alone can't recover an MFA-enrolled user.
+- MFA with recovery codes, and the rule that email alone can't recover an MFA-enrolled user. Once a user has MFA, changing their email, which [account settings](#account-settings-local) brings, asks for it too, as recovery does.
 - Google social login, linked to an existing user only after confirmation by email (and MFA, if enrolled).
-- Changing the verified email, and the new-device sign-in email.
+- The new-device sign-in email, and an undo link in the email that tells the old address of an email change.
 
 Comes before the staff console, which requires MFA.
 
@@ -266,8 +438,8 @@ Comes before the staff console, which requires MFA.
 
 The shared event stream and the worker (see [Events, audit, and notifications](product/product-vision.md#events-audit-and-notifications)).
 
-- An outbox written in the same transaction as each change, and an immutable audit table.
-- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the BusinessItem trash, identities that never finished joining, the identity host's pending sign-ins once they've expired, since each holds an email that may belong to no identity, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
+- An outbox written in the same transaction as each change, and an immutable audit table, with an entry for each signup, and each change to a business item or a subitem.
+- The worker: outbox dispatch, email sending, and purges after retention periods, starting with the trash of business items and of subitems, where purging a business item takes its subitems with it, identities that never finished joining, the identity host's pending sign-ins and pending email changes once they've expired, since each holds an email that may belong to no identity, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
 - Business events exported as metrics.
 
 ### Staff console

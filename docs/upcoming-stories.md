@@ -1,18 +1,20 @@
 # Upcoming stories
 
-The stories that deliver the immediate epics, in the order they should land: [sign-up, sign-in, and tenancy](upcoming-epics.md#sign-up-sign-in-and-tenancy-local), then [the BusinessItem exemplar](upcoming-epics.md#the-businessitem-exemplar-local), both on a workstation, under `mise start`. They reach a demo of the product's core with [story 41](#41-prove-the-local-demo-from-a-fresh-clone). The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
+The stories that deliver the immediate epics, in the order they should land, all on a workstation, under `mise start`: [web client polish](upcoming-epics.md#web-client-polish-local), [account settings](upcoming-epics.md#account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local), [subitems](upcoming-epics.md#subitems-local), and [the local demo](upcoming-epics.md#the-local-demo), which [story 41](#41-prove-the-local-demo-from-a-fresh-clone) proves. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
+
+So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done.
 
 - [How to read this document](#how-to-read-this-document)
 - [Every story](#every-story)
 - [The sequence](#the-sequence)
-- [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
-- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
+- [Web client polish (local)](#web-client-polish-local)
+- [The local demo](#the-local-demo)
 
 ## How to read this document
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
-- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and, from [story 27](#27-sign-in-to-the-web-client) on, users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
-- Stories are grouped by epic, and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, the end-to-end test ([story 28](#28-test-the-sign-in-journey-end-to-end)) doesn't hold up calling the API as the signed-in user (story 29).
+- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
+- Stories are grouped by epic, and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
 - The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that summarizes what landed. When an epic is done, remove its stories, and add the next epic's.
 
@@ -29,135 +31,166 @@ Besides its own acceptance scenarios, each story:
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `mise start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true mise verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
 - Adds a new migration, rather than changing one that has landed on `main`, since contributors' databases already have it.
 - Keeps secrets out of the repository. Under `mise start`, the AppHost generates any that a host needs, as it does each database role's password.
-
-From sign-up on, once the story that sets each one up has landed, each story also:
-
 - Words each piece of user-facing text as a FormatJS message, with a stable, dotted key and an English `defaultMessage`, and checks each new or changed screen with axe in its component tests.
-- Extends the end-to-end journey ([story 28](#28-test-the-sign-in-journey-end-to-end)) to cover what it adds for visitors or users.
-- Gives each new table a `team_id` and a row-level security policy, or a place on the team-independent allowlist ([story 32](#32-isolate-each-teams-data-in-the-database)).
-- Decides each new operation's access through the one policy check, and allows anonymous callers only where the operation says so ([story 31](#31-decide-every-permission-through-one-policy-check)).
-- Gives each new entity demo data ([story 34](#34-seed-demo-users)).
+- Extends the end-to-end journeys, in [apps/web-client-e2e](../apps/web-client-e2e), to cover what it adds for visitors or users.
+- Gives each new table in the product's database a `team_id` and a row-level security policy, or a place on the team-independent allowlist, `Tenancy.TeamIndependentTables`.
+- Decides each new operation's access through the one policy check, and allows anonymous callers only where the operation says so.
+- Gives each new entity demo data, in the DB seeder's `demo` data set.
+
+The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
 
 ## The sequence
 
-Sign-up, sign-in, and tenancy, locally:
+Web client polish, locally:
 
-| #   | Story                                                                                                                 | For                                | Depends on |
-| --- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------- |
-| 24  | ✅ Done: [Run the identity host locally](#24-run-the-identity-host-locally)                                           | Contributing developers            | —          |
-| 25  | ✅ Done: [Send email locally through Mailpit](#25-send-email-locally-through-mailpit)                                 | Contributing developers            | —          |
-| 26a | ✅ Done: [Serve the identity host's sign-in UI](#26a-serve-the-identity-hosts-sign-in-ui)                             | Contributing developers            | 24         |
-| 26b | ✅ Done: [Prove an email with a link or a code](#26b-prove-an-email-with-a-link-or-a-code)                            | Visitors                           | 25, 26a    |
-| 27  | ✅ Done: [Sign in to the web client](#27-sign-in-to-the-web-client)                                                   | Visitors                           | 26b        |
-| 28  | ✅ Done: [Test the sign-in journey end to end](#28-test-the-sign-in-journey-end-to-end)                               | Contributing developers            | 27         |
-| 29  | ✅ Done: [Call the API as the signed-in user](#29-call-the-api-as-the-signed-in-user)                                 | Users                              | 27         |
-| 30  | ✅ Done: [Join with a name, an age attestation, and the terms](#30-join-with-a-name-an-age-attestation-and-the-terms) | Visitors                           | 29         |
-| 31  | ✅ Done: [Decide every permission through one policy check](#31-decide-every-permission-through-one-policy-check)     | Contributing developers            | 30         |
-| 32  | ✅ Done: [Isolate each team's data in the database](#32-isolate-each-teams-data-in-the-database)                      | Contributing developers, operators | 30         |
-| 34  | ✅ Done: [Seed demo users](#34-seed-demo-users)                                                                       | Contributing developers            | 30         |
+| #   | Story                                                                                                       | For   | Depends on |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----- | ---------- |
+| 43  | [Greet on Home, without what the navigation repeats](#43-greet-on-home-without-what-the-navigation-repeats) | Users | —          |
+| 44  | [Move business items to `/business-items`](#44-move-business-items-to-business-items)                       | Users | 43         |
+| 45  | [Tidy the business items pages' links](#45-tidy-the-business-items-pages-links)                             | Users | 44         |
+| 46  | [Collapse the navigation to icons](#46-collapse-the-navigation-to-icons)                                    | Users | —          |
+| 47  | [End each page with a footer](#47-end-each-page-with-a-footer)                                              | Users | 46         |
+| 48  | [Ask before leaving unsaved edits](#48-ask-before-leaving-unsaved-edits)                                    | Users | 45         |
 
-The BusinessItem exemplar, locally:
+[Account settings](upcoming-epics.md#account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local), and [subitems](upcoming-epics.md#subitems-local) each get their stories when they're next.
 
-| #   | Story                                                                                                                   | For                     | Depends on     |
-| --- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------- | -------------- |
-| 35  | ✅ Done: [Add a BusinessItem](#35-add-a-businessitem)                                                                   | Users                   | 31, 32, 34     |
-| 36  | ✅ Done: [Save a BusinessItem as a draft](#36-save-a-businessitem-as-a-draft)                                           | Users                   | 35             |
-| 37  | ✅ Done: [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
-| 38  | ✅ Done: [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
-| 39  | ✅ Done: [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                       | Users                   | 38             |
-| 40  | ✅ Done: [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                       | Users                   | 38             |
-| 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                                  | Contributing developers | 36, 37, 39, 40 |
-| 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity)                      | Contributing developers | 36, 37, 39, 40 |
+The local demo:
 
-Story 41 is the local demo, but the product can be shown before it: signing in once story 27 lands, signing up and joining once story 30 does, demo users once story 34 does, and BusinessItems a feature at a time from story 35 on.
+| #   | Story                                                                                              | For                     | Depends on                        |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------- |
+| 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)             | Contributing developers | Each story of the epics before it |
+| 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity) | Contributing developers | Each story of the epics before it |
 
-## Sign-up, sign-in, and tenancy (local)
+## Web client polish (local)
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
-### Identity and email
+### Pages and paths
 
-#### 24. Run the identity host locally
+#### 43. Greet on Home, without what the navigation repeats
 
-✅ Done: `mise start` runs the identity host, in [`apps/identity`](../apps/identity), on the service defaults, once the DB migrator has succeeded, connecting as `b2c_starter_identity`, and its `/health` covers its database. The identity database, `b2c_starter_identity`, has its context and migrations in [`libs/identity-store`](../libs/identity-store), renamed from the planned `libs/identity-database`, whose tests' Nx name would have clashed with the identity host's database tests'. The DB migrator creates it if it's missing, migrates it, and creates the identity host's role as it does the API's, through [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs). Each role can use only its own host's database. OpenIddict publishes discovery and the signing keys, and offers only the authorization code flow, with PKCE and only `S256`, and refresh tokens. OIDC clients are registered from `OidcClients__…` settings as the identity host starts, and the AppHost registers none yet. Outside Development, the identity host refuses to start without its signing and encryption certificates, from `OidcCertificates__…` settings. In `dev`, the DB migrator's task creates and migrates the identity database too, with the identity role's secret in [`infra/database`](../infra/database). The image is built, tested, and scanned in CI, but not rolled out. Its image tests found that a .NET host that fails at startup never exits as PID 1, which the API's image shares (see [debt](engineering/debt.md)).
+As a user, I want Home to greet me without a button that seems to do nothing, or links that the navigation already has, so that what's there means something.
 
-#### 25. Send email locally through Mailpit
+Acceptance:
 
-✅ Done: `mise start` runs Mailpit, and the Aspire dashboard links to its inbox. The [email library](../libs/email) sends email with MailKit, through `IEmailSender`, which `AddEmail` registers, with the SMTP server, its encryption, the sender, and a timeout from `Email__…` settings, validated at startup. Encryption requires STARTTLS unless set otherwise, so a host that sends to Mailpit, which offers no TLS, sets it to `None`. Each email is a Razor component deriving from `EmailTemplate<TModel>`, with its copy in a `.resx` beside it, rendered with `HtmlRenderer` inside `EmailLayout`, which declares its language and direction on the document and on the body's container, since some clients drop the `html` element. The template's `Subject` and `PlainText` are abstract, so leaving either out fails the build. If the server refuses the email, can't be reached, or doesn't answer within the timeout, the sender logs a warning with a stable `EventId`, and returns `EmailSendResult.NotSent`, holding a `503` problem whose `code` is `emailNotSent`. Its fast tests drive those failures with a stand-in server, on the loopback interface, and a fake clock. The SMTP tests, in [`libs/email-smtp-tests`](../libs/email-smtp-tests), send an email to Mailpit in a container, and read it back through its API, in a new `smtp-test` target that runs only in `CI=true mise verify`. No host sends email yet.
+- Home shows the product's name, and greets the user by their display name, for the part of the day, as it does now.
+- It has no **Refresh the greeting** button, and no **Business items** or **Add a business item** links.
+- When the greeting can't be loaded, Home says so, with **Try again**, as account settings does.
 
-### Sign-in
+Notes:
 
-#### 26a. Serve the identity host's sign-in UI
+- The button fetched `/internal/me` again, which answers the same until something changes the display name, and showed nothing while it did, so it seemed to do nothing. Its tests, in [landing-page.test.tsx](../apps/web-client-spa/test/landing-page.test.tsx), which recover from a failed load, move to **Try again**.
+- The end-to-end journeys that press Home's **Add a business item** after signing up, in [business-items.test.ts](../apps/web-client-e2e/src/business-items.test.ts), go through the navigation and the list's button instead.
 
-✅ Done: the identity host serves its sign-in UI, a React SPA in [`apps/identity-spa`](../apps/identity-spa), built from `ui`, with FormatJS messages and React Compiler on, through [`libs/spa-hosting`](../libs/spa-hosting), which a prerequisite change extracted from the web client's BFF. `mise start` runs its Vite dev server, which the identity host forwards to, hot reload included, and outside Development it serves the production build, with the same restrictive Content Security Policy as the web client. For now, `/sign-in` shows a placeholder. Every path outside the OIDC endpoints' goes to the UI, while an unknown path under `/connect/` or `/.well-known/` stays a `404`. In Development, only what comes from a Vite dev server gets a page's relaxed policy, so that each host's own endpoints keep the restrictive one. The image holds the UI's build, and is built, tested, and scanned in CI, but not rolled out.
+#### 44. Move business items to `/business-items`
 
-#### 26b. Prove an email with a link or a code
+As a user, I want the business items pages at paths named for them, with every page but an item's under `~`, such as `/business-items/~/new`, so that a link says what it opens, and no canonical ID is off limits because a page has it.
 
-✅ Done: at `/sign-in`, a visitor continues with their email, and Mailpit receives an email with a link and a 6-digit code, from [`EmailSignIn`](../apps/identity/SignIn/EmailSignIn.cs), through [`EmailSignInEndpoints`](../apps/identity/SignIn/EmailSignInEndpoints.cs), under `/api/sign-in/`, which take JSON only, so that no form on another site can call them. Each request is a row of [`pending_sign_ins`](../libs/identity-store/PendingSignIn.cs), with hashes of its secrets, and the response is the same whether or not the email has an identity, since the request never looks one up. The link, with its token in the URL's fragment, opens `/sign-in/link`, which signs in the browser that opened it once its owner confirms with "Sign in as …". The code signs in only the browser that asked, through an HttpOnly, `SameSite=Strict` cookie, by whose value the code's hash is keyed. Each works once, for 15 minutes, until a newer email supersedes it, and a code stops working after 5 wrong tries. One address is sent at most 10 emails a day, counted in the database, and one IP may ask for 20 an hour, in process, both set by `SignIn__…` options. An identity is created only once its email is proven, comparing emails after trimming and NFC normalization, ignoring case, which needs ICU, so the identity host moved to the chiseled `-extra` image, and refuses to start without it. Once proven, the browser is signed in with Identity's cookie, and goes to the `ReturnUrl` it came with, if local, or to a "You're signed in" page. Links point to `SignIn__PublicUrl`, never to a request's `Host`. The AppHost points the identity host at Mailpit. `ui` gained a text field, composing the registry's `aria-vega` `input` and `label` in React Aria's `TextField`. In the identity host's database tests, [`IdentityDatabaseFixture`](../apps/identity-database-tests/IdentityDatabaseFixture.cs) signs in as a visitor does, in place of `TestSignIn`.
+Acceptance:
 
-#### 27. Sign in to the web client
+- The pages move, and work as before:
+  - The list moves to `/business-items`.
+  - A new item moves to `/business-items/~/new`.
+  - The trash moves to `/business-items/~/trash`.
+  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
+- Every link, the navigation's included, the toast's **Open the trash**, and each move after saving or deleting, goes to the new paths.
+- `/items`, and every path under it, is not found, like any other unknown path.
+- A signed-in user sees the not-found page in the app shell, and a signed-out visitor goes to sign in first.
+- A user can give an item the canonical ID `new` or `trash`, and open it at `/business-items/new` or `/business-items/trash`.
 
-✅ Done: the web client's BFF signs in through the identity host, in [`UserSession`](../apps/web-client/UserSession.cs), with ASP.NET Core's OpenID Connect handler, as the confidential `web-client` client, which the AppHost registers at both of the BFF's endpoints, with a secret it generates. It keeps the tokens in its session cookie, encrypted by data protection, rather than in a server-side store, which would have needed a database for the BFF, and the cookie is HttpOnly, `Secure` outside Development, and `SameSite=Lax`, so that no script can read them, which a component test checks against [a stand-in identity host](../apps/web-client-tests/StandInIdentityProvider.cs). The session lasts until 14 days pass without use, and a request renews its cookie once it's an hour old. The SPA learns who's signed in from `/bff/user`, and each route under its `_signed-in` layout sends a signed-out browser to `/bff/sign-in`, and so to the identity host, which brings it back to the route. The SPA decides, since the BFF serves every route the same page, so the cross-host test follows a signed-out sign-in from the BFF to the identity host's request for an email. The landing view replaces the placeholder page, showing the email and the API's greeting, which story 29 replaces. Signing out goes to `/bff/sign-out`, naming the session's ID, so that another site can't sign anyone out, then to the identity host's new end-session endpoint, which signs its own session out only for an ID token of the identity that's signed in, and lands on `/signed-out`. A callback that fails, as when a sign-in link is opened in another browser, starts signing in again, once, then lands on `/signed-out?signInFailed=true`. The BFF's data protection keys aren't shared yet (see [debt](engineering/debt.md)).
+Notes:
 
-#### 28. Test the sign-in journey end to end
+- `~` can't be a canonical ID, which starts with a letter or a digit, so the reserved canonical IDs retire: `ReservedCanonicalIds` and its `reserved` code, in [BusinessItemContent.cs](../libs/database/BusinessItemContent.cs), `RESERVED_CANONICAL_IDS`, in [business-item-form.ts](../apps/web-client-spa/src/business-item-form.ts), their tests, and what `CONTRIBUTING.md` and the technical spec say of them.
+- Record the convention in the technical spec's [conventions at one-way doors](engineering/technical-spec.md#conventions-at-one-way-doors): an entity's page is named by its canonical ID, and every other page of its resource is under `~`. The links that users keep make it a one-way door.
+- Rename the four `_signed-in.items.*.tsx` routes, putting the new item's and the trash's under a `~` segment, and commit the regenerated `routeTree.gen.ts`. Check that TanStack Router's file-based routing, the Vite dev server, and the BFF's fallback to the SPA each pass `~` on as a plain segment. TanStack Router escapes a segment in brackets, if it needs to.
+- The paths appear in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), the SPA's pages, [business-item-trash.ts](../apps/web-client-spa/src/business-item-trash.ts), a comment in [business-item-query.ts](../apps/web-client-spa/src/business-item-query.ts), the component and end-to-end tests, `CONTRIBUTING.md`, and comments in `BusinessItemContent.cs`, `BusinessItemContentTests.cs`, and [BusinessItemEndpoints.cs](../apps/api/BusinessItems/BusinessItemEndpoints.cs). The BFF's and `spa-hosting`'s tests use `/items` only as an example of a SPA's path, so they can keep it.
+- The API's paths don't change. The BFF forwards only what's under `/api/`, so `/business-items` is the SPA's.
+- The not-found page moves into the shell through a catch-all route under `_signed-in`, which sends a signed-out visitor to sign in first, as each route under it does.
 
-✅ Done: [`apps/web-client-e2e`](../apps/web-client-e2e) holds Playwright tests, run by `npx nx e2e web-client`, in `CI=true mise verify`, and in CI. [`sign-in.test.ts`](../apps/web-client-e2e/src/sign-in.test.ts) opens the homepage, then the web client, continues with a new email, reads the email through Mailpit's API, and signs in with its link in one case, and its code in the other, checking each page with `@axe-core/playwright`, which skips the elements that React Aria leaves in its live region for 7 seconds after announcing, labelled by a button that may be gone. Playwright's `webServer` reuses the system that `mise start` is running, or starts the AppHost, and the AppHost now fixes the homepage's port, 4321, and Mailpit's, 8025, as it does the hosts'. Starting the AppHost through the Aspire CLI stops each other instance, including the cross-host tests', so the end-to-end tests run alone. CI now runs `mise repo-wire` first, as a workstation does, so that .NET trusts the HTTPS development certificate, since story 27's cross-host test of signing in failed in CI, with the BFF refusing the identity host's certificate. CI's job may take 25 minutes.
+#### 45. Tidy the business items pages' links
 
-#### 29. Call the API as the signed-in user
+As a user, I want each business items page to offer each action once, in the form that says what it does, and a way back to the list, so that I don't take a link for a button that deletes, or lose my place.
 
-✅ Done: the BFF forwards each call to the API with the user's access token, from the session's cookie, through [`ApiAccessToken`](../apps/web-client/ApiAccessToken.cs), in place of any `Authorization` header from the browser. The identity host's access tokens are now JWTs for the `api` audience, signed but not encrypted, and last five minutes, so once one is within 30 seconds of expiring, the BFF redeems the refresh token through its OIDC backchannel, and reissues the cookie with the new tokens. A refused refresh token ends the session, and the call goes on without a token, while an unreachable identity host gets a `502` problem, and keeps it. The API accepts only those tokens, through OpenIddict's validation and the identity host's discovery, in [`AccessTokens`](../apps/api/AccessTokens.cs), and answers other callers with a `401` problem. Every operation requires a signed-in caller, through `RequireAuthorization`, unless it's marked `AllowAnonymous`, as the service defaults' health endpoints now are, and a test fails for an operation that's neither, while a fallback policy covers every other path, so a signed-out caller gets a `401`, rather than a `404`, for a route that doesn't exist. `/internal/me`, in [`Callers`](../apps/api/Callers.cs), replaces the placeholder greeting, saying who's calling from their token, and the landing view greets them as it says, for the part of the day in the browser's time zone. The API's component tests sign their own access tokens, with [`TestTokens`](../apps/api-tests/TestTokens.cs), and the AppHost starts the API once the identity host is healthy, pointing it at the identity host's `https` endpoint.
+Acceptance:
 
-### Joining and tenancy
+- On the list, **Trash** is a text link, with its icon, rather than a button. **Add a business item** stays a button, as the page's main action.
+- An item's page has no **Add another business item** or **Business items** links, and a trashed item's page has no **Trash** button.
+- The new item's page, each item's page, while editing too, and the trash each have a back link above their heading: "‹ Business items", or "‹ Trash" on a trashed item's page. It goes there whichever way the user arrived.
+- The back link to the list brings it back as the user last sorted and filtered it in that tab.
+- The trash's **Business items** button gives way to its back link.
+- The new item's **Cancel** goes back to the list, rather than Home.
 
-#### 30. Join with a name, an age attestation, and the terms
+Notes:
 
-✅ Done: once signed in for the first time, the web client's join step, behind [`JoinGate`](../apps/web-client-spa/src/join-gate.tsx), asks for a display name, an attestation that the person is at least the minimum age, and acceptance of the terms and of the privacy policy, each linked, in a new tab, to the public website's placeholder `/terms` and `/privacy`, which show the versions in the API's `appsettings.json`, as `Join__…` settings, with the minimum age, 18. The API's [`JoinEndpoints`](../apps/api/Joining/JoinEndpoints.cs) answer `GET /internal/join` with what joining asks, and `POST /internal/join` creates the user, keyed by the OIDC `sub`, their personal team, and their owner membership, with the attestation and both acceptances, in one transaction, or answers a second time with the existing user, creating nothing. Without the attestation, it stores nothing. Accepting a version that's no longer current gets a `409` problem whose `code` is `legalDocumentsChanged`, and a newer version is accepted alone through `POST /internal/legal-acceptances`, keeping earlier acceptances. Until the user has joined and accepted the current versions, each product operation, through `RequireJoined`, answers with a `403` `joinRequired` problem, and a test fails for an operation that doesn't say whether it needs a joined caller. `/internal/me` adds the display name, which the landing view greets by. The tables are `users`, `teams`, `memberships`, and `legal_acceptances`, in [`libs/database`](../libs/database). Display names are trimmed and normalized to NFC, so the API moved to the chiseled `-extra` image, and refuses to start without ICU. The SPA's API client sends each call that changes state with the BFF's antiforgery token, asking for a new one, once, on an `invalidAntiforgeryToken` problem, and `ui` gained a checkbox, composing React Aria's `CheckboxField` and `CheckboxButton`, since the registry's draws its label inside its box. The API's database tests now migrate their database, and sign their own access tokens, as its component tests do. The end-to-end journey joins, signs out, and signs in again without joining, and opens both documents.
+- `ui` gains a text link, `Link`, composing React Aria's `Link`, styled as the join step's links are, with a story, and [icons.tsx](../libs/ui/src/components/icons.tsx) gains a back icon.
+- Each page makes its own `createLink(LinkButton)` today. Move it into one module, with the router's version of the text link beside it, and point `CONTRIBUTING.md`'s convention, which names [not-found-page.tsx](../apps/web-client-spa/src/pages/not-found-page.tsx) as the example, at it.
+- The editor renders its own `<main>`, in [business-item-editor.tsx](../apps/web-client-spa/src/business-item-editor.tsx), so it has its own back link.
+- The list's last search can be kept for the tab in `sessionStorage`, in the form that [business-item-list.ts](../apps/web-client-spa/src/business-item-list.ts) reads.
 
-#### 31. Decide every permission through one policy check
+### The app shell
 
-✅ Done: `RequireJoined`, now in [`ProductAccess`](../apps/api/Access/ProductAccess.cs), resolves the team that each product operation acts in, and the caller's membership in it, through [`Members`](../apps/api/Access/Members.cs), as the team of the user's first membership, which is their personal team until team switching exists, and gives both to the operation as `CurrentMember`, which replaces `CurrentUser`. Each product operation names its permission as a resource-shaped scope from [`ProductScopes`](../apps/api/Access/Scope.cs), each with the lowest role it's granted to, through `RequirePermission`, and a test fails for one that doesn't. The one policy check, [`PolicyCheck`](../apps/api/Access/PolicyCheck.cs), decides through ASP.NET Core's `IAuthorizationService`, with the membership as the resource, so that OpenFGA can join as another handler. A refusal gets a `403` problem whose `code` is `permissionDenied`, naming the scope in `permission`. [`TeamRoles`](../apps/api/Access/TeamRoles.cs) compares roles by explicit levels, rather than the enum's values. `/internal/me`, which needs `team:read`, granted to viewers, and joining's response add the team's ID and the caller's role. The API now writes each enum as a camelCase string, and its OpenAPI documents describe each as one.
+#### 46. Collapse the navigation to icons
 
-#### 32. Isolate each team's data in the database
+As a user, I want to shrink the navigation to its icons, rather than hide it, so that it takes little room, and stays one click away.
 
-✅ Done: each team's data is isolated twice. A team-owned entity implements [`ITeamOwned`](../libs/database/Tenancy.cs), with a non-null `team_id`, and [`ProductDbContext`](../libs/database/ProductDbContext.cs) gives each its named query filter, `team`, which limits each query to the team that the context acts in, or finds nothing with none, and a team is its own tenant, filtered by its own ID. Turning the filter off takes `IgnoreQueryFilters([Tenancy.TeamFilter])`. The [`IsolateTeams`](../libs/database/Migrations/20261117144806_IsolateTeams.cs) migration enables row-level security on `teams` and `memberships`, whose policies admit the API's role only to the rows of the team set for the transaction, through `acting_team_id()`, and memberships also to the user's own, in every team, through `acting_user_id()`, so that [`Members`](../apps/api/Access/Members.cs) can find the team before setting it. `ProductDbContext.ActAsync` sets both with `set_config(…, true)`, the parameterized `SET LOCAL`, and refuses to without a transaction, so `RequireJoined` runs each product operation in one, and joining runs in one too, acting in the new team to create it. Each insert takes `team_id` from the resolved team. The team-independent tables, such as `users`, have no `team_id`, and are listed, with why, in `Tenancy.TeamIndependentTables`, which settles the vision's open question. A model test fails for an entity that's neither team-owned nor listed, or a team-owned one without the filter, and a database test does the same for a table, or for a team-owned table without row-level security and a policy. [`ApiDatabaseFixture`](../apps/api-database-tests/ApiDatabaseFixture.cs) now connects the API as its own role, made by the DB migrator's [`DatabaseRole`](../apps/db-migrator/DatabaseRole.cs), and [`TeamIsolationTests`](../apps/api-database-tests/TeamIsolationTests.cs) show, with two teams, that the role sees only the set team's rows with the filters off, none with no team set or once the transaction ends, and can't write another team's.
+Acceptance:
 
-### Demo data
+- On a wide screen, the navigation's toggle, named "Collapse navigation" or "Expand navigation", collapses the side panel to a rail of icons, and expands it again.
+- Each icon in the rail shows its link's name in a tooltip, on hover and on keyboard focus, and each link keeps its accessible name.
+- The rail marks the current page's link, as the panel does.
+- The browser keeps the choice, and the navigation opens as the user left it.
+- On a phone, the toggle opens the navigation in a sheet, as it does now.
 
-#### 34. Seed demo users
+Notes:
 
-✅ Done: the DB seeder, in [`apps/db-seeder`](../apps/db-seeder), applies the data sets that `Seed__DataSets` names, each an [`IDataSet`](../apps/db-seeder/DataSets/IDataSet.cs), built with the domain's types, in one transaction for each database. Its `demo` set, [`DemoDataSet`](../apps/db-seeder/DataSets/DemoDataSet.cs), seeds three users at `example.test`, each with an identity whose email is proven, a personal team, an owner membership, an age attestation, and acceptances of the current terms and privacy policy, read from the API's `appsettings.json`, which the seeder's build copies beside it. Each record has a fixed UUIDv7, dated when the demo data is, and each acceptance is keyed by its version, so [`UpsertAsync`](../apps/db-seeder/Upserts.cs) writes only what differs, and a database test shows, by each row's `xmin`, that seeding again writes nothing. It refuses, naming `mise db-reset`, when another identity has a demo user's email. The AppHost runs it as the master user once the DB migrator finishes, and the identity host and the API wait for it. `mise db-seed` runs it again through the Aspire CLI, at the AppHost SDK's version, with `--apphost` and `--non-interactive`, without which the CLI waits for an answer, and waits for a run that started after it asked. `mise db-reset` deletes PostgreSQL's volume once `mise start` has stopped, then starts everything, which creates, migrates, and seeds the databases, rather than dropping them under running hosts, which cache, such as the identity host's OIDC clients. Both are in [`local-database.ts`](../tools/commands/src/local-database.ts). The end-to-end journey signs in as a demo user, and lands on the landing view without joining. `CONTRIBUTING.md` lists the demo users. It seeds only locally, and has no image.
+- `ui` gains a tooltip, from the registry's `aria-vega` style, if it has one, or composing React Aria's `TooltipTrigger` and `Tooltip`, with a story. shadcn/ui's sidebar collapses to its icons in the same way.
+- `AppNavLink` takes its icon and its label apart, rather than as children, and learns from `AppShell`, through a context, whether the navigation is collapsed, so that it can hide its label from sight but not from screen readers, and show it in a tooltip.
+- [app-shell.tsx](../libs/ui/src/components/app-shell.tsx) keeps the choice under `appShell.sidebarHidden`. Rename it for what it now means. A browser that had hidden the panel sees it expanded once.
+- The app shell's story, and [web-client-shell.test.tsx](../apps/web-client-spa/test/web-client-shell.test.tsx), at a desktop's viewport, cover both states, and the [reskinning how-to](engineering/how-tos/reskinning.md#the-app-shell) describes the rail.
 
-## The BusinessItem exemplar (local)
+#### 47. End each page with a footer
 
-The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stories, and each story keeps to the vision's [BusinessItem rules](product/product-vision.md#the-businessitem-exemplar).
+As a user, I want each page to end with the product's copyright, and links to its terms, its privacy policy, and its homepage, so that I can find them from anywhere, as on other sites.
 
-### Adding and finding
+Acceptance:
 
-#### 35. Add a BusinessItem
+- Every page in the app shell, the join step and the not-found page included, ends with a footer: "© {year} {holder}", and links to **Terms**, **Privacy**, and the product's homepage, which go to the public website that `mise start` runs.
+- The links open in a new tab, as the join step's do.
+- The year is the current one, in the browser's time zone.
+- On a short page, the footer sits at the bottom of the window.
+- The holder's name is set in one place, beside the product's name, in [product.ts](../apps/web-client-spa/src/product.ts).
 
-✅ Done: from the landing view, a user adds a BusinessItem at `/items/new`, in [`NewBusinessItemPage`](../apps/web-client-spa/src/pages/new-business-item-page.tsx), and sees it at `/items/{canonicalId}`. The `public` document gains `createBusinessItem`, `getBusinessItem`, and `listBusinessItems`, in [`BusinessItemEndpoints`](../apps/api/BusinessItems/BusinessItemEndpoints.cs), needing `business-items:write`, granted to members, and `business-items:read`, to viewers. A path names an item by its `id`, which settles the open question, so the web client finds the item at its route through the list's `canonicalId` filter, which ignores case, and is required until story 37. [`BusinessItemContent`](../libs/database/BusinessItemContent.cs) checks each field, for the API and the DB seeder alike, and each mistake is answered by its field, in a validation problem's `errors`, with a stable code for each in `errorCodes`, through [`FieldProblems`](../apps/api/FieldProblems.cs), which the web client words through FormatJS, as it does its Zod schema's, in [`business-item-form.ts`](../apps/web-client-spa/src/business-item-form.ts), as the user types. A canonical ID ignores case, through an ICU nondeterministic collation, `case_insensitive`, and `new` and `trash` are reserved, since they name the web client's pages. Unique indexes keep each canonical ID and rank to one item in a team, deciding concurrent saves, and a refused save names its field by its index. The measure is `numeric(18, 4)`, answered as text without trailing zeros, and the rank is a whole number from 1, taken as any JSON number, so that a fraction is its field's error, rather than an unreadable request. Each write records who, when, and a coarse device label from the `User-Agent`, through [`DeviceLabels`](../apps/api/BusinessItems/DeviceLabels.cs), which the BFF forwards. `business_items` has its row-level security policy, and check constraints on its tier and its period. The BFF now forwards each public resource's root, which `ApiForwarder` lists, besides `/api/internal/`, and `api-client` generates `public.gen.ts` too. `ui` gained a radio group, a date-time field, composing React Aria's `DateField`, and a multiline text field. Each demo user's team has four BusinessItems. The end-to-end journey adds an item, then is refused its canonical ID and rank for another, and opens a demo user's item.
+Notes:
 
-#### 36. Save a BusinessItem as a draft
+- The join status, from `GET /internal/join`, which already names the terms' and the privacy policy's URLs, gains the homepage's, from a new setting beside theirs in [JoinOptions](../apps/api/Joining/JoinOptions.cs), which the AppHost sets from the public website's endpoint, as it sets theirs, as does the API's `launchSettings.json`.
+- The footer reads the join gate's query, which is around every page in the shell, so no page makes a new call, and the component tests that count a page's calls still hold.
+- `ui`'s app shell gains a `footer`, which the web client fills, since `ui` knows nothing of the API.
+- The [reskinning how-to](engineering/how-tos/reskinning.md) lists the holder's name with what a product renames.
 
-✅ Done: at `/items/new`, a user checks **Save as a draft**, and saves an item with only its canonical ID, which a draft still needs, since it names the item's page, and can't be changed. [`BusinessItemContent`](../libs/database/BusinessItemContent.cs) leaves a draft's empty fields out, rather than requiring them, and checks what it has as it checks any item, so types, formats, uniqueness, and the end's rule still apply, and the web client's schema does the same, in [`business-item-form.ts`](../apps/web-client-spa/src/business-item-form.ts). Clearing the flag shows each empty field that's required at once. `createBusinessItem` takes `draft`, which is false when left out, and the API answers each field that a draft leaves out as `null`. The [`AddBusinessItemDrafts`](../libs/database/Migrations/20261202043527_AddBusinessItemDrafts.cs) migration adds `is_draft`, makes the other fields nullable, and adds `ck_business_items_complete`, which keeps every item that isn't a draft complete. Ranks are compared only when given, so drafts without one don't collide, as the unique index's nulls don't. An item's page names a draft "Draft", in text, beside its heading, which falls back to the canonical ID, and shows each field it leaves out as "Not set". A nullable enum no longer puts `null` among the values of its shared OpenAPI schema. Each demo user's team has two drafts, `elm-planter` and `fern-mister`. The end-to-end journey saves a draft, clears the flag to see the required fields, and opens a demo user's draft.
+### Forms
 
-#### 37. Find BusinessItems by sorting, filtering, and paging
+#### 48. Ask before leaving unsaved edits
 
-✅ Done: at `/items`, which the landing view links to, a user sorts their BusinessItems by any column, filters them by tier, draft, and a range of start dates, and loads more, in [`BusinessItemsPage`](../apps/web-client-spa/src/pages/business-items-page.tsx). The URL's search params keep the sort and the filters, as [`business-item-list.ts`](../apps/web-client-spa/src/business-item-list.ts) reads them, leaving out what it can't. Sorting by one column, then another, keeps the first to break ties, and the filters apply together, once the user says so. The dates are whole days, in the browser's time zone. `listBusinessItems` no longer requires its `canonicalId` filter, and gains `tier`, `draft`, `startFrom`, `startBefore`, `sort`, `limit`, and `cursor`, checked by [`BusinessItemListQuery`](../apps/api/BusinessItems/BusinessItemListQuery.cs), and answers `nextCursor`, as the [technical spec](engineering/technical-spec.md#conventions-at-one-way-doors) says. A page holds 25 items by default, and at most 100. [`BusinessItemCursor`](../apps/api/BusinessItems/BusinessItemCursor.cs) holds the last item's sorted values, rather than a position, so that adding items makes no page repeat or skip one, and a cursor from another sort or filter is refused, with the code `mismatched`. The [`AddBusinessItemSortIndexes`](../libs/database/Migrations/20261202161445_AddBusinessItemSortIndexes.cs) migration adds an index for each field that can be sorted by and didn't have one. `ui` gained a table, from the registry's `aria-vega` style. Each demo user's team now has 30 BusinessItems, so that the list has a second page. The end-to-end journey sorts, filters, and reloads the list, and loads more of a demo user's.
+As a user, I want to be asked before I leave a form with edits I haven't saved, so that a stray click doesn't lose them.
 
-### Changing and deleting
+Acceptance:
 
-#### 38. Edit a BusinessItem
+- With unsaved edits in the new item's form, or in an item's editor, following a link, the navigation, or a back link, or pressing the browser's back button, opens a dialog that asks whether to leave without saving. **Keep editing**, which has the focus, and which Escape chooses, stays, and **Leave** goes, discarding the edits.
+- Reloading, closing the tab, or signing out, with unsaved edits, gets the browser's own prompt, whose words the browser decides.
+- A form without edits never asks, and neither does saving, nor **Cancel**, which says that it discards them.
 
-✅ Done: at `/items/{canonicalId}`, a user presses **Edit**, changes any field but the canonical ID, in place, and saves, then sees the item again, in [`BusinessItemEditor`](../apps/web-client-spa/src/business-item-editor.tsx). It's the form that adds an item, extracted to [`BusinessItemForm`](../apps/web-client-spa/src/business-item-form-view.tsx), with the same validation, and it can set or clear the draft flag. It saves over only the version that editing started from, whatever has been fetched since, and a time that isn't edited is sent as it was. `updateBusinessItem`, `PUT /business-items/{id}`, in the `public` document, replaces every field but the canonical ID, which its body doesn't have. [`BusinessItem.Update`](../libs/database/BusinessItem.cs) increments the version, and records who, when, and the device's label, and the [`AddBusinessItemVersions`](../libs/database/Migrations/20261202170714_AddBusinessItemVersions.cs) migration adds `version`, which is EF's concurrency token, so that the database decides concurrent saves. Adding, reading, and updating an item carry its version as an `ETag`, through [`EntityVersions`](../apps/api/EntityVersions.cs), and each item has its `version` in its body, since the web client finds it through the list. A stale `If-Match` gets a `412`, and none, or `*`, gets a `428`, whose `code` is the new `preconditionRequired`. Until story 39, the web client says that the item changed, keeping what the user entered, and cancelling shows the newer version. The end-to-end journey edits a draft until it's finished.
+Notes:
 
-#### 39. Resolve an edit conflict
+- The guard is in [BusinessItemForm](../apps/web-client-spa/src/business-item-form-view.tsx), which compares its `values` with its `initialValues`, over every field, and starts again when the editor remounts it by its `key`.
+- It's one hook, such as `useUnsavedEditsGuard`, over TanStack Router's `useBlocker`, with `shouldBlockFn` and `withResolver`, so that account settings and subitems can reuse it.
+- Set `enableBeforeUnload` to whether there are edits. The router's `beforeunload` handler doesn't ask `shouldBlockFn`, so it would otherwise prompt for a form without any.
+- The move to the item after a save, in [new-business-item-page.tsx](../apps/web-client-spa/src/pages/new-business-item-page.tsx), and the new item's **Cancel**, which is a link, pass `ignoreBlocker`, since the form still holds its values when they run.
+- `ui` gains a confirmation dialog, whose role is `alertdialog`, composing React Aria's `ModalOverlay`, `Modal`, and `Dialog`, as its sheet does, or from the registry's `aria-vega` style, if it has one, with a story.
+- Signing out leaves through `leavePage`, which sets the browser's location, so the browser's prompt covers it.
 
-✅ Done: when a save is refused as stale, [`BusinessItemEditor`](../apps/web-client-spa/src/business-item-editor.tsx) fetches the newer version through `getBusinessItem`, and [`EditConflict`](../apps/web-client-spa/src/edit-conflict.tsx) says where and when it changed, such as "changed on iPhone · Safari at 3:42 PM", with the time alone when it was today, in the browser's time zone, and the date too otherwise. The message is an alert, and takes the focus. **Reload** fills the form from the newer version, which saving then names, and lists what the user entered in each field they edited, from `editedFields`, in [`UnsavedEdits`](../apps/web-client-spa/src/unsaved-edits.tsx), above the form. **Overwrite** saves what's in the form over the newer version, through the form's `saveWith` handle, so that a field the API refuses still shows by its field. When the newer version can't be fetched, the form says only that the item changed. The API didn't change, and "by whom" waits for shared teams. Overwriting replaces what only the other device changed (see [debt](engineering/debt.md)). The end-to-end journey signs in as the same user in a second browser context, with an iPhone's user agent, and resolves a conflict each way.
+## The local demo
 
-#### 40. Trash and restore a BusinessItem
-
-✅ Done: at `/items/{canonicalId}`, a user presses **Delete**, without being asked first, and goes to `/items`, with a toast, "Moved … to the trash.", whose **Undo** restores it, from React Aria's toast, which `ui` composes in [toast.tsx](../libs/ui/src/components/toast.tsx), since the registry's `aria-vega` style has none, and which the signed-in layout shows, so that a toast outlives its page. A toast with an action has no timeout. `/items/trash`, in [TrashPage](../apps/web-client-spa/src/pages/trash-page.tsx), which the list links to, lists the trash with the latest deleted first, and when each was deleted, and restores each item as it was, promising no purge date. A trashed item's page shows it as it is, with when it was deleted, and **Restore**, but no **Edit**, since the web client looks a canonical ID up in the trash when the list doesn't have it. `deleteBusinessItem`, `DELETE /business-items/{id}`, and `restoreBusinessItem`, `POST /business-items/{id}/restore`, are in the `public` document, and take `If-Match`, through [`BusinessItem.Trash` and `Restore`](../libs/database/BusinessItem.cs), each of which records who, when, and on what device, and increments the version, so that a stale editor's conflict names it. The [AddBusinessItemTrash](../libs/database/Migrations/20261203051732_AddBusinessItemTrash.cs) migration adds `deleted_at`, and an index that lists the trash. Updating or deleting a trashed item gets a `409` problem whose `code` is `inTrash`, and restoring one that isn't gets `notInTrash`, each checked before `If-Match`. The unique indexes still cover the trash, so a trashed item keeps its canonical ID and rank, and saving another with either is the field's new `takenInTrash` error. `listBusinessItems` leaves the trash out unless `trashed` is `true`, and sorts by `deletedAt` too. The list's filter is explicit, rather than a global query filter, which nearly every BusinessItem query would have to turn off. Each demo user's trash has `hazel-crate`, which holds rank 6, and `iris-vase`, a draft. The end-to-end journey deletes an item, undoes it, deletes it again, is refused its canonical ID and rank for another, and restores it from the trash, and the demo user's opens their trash.
+The epic's [decisions](upcoming-epics.md#decisions-4) apply to each of its stories.
 
 ### The demo and the recipe
 
@@ -168,8 +201,8 @@ As a contributing developer, I want to get from a fresh clone to a demo of the p
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the epic's [user outcomes](upcoming-epics.md#outcomes-1): adding, saving a draft, finding, editing, resolving a conflict, trashing, and restoring.
-- `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs.
+- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#outcomes) to [subitems](upcoming-epics.md#outcomes-3): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
+- `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
 - After a demo, `mise db-reset` returns the local system to its demo data.
 
 Notes:
@@ -178,14 +211,19 @@ Notes:
 
 #### 42. Write the recipe for adding a business entity
 
-As a contributing developer, human or agent, I want a recipe for adding a business entity, so that each entity after BusinessItem gets tenancy, validation, concurrency, paging, soft delete, demo data, and tests right the first time.
+As a contributing developer, human or agent, I want a recipe for adding a business entity, or a child of one, so that each entity after BusinessItem and Subitem gets tenancy, validation, concurrency, paging, drafts, the trash, demo data, and tests right the first time.
 
 Acceptance:
 
-- A how-to in `docs/engineering/how-tos/` walks through each layer, pointing to BusinessItem's code as the example: the domain type, the table and its migration, the operations and their OpenAPI document, `api-client`, the web client's pages and their link in the app shell's navigation, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), the demo data, and the tests at each level.
+- A how-to in `docs/engineering/how-tos/` walks through each layer, pointing to BusinessItem's code as its example of an entity, and Subitem's as its example of a child:
+  - The domain type.
+  - The table and its migration, with its partial unique indexes, and, for a child, its composite foreign key and its cascade.
+  - The operations and their OpenAPI document, and `api-client`.
+  - The web client's pages, their paths under the `~` control root, and their link in the app shell's navigation, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx).
+  - The demo data, and the tests at each level.
 - [`AGENTS.md`](../AGENTS.md) points to it.
 - Someone who didn't write it follows it to add a throwaway entity, on a branch that's never merged, and every gap they find is fixed.
 
 Notes:
 
-- With one entity, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe says which repetitions to watch for.
+- With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
