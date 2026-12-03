@@ -1,4 +1,4 @@
-import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { Button } from '@bryandrenner/ui/components/button'
 import { RestoreIcon } from '@bryandrenner/ui/components/icons'
 import {
   Table,
@@ -9,16 +9,14 @@ import {
   TableRow,
 } from '@bryandrenner/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { createLink } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
+import { BackToBusinessItemsLink } from '../business-item-back-links.tsx'
 import type { BusinessItem } from '../business-item-form.ts'
 import { useBusinessItemTrash } from '../business-item-trash.ts'
 import { trashQuery } from '../business-items-query.ts'
 import { problemMessage } from '../problem.ts'
-
-// So that following it stays in the SPA, and its `to` is checked against the routes.
-const RouterLinkButton = createLink(LinkButton)
+import { RouterLinkButton } from '../router-links.ts'
 
 /** What the page last said about restoring an item, if anything. */
 type Outcome =
@@ -78,6 +76,7 @@ export function TrashPage() {
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col items-start gap-4 p-6">
+      <BackToBusinessItemsLink />
       <h1 className="text-2xl font-medium">{trashHeading(intl)}</h1>
       <p>
         {intl.formatMessage({
@@ -86,14 +85,6 @@ export function TrashPage() {
             'Business items that you delete wait here. Restore one to bring it back as it was.',
         })}
       </p>
-      <div className="flex flex-wrap gap-3">
-        <RouterLinkButton to="/business-items" variant="outline">
-          {intl.formatMessage({
-            id: 'businessItems.list.heading',
-            defaultMessage: 'Business items',
-          })}
-        </RouterLinkButton>
-      </div>
       {/* Always there, so that assistive technology announces each change to it. */}
       <p
         ref={status}

@@ -1,9 +1,5 @@
-import { LinkButton } from '@bryandrenner/ui/components/button'
-import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-
-// So that following it stays in the SPA, and its `to` is checked against the routes.
-const RouterLinkButton = createLink(LinkButton)
+import { RouterLinkButton } from '../router-links.ts'
 
 /** What the SPA shows for a route it doesn't have. */
 export function NotFoundPage() {

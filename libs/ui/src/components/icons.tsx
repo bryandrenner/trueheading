@@ -1,4 +1,5 @@
 import {
+  ChevronLeft,
   CircleUser,
   House,
   LogOut,
@@ -57,12 +58,14 @@ const HomeIcon = inlineStart(House, 'HomeIcon')
 const BusinessItemsIcon = inlineStart(Package, 'BusinessItemsIcon')
 const AccountIcon = inlineStart(CircleUser, 'AccountIcon')
 const AccountSettingsIcon = inlineStart(Settings, 'AccountSettingsIcon')
+const BackIcon = inlineStart(ChevronLeft, 'BackIcon')
 const NavigationIcon = standalone(Menu, 'NavigationIcon')
 
 export {
   AccountIcon,
   AccountSettingsIcon,
   AddIcon,
+  BackIcon,
   BusinessItemsIcon,
   ClearIcon,
   DeleteIcon,

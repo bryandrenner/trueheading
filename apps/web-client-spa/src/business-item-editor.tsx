@@ -3,6 +3,7 @@ import { getLocalTimeZone } from '@internationalized/date'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import {
   type BusinessItem,
   type BusinessItemValues,
@@ -126,6 +127,7 @@ export function BusinessItemEditor({
 
   return (
     <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+      <BackToBusinessItemsLink />
       <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium">
         {intl.formatMessage(
           {

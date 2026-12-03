@@ -8,9 +8,10 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * then adds another with the same canonical ID and rank, which the API refuses, by each
  * field, saves a draft with only a canonical ID, such as `new`, which no page has, edits
  * it until it's finished, and finds their items by sorting and filtering the list,
- * resolves a conflict between two of their devices, and deletes an item, undoes it, and
- * restores it from the trash, which keeps its canonical ID. Each test signs up as a new
- * email, whose personal team has no items yet.
+ * follows each page's back link to the list as they left it, resolves a conflict between
+ * two of their devices, and deletes an item, undoes it, and restores it from the trash,
+ * which keeps its canonical ID. Each test signs up as a new email, whose personal team
+ * has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -43,7 +44,7 @@ test.describe('adding a BusinessItem', () => {
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
-    await page.getByRole('link', { name: 'Add another business item' }).click()
+    await addAnotherItem(page)
     await fillInItem(page, {
       canonicalId: 'WIDGET-1',
       name: 'Another widget',
@@ -277,7 +278,7 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Alpha widget' }),
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Add another business item' }).click()
+    await addAnotherItem(page)
     await fillInItem(page, {
       canonicalId: 'widget-2',
       name: 'Beta widget',
@@ -287,7 +288,7 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Beta widget' }),
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Add another business item' }).click()
+    await addAnotherItem(page)
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -329,6 +330,13 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Beta widget' }),
     ).toBeVisible()
+
+    // Back to the list as it was left, from the item's page.
+    await followBackLink(page, 'Business items')
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/business-items?sort=-name&draft=false`,
+    )
+    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
   })
 })
 
@@ -400,7 +408,7 @@ test.describe('trashing a BusinessItem', () => {
     await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
     await expectNoAccessibilityViolations(page)
 
-    await page.getByRole('link', { name: 'Trash' }).click()
+    await followBackLink(page, 'Trash')
     await page.getByRole('button', { name: 'Restore widget-1' }).click()
 
     await expect(page.getByRole('status')).toHaveText(/^Restored widget-1\./)
@@ -421,6 +429,18 @@ async function saveName(page: Page, name: string): Promise<void> {
 // Each item's link, in the list's order.
 function itemLinks(page: Page) {
   return page.getByRole('grid', { name: 'Business items' }).getByRole('link')
+}
+
+// Back to the page above this one, through the link above its heading, rather than the
+// navigation's link of the same name.
+async function followBackLink(page: Page, name: string): Promise<void> {
+  await page.getByRole('main').getByRole('link', { name, exact: true }).click()
+}
+
+// From an item's page, back to the list, and its button.
+async function addAnotherItem(page: Page): Promise<void> {
+  await followBackLink(page, 'Business items')
+  await page.getByRole('link', { name: 'Add a business item' }).click()
 }
 
 // By its label, which is what a user presses, since React Aria hides the input itself.

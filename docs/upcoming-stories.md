@@ -37,30 +37,6 @@ The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
-### Pages and paths
-
-#### Story 45: Tidy the business items pages' links
-
-As a user, I want each business items page to offer each action once, in the form that says what it does, and a way back to the list, so that I don't take a link for a button that deletes, or lose my place.
-
-Depends on [story 44](#story-44-move-business-items-to-business-items).
-
-Acceptance:
-
-- On the list, **Trash** is a text link, with its icon, rather than a button. **Add a business item** stays a button, as the page's main action.
-- An item's page has no **Add another business item** or **Business items** links, and a trashed item's page has no **Trash** button.
-- The new item's page, each item's page, while editing too, and the trash each have a back link above their heading: "‹ Business items", or "‹ Trash" on a trashed item's page. It goes there whichever way the user arrived.
-- The back link to the list brings it back as the user last sorted and filtered it in that tab.
-- The trash's **Business items** button gives way to its back link.
-- The new item's **Cancel** goes back to the list, rather than Home.
-
-Notes:
-
-- `ui` gains a text link, `Link`, composing React Aria's `Link`, styled as the join step's links are, with a story, and [icons.tsx](../libs/ui/src/components/icons.tsx) gains a back icon.
-- Each page makes its own `createLink(LinkButton)` today. Move it into one module, with the router's version of the text link beside it, and point `CONTRIBUTING.md`'s convention, which names [not-found-page.tsx](../apps/web-client-spa/src/pages/not-found-page.tsx) as the example, at it.
-- The editor renders its own `<main>`, in [business-item-editor.tsx](../apps/web-client-spa/src/business-item-editor.tsx), so it has its own back link.
-- The list's last search can be kept for the tab in `sessionStorage`, in the form that [business-item-list.ts](../apps/web-client-spa/src/business-item-list.ts) reads.
-
 ### The app shell
 
 #### Story 46: Collapse the navigation to icons
@@ -181,3 +157,7 @@ Home shows the product's name and the greeting, and offers **Try again** when th
 ### Story 44: Move business items to `/business-items`
 
 The business items pages moved to `/business-items`, with the new item's page and the trash under `~`, at `/business-items/~/new` and `/business-items/~/trash`, so `new` and `trash` are no longer reserved canonical IDs. `/items` is not found, and the not-found page is in the app shell, behind sign-in.
+
+### Story 45: Tidy the business items pages' links
+
+**Trash** is a text link, from `ui`'s new `Link`. An item's page no longer repeats **Add another business item** or **Business items**, and a trashed item's no longer has **Trash**. The new item's page, each item's page, while editing too, and the trash have a back link above their heading, "‹ Business items", or "‹ Trash" on a trashed item's page, and the one to the list brings it back as the user last sorted and filtered it in the tab, as does the new item's **Cancel**. The web client's router links are in one module, `router-links.ts`.

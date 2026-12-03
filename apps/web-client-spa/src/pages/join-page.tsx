@@ -1,5 +1,6 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { Checkbox } from '@bryandrenner/ui/components/checkbox'
+import { Link } from '@bryandrenner/ui/components/link'
 import { TextField } from '@bryandrenner/ui/components/text-field'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -234,14 +235,9 @@ function LegalDocumentField({
           {
             text: link,
             link: (chunks) => (
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-4"
-              >
+              <Link href={url} target="_blank" rel="noopener noreferrer">
                 {chunks}
-              </a>
+              </Link>
             ),
           },
         )}

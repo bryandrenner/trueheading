@@ -6,6 +6,7 @@ import {
   AccountIcon,
   AccountSettingsIcon,
   AddIcon,
+  BackIcon,
   BusinessItemsIcon,
   ClearIcon,
   DeleteIcon,
@@ -16,9 +17,10 @@ import {
   SignOutIcon,
   TrashIcon,
 } from './icons.tsx'
+import { Link } from './link.tsx'
 
-// Each icon as it's used: at the start of a button, beside the text that names it, or
-// alone in an icon button, whose label names it.
+// Each icon as it's used: at the start of a button or a link, beside the text that names
+// it, or alone in an icon button, whose label names it.
 const meta = {
   component: Button,
   render: () => (
@@ -67,6 +69,10 @@ const meta = {
         <AccountSettingsIcon />
         Account settings
       </Button>
+      <Link href="#items">
+        <BackIcon />
+        Business items
+      </Link>
       <IconButton aria-label="Show navigation">
         <NavigationIcon />
       </IconButton>

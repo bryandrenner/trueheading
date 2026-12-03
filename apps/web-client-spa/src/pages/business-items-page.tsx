@@ -1,4 +1,4 @@
-import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { Button } from '@bryandrenner/ui/components/button'
 import { AddIcon, TrashIcon } from '@bryandrenner/ui/components/icons'
 import {
   Table,
@@ -9,7 +9,6 @@ import {
   TableRow,
 } from '@bryandrenner/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { createLink } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-item-form.ts'
@@ -24,9 +23,7 @@ import {
 import { BusinessItemFilters } from '../business-item-filters.tsx'
 import { businessItemsQuery } from '../business-items-query.ts'
 import { DraftBadge } from '../draft-badge.tsx'
-
-// So that following it stays in the SPA, and its `to` is checked against the routes.
-const RouterLinkButton = createLink(LinkButton)
+import { RouterLink, RouterLinkButton } from '../router-links.ts'
 
 /**
  * The team's BusinessItems, in a table, which a user sorts by a column, filters, and loads
@@ -59,15 +56,16 @@ export function BusinessItemsPage({
   return (
     <main className="mx-auto flex max-w-5xl flex-col items-start gap-4 p-6">
       <h1 className="text-2xl font-medium">{listHeading(intl)}</h1>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {isEmpty ? null : <AddItemLink />}
-        <RouterLinkButton to="/business-items/~/trash" variant="outline">
+        {/* A link, rather than a button, since it goes to a page, and changes nothing. */}
+        <RouterLink to="/business-items/~/trash">
           <TrashIcon />
           {intl.formatMessage({
             id: 'businessItems.trash.heading',
             defaultMessage: 'Trash',
           })}
-        </RouterLinkButton>
+        </RouterLink>
       </div>
       <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
       {/* Always there, so that assistive technology announces each change to it. */}

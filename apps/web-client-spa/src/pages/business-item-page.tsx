@@ -1,24 +1,25 @@
-import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { Button } from '@bryandrenner/ui/components/button'
 import {
   AddIcon,
   DeleteIcon,
   EditIcon,
   RestoreIcon,
-  TrashIcon,
 } from '@bryandrenner/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
-import { createLink, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
+import {
+  BackToBusinessItemsLink,
+  BackToTrashLink,
+} from '../business-item-back-links.tsx'
 import { BusinessItemEditor } from '../business-item-editor.tsx'
 import type { BusinessItem } from '../business-item-form.ts'
 import { businessItemQuery } from '../business-item-query.ts'
 import { useBusinessItemTrash } from '../business-item-trash.ts'
 import { DraftBadge } from '../draft-badge.tsx'
 import { type Problem, problemMessage } from '../problem.ts'
-
-// So that following it stays in the SPA, and its `to` is checked against the routes.
-const RouterLinkButton = createLink(LinkButton)
+import { RouterLinkButton } from '../router-links.ts'
 
 /**
  * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
@@ -260,7 +261,7 @@ function ItemDetails({
         )
 
   return (
-    <Page>
+    <Page back={isInTrash ? <BackToTrashLink /> : <BackToBusinessItemsLink />}>
       <div className="flex flex-wrap items-center gap-3">
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium">
           {item.name ?? item.canonicalId}
@@ -373,22 +374,13 @@ function ItemDetails({
       </dl>
       <div className="flex flex-wrap gap-3">
         {isInTrash ? (
-          <>
-            <Button isPending={isMoving} onPress={onRestore}>
-              <RestoreIcon />
-              {intl.formatMessage({
-                id: 'businessItems.trash.restore',
-                defaultMessage: 'Restore',
-              })}
-            </Button>
-            <RouterLinkButton to="/business-items/~/trash" variant="outline">
-              <TrashIcon />
-              {intl.formatMessage({
-                id: 'businessItems.trash.heading',
-                defaultMessage: 'Trash',
-              })}
-            </RouterLinkButton>
-          </>
+          <Button isPending={isMoving} onPress={onRestore}>
+            <RestoreIcon />
+            {intl.formatMessage({
+              id: 'businessItems.trash.restore',
+              defaultMessage: 'Restore',
+            })}
+          </Button>
         ) : (
           <>
             <Button onPress={onEdit}>
@@ -410,29 +402,27 @@ function ItemDetails({
                 defaultMessage: 'Delete',
               })}
             </Button>
-            <RouterLinkButton to="/business-items/~/new" variant="outline">
-              <AddIcon />
-              {intl.formatMessage({
-                id: 'businessItems.item.addAnother',
-                defaultMessage: 'Add another business item',
-              })}
-            </RouterLinkButton>
           </>
         )}
-        <RouterLinkButton to="/business-items" variant="outline">
-          {intl.formatMessage({
-            id: 'businessItems.list.heading',
-            defaultMessage: 'Business items',
-          })}
-        </RouterLinkButton>
       </div>
     </Page>
   )
 }
 
-function Page({ children }: { children: ReactNode }) {
+/**
+ * @param back The link above the heading, to the page above this one: the list, unless
+ * the item is in the trash.
+ */
+function Page({
+  back = <BackToBusinessItemsLink />,
+  children,
+}: {
+  back?: ReactNode
+  children: ReactNode
+}) {
   return (
     <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+      {back}
       {children}
     </main>
   )

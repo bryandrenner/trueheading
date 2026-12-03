@@ -120,3 +120,9 @@ The web client takes it from [product.ts](../../apps/web-client-spa/src/product.
 `color-scheme.js` is served from each GUI's root under the same name in every build, with no cache header of its own, so after a change a browser may run its cached copy for a short while.
 
 - **Fix, if it changes often:** give it a version in its URL, or move it under `/assets` with a hash, and name it from each page through the build.
+
+## The tables' item links are link-styled buttons
+
+The business items list and the trash link each row to its item with a `RouterLinkButton` whose variant is `link`, which underlines only on hover, while every other link to a page is now `ui`'s text link, `RouterLink`, which is always underlined, as story 45 made the pages' other links.
+
+- **Fix:** make them `RouterLink`s, and check that a row still reads well with its link underlined, when the tables next change, such as for subitems.
