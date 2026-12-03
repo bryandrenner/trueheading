@@ -1,6 +1,6 @@
 # Upcoming stories
 
-The stories that deliver the immediate epics, in the order they should land, all on a workstation, under `mise start`: [web client polish](upcoming-epics.md#4-web-client-polish-local), [account settings](upcoming-epics.md#5-account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local), [subitems](upcoming-epics.md#7-subitems-local), and [the local demo](upcoming-epics.md#8-the-local-demo), which [story 41](#41-prove-the-local-demo-from-a-fresh-clone) proves. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
+The stories that deliver the [immediate epics](upcoming-epics.md), in the order they should land, all on a workstation, under `mise start`. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
 So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done.
 
@@ -8,9 +8,9 @@ So far, only the first epic and the last have their stories. Each epic between t
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
 - Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
-- Stories are grouped by epic, and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
+- Stories are grouped by epic, and listed in the order they should land. Each names the stories it depends on, and can start once they've landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
-- The plan changes as stories teach us things. When a story lands, take it out of [the sequence](#the-sequence), and move it to [Done](#done), keeping its heading, with a line that summarizes what landed, if its title doesn't. When an epic is done, remove its stories from Done, since the epic's own summary records them, and add the next epic's.
+- The plan changes as stories teach us things. When a story lands, move it to [Done](#done), keeping its heading, with a line that summarizes what landed, if its title doesn't. When an epic is done, remove its stories from Done, since the epic's own summary records them, and add the next epic's.
 
 ## Every story
 
@@ -33,28 +33,6 @@ Besides its own acceptance scenarios, each story:
 
 The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
 
-## The sequence
-
-Web client polish, locally:
-
-| #   | Story                                                                                                       | For   | Depends on |
-| --- | ----------------------------------------------------------------------------------------------------------- | ----- | ---------- |
-| 43  | [Greet on Home, without what the navigation repeats](#43-greet-on-home-without-what-the-navigation-repeats) | Users | —          |
-| 44  | [Move business items to `/business-items`](#44-move-business-items-to-business-items)                       | Users | 43         |
-| 45  | [Tidy the business items pages' links](#45-tidy-the-business-items-pages-links)                             | Users | 44         |
-| 46  | [Collapse the navigation to icons](#46-collapse-the-navigation-to-icons)                                    | Users | —          |
-| 47  | [End each page with a footer](#47-end-each-page-with-a-footer)                                              | Users | 46         |
-| 48  | [Ask before leaving unsaved edits](#48-ask-before-leaving-unsaved-edits)                                    | Users | 45         |
-
-[Account settings](upcoming-epics.md#5-account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local), and [subitems](upcoming-epics.md#7-subitems-local) each get their stories when they're next.
-
-The local demo:
-
-| #   | Story                                                                                              | For                     | Depends on                        |
-| --- | -------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------- |
-| 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)             | Contributing developers | Each story of the epics before it |
-| 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity) | Contributing developers | Each story of the epics before it |
-
 ## 4. Web client polish (local)
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
@@ -64,6 +42,8 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 #### 43. Greet on Home, without what the navigation repeats
 
 As a user, I want Home to greet me without a button that seems to do nothing, or links that the navigation already has, so that what's there means something.
+
+Depends on no other story.
 
 Acceptance:
 
@@ -79,6 +59,8 @@ Notes:
 #### 44. Move business items to `/business-items`
 
 As a user, I want the business items pages at paths named for them, with every page but an item's under `~`, such as `/business-items/~/new`, so that a link says what it opens, and no canonical ID is off limits because a page has it.
+
+Depends on [story 43](#43-greet-on-home-without-what-the-navigation-repeats).
 
 Acceptance:
 
@@ -105,6 +87,8 @@ Notes:
 
 As a user, I want each business items page to offer each action once, in the form that says what it does, and a way back to the list, so that I don't take a link for a button that deletes, or lose my place.
 
+Depends on [story 44](#44-move-business-items-to-business-items).
+
 Acceptance:
 
 - On the list, **Trash** is a text link, with its icon, rather than a button. **Add a business item** stays a button, as the page's main action.
@@ -127,6 +111,8 @@ Notes:
 
 As a user, I want to shrink the navigation to its icons, rather than hide it, so that it takes little room, and stays one click away.
 
+Depends on no other story.
+
 Acceptance:
 
 - On a wide screen, the navigation's toggle, named "Collapse navigation" or "Expand navigation", collapses the side panel to a rail of icons, and expands it again.
@@ -145,6 +131,8 @@ Notes:
 #### 47. End each page with a footer
 
 As a user, I want each page to end with the product's copyright, and links to its terms, its privacy policy, and its homepage, so that I can find them from anywhere, as on other sites.
+
+Depends on [story 46](#46-collapse-the-navigation-to-icons), since both change the app shell.
 
 Acceptance:
 
@@ -166,6 +154,8 @@ Notes:
 #### 48. Ask before leaving unsaved edits
 
 As a user, I want to be asked before I leave a form with edits I haven't saved, so that a stray click doesn't lose them.
+
+Depends on [story 45](#45-tidy-the-business-items-pages-links).
 
 Acceptance:
 
@@ -192,6 +182,8 @@ The epic's [decisions](upcoming-epics.md#decisions-4) apply to each of its stori
 
 As a contributing developer, I want to get from a fresh clone to a demo of the product on my own workstation by following `CONTRIBUTING.md`, so that the demo works on any contributor's machine, not only on the one it was built on.
 
+Depends on every story of the epics before it.
+
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
@@ -206,6 +198,8 @@ Notes:
 #### 42. Write the recipe for adding a business entity
 
 As a contributing developer, human or agent, I want a recipe for adding a business entity, or a child of one, so that each entity after BusinessItem and Subitem gets tenancy, validation, concurrency, paging, drafts, the trash, demo data, and tests right the first time.
+
+Depends on every story of the epics before it.
 
 Acceptance:
 

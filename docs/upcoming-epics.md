@@ -9,40 +9,15 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 - Every epic keeps two promises from the walking skeleton on:
   - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
-- Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections, and of [the sequence](#the-sequence), is the order of the work. A new epic takes the next unused number.
-- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary, and take it out of [the sequence](#the-sequence).
-- The sequence follows four rules:
+- Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections is the order of the work. A new epic takes the next unused number.
+- Epics 4 to 10 are firm, in their order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
+- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary.
+- The order follows four rules. Within them, the immediate epics come quickest first:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the local demo](#8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
-
-## The sequence
-
-- [4. Web client polish (local)](#4-web-client-polish-local) — immediate
-- [5. Account settings (local)](#5-account-settings-local) — immediate
-- [6. Drafts, the trash, and uniqueness (local)](#6-drafts-the-trash-and-uniqueness-local) — immediate
-- [7. Subitems (local)](#7-subitems-local) — immediate
-- [8. The local demo](#8-the-local-demo) — immediate, ending with the demo
-- [9. Sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
-- [10. Walking skeleton fast-follow](#10-walking-skeleton-fast-follow)
-- [11. Account security](#11-account-security)
-- [12. Events, audit, and background work](#12-events-audit-and-background-work)
-- [13. Staff console](#13-staff-console)
-- [14. Feature flags, entitlements, and the billing seam](#14-feature-flags-entitlements-and-the-billing-seam)
-- [15. Notifications](#15-notifications)
-- [16. Personal API keys](#16-personal-api-keys)
-- [17. Data export and account deletion](#17-data-export-and-account-deletion)
-- [18. Public website and help center](#18-public-website-and-help-center)
-- [19. Localization](#19-localization)
-- [20. Consent and product analytics](#20-consent-and-product-analytics)
-- [21. Production on AWS](#21-production-on-aws)
-- [22. Launch readiness](#22-launch-readiness)
-
-Epics 4 to 10 are firm, in this order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
-
-The immediate epics come quickest first, except that drafts, the trash, and uniqueness come before subitems, whose first migration follows its rules.
 
 ## 4. Web client polish (local)
 
