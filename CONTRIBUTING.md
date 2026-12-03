@@ -88,6 +88,14 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 5. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
 
+   If VS Code finds `dotnet` through mise's shims, C# Dev Kit follows the shim to the `mise` binary, and C# Doctor reports that the .NET SDK isn't installed, with mise's folder as the selected .NET root. Don't use its **Install .NET SDK** button, which switches new shells away from mise's .NET. Instead, point C# Dev Kit at mise's .NET, in your user settings, since the path is your own, and reload the window. If you keep a VS Code profile for each repository, set it in this one's, so that other repositories keep their own .NET. From the repository's root, `mise which dotnet` prints the path:
+
+   ```jsonc
+   "dotnet.projectSdkPath": "/Users/<you>/.local/share/mise/dotnet-root/dotnet"
+   ```
+
+   mise installs every .NET SDK into that one folder, so the setting stays right when [global.json](global.json) moves to a new SDK.
+
 6. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
 
 ### After cloning, and at the start of each day
