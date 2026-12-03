@@ -34,7 +34,8 @@ const CENTRAL_VERSIONS_FILE = 'Directory.Packages.props'
 const DECLARING_ELEMENTS = ['PackageVersion', 'GlobalPackageReference'] as const
 
 // Packages that move only together with something outside this file, as Nx's
-// move only through `nx migrate`. CONTRIBUTING.md says how to move each.
+// move only through `nx migrate`. docs/engineering/how-tos/dependencies.md says how to
+// move each.
 const HELD_PACKAGES: readonly HeldPackages[] = [
   {
     includes: (id) => id.startsWith('Aspire.'),
@@ -114,7 +115,7 @@ export function upgrade(packages: DotnetPackages, terminal: Terminal): void {
       upgrades.push(outdatedPackage)
     } else {
       terminal.out(
-        `==> Holding ${outdatedPackage.id} at ${outdatedPackage.currentVersion}, though ${outdatedPackage.latestVersion} is available, since it moves with ${held.movesWith}. See Upgrade .NET or Aspire, in CONTRIBUTING.md.`,
+        `==> Holding ${outdatedPackage.id} at ${outdatedPackage.currentVersion}, though ${outdatedPackage.latestVersion} is available, since it moves with ${held.movesWith}. See Upgrade .NET or Aspire, in docs/engineering/how-tos/dependencies.md.`,
       )
     }
   }

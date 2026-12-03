@@ -93,7 +93,8 @@ dotnet list B2cStarter.slnx package --outdated || true
 # and leaves exact versions alone, such as Nx's, which moves only through `nx
 # migrate`. .NET has no ranges in use, and no command to stay within a major
 # version, so a script does that. To move past any of this, such as to a new major
-# version, change the version by hand, as CONTRIBUTING.md describes.
+# version, change the version by hand, as
+# docs/engineering/how-tos/dependencies.md describes.
 [tasks.deps-upgrade]
 description = "Upgrades dependencies to the latest within their allowed ranges, and updates the lockfiles. Review what changed in git."
 depends = ["deps-restore --quiet"]

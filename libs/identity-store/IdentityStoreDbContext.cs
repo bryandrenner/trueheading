@@ -11,7 +11,8 @@ namespace B2cStarter.IdentityStore;
 /// sign-ins that prove an email, OpenIddict's clients, authorizations, and tokens, and
 /// the identity host's data protection keys.
 /// A change to its model needs a migration, which the DB migrator applies before
-/// each start and rollout (see CONTRIBUTING.md).
+/// each start and rollout (see "Add a database migration", in
+/// docs/engineering/how-tos/local-development.md).
 /// </summary>
 /// <remarks>
 /// Product users refer to an identity by its ID, the OIDC <c>sub</c>, with no foreign

@@ -8,7 +8,8 @@ namespace B2cStarter.Database;
 
 /// <summary>
 /// The product's database. A change to its model needs a migration, which the DB
-/// migrator applies before each start and rollout (see CONTRIBUTING.md).
+/// migrator applies before each start and rollout (see "Add a database migration", in
+/// docs/engineering/how-tos/local-development.md).
 /// </summary>
 public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
     : DbContext(options),

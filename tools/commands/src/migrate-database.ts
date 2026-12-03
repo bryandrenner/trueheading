@@ -3,7 +3,7 @@
  * until it stops, and fails unless it exited with zero. The `migrate-database` Nx
  * target runs it, after pushing the image, and the deploy workflow runs that before
  * rolling out anything else. So a failed migration leaves the previous versions
- * serving. See CONTRIBUTING.md.
+ * serving. See docs/engineering/how-tos/images-and-rollouts.md.
  *
  * OpenTofu owns the task definition's shape (see apps/db-migrator/infra). This
  * registers a copy of the family's latest revision, with only the image changed,

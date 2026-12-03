@@ -3,7 +3,7 @@
  * deployable's registry in the environment's account, tagged with HEAD's full SHA.
  * Tags are immutable, so if the registry already has the tag, it pushes nothing.
  * The `push-image` Nx target runs it, after testing and scanning the image. See
- * CONTRIBUTING.md.
+ * docs/engineering/how-tos/images-and-rollouts.md.
  *
  * deploy-runner.ts says which AWS credentials this uses.
  *

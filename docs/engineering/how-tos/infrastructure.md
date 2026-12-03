@@ -78,6 +78,22 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 - **A configuration finds another's resources with data sources,** by name, such as the zone by the base domain, rather than by reading the other's state. So none needs to decrypt another's state, and one that's applied out of order fails at plan time, saying what's missing.
 - **Each may have a `.tfvars` file per environment,** such as `infra/network/dev.tfvars`, for what only it needs. What several configurations need, such as the account ID and the region, is in the environment's `live-config.yaml`, in `envs/`.
 
+## Checking the configurations
+
+```sh
+npx nx run-many -t tofu-check tflint --projects 'infra-*'
+npx nx tofu-check infra-dns
+npx nx tflint infra-dns
+```
+
+These are performed as a part of `CI=true mise verify`, and need Podman running.
+
+- `tofu-check` runs `tofu fmt -check`, `tofu validate`, and `tofu test`, whose tests, in each configuration's `tests/` folder, plan against a mocked AWS provider, so they need no AWS credentials.
+  Every configuration shares one copy of each provider, in the `b2c-starter-tofu-providers` volume, so the AWS provider is downloaded once, rather than once for each configuration. The check initializes in the container, rather than in the configuration's `.terraform` folder, so it leaves nothing there for your own `tofu` to trip on. To reclaim the space that old provider versions take, run `podman volume rm b2c-starter-tofu-providers`. The next check downloads what it needs again.
+- `tflint` runs [TFLint](https://github.com/terraform-linters/tflint), with the AWS ruleset. It downloads the ruleset from GitHub, so set `GITHUB_TOKEN` if GitHub rate-limits you, such as with `GITHUB_TOKEN=$(gh auth token)`.
+
+Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json), with their images pinned by tag and digest. Each configuration's `project.json` only declares them, so a new configuration's is a copy of [infra/dns/project.json](../../../infra/dns/project.json) with its own name.
+
 ## Applying a configuration
 
 Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
@@ -525,7 +541,7 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
   aws logs tail /ecs/b2c-starter-dev-public-website --since 1h
   ```
 
-- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [CONTRIBUTING.md](../../../CONTRIBUTING.md#uncommon-tasks)).
+- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [Build, test, and scan a deployable's image](images-and-rollouts.md#build-test-and-scan-a-deployables-image)).
 - **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME` or `Set ConnectionStrings__database`** in their log group: its task definition lost the variable, or hasn't gained it, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
 - **The DB migrator stops at once, with `Set ApiDatabaseRole__Username` or `Set ApiDatabaseRole__Password`** in its log group: its task definition hasn't gained the secret, which [apps/db-migrator/infra/task.tf](../../../apps/db-migrator/infra/task.tf) injects. Apply `database`, then that configuration, then roll out again.
 - **The API's log group shows `password authentication failed for user "b2c_starter_api"`:** the role's password differs from the one that the tasks read, such as after raising `api_role_password_version`, or restoring the database. Roll out `main`, which runs the DB migrator, then starts new tasks.

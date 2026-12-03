@@ -2,7 +2,8 @@
 #
 # Ignore a vulnerability only when it's a false positive, or when it can't
 # affect this repository, and state why. An ignore expires, so it's reviewed
-# again. See CONTRIBUTING.md, "Handle a scanner's false positive".
+# again. See "Handle a scanner's false positive", in
+# docs/engineering/how-tos/checks-and-tests.md.
 #
 # [[IgnoredVulns]]
 # id = "GHSA-xxxx-xxxx-xxxx"

@@ -3,7 +3,8 @@
 # change to them can't skip review. Run it after the build that regenerates
 # them, as the API's `check-openapi` Nx target does. It compares them with the
 # index, not with HEAD, so locally, staging them is enough; in CI, the index is
-# the commit. See CONTRIBUTING.md.
+# the commit. See "Change the API's contract", in
+# docs/engineering/how-tos/local-development.md.
 #
 # Usage, from anywhere in the repository, with paths from its root:
 #

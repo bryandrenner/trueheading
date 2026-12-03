@@ -23,8 +23,9 @@ var identityDatabase = postgres.AddDatabase(
 // Every email that a host sends locally goes to Mailpit, which keeps it, rather than to
 // anyone's inbox. The dashboard links to its inbox, to read what was sent. It's pinned by
 // tag and digest, as in the email library's SMTP tests, so update them together. See
-// "Read the email that the hosts send", in CONTRIBUTING.md. Its inbox and API are at a
-// fixed port, its own default, where the end-to-end tests read the email.
+// "Read the email that the hosts send", in docs/engineering/how-tos/local-development.md.
+// Its inbox and API are at a fixed port, its own default, where the end-to-end tests read
+// the email.
 var mailpit = builder
     .AddContainer("mailpit", "axllent/mailpit", "v1.33.0")
     .WithImageRegistry("docker.io")
@@ -56,7 +57,7 @@ var identityDatabaseRolePassword = builder.AddParameter(
 
 // The same program as the DB migrator's image runs when deployed. It runs once per
 // start of the AppHost, so applying a new migration takes a restart. See "Add a
-// database migration", in CONTRIBUTING.md.
+// database migration", in docs/engineering/how-tos/local-development.md.
 var migrator = builder
     .AddProject<Projects.B2cStarter_DbMigrator>("db-migrator")
     .WithReference(database)

@@ -1,7 +1,7 @@
 /**
  * Rolls out HEAD's image of a deployable to its service in an environment, and
  * waits until the service is stable. The `roll-out` Nx target runs it, after
- * pushing the image. See CONTRIBUTING.md.
+ * pushing the image. See docs/engineering/how-tos/images-and-rollouts.md.
  *
  * OpenTofu owns each task definition's shape (see the deployable's infra/ folder,
  * such as apps/public-website/infra). A rollout registers a copy of the family's
