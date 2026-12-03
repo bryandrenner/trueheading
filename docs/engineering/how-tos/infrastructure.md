@@ -56,7 +56,7 @@ An environment's infrastructure is split into layers by lifecycle: how often eac
 | 8     | [db-migrator](../../../apps/db-migrator/infra)       | The DB migrator's ECR repository, its task definition's shape, and its access to the database | Only the DB migrator needs them. It's applied after the database, which it looks up. It costs nothing by the hour, but goes with the other deployables', so that its registry doesn't outlive theirs. |
 | 8     | [public-website](../../../apps/public-website/infra) | The public website's ECR repository, and its service                                          | Only the public website needs them.                                                                                                                                                                   |
 
-The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [production on AWS](../../upcoming-epics.md#production-on-aws). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
+The layers that later stories add are named here so that each story knows where its resources go. Where the Grafana stack goes is decided with [production on AWS](../../upcoming-epics.md#21-production-on-aws). Since it's built from upstream images, with no project in this repository to live in, it belongs in `infra/`.
 
 ### Where a resource belongs
 
@@ -457,7 +457,7 @@ To cut `dev`'s cost while no one's using it, destroy each deployable's configura
 The database goes on costing about $15 a month while `dev` is down, and AWS won't delete the network while the database is using it.
 
 > [!CAUTION]
-> Destroying `database` by hand deletes the instance's data and its automated backups, with no final snapshot, so keep nothing there that you can't lose. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#launch-readiness) decides.
+> Destroying `database` by hand deletes the instance's data and its automated backups, with no final snapshot, so keep nothing there that you can't lose. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#22-launch-readiness) decides.
 
 `mise env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `egress`. OpenTofu still shows each plan, and asks before destroying anything:
 

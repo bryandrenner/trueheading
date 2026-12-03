@@ -1,19 +1,19 @@
 # Upcoming stories
 
-The stories that deliver the immediate epics, in the order they should land, all on a workstation, under `mise start`: [web client polish](upcoming-epics.md#web-client-polish-local), [account settings](upcoming-epics.md#account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local), [subitems](upcoming-epics.md#subitems-local), and [the local demo](upcoming-epics.md#the-local-demo), which [story 41](#41-prove-the-local-demo-from-a-fresh-clone) proves. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
+The stories that deliver the immediate epics, in the order they should land, all on a workstation, under `mise start`: [web client polish](upcoming-epics.md#4-web-client-polish-local), [account settings](upcoming-epics.md#5-account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local), [subitems](upcoming-epics.md#7-subitems-local), and [the local demo](upcoming-epics.md#8-the-local-demo), which [story 41](#41-prove-the-local-demo-from-a-fresh-clone) proves. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
 So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done.
 
 - [How to read this document](#how-to-read-this-document)
 - [Every story](#every-story)
 - [The sequence](#the-sequence)
-- [Web client polish (local)](#web-client-polish-local)
-- [The local demo](#the-local-demo)
+- [4. Web client polish (local)](#4-web-client-polish-local)
+- [8. The local demo](#8-the-local-demo)
 
 ## How to read this document
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
-- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
+- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
 - Stories are grouped by epic, and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
 - The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that summarizes what landed. When an epic is done, remove its stories, and add the next epic's.
@@ -52,7 +52,7 @@ Web client polish, locally:
 | 47  | [End each page with a footer](#47-end-each-page-with-a-footer)                                              | Users | 46         |
 | 48  | [Ask before leaving unsaved edits](#48-ask-before-leaving-unsaved-edits)                                    | Users | 45         |
 
-[Account settings](upcoming-epics.md#account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local), and [subitems](upcoming-epics.md#subitems-local) each get their stories when they're next.
+[Account settings](upcoming-epics.md#5-account-settings-local), [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local), and [subitems](upcoming-epics.md#7-subitems-local) each get their stories when they're next.
 
 The local demo:
 
@@ -61,7 +61,7 @@ The local demo:
 | 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)             | Contributing developers | Each story of the epics before it |
 | 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity) | Contributing developers | Each story of the epics before it |
 
-## Web client polish (local)
+## 4. Web client polish (local)
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
@@ -92,7 +92,7 @@ Acceptance:
   - The list moves to `/business-items`.
   - A new item moves to `/business-items/~/new`.
   - The trash moves to `/business-items/~/trash`.
-  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
+  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
 - Every link, the navigation's included, the toast's **Open the trash**, and each move after saving or deleting, goes to the new paths.
 - `/items`, and every path under it, is not found, like any other unknown path.
 - A signed-in user sees the not-found page in the app shell, and a signed-out visitor goes to sign in first.
@@ -188,7 +188,7 @@ Notes:
 - `ui` gains a confirmation dialog, whose role is `alertdialog`, composing React Aria's `ModalOverlay`, `Modal`, and `Dialog`, as its sheet does, or from the registry's `aria-vega` style, if it has one, with a story.
 - Signing out leaves through `leavePage`, which sets the browser's location, so the browser's prompt covers it.
 
-## The local demo
+## 8. The local demo
 
 The epic's [decisions](upcoming-epics.md#decisions-4) apply to each of its stories.
 

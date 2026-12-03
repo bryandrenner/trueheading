@@ -3,7 +3,7 @@
 How an operator prepares an environment's AWS account so that OpenTofu and CI can manage it. The steps use the `dev` environment as their example. Another environment repeats them with its own name.
 
 > [!NOTE]
-> `dev` no longer runs on AWS, so these steps are for `prod`, which repeats them with its own name (see [production on AWS](../../upcoming-epics.md#production-on-aws)).
+> `dev` no longer runs on AWS, so these steps are for `prod`, which repeats them with its own name (see [production on AWS](../../upcoming-epics.md#21-production-on-aws)).
 
 - [What the bootstrap creates](#what-the-bootstrap-creates)
 - [When to run it](#when-to-run-it)

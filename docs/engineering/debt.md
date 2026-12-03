@@ -24,7 +24,7 @@ Found with the identity host's image tests, and reproduced with the API's image.
 `EmailSignIn.RequestAsync` supersedes the address's earlier sign-ins, and adds the new one, in a transaction that it commits only once the SMTP server accepts the email, so that an email that wasn't sent changes nothing. Until then, which `Email__Timeout` bounds at 10 seconds by default, it holds a connection, and locks the address's earlier rows.
 
 - **Effect:** under load, slow SMTP ties up the identity host's database connections. Each address's requests are rate-limited, so one address can't hold many.
-- **Fix:** when the worker sends email through the outbox, with [events, audit, and background work](../upcoming-epics.md#events-audit-and-background-work), write the email to the outbox in the same transaction, and commit at once.
+- **Fix:** when the worker sends email through the outbox, with [events, audit, and background work](../upcoming-epics.md#12-events-audit-and-background-work), write the email to the outbox in the same transaction, and commit at once.
 
 ## Sign-in limits are approximate
 

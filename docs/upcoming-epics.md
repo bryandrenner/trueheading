@@ -4,111 +4,112 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 
 - [How to read this document](#how-to-read-this-document)
 - [The sequence](#the-sequence)
-- [Walking skeleton](#walking-skeleton)
-- [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local)
-- [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local)
-- [Web client polish (local)](#web-client-polish-local)
+- [1. Walking skeleton](#1-walking-skeleton)
+- [2. Sign-up, sign-in, and tenancy (local)](#2-sign-up-sign-in-and-tenancy-local)
+- [3. The BusinessItem exemplar (local)](#3-the-businessitem-exemplar-local)
+- [4. Web client polish (local)](#4-web-client-polish-local)
   - [Goal](#goal)
   - [Outcomes](#outcomes)
   - [Decisions](#decisions)
   - [Out of scope](#out-of-scope)
   - [Done when](#done-when)
-- [Account settings (local)](#account-settings-local)
+- [5. Account settings (local)](#5-account-settings-local)
   - [Goal](#goal-1)
   - [Outcomes](#outcomes-1)
   - [Decisions](#decisions-1)
   - [Out of scope](#out-of-scope-1)
   - [Done when](#done-when-1)
-- [Drafts, the trash, and uniqueness (local)](#drafts-the-trash-and-uniqueness-local)
+- [6. Drafts, the trash, and uniqueness (local)](#6-drafts-the-trash-and-uniqueness-local)
   - [Goal](#goal-2)
   - [Outcomes](#outcomes-2)
   - [Decisions](#decisions-2)
   - [Out of scope](#out-of-scope-2)
   - [Done when](#done-when-2)
-- [Subitems (local)](#subitems-local)
+- [7. Subitems (local)](#7-subitems-local)
   - [Goal](#goal-3)
   - [Outcomes](#outcomes-3)
   - [Decisions](#decisions-3)
   - [Out of scope](#out-of-scope-3)
   - [Done when](#done-when-3)
-- [The local demo](#the-local-demo)
+- [8. The local demo](#8-the-local-demo)
   - [Goal](#goal-4)
   - [Outcomes](#outcomes-4)
   - [Decisions](#decisions-4)
   - [Out of scope](#out-of-scope-4)
   - [Done when](#done-when-4)
 - [Later epics](#later-epics)
-  - [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live)
-  - [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
-  - [Account security](#account-security)
-  - [Events, audit, and background work](#events-audit-and-background-work)
-  - [Staff console](#staff-console)
-  - [Feature flags, entitlements, and the billing seam](#feature-flags-entitlements-and-the-billing-seam)
-  - [Notifications](#notifications)
-  - [Personal API keys](#personal-api-keys)
-  - [Data export and account deletion](#data-export-and-account-deletion)
-  - [Public website and help center](#public-website-and-help-center)
-  - [Localization](#localization)
-  - [Consent and product analytics](#consent-and-product-analytics)
-  - [Production on AWS](#production-on-aws)
-  - [Launch readiness](#launch-readiness)
+  - [9. Sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live)
+  - [10. Walking skeleton fast-follow](#10-walking-skeleton-fast-follow)
+  - [11. Account security](#11-account-security)
+  - [12. Events, audit, and background work](#12-events-audit-and-background-work)
+  - [13. Staff console](#13-staff-console)
+  - [14. Feature flags, entitlements, and the billing seam](#14-feature-flags-entitlements-and-the-billing-seam)
+  - [15. Notifications](#15-notifications)
+  - [16. Personal API keys](#16-personal-api-keys)
+  - [17. Data export and account deletion](#17-data-export-and-account-deletion)
+  - [18. Public website and help center](#18-public-website-and-help-center)
+  - [19. Localization](#19-localization)
+  - [20. Consent and product analytics](#20-consent-and-product-analytics)
+  - [21. Production on AWS](#21-production-on-aws)
+  - [22. Launch readiness](#22-launch-readiness)
 - [After the MVP](#after-the-mvp)
 
 ## How to read this document
 
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
-- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `mise start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
+- Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `mise start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#14-feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
 - Every epic keeps two promises from the walking skeleton on:
   - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
+- Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the sections, here and in [the sequence](#the-sequence), is the order of the work. A new epic takes the next unused number.
 - Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here, and trim each finished one down to a short summary.
 - The sequence follows four rules:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
-  - **Local first, then live.** The product's core, through [the local demo](#the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
+  - **Local first, then live.** The product's core, through [the local demo](#8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
 ## The sequence
 
-1. [Walking skeleton](#walking-skeleton) — done
-2. [Sign-up, sign-in, and tenancy (local)](#sign-up-sign-in-and-tenancy-local) — done
-3. [The BusinessItem exemplar (local)](#the-businessitem-exemplar-local) — done
-4. [Web client polish (local)](#web-client-polish-local) — immediate
-5. [Account settings (local)](#account-settings-local) — immediate
-6. [Drafts, the trash, and uniqueness (local)](#drafts-the-trash-and-uniqueness-local) — immediate
-7. [Subitems (local)](#subitems-local) — immediate
-8. [The local demo](#the-local-demo) — immediate, ending with the demo
-9. [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
-10. [Walking skeleton fast-follow](#walking-skeleton-fast-follow)
-11. [Account security](#account-security)
-12. [Events, audit, and background work](#events-audit-and-background-work)
-13. [Staff console](#staff-console)
-14. [Feature flags, entitlements, and the billing seam](#feature-flags-entitlements-and-the-billing-seam)
-15. [Notifications](#notifications)
-16. [Personal API keys](#personal-api-keys)
-17. [Data export and account deletion](#data-export-and-account-deletion)
-18. [Public website and help center](#public-website-and-help-center)
-19. [Localization](#localization)
-20. [Consent and product analytics](#consent-and-product-analytics)
-21. [Production on AWS](#production-on-aws)
-22. [Launch readiness](#launch-readiness)
+- [1. Walking skeleton](#1-walking-skeleton) — done
+- [2. Sign-up, sign-in, and tenancy (local)](#2-sign-up-sign-in-and-tenancy-local) — done
+- [3. The BusinessItem exemplar (local)](#3-the-businessitem-exemplar-local) — done
+- [4. Web client polish (local)](#4-web-client-polish-local) — immediate
+- [5. Account settings (local)](#5-account-settings-local) — immediate
+- [6. Drafts, the trash, and uniqueness (local)](#6-drafts-the-trash-and-uniqueness-local) — immediate
+- [7. Subitems (local)](#7-subitems-local) — immediate
+- [8. The local demo](#8-the-local-demo) — immediate, ending with the demo
+- [9. Sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live) — the first cloud work since the walking skeleton
+- [10. Walking skeleton fast-follow](#10-walking-skeleton-fast-follow)
+- [11. Account security](#11-account-security)
+- [12. Events, audit, and background work](#12-events-audit-and-background-work)
+- [13. Staff console](#13-staff-console)
+- [14. Feature flags, entitlements, and the billing seam](#14-feature-flags-entitlements-and-the-billing-seam)
+- [15. Notifications](#15-notifications)
+- [16. Personal API keys](#16-personal-api-keys)
+- [17. Data export and account deletion](#17-data-export-and-account-deletion)
+- [18. Public website and help center](#18-public-website-and-help-center)
+- [19. Localization](#19-localization)
+- [20. Consent and product analytics](#20-consent-and-product-analytics)
+- [21. Production on AWS](#21-production-on-aws)
+- [22. Launch readiness](#22-launch-readiness)
 
-The first ten are firm, and nothing that needs a cloud account comes before the ninth. From the eleventh on, the order is a suggestion, limited only by the dependencies noted under each epic.
+Epics 1 to 10 are firm, in this order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
 
 The immediate epics come quickest first, except that drafts, the trash, and uniqueness come before subitems, whose first migration follows its rules.
 
-## Walking skeleton
+## 1. Walking skeleton
 
 ✅ Done: a thin slice through every layer of the stack, with no product features, so that the first feature's pull request is about the feature, not about plumbing.
 
 - `mise start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
 - `mise verify` and `CI=true mise verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
-- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#production-on-aws).
+- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#21-production-on-aws).
 
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#walking-skeleton-fast-follow).
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#10-walking-skeleton-fast-follow).
 
-## Sign-up, sign-in, and tenancy (local)
+## 2. Sign-up, sign-in, and tenancy (local)
 
 ✅ Done: a person signs up at the locally running web client with an emailed link or code, joins, and lands on the landing view, which greets them by name. They get a user, a hidden personal team, and an owner membership, and every team's data is isolated twice: by the API's queries, and by the database.
 
@@ -120,7 +121,7 @@ The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](e
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
 
-## The BusinessItem exemplar (local)
+## 3. The BusinessItem exemplar (local)
 
 ✅ Done: a signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase has its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
 
@@ -130,9 +131,9 @@ The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](e
 - Deleting moves an item to the trash, with **Undo**, and the trash restores it.
 - Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
 
-Its demo, and its recipe for adding an entity, moved to [the local demo](#the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+Its demo, and its recipe for adding an entity, moved to [the local demo](#8-the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
 
-## Web client polish (local)
+## 4. Web client polish (local)
 
 ### Goal
 
@@ -143,7 +144,7 @@ Why now:
 - Each is a quick, visible fix to what a user sees on every visit.
 - The epics after it build on it. Subitems' pages nest under `/business-items`, and lead back the same way, and account settings and subitems reuse the unsaved-edits guard and the `ui` components that it adds.
 
-[Upcoming stories](upcoming-stories.md#web-client-polish-local) breaks the epic into stories.
+[Upcoming stories](upcoming-stories.md#4-web-client-polish-local) breaks the epic into stories.
 
 ### Outcomes
 
@@ -176,10 +177,10 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                                                   | Arrives with                                                                                                            |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| A footer on the sign-in pages, the signed-out page, and the public website | [Public website and help center](#public-website-and-help-center)                                                       |
-| Keeping the navigation's state with the user, across browsers and devices  | The other user preferences, with [localization](#localization), as the colour scheme's [debt](engineering/debt.md) says |
+| Left out                                                                   | Arrives with                                                                                                               |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| A footer on the sign-in pages, the signed-out page, and the public website | [Public website and help center](#18-public-website-and-help-center)                                                       |
+| Keeping the navigation's state with the user, across browsers and devices  | The other user preferences, with [localization](#19-localization), as the colour scheme's [debt](engineering/debt.md) says |
 
 ### Done when
 
@@ -187,11 +188,11 @@ Contributing developers, human or agent:
 - `ui`'s new components each have a story, which passes in light and in dark.
 - The end-to-end journeys use the new paths, and cover the collapsed navigation, the footer's links, the back link, and the unsaved-edits dialog.
 
-## Account settings (local)
+## 5. Account settings (local)
 
 ### Goal
 
-A signed-in user changes their display name and their verified email in account settings, at the locally running web client, and proves the new email with a link or a code, as signing in does, through Mailpit. It's brought forward from [account security](#account-security), which keeps MFA, Google sign-in, and the new-device email.
+A signed-in user changes their display name and their verified email in account settings, at the locally running web client, and proves the new email with a link or a code, as signing in does, through Mailpit. It's brought forward from [account security](#11-account-security), which keeps MFA, Google sign-in, and the new-device email.
 
 Why now: the vision marks updating a user's details, and changing their verified email, `[mvp]` (see [Web client](product/product-vision.md#web-client)). Account settings already shows both, read-only, and neither needs a cloud service.
 
@@ -227,12 +228,12 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                                                     | Arrives with                                                            |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| MFA, and asking for it to change the email                                   | [Account security](#account-security)                                   |
-| An undo link in the email to the old address                                 | [Account security](#account-security)                                   |
-| Sending these emails through the outbox, and purging expired pending changes | [Events, audit, and background work](#events-audit-and-background-work) |
-| Time zone and language                                                       | [Localization](#localization)                                           |
+| Left out                                                                     | Arrives with                                                               |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| MFA, and asking for it to change the email                                   | [Account security](#11-account-security)                                   |
+| An undo link in the email to the old address                                 | [Account security](#11-account-security)                                   |
+| Sending these emails through the outbox, and purging expired pending changes | [Events, audit, and background work](#12-events-audit-and-background-work) |
+| Time zone and language                                                       | [Localization](#19-localization)                                           |
 
 ### Done when
 
@@ -241,7 +242,7 @@ Contributing developers, human or agent:
 - Changing to another demo user's email is refused, once it's proven.
 - The end-to-end journey covers both changes.
 
-## Drafts, the trash, and uniqueness (local)
+## 6. Drafts, the trash, and uniqueness (local)
 
 ### Goal
 
@@ -282,10 +283,10 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                                 | Arrives with                                                            |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Purging the trash, and its retention setting             | [Events, audit, and background work](#events-audit-and-background-work) |
-| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged     |
+| Left out                                                 | Arrives with                                                               |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Purging the trash, and its retention setting             | [Events, audit, and background work](#12-events-audit-and-background-work) |
+| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged        |
 
 ### Done when
 
@@ -293,13 +294,13 @@ Contributing developers, human or agent:
 - A database test shows the partial index deciding two saves that finish drafts with the same canonical ID at once.
 - The end-to-end journey covers each of the above.
 
-## Subitems (local)
+## 7. Subitems (local)
 
 ### Goal
 
 A user manages each business item's subitems on its page, at the locally running web client, and the codebase gains its example of a child entity, which belongs to one business item (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations join BusinessItem's in the `public` document.
 
-Why now: a second entity, and the first child entity, tries the exemplar's patterns before [the recipe](#the-local-demo) writes them down, and shows what two entities repeat.
+Why now: a second entity, and the first child entity, tries the exemplar's patterns before [the recipe](#8-the-local-demo) writes them down, and shows what two entities repeat.
 
 Its stories are planned once drafts, the trash, and uniqueness is nearly done.
 
@@ -330,11 +331,11 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                  | Arrives with                                                            |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| Purging subitems from the trash           | [Events, audit, and background work](#events-audit-and-background-work) |
-| Subitems in the personal data export      | [Data export and account deletion](#data-export-and-account-deletion)   |
-| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it                  |
+| Left out                                  | Arrives with                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| Purging subitems from the trash           | [Events, audit, and background work](#12-events-audit-and-background-work) |
+| Subitems in the personal data export      | [Data export and account deletion](#17-data-export-and-account-deletion)   |
+| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it                     |
 
 ### Done when
 
@@ -343,15 +344,15 @@ Contributing developers, human or agent:
 - The subitem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
 - The end-to-end journey covers subitems.
 
-## The local demo
+## 8. The local demo
 
 ### Goal
 
-From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#sign-up-and-businessitems-live) and [production on AWS](#production-on-aws). A recipe then lets a contributor add an entity of their own.
+From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#9-sign-up-and-businessitems-live) and [production on AWS](#21-production-on-aws). A recipe then lets a contributor add an entity of their own.
 
 Why last: the demo and the recipe cover what each epic before them changes, so each is proven once, rather than again after every epic.
 
-[Upcoming stories](upcoming-stories.md#the-local-demo) breaks the epic into stories.
+[Upcoming stories](upcoming-stories.md#8-the-local-demo) breaks the epic into stories.
 
 ### Outcomes
 
@@ -368,9 +369,9 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                             | Arrives with                                                        |
-| ------------------------------------ | ------------------------------------------------------------------- |
-| Deploying what the local epics built | [Sign-up and BusinessItems (live)](#sign-up-and-businessitems-live) |
+| Left out                             | Arrives with                                                          |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| Deploying what the local epics built | [Sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live) |
 
 ### Done when
 
@@ -382,16 +383,16 @@ Contributing developers, human or agent:
 
 Sketches only. Each will be planned in detail when it's next.
 
-### Sign-up and BusinessItems (live)
+### 9. Sign-up and BusinessItems (live)
 
-People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale. Since no one outside the tailnet can reach it, abuse protection waits for `prod`. Everything the local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#production-on-aws).
+People sign up, sign in, and manage BusinessItems in `dev`, which runs on cheaper, Hetzner-based infrastructure that an external repository provides, reachable only over Tailscale. Since no one outside the tailnet can reach it, abuse protection waits for `prod`. Everything the local epics built reaches `dev`, and each rollout is proven by the end-to-end test. What's specific to AWS waits for [production on AWS](#21-production-on-aws).
 
 Plan it in detail from the external repository's interface: how it takes images, configuration, secrets, and databases, how hosts are reached and where TLS ends, and what it offers for email and telemetry.
 
 - **Deploy to `dev` on Hetzner.** Each commit on `main` whose checks pass rolls out to `dev`, through what the external repository offers. The DB migrator runs first, and its failure stops the rollout. The first rollout creates `dev`'s databases.
   - CI reaches `dev` over the tailnet, joining it for the length of a job as a tagged, ephemeral node, such as through Tailscale's GitHub Action.
   - Each image is still built once per commit, tagged with its full SHA, and scanned. Choose a registry that `dev` pulls from, such as GHCR, and from which `prod` can later copy the same images into ECR, unchanged, rather than rebuilding them (see [Build once, deploy many](engineering/engineering-principles.md#build-once-deploy-many)).
-  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner: `git mv envs/dev envs/prod`, and rename each `dev.tfvars` to `prod.tfvars`. Nothing runs on AWS, so the rename destroys nothing. The workflow's `--environment`, role ARN, and smoke test URL change when [production on AWS](#production-on-aws) bootstraps `prod`'s account.
+  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner: `git mv envs/dev envs/prod`, and rename each `dev.tfvars` to `prod.tfvars`. Nothing runs on AWS, so the rename destroys nothing. The workflow's `--environment`, role ARN, and smoke test URL change when [production on AWS](#21-production-on-aws) bootstraps `prod`'s account.
   - Secrets stay out of this repository, in what `dev`'s infrastructure provides for them. What `dev` needs from its infrastructure is asked of the external repository, rather than built here.
 - **Publish the web client** at `app.`.
   - The BFF's image includes the SPA's production build.
@@ -412,7 +413,7 @@ Plan it in detail from the external repository's interface: how it takes images,
 
 Depends on the local epics.
 
-### Walking skeleton fast-follow
+### 10. Walking skeleton fast-follow
 
 The walking skeleton's remaining work. Nothing before it depends on it, and the local demo needs none of it, so it comes after the demo. It can run alongside the live epic.
 
@@ -424,17 +425,17 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
 - **Catch visual regressions** with Vitest browser-mode screenshots of the UI that the local epics built (see [Testing](engineering/technical-spec.md#testing)).
 - `[question]` **Renaming after duplicating.** How a product org replaces the names (namespaces, image prefixes, the base domain) after duplicating the repository: documented steps, or a script. Not blocking.
 
-### Account security
+### 11. Account security
 
 The `[mvp-non-deferrable]` sign-in protections, plus social login (see [Sign-in methods](product/product-vision.md#sign-in-methods) and [User-owned identity](product/product-vision.md#user-owned-identity)).
 
-- MFA with recovery codes, and the rule that email alone can't recover an MFA-enrolled user. Once a user has MFA, changing their email, which [account settings](#account-settings-local) brings, asks for it too, as recovery does.
+- MFA with recovery codes, and the rule that email alone can't recover an MFA-enrolled user. Once a user has MFA, changing their email, which [account settings](#5-account-settings-local) brings, asks for it too, as recovery does.
 - Google social login, linked to an existing user only after confirmation by email (and MFA, if enrolled).
 - The new-device sign-in email, and an undo link in the email that tells the old address of an email change.
 
 Comes before the staff console, which requires MFA.
 
-### Events, audit, and background work
+### 12. Events, audit, and background work
 
 The shared event stream and the worker (see [Events, audit, and notifications](product/product-vision.md#events-audit-and-notifications)).
 
@@ -442,7 +443,7 @@ The shared event stream and the worker (see [Events, audit, and notifications](p
 - The worker: outbox dispatch, email sending, and purges after retention periods, starting with the trash of business items and of subitems, where purging a business item takes its subitems with it, identities that never finished joining, the identity host's pending sign-ins and pending email changes once they've expired, since each holds an email that may belong to no identity, and OpenIddict's expired tokens and authorizations, which nothing prunes until then.
 - Business events exported as metrics.
 
-### Staff console
+### 13. Staff console
 
 Customer ops can find a user and hold, ban, or restore them (see [Staff console](product/product-vision.md#staff-console) and [Staff identity](product/product-vision.md#staff-identity)).
 
@@ -454,7 +455,7 @@ Customer ops can find a user and hold, ban, or restore them (see [Staff console]
 
 Depends on account security and on events and audit.
 
-### Feature flags, entitlements, and the billing seam
+### 14. Feature flags, entitlements, and the billing seam
 
 Staff can turn a feature on for one user, and feature checks read entitlements rather than plans (see [Feature flags and entitlements](product/product-vision.md#feature-flags-and-entitlements) and [Billing and plans](product/product-vision.md#billing-and-plans)).
 
@@ -464,7 +465,7 @@ Staff can turn a feature on for one user, and feature checks read entitlements r
 
 Depends on the staff console.
 
-### Notifications
+### 15. Notifications
 
 Users get in-product notifications and control which ones they receive (see [Notifications](product/product-vision.md#notifications)).
 
@@ -472,7 +473,7 @@ Users get in-product notifications and control which ones they receive (see [Not
 - Marketing email as a separate stream, with one-click unsubscribe.
 - Notification channels behind an interface.
 
-### Personal API keys
+### 16. Personal API keys
 
 A user automates their own data with a personal key (see [API keys](product/product-vision.md#api-keys) and [Rate limiting](product/product-vision.md#rate-limiting)).
 
@@ -482,7 +483,7 @@ A user automates their own data with a personal key (see [API keys](product/prod
 - Idempotency keys on the `public` document's creating operations, so that automation can retry safely.
 - The API's own host, `api.`, for callers using keys.
 
-### Data export and account deletion
+### 17. Data export and account deletion
 
 Self-serve privacy (see [Data rights and privacy](product/product-vision.md#data-rights-and-privacy) and [User lifecycle and deletion](product/product-vision.md#user-lifecycle-and-deletion)).
 
@@ -493,7 +494,7 @@ Self-serve privacy (see [Data rights and privacy](product/product-vision.md#data
 
 Depends on the worker.
 
-### Public website and help center
+### 18. Public website and help center
 
 The skeleton's placeholder homepage grows into the product's unauthenticated face (see [Public website](product/product-vision.md#public-website)).
 
@@ -501,7 +502,7 @@ The skeleton's placeholder homepage grows into the product's unauthenticated fac
 - A help center skeleton, with search, editable through Sveltia CMS.
 - The API reference, with a try-it console, marked unstable.
 
-### Localization
+### 19. Localization
 
 Content editors change UI text without code, and users set their language and time zone (see [Content and localization](product/product-vision.md#content-and-localization) and [CMS](product/product-vision.md#cms)).
 
@@ -509,14 +510,14 @@ Content editors change UI text without code, and users set their language and ti
 - Self-hosted Weblate, with approved overrides served at runtime and bundled English as the fallback.
 - Server-side text and email copy, with English only.
 
-### Consent and product analytics
+### 20. Consent and product analytics
 
 Behavioral product analytics, only with consent (see [Business analytics](product/product-vision.md#business-analytics)).
 
 - Cookie consent on the public website and the web client, changeable later in account settings.
 - PostHog, loaded only after consent and identifying users by ID only.
 
-### Production on AWS
+### 21. Production on AWS
 
 `prod` runs on AWS, in its own account, from the bootstrap and OpenTofu configurations that the walking skeleton built, and is promoted to by reusing the images that `dev` already ran. It's the first environment the public can reach, so it brings abuse protection.
 
@@ -534,13 +535,13 @@ Behavioral product analytics, only with consent (see [Business analytics](produc
 - **Check WAF's limits** against the identity host's unauthenticated endpoints, and tighten them for `auth.` if the per-IP rule alone lets the email form be abused.
 - **Run the Grafana stack.**
   - Loki, Tempo, and Mimir run in monolithic mode on the ECS cluster from their upstream images, storing their data in S3, behind an OpenTelemetry Collector gateway that receives OTLP. Retention is set, and S3 lifecycle rules match it.
-  - Grafana, at `grafana.` and the base domain, accepts its built-in admin login, with the password from Secrets Manager, until the [staff console](#staff-console) switches it to staff sign-in. Its database is on the RDS instance, and its data sources are provisioned, not clicked together.
+  - Grafana, at `grafana.` and the base domain, accepts its built-in admin login, with the password from Secrets Manager, until the [staff console](#13-staff-console) switches it to staff sign-in. Its database is on the RDS instance, and its data sources are provisioned, not clicked together.
   - Each host's task runs an OpenTelemetry Collector sidecar, which forwards the host's OTLP to the gateway.
   - It's built from upstream images, with no project in this repository to live in, so it belongs in `infra/`.
 
 Depends on the live epic.
 
-### Launch readiness
+### 22. Launch readiness
 
 The MVP is safe to put real customers on.
 
