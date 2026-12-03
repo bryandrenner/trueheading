@@ -7,8 +7,8 @@ So far, only the first epic and the last have their stories. Each epic between t
 ## How to read this document
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
-- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
-- Stories are grouped by epic, and listed in the order they should land. Each names the stories it depends on, and can start once they've landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
+- Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#epic-9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
+- Stories are grouped by epic, and listed in the order they should land. Each names the stories it depends on, and can start once they've landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#story-46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
 - The plan changes as stories teach us things. When a story lands, move it to [Done](#done), keeping its heading, with a line that summarizes what landed, if its title doesn't. When an epic is done, remove its stories from Done, since the epic's own summary records them, and add the next epic's.
 
@@ -33,13 +33,13 @@ Besides its own acceptance scenarios, each story:
 
 The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
 
-## 4. Web client polish (local)
+## Epic 4: Web client polish (local)
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
 ### Pages and paths
 
-#### 43. Greet on Home, without what the navigation repeats
+#### Story 43: Greet on Home, without what the navigation repeats
 
 As a user, I want Home to greet me without a button that seems to do nothing, or links that the navigation already has, so that what's there means something.
 
@@ -56,11 +56,11 @@ Notes:
 - The button fetched `/internal/me` again, which answers the same until something changes the display name, and showed nothing while it did, so it seemed to do nothing. Its tests, in [landing-page.test.tsx](../apps/web-client-spa/test/landing-page.test.tsx), which recover from a failed load, move to **Try again**.
 - The end-to-end journeys that press Home's **Add a business item** after signing up, in [business-items.test.ts](../apps/web-client-e2e/src/business-items.test.ts), go through the navigation and the list's button instead.
 
-#### 44. Move business items to `/business-items`
+#### Story 44: Move business items to `/business-items`
 
 As a user, I want the business items pages at paths named for them, with every page but an item's under `~`, such as `/business-items/~/new`, so that a link says what it opens, and no canonical ID is off limits because a page has it.
 
-Depends on [story 43](#43-greet-on-home-without-what-the-navigation-repeats).
+Depends on [story 43](#story-43-greet-on-home-without-what-the-navigation-repeats).
 
 Acceptance:
 
@@ -68,7 +68,7 @@ Acceptance:
   - The list moves to `/business-items`.
   - A new item moves to `/business-items/~/new`.
   - The trash moves to `/business-items/~/trash`.
-  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#6-drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
+  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
 - Every link, the navigation's included, the toast's **Open the trash**, and each move after saving or deleting, goes to the new paths.
 - `/items`, and every path under it, is not found, like any other unknown path.
 - A signed-in user sees the not-found page in the app shell, and a signed-out visitor goes to sign in first.
@@ -83,11 +83,11 @@ Notes:
 - The API's paths don't change. The BFF forwards only what's under `/api/`, so `/business-items` is the SPA's.
 - The not-found page moves into the shell through a catch-all route under `_signed-in`, which sends a signed-out visitor to sign in first, as each route under it does.
 
-#### 45. Tidy the business items pages' links
+#### Story 45: Tidy the business items pages' links
 
 As a user, I want each business items page to offer each action once, in the form that says what it does, and a way back to the list, so that I don't take a link for a button that deletes, or lose my place.
 
-Depends on [story 44](#44-move-business-items-to-business-items).
+Depends on [story 44](#story-44-move-business-items-to-business-items).
 
 Acceptance:
 
@@ -107,7 +107,7 @@ Notes:
 
 ### The app shell
 
-#### 46. Collapse the navigation to icons
+#### Story 46: Collapse the navigation to icons
 
 As a user, I want to shrink the navigation to its icons, rather than hide it, so that it takes little room, and stays one click away.
 
@@ -128,11 +128,11 @@ Notes:
 - [app-shell.tsx](../libs/ui/src/components/app-shell.tsx) keeps the choice under `appShell.sidebarHidden`. Rename it for what it now means. A browser that had hidden the panel sees it expanded once.
 - The app shell's story, and [web-client-shell.test.tsx](../apps/web-client-spa/test/web-client-shell.test.tsx), at a desktop's viewport, cover both states, and the [reskinning how-to](engineering/how-tos/reskinning.md#the-app-shell) describes the rail.
 
-#### 47. End each page with a footer
+#### Story 47: End each page with a footer
 
 As a user, I want each page to end with the product's copyright, and links to its terms, its privacy policy, and its homepage, so that I can find them from anywhere, as on other sites.
 
-Depends on [story 46](#46-collapse-the-navigation-to-icons), since both change the app shell.
+Depends on [story 46](#story-46-collapse-the-navigation-to-icons), since both change the app shell.
 
 Acceptance:
 
@@ -151,11 +151,11 @@ Notes:
 
 ### Forms
 
-#### 48. Ask before leaving unsaved edits
+#### Story 48: Ask before leaving unsaved edits
 
 As a user, I want to be asked before I leave a form with edits I haven't saved, so that a stray click doesn't lose them.
 
-Depends on [story 45](#45-tidy-the-business-items-pages-links).
+Depends on [story 45](#story-45-tidy-the-business-items-pages-links).
 
 Acceptance:
 
@@ -172,13 +172,13 @@ Notes:
 - `ui` gains a confirmation dialog, whose role is `alertdialog`, composing React Aria's `ModalOverlay`, `Modal`, and `Dialog`, as its sheet does, or from the registry's `aria-vega` style, if it has one, with a story.
 - Signing out leaves through `leavePage`, which sets the browser's location, so the browser's prompt covers it.
 
-## 8. The local demo
+## Epic 8: The local demo
 
 The epic's [decisions](upcoming-epics.md#decisions-4) apply to each of its stories.
 
 ### The demo and the recipe
 
-#### 41. Prove the local demo from a fresh clone
+#### Story 41: Prove the local demo from a fresh clone
 
 As a contributing developer, I want to get from a fresh clone to a demo of the product on my own workstation by following `CONTRIBUTING.md`, so that the demo works on any contributor's machine, not only on the one it was built on.
 
@@ -195,7 +195,7 @@ Notes:
 
 - The setup is tuned for macOS, so prove it there first. A gap found on Linux is fixed too, or listed in `CONTRIBUTING.md` as a rough edge.
 
-#### 42. Write the recipe for adding a business entity
+#### Story 42: Write the recipe for adding a business entity
 
 As a contributing developer, human or agent, I want a recipe for adding a business entity, or a child of one, so that each entity after BusinessItem and Subitem gets tenancy, validation, concurrency, paging, drafts, the trash, demo data, and tests right the first time.
 
