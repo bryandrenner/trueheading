@@ -38,24 +38,6 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
-// Each state again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  args: { description: 'A is the highest.', defaultValue: 'A' },
-  decorators: [
-    (Story) => (
-      <div className="dark flex flex-col gap-4 bg-background p-4 text-foreground">
-        <Story />
-        <RadioGroup
-          label="Invalid"
-          options={[{ value: 'A', label: 'A' }]}
-          isInvalid
-          errorMessage="Choose a tier."
-        />
-      </div>
-    ),
-  ],
-}
-
 export const ChosenWithTheKeyboard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

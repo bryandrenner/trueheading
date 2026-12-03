@@ -27,24 +27,6 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
-// Each state again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  args: { description: 'You can read them before you accept.' },
-  decorators: [
-    (Story) => (
-      <div className="dark flex flex-col gap-4 bg-background p-4 text-foreground">
-        <Story />
-        <Checkbox label="Checked" defaultSelected />
-        <Checkbox
-          label="Invalid"
-          isInvalid
-          errorMessage="Accept the terms to continue."
-        />
-      </div>
-    ),
-  ],
-}
-
 export const CheckedWithTheKeyboard: Story = {
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByRole('checkbox', {

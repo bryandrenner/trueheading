@@ -44,6 +44,18 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
+// Left open, so that the accessibility checks cover the toast itself, in each colour
+// scheme. The other stories close theirs before the checks run.
+export const Shown: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(page.getByRole('button', { name: 'Delete' }))
+
+    await expect(await page.findByRole('alertdialog')).toBeVisible()
+  },
+}
+
 export const WithAnAction: Story = {
   args: { onUndo: fn() },
   play: async ({ args, canvasElement }) => {
@@ -70,23 +82,5 @@ export const ClosedByItsButton: Story = {
     await userEvent.click(within(toast).getByRole('button', { name: 'Close' }))
 
     await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull())
-  },
-}
-
-// So that the accessibility checks cover a toast in the dark tokens too.
-export const DarkTokens: Story = {
-  decorators: [
-    (Story) => (
-      <div className="dark bg-background p-4 text-foreground">
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body)
-
-    await userEvent.click(page.getByRole('button', { name: 'Delete' }))
-
-    await expect(await page.findByRole('alertdialog')).toBeVisible()
   },
 }

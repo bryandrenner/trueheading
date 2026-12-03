@@ -121,8 +121,8 @@ Trashing an item records who, when, and on what device as its last change, in `u
 
 - **Fix, if it changes often:** give it a version in its URL, or move it under `/assets` with a hash, and name it from each page through the build.
 
-## The demo user's end-to-end test fails after ten runs in a day
+## The demo user's end-to-end test fails after ten runs in 24 hours
 
-`signing in as a demo user`, in [sign-in.test.ts](../../apps/web-client-e2e/src/sign-in.test.ts), signs in as `amara@example.test`, the same address every run, and `SignIn__EmailsPerAddressPerDay` allows it 10 sign-in emails a day. The local database keeps them across runs, so the eleventh run that day, counting a developer's own sign-ins as Amara, fails, with "This address has been sent too many sign-in emails" on the page, and Mailpit waiting for an email that never comes.
+`signing in as a demo user`, in [sign-in.test.ts](../../apps/web-client-e2e/src/sign-in.test.ts), signs in as `amara@example.test`, the same address every run, and `SignIn__EmailsPerAddressPerDay` allows an address 10 sign-in emails in any 24 hours, a rolling window, so that the form can't flood an inbox. The local database keeps them across runs, so an eleventh run within 24 hours, counting a developer's own sign-ins as Amara, fails, with "This address has been sent too many sign-in emails" on the page, and Mailpit waiting for an email that never comes.
 
 - **Fix:** have the AppHost raise the limit for the local system, or have the test sign in as the demo user by a route that sends no email.

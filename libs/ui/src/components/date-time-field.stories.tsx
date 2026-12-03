@@ -34,24 +34,6 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
-// Each state again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  args: { description: 'In your time zone.', defaultValue: NOVEMBER_17 },
-  decorators: [
-    (Story) => (
-      <div className="dark flex flex-col gap-4 bg-background p-4 text-foreground">
-        <Story />
-        <DateTimeField
-          label="End"
-          granularity="minute"
-          isInvalid
-          errorMessage="Enter when it ends."
-        />
-      </div>
-    ),
-  ],
-}
-
 // Each segment takes typing, and moves on to the next once it's full.
 export const TypedWithTheKeyboard: Story = {
   args: { defaultValue: NOVEMBER_17 },

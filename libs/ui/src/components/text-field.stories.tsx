@@ -50,24 +50,6 @@ export const Multiline: Story = {
   },
 }
 
-// Each state again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  args: { description: 'We’ll email you a link and a code.' },
-  decorators: [
-    (Story) => (
-      <div className="dark flex flex-col gap-4 bg-background p-4 text-foreground">
-        <Story />
-        <TextField
-          label="Code"
-          defaultValue="12345"
-          isInvalid
-          errorMessage="Enter the 6-digit code."
-        />
-      </div>
-    ),
-  ],
-}
-
 export const TypedWithTheKeyboard: Story = {
   play: async ({ canvasElement }) => {
     const field = within(canvasElement).getByRole('textbox', { name: 'Email' })

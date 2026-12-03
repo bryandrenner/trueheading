@@ -32,22 +32,6 @@ export const AsLink: Story = {
   render: () => <LinkButton href="#somewhere">Go somewhere</LinkButton>,
 }
 
-// Each variant again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  decorators: [
-    (Story) => (
-      <div className="dark flex gap-2 bg-background p-4 text-foreground">
-        <Story />
-        <Button variant="outline">Outline</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="ghost">Ghost</Button>
-        <Button variant="destructive">Delete</Button>
-        <Button variant="link">Link</Button>
-      </div>
-    ),
-  ],
-}
-
 export const PressedWithTheKeyboard: Story = {
   args: { onPress: fn() },
   play: async ({ args, canvasElement }) => {

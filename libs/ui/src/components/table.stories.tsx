@@ -66,17 +66,6 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
-// Each state again, so that the accessibility checks cover the dark tokens too.
-export const DarkTokens: Story = {
-  decorators: [
-    (Story) => (
-      <div className="dark bg-background p-4 text-foreground">
-        <Story />
-      </div>
-    ),
-  ],
-}
-
 // So that it scrolls on its own, rather than the page.
 export const NarrowerThanItsColumns: Story = {
   decorators: [
