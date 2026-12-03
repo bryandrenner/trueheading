@@ -7,8 +7,9 @@ namespace B2cStarter.Api.Joining;
 /// What joining asks of a person: the minimum age they attest to, and the current
 /// versions of the terms and the privacy policy, which they accept. The minimum age and
 /// the versions are in <c>appsettings.json</c>, where the public website's pages read the
-/// versions too, so change a version there with its document. The documents' URLs differ
-/// by environment, so the AppHost sets them locally.
+/// versions too, so change a version there with its document. The documents' URLs, and
+/// the product's homepage's, which the join status names for the web client's footer,
+/// differ by environment, so the AppHost sets them locally.
 /// </summary>
 public sealed class JoinOptions
 {
@@ -50,6 +51,14 @@ public sealed class JoinOptions
     [Required(ErrorMessage = "Set Join__PrivacyPolicyUrl to the privacy policy's URL.")]
     [Url(ErrorMessage = "Set Join__PrivacyPolicyUrl to an absolute URL.")]
     public string PrivacyPolicyUrl { get; set; } = "";
+
+    /// <summary>
+    /// Where the product's homepage is, on the public website, which the web client's
+    /// footer links to.
+    /// </summary>
+    [Required(ErrorMessage = "Set Join__HomepageUrl to the product's homepage's URL.")]
+    [Url(ErrorMessage = "Set Join__HomepageUrl to an absolute URL.")]
+    public string HomepageUrl { get; set; } = "";
 
     /// <summary>The current version of a document.</summary>
     public string CurrentVersion(LegalDocument document) =>

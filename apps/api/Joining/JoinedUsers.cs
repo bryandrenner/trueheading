@@ -49,7 +49,8 @@ public sealed class JoinedUsers(
                 Options.PrivacyPolicyVersion,
                 Options.PrivacyPolicyUrl,
                 user?.PrivacyPolicyAccepted ?? false
-            )
+            ),
+            HomepageUrl: Options.HomepageUrl
         );
     }
 

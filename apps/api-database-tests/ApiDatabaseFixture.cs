@@ -44,6 +44,7 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
 {
     public const string TermsUrl = "https://example.test/terms";
     public const string PrivacyPolicyUrl = "https://example.test/privacy";
+    public const string HomepageUrl = "https://example.test";
 
     // As `appsettings.json` names them.
     private const string TermsVersion = "2026-11-17";
@@ -97,7 +98,8 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
                 .UseSetting("ConnectionStrings:database", ApiConnectionString)
                 .UseSetting("Oidc:Authority", TestTokens.Issuer)
                 .UseSetting("Join:TermsUrl", TermsUrl)
-                .UseSetting("Join:PrivacyPolicyUrl", PrivacyPolicyUrl);
+                .UseSetting("Join:PrivacyPolicyUrl", PrivacyPolicyUrl)
+                .UseSetting("Join:HomepageUrl", HomepageUrl);
             foreach (var (key, value) in settings)
             {
                 builder.UseSetting(key, value);

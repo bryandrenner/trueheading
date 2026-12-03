@@ -16,6 +16,7 @@ public sealed class JoinRulesTests
         TermsUrl = "https://example.test/terms",
         PrivacyPolicyVersion = "privacy-3",
         PrivacyPolicyUrl = "https://example.test/privacy",
+        HomepageUrl = "https://example.test",
     };
 
     private static readonly JoinRequest ValidJoin = new("Ada", true, "terms-2", "privacy-3");

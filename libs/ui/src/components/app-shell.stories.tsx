@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { AppNav, AppNavLink, AppShell, BrandLink } from './app-shell.tsx'
 import { Button } from './button.tsx'
 import { BusinessItemsIcon, HomeIcon } from './icons.tsx'
+import { Link } from './link.tsx'
 
 const LABELS = {
   skipToContent: 'Skip to content',
@@ -17,6 +18,8 @@ const LABELS = {
 // marks the current page.
 const meta = {
   component: AppShell,
+  // Edge to edge, as a GUI shows it, so that the footer meets the window's bottom.
+  parameters: { layout: 'fullscreen' },
   args: {
     labels: LABELS,
     brand: <BrandLink href="#home">B2C Starter</BrandLink>,
@@ -36,6 +39,19 @@ const meta = {
       </AppNav>
     ),
     userMenu: <Button variant="ghost">Ada</Button>,
+    footer: (
+      <>
+        <p>© 2026 B2C Starter</p>
+        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          <li>
+            <Link href="#terms">Terms</Link>
+          </li>
+          <li>
+            <Link href="#privacy">Privacy</Link>
+          </li>
+        </ul>
+      </>
+    ),
     children: (
       <main className="flex flex-col gap-4 p-6">
         <h1 className="text-2xl font-medium">B2C Starter</h1>
@@ -164,5 +180,20 @@ export const WithoutNavigation: Story = {
       page.queryByRole('button', { name: /navigation/ }),
     ).not.toBeInTheDocument()
     await expect(page.queryByRole('navigation')).not.toBeInTheDocument()
+  },
+}
+
+// A short page's footer sits at the bottom of the window, not below the page's content.
+export const FooterAtTheBottom: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const footer = page.getByRole('contentinfo')
+
+    await expect(
+      within(footer).getByRole('link', { name: 'Terms' }),
+    ).toBeVisible()
+    await expect(Math.round(footer.getBoundingClientRect().bottom)).toBe(
+      canvasElement.ownerDocument.documentElement.clientHeight,
+    )
   },
 }

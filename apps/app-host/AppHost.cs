@@ -154,7 +154,8 @@ var publicWebsite = builder
 // tokens that the identity host issues at its `https` endpoint, which they name as their
 // issuer, and reads the signing keys from there, whose development certificate Aspire has
 // the API trust, as it has the BFF. The web client's join step links to the terms and the
-// privacy policy where the API says they are, on the public website.
+// privacy policy where the API says they are, on the public website, and its footer to
+// them and to the public website's homepage.
 var api = builder
     .AddProject<Projects.B2cStarter_Api>("api")
     .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
@@ -169,6 +170,7 @@ var api = builder
         "Join__PrivacyPolicyUrl",
         ReferenceExpression.Create($"{publicWebsite.GetEndpoint("http")}/privacy")
     )
+    .WithEnvironment("Join__HomepageUrl", publicWebsite.GetEndpoint("http"))
     .WithHttpHealthCheck("/health", endpointName: "http")
     .WaitForCompletion(migrator)
     .WaitForCompletion(seeder)

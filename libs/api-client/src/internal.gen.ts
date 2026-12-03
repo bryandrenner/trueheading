@@ -90,6 +90,7 @@ export interface components {
             minimumAge: number;
             terms: components["schemas"]["LegalDocumentStatus"];
             privacyPolicy: components["schemas"]["LegalDocumentStatus"];
+            homepageUrl: string;
         };
         LegalAcceptanceRequest: {
             termsVersion: null | string;

@@ -48,6 +48,7 @@ public sealed class ApiFactory : HostFactory<Program>
             .UseSetting("Oidc:Authority", TestTokens.Issuer)
             .UseSetting("Join:TermsUrl", "https://example.test/terms")
             .UseSetting("Join:PrivacyPolicyUrl", "https://example.test/privacy")
+            .UseSetting("Join:HomepageUrl", "https://example.test")
             .ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new FakeTimeProvider(TestTokens.Now));

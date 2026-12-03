@@ -17,7 +17,8 @@ import { SheetContent, SheetHeader, SheetTitle } from './sheet.tsx'
 import { Tooltip, TooltipTrigger } from './tooltip.tsx'
 
 // The frame around a GUI's signed-in pages: a header with the product's name, a toggle
-// for the navigation, and the user's menu, and the navigation beside the page. On a wide
+// for the navigation, and the user's menu, the navigation beside the page, and a footer
+// below the page, which sits at the bottom of the window when the page is short. On a wide
 // screen, the navigation is a sidebar that the toggle collapses to a rail of icons,
 // each named by a tooltip, and expands again, and that stays as the user left it. On a
 // narrow one, the toggle opens it in a sheet, from the start edge, which closes once
@@ -51,18 +52,22 @@ export interface AppShellLabels {
  * shell has no navigation, and no toggle, such as before the user may use the product.
  * @param userMenu Who's signed in, and what they can do about their account, at the
  * end of the header.
+ * @param footer What ends every page, such as the copyright and links to the product's
+ * legal documents, in the shell's `<footer>`, whose items wrap.
  * @param children The page, with its own `<main>`.
  */
 function AppShell({
   brand,
   nav,
   userMenu,
+  footer,
   labels,
   children,
 }: {
   brand: ReactNode
   nav?: ReactNode
   userMenu: ReactNode
+  footer?: ReactNode
   labels: AppShellLabels
   children: ReactNode
 }) {
@@ -127,9 +132,19 @@ function AppShell({
         <div
           id={CONTENT_ID}
           tabIndex={-1}
-          className="min-w-0 flex-1 outline-none"
+          className="flex min-w-0 flex-1 flex-col outline-none"
         >
-          {children}
+          {/* Grows, so that the footer sits at the bottom of a short page's window, and
+              keeps the page's own layout, such as a centred `<main>`, as a block. */}
+          <div className="flex-1">{children}</div>
+          {footer === undefined ? null : (
+            <footer
+              data-slot="app-shell-footer"
+              className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border px-6 py-4 text-sm text-muted-foreground"
+            >
+              {footer}
+            </footer>
+          )}
         </div>
       </div>
       {nav === undefined ? null : (

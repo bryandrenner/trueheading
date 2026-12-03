@@ -24,7 +24,7 @@ The components are [shadcn/ui](https://ui.shadcn.com/docs/theming)'s, which styl
 
 ## Rename the product
 
-The web client takes the product's name from [product.ts](../../../apps/web-client-spa/src/product.ts): its header, its page title, its landing page, and its join step. The other places still name it themselves:
+The web client takes the product's name from [product.ts](../../../apps/web-client-spa/src/product.ts): its header, its page title, its landing page, its join step, and its footer's link to the homepage. `product.ts` also names the copyright's holder, after "©" in the footer, so change it with the name. The other places still name it themselves:
 
 - the identity SPA's sign-in page, in [apps/identity-spa/src/](../../../apps/identity-spa/src);
 - the public website, in [page.astro](../../../apps/public-website/src/layouts/page.astro)'s `productName`;
@@ -32,7 +32,7 @@ The web client takes the product's name from [product.ts](../../../apps/web-clie
 
 ## The app shell
 
-The web client's signed-in pages are framed by [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, and the navigation, as a sidebar on a wide screen, which the user can collapse to a rail of icons, each named by a tooltip, or a sheet on a narrow one. It's `ui`'s, so a skin restyles it through the tokens like any component. Its layout, such as the sidebar's and the rail's widths, is in its own classes, like a component's shape. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
+The web client's signed-in pages are framed by [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, and the navigation, as a sidebar on a wide screen, which the user can collapse to a rail of icons, each named by a tooltip, or a sheet on a narrow one, and a footer below each page, which sits at the bottom of the window when the page is short. It's `ui`'s, so a skin restyles it through the tokens like any component. Its layout, such as the sidebar's and the rail's widths, is in its own classes, like a component's shape. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
 
 ## What a skin can't change
 

@@ -89,6 +89,8 @@ public sealed class ApiContainerFixture : IAsyncLifetime
                     "Join__TermsUrl=https://example.test/terms",
                     "--env",
                     "Join__PrivacyPolicyUrl=https://example.test/privacy",
+                    "--env",
+                    "Join__HomepageUrl=https://example.test",
                     image,
                 ],
                 timeout.Token

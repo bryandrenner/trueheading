@@ -13,6 +13,7 @@ import { meQuery } from './me-query.ts'
 import { PRODUCT_NAME } from './product.ts'
 import { useSignedInUser } from './signed-in-user.ts'
 import { UserMenu } from './user-menu.tsx'
+import { WebClientFooter } from './web-client-footer.tsx'
 
 // So that following them stays in the SPA, their `to` is checked against the routes, and
 // the router marks the current page's.
@@ -20,8 +21,8 @@ const RouterAppNavLink = createLink(AppNavLink)
 const RouterBrandLink = createLink(BrandLink)
 
 /**
- * The web client's frame around each signed-in page: its name, its navigation, and the
- * user's menu.
+ * The web client's frame around each signed-in page: its name, its navigation, the
+ * user's menu, and its footer.
  *
  * @param joining Whether the user is still joining, until which there's nothing to
  * navigate to, and no account settings. The API knows no display name for them yet,
@@ -67,6 +68,7 @@ export function WebClientShell({
       brand={<RouterBrandLink to="/">{PRODUCT_NAME}</RouterBrandLink>}
       {...(joining ? {} : { nav: <Navigation /> })}
       userMenu={joining ? <JoiningUserMenu /> : <UserMenuWithDisplayName />}
+      footer={<WebClientFooter />}
     >
       {children}
     </AppShell>

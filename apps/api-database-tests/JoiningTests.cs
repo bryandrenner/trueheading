@@ -46,6 +46,7 @@ public sealed class JoiningTests : IAsyncLifetime
             privacyPolicy.GetProperty("url").GetString()
         );
         Assert.False(privacyPolicy.GetProperty("accepted").GetBoolean());
+        Assert.Equal(ApiDatabaseFixture.HomepageUrl, status.GetProperty("homepageUrl").GetString());
     }
 
     [Fact]

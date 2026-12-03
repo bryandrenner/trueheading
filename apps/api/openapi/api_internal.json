@@ -334,7 +334,8 @@
           "joined",
           "minimumAge",
           "terms",
-          "privacyPolicy"
+          "privacyPolicy",
+          "homepageUrl"
         ],
         "type": "object",
         "properties": {
@@ -350,6 +351,9 @@
           },
           "privacyPolicy": {
             "$ref": "#/components/schemas/LegalDocumentStatus"
+          },
+          "homepageUrl": {
+            "type": "string"
           }
         }
       },

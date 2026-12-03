@@ -726,7 +726,7 @@ They run in the browser that `ui`'s `browsers` target installs for the `playwrig
 ConnectionStrings__database='<connection string>' npx nx start api
 ```
 
-This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. Its launch profile has it accept the access tokens of the identity host at its own launch profile's port, through `Oidc__Authority`, and point to the public website's terms and privacy policy at Astro's port, through `Join__TermsUrl` and `Join__PrivacyPolicyUrl`, so to call an operation as a user, [run the identity host alone](#uncommon-tasks) too, and sign in through the web client. While `mise start` runs, the Aspire dashboard shows a connection string for the `database` resource, which connects as the master user, rather than the API's role. Without the variable, it stops at once, naming it. To debug it, set the variable in [its launch profile](apps/api/Properties/launchSettings.json), without committing it, then run the **api** configuration in VS Code's **Run and Debug** view.
+This starts the API without the AppHost, at `https://localhost:7100`, so its telemetry goes nowhere, and applies hot reload when files change. Its launch profile has it accept the access tokens of the identity host at its own launch profile's port, through `Oidc__Authority`, and point to the public website's terms, privacy policy, and homepage at Astro's port, through `Join__TermsUrl`, `Join__PrivacyPolicyUrl`, and `Join__HomepageUrl`, so to call an operation as a user, [run the identity host alone](#uncommon-tasks) too, and sign in through the web client. While `mise start` runs, the Aspire dashboard shows a connection string for the `database` resource, which connects as the master user, rather than the API's role. Without the variable, it stops at once, naming it. To debug it, set the variable in [its launch profile](apps/api/Properties/launchSettings.json), without committing it, then run the **api** configuration in VS Code's **Run and Debug** view.
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, which names it in its telemetry. Aspire sets it, and so does the API's launch profile.
 
@@ -850,7 +850,7 @@ To run an image yourself, and browse to `http://localhost:8080`:
 
 ```sh
 podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)
-podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api --env ConnectionStrings__database='<connection string>' --env Oidc__Authority=https://auth.example.test --env Join__TermsUrl=https://example.test/terms --env Join__PrivacyPolicyUrl=https://example.test/privacy b2c-starter-api:$(git rev-parse HEAD)
+podman run --rm --publish 8080:8080 --env OTEL_SERVICE_NAME=api --env ConnectionStrings__database='<connection string>' --env Oidc__Authority=https://auth.example.test --env Join__TermsUrl=https://example.test/terms --env Join__PrivacyPolicyUrl=https://example.test/privacy --env Join__HomepageUrl=https://example.test b2c-starter-api:$(git rev-parse HEAD)
 ```
 
 The API, like every .NET host, refuses to start without `OTEL_SERVICE_NAME`, and without `ConnectionStrings__database`, `Oidc__Authority`, and the `Join__…` URLs, though `/alive` answers whether or not that database is reachable. Its image runs as Production, so it sends HSTS, and has no shell, so `podman exec` can't open one in it.

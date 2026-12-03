@@ -11,11 +11,16 @@ namespace B2cStarter.Api.Joining;
 /// <param name="PrivacyPolicy">
 /// The privacy policy's current version, and whether they've accepted it.
 /// </param>
+/// <param name="HomepageUrl">
+/// Where the product's homepage is, which the web client's footer links to, beside the
+/// documents, on every page, the join step's included.
+/// </param>
 public sealed record JoinStatus(
     bool Joined,
     int MinimumAge,
     LegalDocumentStatus Terms,
-    LegalDocumentStatus PrivacyPolicy
+    LegalDocumentStatus PrivacyPolicy,
+    string HomepageUrl
 );
 
 /// <param name="Version">The current version.</param>

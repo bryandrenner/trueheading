@@ -36,6 +36,7 @@ export const JOINED: JoinStatus = {
     url: 'https://b2c-starter.test/privacy',
     accepted: true,
   },
+  homepageUrl: 'https://b2c-starter.test/',
 }
 
 /** What joining asks of a user who hasn't joined. */

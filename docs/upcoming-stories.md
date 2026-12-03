@@ -37,29 +37,6 @@ The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
-### The app shell
-
-#### Story 47: End each page with a footer
-
-As a user, I want each page to end with the product's copyright, and links to its terms, its privacy policy, and its homepage, so that I can find them from anywhere, as on other sites.
-
-Depends on [story 46](#story-46-collapse-the-navigation-to-icons), since both change the app shell.
-
-Acceptance:
-
-- Every page in the app shell, the join step and the not-found page included, ends with a footer: "© {year} {holder}", and links to **Terms**, **Privacy**, and the product's homepage, which go to the public website that `mise start` runs.
-- The links open in a new tab, as the join step's do.
-- The year is the current one, in the browser's time zone.
-- On a short page, the footer sits at the bottom of the window.
-- The holder's name is set in one place, beside the product's name, in [product.ts](../apps/web-client-spa/src/product.ts).
-
-Notes:
-
-- The join status, from `GET /internal/join`, which already names the terms' and the privacy policy's URLs, gains the homepage's, from a new setting beside theirs in [JoinOptions](../apps/api/Joining/JoinOptions.cs), which the AppHost sets from the public website's endpoint, as it sets theirs, as does the API's `launchSettings.json`.
-- The footer reads the join gate's query, which is around every page in the shell, so no page makes a new call, and the component tests that count a page's calls still hold.
-- `ui`'s app shell gains a `footer`, which the web client fills, since `ui` knows nothing of the API.
-- The [reskinning how-to](engineering/how-tos/reskinning.md) lists the holder's name with what a product renames.
-
 ### Forms
 
 #### Story 48: Ask before leaving unsaved edits
@@ -144,3 +121,7 @@ The business items pages moved to `/business-items`, with the new item's page an
 ### Story 46: Collapse the navigation to icons
 
 On a wide screen, the navigation's toggle, "Collapse navigation" or "Expand navigation", collapses the sidebar to a rail of icons, each named in a tooltip, from `ui`'s new `Tooltip`, and expands it again, and the browser keeps the choice, under `appShell.navigationCollapsed`. `AppNavLink` takes its `icon` and its `label` apart. A phone keeps the sheet.
+
+### Story 47: End each page with a footer
+
+Every page in the app shell, the join step and the not-found page included, ends with "© {year} B2C Starter", and links to **Terms**, **Privacy**, and the **B2C Starter website**, on the public website, in a new tab. The holder's name is `COPYRIGHT_HOLDER`, beside the product's name, and the homepage's URL is the API's new `Join__HomepageUrl` setting, in the join status. `ui`'s app shell gains a `footer`, which sits at the bottom of the window on a short page.

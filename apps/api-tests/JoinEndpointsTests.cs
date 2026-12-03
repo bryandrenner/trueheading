@@ -80,6 +80,8 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     [InlineData("Join:TermsUrl", "", "Join__TermsUrl")]
     [InlineData("Join:TermsUrl", "/terms", "Join__TermsUrl")]
     [InlineData("Join:PrivacyPolicyUrl", "", "Join__PrivacyPolicyUrl")]
+    [InlineData("Join:HomepageUrl", "", "Join__HomepageUrl")]
+    [InlineData("Join:HomepageUrl", "/", "Join__HomepageUrl")]
     [InlineData("Join:TermsVersion", "", "Join__TermsVersion")]
     [InlineData("Join:PrivacyPolicyVersion", "", "Join__PrivacyPolicyVersion")]
     [InlineData("Join:MinimumAge", "0", "Join__MinimumAge")]
