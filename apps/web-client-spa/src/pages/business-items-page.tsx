@@ -68,12 +68,6 @@ export function BusinessItemsPage({
             defaultMessage: 'Trash',
           })}
         </RouterLinkButton>
-        <RouterLinkButton to="/" variant="outline">
-          {intl.formatMessage({
-            id: 'businessItems.item.home',
-            defaultMessage: 'Home',
-          })}
-        </RouterLinkButton>
       </div>
       <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
       {/* Always there, so that assistive technology announces each change to it. */}

@@ -103,3 +103,24 @@ export async function signIn(
   await enterCode(page, (await readSignInEmail(request, email, nth)).code)
   await expect(page).toHaveURL(`${WEB_CLIENT_URL}/`)
 }
+
+/** Follows a link in the app shell's navigation, such as to "Business items". */
+export async function navigateTo(page: Page, link: string): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: link })
+    .click()
+}
+
+/**
+ * Chooses an item from the user menu in the app shell's header, such as "Sign out",
+ * for the user that it calls `name`.
+ */
+export async function chooseFromUserMenu(
+  page: Page,
+  name: string,
+  item: string,
+): Promise<void> {
+  await page.getByRole('button', { name: `Account: ${name}` }).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}

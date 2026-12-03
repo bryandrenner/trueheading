@@ -2,9 +2,11 @@ import { expect, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import {
   askToSignInWithNewEmail,
+  chooseFromUserMenu,
   enterCode,
   expectLandingView,
   join,
+  navigateTo,
 } from './support/journeys.ts'
 import { countEmails, readSignInEmail } from './support/mailpit.ts'
 import { PUBLIC_WEBSITE_URL, WEB_CLIENT_URL } from './support/system.ts'
@@ -49,7 +51,19 @@ test.describe('signing up to the web client', () => {
     await join(page, 'Katherine Johnson')
     await expectLandingView(page, 'Katherine Johnson')
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    // Their account's settings, from the user menu, show who they are.
+    await chooseFromUserMenu(page, 'Katherine Johnson', 'Account settings')
+    const settings = page.getByRole('main')
+    await expect(
+      settings.getByRole('heading', { name: 'Account settings' }),
+    ).toBeVisible()
+    await expect(settings.getByText('Katherine Johnson')).toBeVisible()
+    await expect(settings.getByText(email)).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await navigateTo(page, 'Home')
+    await expectLandingView(page, 'Katherine Johnson')
+
+    await chooseFromUserMenu(page, 'Katherine Johnson', 'Sign out')
     await expect(
       page.getByRole('heading', { name: 'You’re signed out' }),
     ).toBeVisible()
@@ -129,7 +143,7 @@ test.describe('signing in as a demo user', () => {
     await expectNoAccessibilityViolations(page)
 
     // And more than the list's first page.
-    await page.getByRole('link', { name: 'Business items' }).click()
+    await navigateTo(page, 'Business items')
     const items = page.getByRole('grid').getByRole('link')
     await expect(items).toHaveCount(25)
     await page.getByRole('button', { name: 'Load more' }).click()

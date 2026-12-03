@@ -126,7 +126,8 @@ export type Routes = Partial<Record<string, Respond>>
 
 /**
  * Stands in for the BFF: `/bff/user` answers with `user`, or as signed out for `null`,
- * `/bff/antiforgery-token` with a token, the API's join status as joined, and each call in
+ * `/bff/antiforgery-token` with a token, the API's join status as joined, `/internal/me`
+ * as `CALLER`, which the app shell's user menu asks for on every page, and each call in
  * `routes` as it says. Any other call fails, as if nothing answered. Restore it with
  * `vi.restoreAllMocks`.
  *
@@ -140,6 +141,7 @@ export function stubApi(
     'GET /bff/antiforgery-token': () =>
       Response.json({ requestToken: ANTIFORGERY_TOKEN }),
     'GET /api/internal/join': () => joinStatus(),
+    'GET /api/internal/me': () => me(),
     ...routes,
   }
 

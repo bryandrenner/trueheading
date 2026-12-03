@@ -1,13 +1,11 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
-import { AddIcon, SignOutIcon } from '@bryandrenner/ui/components/icons'
+import { AddIcon } from '@bryandrenner/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-import { useLeavePage } from '../leave-page.ts'
 import { meQuery } from '../me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
 import { PRODUCT_NAME } from '../product.ts'
-import { useSignedInUser } from '../signed-in-user.ts'
 
 // So that following it stays in the SPA, and its `to` is checked against the routes.
 const RouterLinkButton = createLink(LinkButton)
@@ -15,13 +13,11 @@ const RouterLinkButton = createLink(LinkButton)
 /**
  * What a signed-in user lands on. It greets them by their display name, for the part of
  * the day in the browser's time zone, as the API knows them, which proves the path to the API as the signed-in
- * user, through the BFF. It offers to list the team's BusinessItems, to add one, and to sign
- * out.
+ * user, through the BFF. It offers to list the team's BusinessItems, and to add one. The app shell
+ * offers to sign out.
  */
 export function LandingPage() {
   const intl = useIntl()
-  const user = useSignedInUser()
-  const leavePage = useLeavePage()
   const me = useQuery(meQuery)
 
   return (
@@ -81,18 +77,6 @@ export function LandingPage() {
         {intl.formatMessage({
           id: 'landing.refreshGreeting',
           defaultMessage: 'Refresh the greeting',
-        })}
-      </Button>
-      <Button
-        variant="outline"
-        onPress={() => {
-          leavePage(user.signOutUrl)
-        }}
-      >
-        <SignOutIcon />
-        {intl.formatMessage({
-          id: 'landing.signOut',
-          defaultMessage: 'Sign out',
         })}
       </Button>
     </main>

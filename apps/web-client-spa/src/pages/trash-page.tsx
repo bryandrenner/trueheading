@@ -93,12 +93,6 @@ export function TrashPage() {
             defaultMessage: 'Business items',
           })}
         </RouterLinkButton>
-        <RouterLinkButton to="/" variant="outline">
-          {intl.formatMessage({
-            id: 'businessItems.item.home',
-            defaultMessage: 'Home',
-          })}
-        </RouterLinkButton>
       </div>
       {/* Always there, so that assistive technology announces each change to it. */}
       <p

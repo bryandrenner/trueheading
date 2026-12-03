@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
-import { signIn, signUp } from './support/journeys.ts'
+import { navigateTo, signIn, signUp } from './support/journeys.ts'
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
@@ -240,7 +240,7 @@ test.describe('finding BusinessItems', () => {
   }) => {
     await signUp(page, request, 'Mary Jackson')
 
-    await page.getByRole('link', { name: 'Business items' }).click()
+    await navigateTo(page, 'Business items')
     await expect(
       page.getByText('You have no business items yet.'),
     ).toBeVisible()
@@ -272,7 +272,7 @@ test.describe('finding BusinessItems', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Business items' }).click()
+    await navigateTo(page, 'Business items')
     await expect(itemLinks(page)).toHaveText([
       'sketch-1',
       'widget-1',
@@ -384,7 +384,7 @@ test.describe('trashing a BusinessItem', () => {
 
     await expect(page.getByRole('status')).toHaveText(/^Restored widget-1\./)
     await expect(page.getByText('The trash is empty.')).toBeVisible()
-    await page.getByRole('link', { name: 'Business items' }).click()
+    await navigateTo(page, 'Business items')
     await expect(itemLinks(page)).toHaveText(['widget-1'])
   })
 })

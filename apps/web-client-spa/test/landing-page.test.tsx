@@ -1,14 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
-import {
-  badGateway,
-  CALLER,
-  calls,
-  me,
-  SIGNED_IN_USER,
-  stubApi,
-} from './support/stub-api.ts'
+import { badGateway, CALLER, calls, me, stubApi } from './support/stub-api.ts'
 
 const MORNING = new Date(2026, 0, 15, 9)
 const AFTERNOON = new Date(2026, 0, 15, 15)
@@ -129,15 +122,6 @@ describe('the landing view', () => {
       .element(screen.getByRole('status'))
       .toHaveTextContent('Good morning, Ada')
     await expect.element(screen.getByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('signs out at the BFF, naming the session', async () => {
-    stubApi({ 'GET /api/internal/me': () => me() })
-    const { leavePage, screen } = await renderRoute('/')
-
-    await screen.getByRole('button', { name: 'Sign out' }).click()
-
-    expect(leavePage).toHaveBeenCalledWith(SIGNED_IN_USER.signOutUrl)
   })
 
   it('has no accessibility violations once greeted', async () => {

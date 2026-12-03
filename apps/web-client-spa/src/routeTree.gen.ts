@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SignedInRouteImport } from './routes/_signed-in'
 import { Route as SignedOutRouteImport } from './routes/signed-out'
 import { Route as SignedInIndexRouteImport } from './routes/_signed-in.index'
+import { Route as SignedInAccountRouteImport } from './routes/_signed-in.account'
 import { Route as SignedInItemsIndexRouteImport } from './routes/_signed-in.items.index'
 import { Route as SignedInItemsCanonicalIdRouteImport } from './routes/_signed-in.items.$canonicalId'
 import { Route as SignedInItemsNewRouteImport } from './routes/_signed-in.items.new'
@@ -29,6 +30,11 @@ const SignedOutRoute = SignedOutRouteImport.update({
 const SignedInIndexRoute = SignedInIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SignedInRoute,
+} as any)
+const SignedInAccountRoute = SignedInAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => SignedInRoute,
 } as any)
 const SignedInItemsIndexRoute = SignedInItemsIndexRouteImport.update({
@@ -56,6 +62,7 @@ const SignedInItemsTrashRoute = SignedInItemsTrashRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
   '/signed-out': typeof SignedOutRoute
+  '/account': typeof SignedInAccountRoute
   '/items/$canonicalId': typeof SignedInItemsCanonicalIdRoute
   '/items/new': typeof SignedInItemsNewRoute
   '/items/trash': typeof SignedInItemsTrashRoute
@@ -63,6 +70,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/signed-out': typeof SignedOutRoute
+  '/account': typeof SignedInAccountRoute
   '/': typeof SignedInIndexRoute
   '/items/$canonicalId': typeof SignedInItemsCanonicalIdRoute
   '/items/new': typeof SignedInItemsNewRoute
@@ -73,6 +81,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_signed-in': typeof SignedInRouteWithChildren
   '/signed-out': typeof SignedOutRoute
+  '/_signed-in/account': typeof SignedInAccountRoute
   '/_signed-in/': typeof SignedInIndexRoute
   '/_signed-in/items/$canonicalId': typeof SignedInItemsCanonicalIdRoute
   '/_signed-in/items/new': typeof SignedInItemsNewRoute
@@ -84,6 +93,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/signed-out'
+    | '/account'
     | '/items/$canonicalId'
     | '/items/new'
     | '/items/trash'
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/signed-out'
+    | '/account'
     | '/'
     | '/items/$canonicalId'
     | '/items/new'
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_signed-in'
     | '/signed-out'
+    | '/_signed-in/account'
     | '/_signed-in/'
     | '/_signed-in/items/$canonicalId'
     | '/_signed-in/items/new'
@@ -135,6 +147,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInIndexRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/account': {
+      id: '/_signed-in/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof SignedInAccountRouteImport
+      parentRoute: typeof SignedInRoute
+    }
     '/_signed-in/items/': {
       id: '/_signed-in/items/'
       path: '/items'
@@ -167,6 +186,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface SignedInRouteChildren {
+  SignedInAccountRoute: typeof SignedInAccountRoute
   SignedInIndexRoute: typeof SignedInIndexRoute
   SignedInItemsCanonicalIdRoute: typeof SignedInItemsCanonicalIdRoute
   SignedInItemsNewRoute: typeof SignedInItemsNewRoute
@@ -175,6 +195,7 @@ interface SignedInRouteChildren {
 }
 
 const SignedInRouteChildren: SignedInRouteChildren = {
+  SignedInAccountRoute: SignedInAccountRoute,
   SignedInIndexRoute: SignedInIndexRoute,
   SignedInItemsCanonicalIdRoute: SignedInItemsCanonicalIdRoute,
   SignedInItemsNewRoute: SignedInItemsNewRoute,

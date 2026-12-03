@@ -425,12 +425,6 @@ function ItemDetails({
             defaultMessage: 'Business items',
           })}
         </RouterLinkButton>
-        <RouterLinkButton to="/" variant="outline">
-          {intl.formatMessage({
-            id: 'businessItems.item.home',
-            defaultMessage: 'Home',
-          })}
-        </RouterLinkButton>
       </div>
     </Page>
   )

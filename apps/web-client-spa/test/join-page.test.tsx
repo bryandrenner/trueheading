@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { page } from 'vitest/browser'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
@@ -11,6 +12,7 @@ import {
   NOT_JOINED,
   problem,
   requestsTo,
+  SIGNED_IN_USER,
   stubApi,
 } from './support/stub-api.ts'
 
@@ -61,6 +63,29 @@ describe('the join step', () => {
       .element(screen.getByRole('heading', { name: 'B2C Starter' }))
       .not.toBeInTheDocument()
     expect(calls(fetch)).toEqual(['GET /api/internal/join'])
+  })
+
+  it('lets the user sign out, but offers nothing else until they’ve joined', async () => {
+    stubJoining()
+    const { leavePage, screen } = await renderRoute('/')
+    await expect
+      .element(screen.getByRole('heading', { name: 'Join B2C Starter' }))
+      .toBeVisible()
+
+    await expect.element(screen.getByRole('navigation')).not.toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('button', { name: /navigation/ }))
+      .not.toBeInTheDocument()
+    // By their email, since the API knows no display name for them yet.
+    await screen
+      .getByRole('button', { name: `Account: ${SIGNED_IN_USER.email}` })
+      .click()
+    await expect
+      .element(page.getByRole('menuitem', { name: 'Account settings' }))
+      .not.toBeInTheDocument()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+
+    expect(leavePage).toHaveBeenCalledWith(SIGNED_IN_USER.signOutUrl)
   })
 
   it('asks for a name, the age attestation, and both acceptances', async () => {
