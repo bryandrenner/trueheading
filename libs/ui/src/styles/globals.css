@@ -12,6 +12,7 @@
 /* Tailwind scans only the importing app's own files, unless told otherwise. */
 @source '../components';
 
+/* `color-scheme.js`, in `public/`, sets the class from the OS's preference. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -34,6 +35,15 @@
 }
 
 @layer base {
+  /* So that native controls and scrollbars match. */
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

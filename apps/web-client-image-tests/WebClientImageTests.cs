@@ -45,6 +45,21 @@ public sealed partial class WebClientImageTests(WebClientContainerFixture webCli
         }
     }
 
+    // Outside `/assets`, so a build without it would answer with the SPA's document, which
+    // the browser would refuse to run, and the page would ignore the OS's colour scheme.
+    [Fact]
+    public async Task ColorSchemeScript_IsServedAsJavaScript()
+    {
+        using var client = webClient.CreateHttpClient();
+        var document = await client.GetStringAsync("/", CancellationToken);
+        Assert.Contains("""<script src="/color-scheme.js"></script>""", document);
+
+        using var response = await client.GetAsync("/color-scheme.js", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/javascript", response.Content.Headers.ContentType?.MediaType);
+    }
+
     // In Production, rather than the relaxed policy that the Vite dev server needs.
     [Fact]
     public async Task Document_CarriesARestrictiveContentSecurityPolicy()

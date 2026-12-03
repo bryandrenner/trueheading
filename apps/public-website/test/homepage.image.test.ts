@@ -70,6 +70,20 @@ describe.skipIf(!canRunImage)('homepage image', () => {
     expect(await response.text()).toContain('--primary:')
   })
 
+  // A file of its own, from the site's own origin, since the Content Security Policy
+  // blocks inline scripts.
+  it('serves the colour-scheme script that the homepage names', async () => {
+    const html = await (await fetch(container.baseUrl)).text()
+    expect(html).toContain('<script src="/color-scheme.js"></script>')
+
+    const response = await fetch(new URL('/color-scheme.js', container.baseUrl))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toMatch(
+      /^(text|application)\/javascript/,
+    )
+  })
+
   it('answers an unknown path with a 404', async () => {
     const response = await fetch(new URL('/no-such-page', container.baseUrl))
 

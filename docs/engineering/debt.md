@@ -102,3 +102,21 @@ Trashing an item records who, when, and on what device as its last change, in `u
 
 - **Effect:** none yet, since every team is personal, and nothing shows who deleted an item.
 - **Fix, once shared teams show it:** add `deleted_by`, and `deleted_device` if it's shown, set by `Trash` and cleared by `Restore`, or record each in the audit log that the events epic adds.
+
+## The GUIs follow the OS's colour scheme, with no choice of their own
+
+[color-scheme.js](../../libs/ui/public/color-scheme.js) puts the `dark` class on each page from the OS's preference. A user can't choose light or dark in the product.
+
+- **Fix, when it's wanted:** a light, dark, or system control that saves the choice, and the script reads it before falling back to the OS's preference, as its comment says.
+
+## The web client's component tests check contrast only in light
+
+`ui`'s stories run in both colour schemes, and the end-to-end tests check a page of each GUI in dark. The web client's own component tests, whose axe checks cover its pages' states, run only in light.
+
+- **Fix, if a page's own classes start to affect colour:** run them in dark too, as `ui`'s `storybook-dark` project does.
+
+## The colour-scheme script isn't hashed
+
+`color-scheme.js` is served from each GUI's root under the same name in every build, with no cache header of its own, so after a change a browser may run its cached copy for a short while.
+
+- **Fix, if it changes often:** give it a version in its URL, or move it under `/assets` with a hash, and name it from each page through the build.

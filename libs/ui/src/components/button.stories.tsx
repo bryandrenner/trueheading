@@ -62,11 +62,19 @@ export const PressedWithTheKeyboard: Story = {
 }
 
 // Shows that the button's color comes from a design token, through Tailwind, so that
-// changing a token restyles what uses it.
+// changing a token restyles what uses it. It sets the text's token too, so that the
+// contrast check passes in either colour scheme.
 export const StyledByTheTokens: Story = {
   decorators: [
     (Story) => (
-      <div style={{ '--primary': 'rgb(1 2 3)' } as CSSProperties}>
+      <div
+        style={
+          {
+            '--primary': 'rgb(1 2 3)',
+            '--primary-foreground': 'rgb(255 255 255)',
+          } as CSSProperties
+        }
+      >
         <Story />
       </div>
     ),

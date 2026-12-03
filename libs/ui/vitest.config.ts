@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config'
 const STORYBOOK_CONFIG = fileURLToPath(new URL('.storybook', import.meta.url))
 
 // A new object for each project, since Vitest names the instances it's given.
-const browser = () => ({
+const browser = (colorScheme: 'light' | 'dark' = 'light') => ({
   enabled: true,
   headless: true,
   instances: [{ browser: 'chromium' as const }],
@@ -15,6 +15,8 @@ const browser = () => ({
   // when DEBUG includes `pw:browser`, as `CI=true mise verify` sets.
   provider: playwright({
     launchOptions: { args: ['--enable-logging=stderr'] },
+    // The OS's preference, which `public/color-scheme.js` follows.
+    contextOptions: { colorScheme },
   }),
   // Visual regression waits for the first real UI, so a failure's output says
   // enough for now.
@@ -33,6 +35,15 @@ export default defineConfig({
         test: {
           name: 'storybook',
           browser: browser(),
+        },
+      },
+      // The same stories in the dark scheme, so that their contrast is checked there too.
+      {
+        extends: true,
+        plugins: [storybookTest({ configDir: STORYBOOK_CONFIG })],
+        test: {
+          name: 'storybook-dark',
+          browser: browser('dark'),
         },
       },
       {

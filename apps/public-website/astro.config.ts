@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'astro/config'
 
@@ -6,6 +7,9 @@ import { defineConfig } from 'astro/config'
 const port = process.env['PORT']
 
 export default defineConfig({
+  // The skin's files that every GUI serves unbundled at its root, such as the
+  // colour-scheme script, which must run before the first paint.
+  publicDir: fileURLToPath(new URL('../../libs/ui/public', import.meta.url)),
   ...(port === undefined ? {} : { server: { port: Number(port) } }),
   vite: {
     plugins: [tailwindcss()],
