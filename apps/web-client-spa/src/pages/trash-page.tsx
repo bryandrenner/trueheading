@@ -1,4 +1,5 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { RestoreIcon } from '@bryandrenner/ui/components/icons'
 import {
   Table,
   TableBody,
@@ -256,6 +257,7 @@ function TrashTable({
                   onRestore(item)
                 }}
               >
+                <RestoreIcon />
                 {intl.formatMessage({
                   id: 'businessItems.trash.restore',
                   defaultMessage: 'Restore',

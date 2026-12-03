@@ -1,4 +1,5 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { AddIcon, TrashIcon } from '@bryandrenner/ui/components/icons'
 import {
   Table,
   TableBody,
@@ -61,6 +62,7 @@ export function BusinessItemsPage({
       <div className="flex flex-wrap gap-3">
         {isEmpty ? null : <AddItemLink />}
         <RouterLinkButton to="/items/trash" variant="outline">
+          <TrashIcon />
           {intl.formatMessage({
             id: 'businessItems.trash.heading',
             defaultMessage: 'Trash',
@@ -153,6 +155,7 @@ function AddItemLink() {
   const intl = useIntl()
   return (
     <RouterLinkButton to="/items/new">
+      <AddIcon />
       {intl.formatMessage({
         id: 'businessItems.addItem',
         defaultMessage: 'Add an item',

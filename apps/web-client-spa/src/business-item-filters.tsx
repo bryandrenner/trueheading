@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { ClearIcon } from '@bryandrenner/ui/components/icons'
 import { DateTimeField } from '@bryandrenner/ui/components/date-time-field'
 import { RadioGroup } from '@bryandrenner/ui/components/radio-group'
 import { type CalendarDate, parseDate } from '@internationalized/date'
@@ -158,6 +159,7 @@ export function BusinessItemFilters({
           })}
         </Button>
         <Button variant="ghost" onPress={clear}>
+          <ClearIcon />
           {intl.formatMessage({
             id: 'businessItems.filters.clear',
             defaultMessage: 'Clear filters',

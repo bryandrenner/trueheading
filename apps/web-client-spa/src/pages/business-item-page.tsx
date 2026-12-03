@@ -1,4 +1,11 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import {
+  AddIcon,
+  DeleteIcon,
+  EditIcon,
+  RestoreIcon,
+  TrashIcon,
+} from '@bryandrenner/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import { createLink, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -143,6 +150,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
           )}
         </p>
         <RouterLinkButton to="/items/new">
+          <AddIcon />
           {intl.formatMessage({
             id: 'businessItems.addItem',
             defaultMessage: 'Add an item',
@@ -367,12 +375,14 @@ function ItemDetails({
         {isInTrash ? (
           <>
             <Button isPending={isMoving} onPress={onRestore}>
+              <RestoreIcon />
               {intl.formatMessage({
                 id: 'businessItems.trash.restore',
                 defaultMessage: 'Restore',
               })}
             </Button>
             <RouterLinkButton to="/items/trash" variant="outline">
+              <TrashIcon />
               {intl.formatMessage({
                 id: 'businessItems.trash.heading',
                 defaultMessage: 'Trash',
@@ -382,6 +392,7 @@ function ItemDetails({
         ) : (
           <>
             <Button onPress={onEdit}>
+              <EditIcon />
               {intl.formatMessage({
                 id: 'businessItems.item.edit',
                 defaultMessage: 'Edit',
@@ -393,12 +404,14 @@ function ItemDetails({
               isPending={isMoving}
               onPress={onDelete}
             >
+              <DeleteIcon />
               {intl.formatMessage({
                 id: 'businessItems.item.delete',
                 defaultMessage: 'Delete',
               })}
             </Button>
             <RouterLinkButton to="/items/new" variant="outline">
+              <AddIcon />
               {intl.formatMessage({
                 id: 'businessItems.item.addAnother',
                 defaultMessage: 'Add another item',

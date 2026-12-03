@@ -1,4 +1,5 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { AddIcon, SignOutIcon } from '@bryandrenner/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
@@ -65,6 +66,7 @@ export function LandingPage() {
         })}
       </RouterLinkButton>
       <RouterLinkButton to="/items/new">
+        <AddIcon />
         {intl.formatMessage({
           id: 'businessItems.addItem',
           defaultMessage: 'Add an item',
@@ -86,6 +88,7 @@ export function LandingPage() {
           leavePage(user.signOutUrl)
         }}
       >
+        <SignOutIcon />
         {intl.formatMessage({
           id: 'landing.signOut',
           defaultMessage: 'Sign out',
