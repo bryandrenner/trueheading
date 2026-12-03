@@ -30,6 +30,7 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
+  --font-sans: var(--font-sans);
 }
 
 @layer base {
@@ -38,6 +39,13 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* Evens out the lines of a heading that wraps, rather than leaving one word on the last. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }

@@ -15,8 +15,9 @@ The components are [shadcn/ui](https://ui.shadcn.com/docs/theming)'s, which styl
 
 1. Make a theme with a generator that exports shadcn/ui's tokens, such as [shadcn/ui's themes](https://ui.shadcn.com/themes) or [tweakcn](https://tweakcn.com/).
 2. Replace the `:root` and `.dark` blocks in `theme.css` with the exported ones. Keep the comments that say why a value was chosen for contrast, and check those values again.
-3. An export may set tokens that `globals.css` doesn't map, such as `--card` or `--chart-1`. They're harmless. Map one in `@theme inline` only when a component uses it.
-4. Run `CI=true mise verify`, whose Storybook tests check every component's colour contrast.
+3. Keep `--font-sans` in `:root`, since `globals.css` gives `font-sans` no fallback of its own. To change the typeface, add its [Fontsource](https://fontsource.org/) package to `ui`, and replace the `@import` at the top of `theme.css` and the family's name in `--font-sans`. Fontsource serves the font files from the app's own origin, as the pages' Content Security Policy requires.
+4. An export may set tokens that `globals.css` doesn't map, such as `--card` or `--chart-1`. They're harmless. Map one in `@theme inline` only when a component uses it.
+5. Run `CI=true mise verify`, whose Storybook tests check every component's colour contrast.
 
 ## What a skin can't change
 

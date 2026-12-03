@@ -4,6 +4,9 @@
  * the `:root` and `.dark` blocks as it is. See docs/engineering/how-tos/reskinning.md.
  */
 
+/* Self-hosted, since the pages' Content Security Policy allows fonts only from their own origin. */
+@import '@fontsource-variable/geist';
+
 :root {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -20,6 +23,8 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.6 0.12 155);
   --radius: 0.625rem;
+  /* Required: `globals.css` maps `font-sans` to it, with no fallback of its own. */
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 .dark {
