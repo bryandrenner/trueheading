@@ -10,7 +10,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
 - Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections is the order of the work. A new epic takes the next unused number.
-- Epics 4 to 10 are firm, in their order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
+- Epics 5 to 10 are firm, in their order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
 - Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary.
 - The order follows four rules. Within them, the immediate epics come quickest first:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
@@ -18,61 +18,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
-
-## Epic 4: Web client polish (local)
-
-### Goal
-
-The web client's signed-in pages feel finished. Each action appears once, in the form that says what it does. The navigation collapses to its icons, rather than hiding. Every signed-in page ends with a standard footer. Business items live at `/business-items`, and each page below the list leads back to it. A form with unsaved edits asks before it's left. All of it is in the web client and `ui`, under `mise start`.
-
-Why now:
-
-- Each is a quick, visible fix to what a user sees on every visit.
-- The epics after it build on it. Subitems' pages nest under `/business-items`, and lead back the same way, and account settings and subitems reuse the unsaved-edits guard and the `ui` components that it adds.
-
-[Upcoming stories](upcoming-stories.md#epic-4-web-client-polish-local) breaks the epic into stories.
-
-### Outcomes
-
-Users:
-
-- See Home greet them, without a button that seems to do nothing, or links that the navigation already has.
-- Find business items at `/business-items`, and each of their pages other than an item's under `/business-items/~/`, such as `/business-items/~/new`.
-- Tell links from buttons: **Trash** is a link to a page, while a button changes something. Each page below the list links back to it, and none repeats the navigation.
-- Collapse the navigation to a rail of icons, each named by a tooltip, and find it as they left it.
-- Find a footer on every signed-in page, with the copyright, and links to the terms, the privacy policy, and the product's homepage.
-- Be asked before leaving a form with unsaved edits.
-
-Contributing developers, human or agent:
-
-- Copy `ui`'s new tooltip, text link, and confirmation dialog, each with a story.
-- Guard a form against losing unsaved edits with one hook.
-
-### Decisions
-
-- **The greeting's refresh button goes.** It fetched `/internal/me` again, which answers the same until something changes the display name, so it showed nothing. The greeting itself still shows the round trip to the API.
-- **`~` is the control root of the web client's entity paths.** An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`, and each other page of its resource is under `~`, such as `/business-items/~/new` and `/business-items/~/trash`. Later epics put drafts and trashed items there by their database ID, such as `/business-items/~/drafts/{id}`, and subitems repeat the pattern under their business item's page.
-  - Why: a canonical ID starts with a letter or a digit, so it can never be `~`, and no canonical ID needs reserving for a page, as `new` and `trash` were. `~` is unreserved in URLs (RFC 3986), so it needs no encoding. GitLab's `/-/` does the same job, as in `/group/project/-/issues`.
-- **No redirect from `/items`.** Nothing is deployed, so no one outside a workstation has a link to it.
-- **Links go to pages, and buttons change things.** A secondary link to another page, such as **Trash**, is a text link. A page's main action stays button-styled, even when it opens a page, such as **Add a business item**.
-- **A back link names where it goes,** such as "‹ Business items", above the page's heading, and goes to the parent page, whichever way the user arrived, as a breadcrumb of one step does, rather than repeating the browser's back button. To the list, it brings back the sort and the filters that the user last chose in the tab. Subitems' pages will lead back to their business item the same way.
-- **The navigation collapses to a rail of icons** on a wide screen, with a tooltip for each, on hover and on keyboard focus, and keeps its sheet on a phone. The browser keeps the choice, as it does now.
-- **The footer** reads "© {year} {holder}", and links to the terms, the privacy policy, and the product's homepage. Its URLs come from the join status, `GET /internal/join`, which already names the terms' and the privacy policy's URLs, and which the join gate fetches around every page in the shell.
-  - Why: they differ by environment, so they come from settings at runtime, rather than from the SPA's build, which is the same in every environment. And the technical spec lets a caller who hasn't joined use only the operations that join, while the join step shows the footer too.
-- **One guard keeps unsaved edits,** inside the form. Leaving them within the web client asks in a dialog. Reloading, closing the tab, or signing out gets the browser's own prompt, whose words the browser decides. Saving never asks, and neither does **Cancel**, which says that it discards them.
-
-### Out of scope
-
-| Left out                                                                   | Arrives with                                                                                                                    |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| A footer on the sign-in pages, the signed-out page, and the public website | [Public website and help center](#epic-18-public-website-and-help-center)                                                       |
-| Keeping the navigation's state with the user, across browsers and devices  | The other user preferences, with [localization](#epic-19-localization), as the colour scheme's [debt](engineering/debt.md) says |
-
-### Done when
-
-- After `mise start`, a demo user sees each of the users' outcomes above.
-- `ui`'s new components each have a story, which passes in light and in dark.
-- The end-to-end journeys use the new paths, and cover the collapsed navigation, the footer's links, the back link, and the unsaved-edits dialog.
 
 ## Epic 5: Account settings (local)
 
@@ -489,3 +434,16 @@ A signed-in user manages BusinessItems in their personal team at the locally run
 - Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
 
 Its demo, and its recipe for adding an entity, moved to [the local demo](#epic-8-the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### Epic 4: Web client polish (local)
+
+The web client's signed-in pages feel finished, and `ui` gains the components that the epics after it reuse.
+
+- Home greets the user, without the refresh button or the links that the navigation already has.
+- Business items live at `/business-items`, and each page of theirs other than an item's is under the `~` control root, such as `/business-items/~/new`, so no canonical ID is reserved. Each page below the list has a back link above its heading, which brings the list back as the user last sorted and filtered it in the tab.
+- Links go to pages, and buttons change things, through `ui`'s new text link.
+- On a wide screen, the navigation collapses to a rail of icons, each named in `ui`'s new tooltip, and the browser keeps the choice.
+- Every page in the app shell ends with a footer: the copyright, and links to the terms, the privacy policy, and the product's homepage, from the join status.
+- A form with unsaved edits asks before it's left, in `ui`'s new confirmation dialog, or gets the browser's own prompt on a reload, on closing the tab, or on signing out, through one guard, `UnsavedEditsGuard`, that account settings and subitems reuse. A Playwright journey covers each of the above.
+
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.

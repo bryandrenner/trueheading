@@ -2,13 +2,13 @@
 
 The stories that deliver the [immediate epics](upcoming-epics.md), in the order they should land, all on a workstation, under `mise start`. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
-So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done.
+So far, only the last epic has its stories. Each epic before it gets its stories here once the one before that is nearly done, starting with [account settings](upcoming-epics.md#epic-5-account-settings-local).
 
 ## How to read this document
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
 - Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#epic-9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
-- Stories are grouped by epic, and listed in the order they should land. Each names the stories it depends on, and can start once they've landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#story-46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
+- Stories are grouped by epic, and listed in the order they should land. Each names the stories it depends on, and can start once they've landed, so some can run in parallel. Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
 - The plan changes as stories teach us things. When a story lands, move it to [Done](#done), keeping its heading, with a line that summarizes what landed, if its title doesn't. When an epic is done, remove its stories from Done, since the epic's own summary records them, and add the next epic's.
 
@@ -33,36 +33,9 @@ Besides its own acceptance scenarios, each story:
 
 The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
 
-## Epic 4: Web client polish (local)
-
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
-
-### Forms
-
-#### Story 48: Ask before leaving unsaved edits
-
-As a user, I want to be asked before I leave a form with edits I haven't saved, so that a stray click doesn't lose them.
-
-Depends on [story 45](#story-45-tidy-the-business-items-pages-links).
-
-Acceptance:
-
-- With unsaved edits in the new item's form, or in an item's editor, following a link, the navigation, or a back link, or pressing the browser's back button, opens a dialog that asks whether to leave without saving. **Keep editing**, which has the focus, and which Escape chooses, stays, and **Leave** goes, discarding the edits.
-- Reloading, closing the tab, or signing out, with unsaved edits, gets the browser's own prompt, whose words the browser decides.
-- A form without edits never asks, and neither does saving, nor **Cancel**, which says that it discards them.
-
-Notes:
-
-- The guard is in [BusinessItemForm](../apps/web-client-spa/src/business-item-form-view.tsx), which compares its `values` with its `initialValues`, over every field, and starts again when the editor remounts it by its `key`.
-- It's one hook, such as `useUnsavedEditsGuard`, over TanStack Router's `useBlocker`, with `shouldBlockFn` and `withResolver`, so that account settings and subitems can reuse it.
-- Set `enableBeforeUnload` to whether there are edits. The router's `beforeunload` handler doesn't ask `shouldBlockFn`, so it would otherwise prompt for a form without any.
-- The move to the item after a save, in [new-business-item-page.tsx](../apps/web-client-spa/src/pages/new-business-item-page.tsx), and the new item's **Cancel**, which is a link, pass `ignoreBlocker`, since the form still holds its values when they run.
-- `ui` gains a confirmation dialog, whose role is `alertdialog`, composing React Aria's `ModalOverlay`, `Modal`, and `Dialog`, as its sheet does, or from the registry's `aria-vega` style, if it has one, with a story.
-- Signing out leaves through `leavePage`, which sets the browser's location, so the browser's prompt covers it.
-
 ## Epic 8: The local demo
 
-The epic's [decisions](upcoming-epics.md#decisions-4) apply to each of its stories.
+The epic's [decisions](upcoming-epics.md#decisions-3) apply to each of its stories.
 
 ### The demo and the recipe
 
@@ -75,7 +48,7 @@ Depends on every story of the epics before it.
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#outcomes) to [subitems](upcoming-epics.md#outcomes-3): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
+- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes-2): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
 - `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
 - After a demo, `mise db-reset` returns the local system to its demo data.
 
@@ -106,22 +79,4 @@ Notes:
 
 ## Done
 
-### Story 43: Greet on Home, without what the navigation repeats
-
-Home shows the product's name and the greeting, and offers **Try again** when the greeting can't be loaded. Its refresh button, and its links to the business items list and the new item's page, are gone.
-
-### Story 44: Move business items to `/business-items`
-
-The business items pages moved to `/business-items`, with the new item's page and the trash under `~`, at `/business-items/~/new` and `/business-items/~/trash`, so `new` and `trash` are no longer reserved canonical IDs. `/items` is not found, and the not-found page is in the app shell, behind sign-in.
-
-### Story 45: Tidy the business items pages' links
-
-**Trash** is a text link, from `ui`'s new `Link`. An item's page no longer repeats **Add another business item** or **Business items**, and a trashed item's no longer has **Trash**. The new item's page, each item's page, while editing too, and the trash have a back link above their heading, "‹ Business items", or "‹ Trash" on a trashed item's page, and the one to the list brings it back as the user last sorted and filtered it in the tab, as does the new item's **Cancel**. The web client's router links are in one module, `router-links.ts`.
-
-### Story 46: Collapse the navigation to icons
-
-On a wide screen, the navigation's toggle, "Collapse navigation" or "Expand navigation", collapses the sidebar to a rail of icons, each named in a tooltip, from `ui`'s new `Tooltip`, and expands it again, and the browser keeps the choice, under `appShell.navigationCollapsed`. `AppNavLink` takes its `icon` and its `label` apart. A phone keeps the sheet.
-
-### Story 47: End each page with a footer
-
-Every page in the app shell, the join step and the not-found page included, ends with "© {year} B2C Starter", and links to **Terms**, **Privacy**, and the **B2C Starter website**, on the public website, in a new tab. The holder's name is `COPYRIGHT_HOLDER`, beside the product's name, and the homepage's URL is the API's new `Join__HomepageUrl` setting, in the join status. `ui`'s app shell gains a `footer`, which sits at the bottom of the window on a short page.
+No story has landed since [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) was done.

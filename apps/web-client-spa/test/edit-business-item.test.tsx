@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-item-form.ts'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
@@ -112,6 +113,116 @@ async function startEditing(screen: Screen) {
     .element(screen.getByRole('heading', { name: /^Edit / }))
     .toBeVisible()
 }
+
+// Outside `screen`, since React Aria portals it to the document's body.
+function leaveDialog() {
+  return page.getByRole('alertdialog', { name: 'Leave without saving?' })
+}
+
+// The page's own, rather than the navigation's, which has a "Business items" too.
+function backLink(screen: Screen) {
+  return screen
+    .getByRole('main')
+    .getByRole('link', { name: 'Business items', exact: true })
+}
+
+describe('leaving an item’s unsaved edits', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('asks first, keeping the edits until the user chooses to leave', async () => {
+    stubEditing()
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+    await startEditing(screen)
+    await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
+
+    await backLink(screen).click()
+    const dialog = leaveDialog()
+    await expect.element(dialog).toBeVisible()
+    await expect
+      .element(dialog.getByRole('button', { name: 'Keep editing' }))
+      .toHaveFocus()
+    await expectNoAccessibilityViolations(dialog.element())
+    await userEvent.keyboard('{Escape}')
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Edited widget')
+
+    await backLink(screen).click()
+    await leaveDialog().getByRole('button', { name: 'Leave' }).click()
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items')
+  })
+
+  it('counts a changed time, or draft flag, as an edit', async () => {
+    stubEditing()
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await startEditing(screen)
+
+    await screen.getByText('Save as a draft', { exact: true }).click()
+    await backLink(screen).click()
+    await expect.element(leaveDialog()).toBeVisible()
+    await leaveDialog().getByRole('button', { name: 'Keep editing' }).click()
+    await screen.getByText('Save as a draft', { exact: true }).click()
+
+    await screen.getByRole('spinbutton', { name: /^day, Start/ }).click()
+    await userEvent.keyboard('{ArrowUp}')
+    await backLink(screen).click()
+    await expect.element(leaveDialog()).toBeVisible()
+  })
+
+  it('doesn’t ask without edits, nor after saving or cancelling them', async () => {
+    stubEditing()
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+
+    await startEditing(screen)
+    await saveEdits(screen)
+    await expect
+      .element(screen.getByText('Your changes are saved.'))
+      .toBeVisible()
+
+    await startEditing(screen)
+    await screen.getByRole('textbox', { name: 'Name' }).fill('Not kept')
+    await screen.getByRole('button', { name: 'Cancel' }).click()
+
+    await startEditing(screen)
+    await backLink(screen).click()
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items')
+    expect(leaveDialog().all()).toHaveLength(0)
+  })
+
+  it('doesn’t ask after reloading a newer version, until the user edits it', async () => {
+    stubConflict()
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await startEditing(screen)
+    await saveEdits(screen)
+
+    await screen.getByRole('button', { name: 'Reload' }).click()
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Changed elsewhere')
+    await backLink(screen).click()
+
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+    expect(leaveDialog().all()).toHaveLength(0)
+  })
+})
 
 describe('editing a BusinessItem', () => {
   afterEach(() => {

@@ -12,7 +12,7 @@ import { RouterLinkButton } from '../router-links.ts'
 
 /**
  * Where a user adds a BusinessItem to their team. Once saved, it shows the item.
- * Cancelling goes back to the list, as the user left it.
+ * Cancelling goes back to the list, as the user left it, without asking about edits.
  */
 export function NewBusinessItemPage() {
   const intl = useIntl()
@@ -42,12 +42,16 @@ export function NewBusinessItemPage() {
           void navigate({
             to: '/business-items/$canonicalId',
             params: { canonicalId: item.canonicalId },
+            // The form still holds what was saved.
+            ignoreBlocker: true,
           })
         }}
         cancel={
           <RouterLinkButton
             to="/business-items"
             search={listSearch}
+            // Cancelling discards the edits, so it doesn’t ask.
+            ignoreBlocker
             variant="outline"
           >
             {intl.formatMessage({

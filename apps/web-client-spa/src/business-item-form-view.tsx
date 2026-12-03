@@ -21,11 +21,13 @@ import {
   FIELDS,
   fieldErrorCodes,
   fieldErrorMessage,
+  hasEdits,
   NAME_MAX_LENGTH,
   NOTES_MAX_LENGTH,
   TIERS,
 } from './business-item-form.ts'
 import { type Problem, problemMessage, type Result } from './problem.ts'
+import { UnsavedEditsGuard } from './unsaved-edits-guard.tsx'
 
 type Codes = Partial<Record<BusinessItemField, string>>
 
@@ -47,7 +49,9 @@ export interface BusinessItemFormHandle {
  * as a rank that another item has. A draft may leave every field but its canonical ID
  * empty, and clearing the draft flag shows each empty field that's then required.
  * A refusal that isn't any field's is offered to `onRefused` first, such as a conflict,
- * which the caller shows in `notice`.
+ * which the caller shows in `notice`. While the user has edits, leaving the page asks
+ * first, so a navigation that the caller starts while it's shown, such as after a save,
+ * passes the router's `ignoreBlocker`.
  */
 export function BusinessItemForm({
   initialValues,
@@ -192,6 +196,7 @@ export function BusinessItemForm({
         void trySave()
       }}
     >
+      <UnsavedEditsGuard hasEdits={hasEdits(values, initialValues)} />
       <Checkbox
         name="draft"
         isSelected={values.draft}

@@ -64,7 +64,10 @@ export const ClosedByItsButton: Story = {
     await userEvent.click(page.getByRole('button', { name: 'Show navigation' }))
     await userEvent.click(await page.findByRole('button', { name: 'Close' }))
 
-    await expect(page.queryByRole('dialog')).not.toBeInTheDocument()
+    // Once it has faded out.
+    await waitFor(() =>
+      expect(page.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
   },
 }
 

@@ -199,6 +199,19 @@ export function editedFields(
 }
 
 /**
+ * Whether a user has changed what the form started with, in any field, ignoring the
+ * spaces around text, which saving trims.
+ */
+export function hasEdits(
+  values: BusinessItemValues,
+  initialValues: BusinessItemValues,
+): boolean {
+  return ALL_FIELDS.some(
+    (field) => !isSameValue(values[field], initialValues[field]),
+  )
+}
+
+/**
  * What the API takes to change the item, which is everything but its canonical ID. A time
  * that isn't edited is sent as it was, since the API keeps more digits of it than the form
  * does.
@@ -360,9 +373,14 @@ const EDITABLE_FIELDS: readonly EditableField[] = [
   'notes',
 ]
 
+const ALL_FIELDS: readonly (keyof BusinessItemValues)[] = [
+  'canonicalId',
+  ...EDITABLE_FIELDS,
+]
+
 function isSameValue(
-  value: BusinessItemValues[EditableField],
-  other: BusinessItemValues[EditableField],
+  value: BusinessItemValues[keyof BusinessItemValues],
+  other: BusinessItemValues[keyof BusinessItemValues],
 ): boolean {
   if (typeof value === 'string' && typeof other === 'string') {
     return value.trim() === other.trim()

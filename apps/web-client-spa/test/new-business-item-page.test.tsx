@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
@@ -364,6 +364,101 @@ describe('adding a BusinessItem', () => {
       )
   })
 })
+
+// The browser's back button, and its own prompt, on a reload or on leaving the SPA, are
+// covered end to end, since the memory history that these tests use blocks neither.
+describe('leaving the new item’s unsaved edits', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('asks first, keeping the edits until the user chooses to leave', async () => {
+    stubSaving()
+    const { screen, router } = await renderRoute('/business-items/~/new')
+    await type(screen, 'Name', 'Widget')
+
+    await backLink(screen).click()
+
+    const dialog = leaveDialog()
+    await expect.element(dialog).toBeVisible()
+    await expect
+      .element(dialog.getByRole('button', { name: 'Keep editing' }))
+      .toHaveFocus()
+    await expectNoAccessibilityViolations(dialog.element())
+
+    await dialog.getByRole('button', { name: 'Keep editing' }).click()
+    await expect.element(dialog).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/business-items/~/new')
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Widget')
+
+    await backLink(screen).click()
+    await userEvent.keyboard('{Escape}')
+    await expect.element(leaveDialog()).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/business-items/~/new')
+
+    await backLink(screen).click()
+    await leaveDialog().getByRole('button', { name: 'Leave' }).click()
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items')
+  })
+
+  it('doesn’t ask without edits, nor once the user takes back what they typed', async () => {
+    stubSaving()
+    const { screen, router } = await renderRoute('/business-items/~/new')
+    await type(screen, 'Name', 'Widget')
+    await type(screen, 'Name', '  ')
+
+    await backLink(screen).click()
+
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items')
+    expect(leaveDialog().all()).toHaveLength(0)
+  })
+
+  it('doesn’t ask on saving, nor on cancelling', async () => {
+    stubSaving()
+    const { screen, router } = await renderRoute('/business-items/~/new')
+    await type(screen, 'Name', 'Widget')
+
+    await screen.getByRole('link', { name: 'Cancel' }).click()
+    await expect
+      .element(
+        screen.getByRole('heading', { level: 1, name: 'Business items' }),
+      )
+      .toBeVisible()
+
+    await screen.getByRole('link', { name: 'Add a business item' }).click()
+    await fillInEverything(screen)
+    await screen.getByRole('button', { name: 'Save' }).click()
+    await expect
+      .element(screen.getByRole('heading', { level: 1, name: 'Widget' }))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
+    expect(leaveDialog().all()).toHaveLength(0)
+  })
+})
+
+// The page's own, rather than the navigation's, which has a "Business items" too.
+function backLink(screen: Screen) {
+  return screen
+    .getByRole('main')
+    .getByRole('link', { name: 'Business items', exact: true })
+}
+
+// Outside `screen`, since React Aria portals it to the document's body.
+function leaveDialog() {
+  return page.getByRole('alertdialog', { name: 'Leave without saving?' })
+}
 
 async function type(screen: Screen, name: string, text: string) {
   const field = screen.getByRole('textbox', { name })

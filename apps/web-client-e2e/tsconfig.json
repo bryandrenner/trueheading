@@ -3,7 +3,9 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+    // With the browser's types, for what `page.evaluate` runs in the page.
+    "lib": ["es2025", "ESNext.Collection", "ESNext.Temporal", "DOM"]
   },
   "include": ["*.ts", "src/**/*.ts"]
 }

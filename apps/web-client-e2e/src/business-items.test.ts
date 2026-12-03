@@ -1,6 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
-import { navigateTo, signIn, signUp } from './support/journeys.ts'
+import {
+  chooseFromUserMenu,
+  navigateTo,
+  signIn,
+  signUp,
+} from './support/journeys.ts'
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
@@ -8,10 +13,10 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * then adds another with the same canonical ID and rank, which the API refuses, by each
  * field, saves a draft with only a canonical ID, such as `new`, which no page has, edits
  * it until it's finished, and finds their items by sorting and filtering the list,
- * follows each page's back link to the list as they left it, resolves a conflict between
- * two of their devices, and deletes an item, undoes it, and restores it from the trash,
- * which keeps its canonical ID. Each test signs up as a new email, whose personal team
- * has no items yet.
+ * follows each page's back link to the list as they left it, is asked before leaving
+ * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
+ * undoes it, and restores it from the trash, which keeps its canonical ID. Each test
+ * signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -174,6 +179,103 @@ test.describe('editing a BusinessItem', () => {
     ).toBeVisible()
   })
 })
+
+test.describe('leaving unsaved edits', () => {
+  test('asks first, within the web client, staying or leaving as the user chooses', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Mary Jackson')
+    await startAddingItem(page)
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('widget-1')
+    const dialog = leaveDialog(page)
+
+    await followBackLink(page, 'Business items')
+    await expect(dialog).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'Keep editing' }),
+    ).toBeFocused()
+    await expectNoAccessibilityViolations(page)
+    await dialog.getByRole('button', { name: 'Keep editing' }).click()
+    await expect(dialog).toBeHidden()
+
+    await navigateTo(page, 'Home')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/~/new`)
+    await expect(
+      page.getByRole('textbox', { name: 'Canonical ID' }),
+    ).toHaveValue('widget-1')
+
+    await page.goBack()
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Leave' }).click()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items`)
+    await expect(itemLinks(page)).toHaveCount(0)
+  })
+
+  test('gets the browser’s own prompt on reloading or signing out, and never without edits', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Christine Darden')
+    await startAddingItem(page)
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+    // Saving doesn't ask.
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('textbox', { name: 'Name' }).fill('Sketch')
+
+    // The browser's prompt blocks the script that reloads until it's answered, here
+    // by staying.
+    const prompts = answerPrompts(page, 'stay')
+    await page.evaluate(() => {
+      window.location.reload()
+    })
+    expect(prompts).toEqual(['beforeunload'])
+    await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Sketch',
+    )
+
+    // Neither cancelling nor reloading without edits asks.
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+    expect(prompts).toEqual(['beforeunload'])
+
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('textbox', { name: 'Name' }).fill('Sketch')
+    page.removeAllListeners('dialog')
+    const leaving = answerPrompts(page, 'leave')
+    await chooseFromUserMenu(page, 'Christine Darden', 'Sign out')
+    await expect(
+      page.getByRole('heading', { name: 'You’re signed out' }),
+    ).toBeVisible()
+    expect(leaving).toEqual(['beforeunload'])
+  })
+})
+
+// The web client's own, which asks before leaving unsaved edits within it.
+function leaveDialog(page: Page) {
+  return page.getByRole('alertdialog', { name: 'Leave without saving?' })
+}
+
+/**
+ * Answers each of the browser's own prompts, such as before leaving a page with unsaved
+ * edits, by staying or by leaving, and returns their types, as they come.
+ */
+function answerPrompts(page: Page, answer: 'stay' | 'leave'): string[] {
+  const types: string[] = []
+  page.on('dialog', (dialog) => {
+    types.push(dialog.type())
+    void (answer === 'stay' ? dialog.dismiss() : dialog.accept())
+  })
+  return types
+}
 
 // Safari on an iPhone, which the API labels "iPhone · Safari".
 const IPHONE_SAFARI =

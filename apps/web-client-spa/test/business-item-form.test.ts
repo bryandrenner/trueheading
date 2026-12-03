@@ -6,6 +6,7 @@ import {
   EMPTY_VALUES,
   editedFields,
   fieldErrorCodes,
+  hasEdits,
   toRequest,
   toUpdateRequest,
   toValues,
@@ -260,5 +261,40 @@ describe('editing a BusinessItem', () => {
         'America/Chicago',
       ),
     ).toEqual(['end'])
+  })
+})
+
+describe('whether a form has edits', () => {
+  it('has none as it started, even with the same time in a new object', () => {
+    expect(
+      hasEdits(
+        {
+          ...VALID,
+          start: parseZonedDateTime('2026-11-17T09:30[America/Chicago]'),
+        },
+        VALID,
+      ),
+    ).toBe(false)
+  })
+
+  it('has none for spaces around text, which saving trims', () => {
+    expect(hasEdits({ ...EMPTY_VALUES, name: '  ' }, EMPTY_VALUES)).toBe(false)
+    expect(hasEdits({ ...VALID, name: 'Widget' }, VALID)).toBe(false)
+  })
+
+  it('has some for any field changed, the canonical ID and the draft flag too', () => {
+    for (const changed of [
+      { canonicalId: 'widget-2' },
+      { draft: true },
+      { name: 'Gadget' },
+      { start: null },
+      { end: VALID.start },
+      { measure: '12.6' },
+      { rank: '4' },
+      { tier: 'C' },
+      { notes: 'Fragile.' },
+    ] satisfies Partial<BusinessItemValues>[]) {
+      expect(hasEdits({ ...VALID, ...changed }, VALID)).toBe(true)
+    }
   })
 })
