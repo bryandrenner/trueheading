@@ -11,7 +11,7 @@ namespace B2cStarter.Api.BusinessItems;
 /// <param name="CanonicalId">
 /// What the team's users call it: 1 to 64 letters, digits, <c>.</c>, <c>_</c>, and
 /// <c>-</c>, starting with a letter or digit, unique within the team, ignoring case. It
-/// can't be changed once saved. <c>new</c> and <c>trash</c> are reserved.
+/// can't be changed once saved.
 /// </param>
 /// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
 /// <param name="Start">When it starts.</param>

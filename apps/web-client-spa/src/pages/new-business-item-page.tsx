@@ -36,7 +36,7 @@ export function NewBusinessItemPage() {
         onSaved={(item) => {
           queryClient.setQueryData(businessItemQueryKey(item.canonicalId), item)
           void navigate({
-            to: '/items/$canonicalId',
+            to: '/business-items/$canonicalId',
             params: { canonicalId: item.canonicalId },
           })
         }}

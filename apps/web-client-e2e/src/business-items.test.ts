@@ -6,11 +6,11 @@ import { WEB_CLIENT_URL } from './support/system.ts'
 /**
  * A new user adds a BusinessItem from the list, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
- * field, saves a draft with only a canonical ID, edits it until it's finished, and finds
- * their items by sorting and filtering the list, resolves a conflict between two
- * of their devices, and deletes an item, undoes it, and restores it from the trash, which
- * keeps its canonical ID. Each test signs up as a new email, whose personal team has no
- * items yet.
+ * field, saves a draft with only a canonical ID, such as `new`, which no page has, edits
+ * it until it's finished, and finds their items by sorting and filtering the list,
+ * resolves a conflict between two of their devices, and deletes an item, undoes it, and
+ * restores it from the trash, which keeps its canonical ID. Each test signs up as a new
+ * email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -20,7 +20,7 @@ test.describe('adding a BusinessItem', () => {
     await signUp(page, request, 'Ada Lovelace')
 
     await startAddingItem(page)
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/new`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/~/new`)
     await expect(
       page.getByRole('heading', { name: 'Add a business item' }),
     ).toBeVisible()
@@ -32,7 +32,7 @@ test.describe('adding a BusinessItem', () => {
     })
     await page.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/widget-1`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
     await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
     // From the browser's user agent, through the BFF.
     await expect(
@@ -64,7 +64,7 @@ test.describe('adding a BusinessItem', () => {
     await expectNoAccessibilityViolations(page)
 
     // Found by its canonical ID, ignoring case, when its URL is opened.
-    await page.goto(`${WEB_CLIENT_URL}/items/WIDGET-1`)
+    await page.goto(`${WEB_CLIENT_URL}/business-items/WIDGET-1`)
     await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
   })
 })
@@ -82,10 +82,31 @@ test.describe('saving a BusinessItem as a draft', () => {
     await expectNoAccessibilityViolations(page)
     await page.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/sketch-1`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeVisible()
     await expectNoAccessibilityViolations(page)
+  })
+
+  // The new item's page is under `~`, which no canonical ID can be.
+  test('saves one whose canonical ID is new, and opens it at that ID', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Mary Jackson')
+    await startAddingItem(page)
+
+    await draftCheckbox(page).click()
+    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('new')
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/new`)
+    await expect(page.getByRole('heading', { name: 'new' })).toBeVisible()
+
+    await page.goto(`${WEB_CLIENT_URL}/business-items/~/new`)
+    await expect(
+      page.getByRole('heading', { name: 'Add a business item' }),
+    ).toBeVisible()
   })
 
   test('requires each empty field again once the draft flag is cleared', async ({
@@ -130,7 +151,7 @@ test.describe('editing a BusinessItem', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
     await expect(page.getByText('Your changes are saved.')).toBeVisible()
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/sketch-1`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
     await expectNoAccessibilityViolations(page)
 
     // Over the version that it just saved.
@@ -178,7 +199,7 @@ test.describe('resolving an edit conflict', () => {
     })
     const phone = await phoneContext.newPage()
     await signIn(phone, request, email, 2)
-    await phone.goto(`${WEB_CLIENT_URL}/items/sketch-1`)
+    await phone.goto(`${WEB_CLIENT_URL}/business-items/sketch-1`)
 
     await test.step('reloads the newer version, listing the unsaved edits', async () => {
       await page.getByRole('button', { name: 'Edit' }).click()
@@ -296,7 +317,7 @@ test.describe('finding BusinessItems', () => {
     await page.getByRole('button', { name: 'Apply filters' }).click()
     await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
     await expect(page).toHaveURL(
-      `${WEB_CLIENT_URL}/items?sort=-name&draft=false`,
+      `${WEB_CLIENT_URL}/business-items?sort=-name&draft=false`,
     )
 
     await page.reload()
@@ -329,7 +350,7 @@ test.describe('trashing a BusinessItem', () => {
     // Without asking first, since the toast undoes it.
     await page.getByRole('button', { name: 'Delete' }).click()
 
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items`)
     const toast = page.getByRole('alertdialog')
     await expect(toast.getByText('Moved widget-1 to the trash.')).toBeVisible()
     await expect(
@@ -346,16 +367,16 @@ test.describe('trashing a BusinessItem', () => {
 
     await itemLinks(page).first().click()
     await page.getByRole('button', { name: 'Delete' }).click()
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items`)
     await page.getByRole('link', { name: 'Trash' }).click()
 
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/trash`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/~/trash`)
     const trash = page.getByRole('grid', { name: 'Trash' })
     await expect(trash.getByRole('link')).toHaveText(['widget-1'])
     await expectNoAccessibilityViolations(page)
 
     // Its canonical ID and rank stay its own while it's in the trash.
-    await page.goto(`${WEB_CLIENT_URL}/items/new`)
+    await page.goto(`${WEB_CLIENT_URL}/business-items/~/new`)
     await fillInItem(page, {
       canonicalId: 'WIDGET-1',
       name: 'Another widget',
@@ -374,7 +395,7 @@ test.describe('trashing a BusinessItem', () => {
     )
 
     // Its page shows it as it is, but it can't be edited.
-    await page.goto(`${WEB_CLIENT_URL}/items/widget-1`)
+    await page.goto(`${WEB_CLIENT_URL}/business-items/widget-1`)
     await expect(page.getByText(/^In the trash since /)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
     await expectNoAccessibilityViolations(page)

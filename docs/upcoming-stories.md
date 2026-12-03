@@ -39,33 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Pages and paths
 
-#### Story 44: Move business items to `/business-items`
-
-As a user, I want the business items pages at paths named for them, with every page but an item's under `~`, such as `/business-items/~/new`, so that a link says what it opens, and no canonical ID is off limits because a page has it.
-
-Depends on [story 43](#story-43-greet-on-home-without-what-the-navigation-repeats).
-
-Acceptance:
-
-- The pages move, and work as before:
-  - The list moves to `/business-items`.
-  - A new item moves to `/business-items/~/new`.
-  - The trash moves to `/business-items/~/trash`.
-  - Each item, a trashed one too, moves to `/business-items/{canonicalId}`, until [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local) gives drafts and trashed items addresses of their own.
-- Every link, the navigation's included, the toast's **Open the trash**, and each move after saving or deleting, goes to the new paths.
-- `/items`, and every path under it, is not found, like any other unknown path.
-- A signed-in user sees the not-found page in the app shell, and a signed-out visitor goes to sign in first.
-- A user can give an item the canonical ID `new` or `trash`, and open it at `/business-items/new` or `/business-items/trash`.
-
-Notes:
-
-- `~` can't be a canonical ID, which starts with a letter or a digit, so the reserved canonical IDs retire: `ReservedCanonicalIds` and its `reserved` code, in [BusinessItemContent.cs](../libs/database/BusinessItemContent.cs), `RESERVED_CANONICAL_IDS`, in [business-item-form.ts](../apps/web-client-spa/src/business-item-form.ts), their tests, and what `CONTRIBUTING.md` and the technical spec say of them.
-- Record the convention in the technical spec's [conventions at one-way doors](engineering/technical-spec.md#conventions-at-one-way-doors): an entity's page is named by its canonical ID, and every other page of its resource is under `~`. The links that users keep make it a one-way door.
-- Rename the four `_signed-in.items.*.tsx` routes, putting the new item's and the trash's under a `~` segment, and commit the regenerated `routeTree.gen.ts`. Check that TanStack Router's file-based routing, the Vite dev server, and the BFF's fallback to the SPA each pass `~` on as a plain segment. TanStack Router escapes a segment in brackets, if it needs to.
-- The paths appear in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), the SPA's pages, [business-item-trash.ts](../apps/web-client-spa/src/business-item-trash.ts), a comment in [business-item-query.ts](../apps/web-client-spa/src/business-item-query.ts), the component and end-to-end tests, `CONTRIBUTING.md`, and comments in `BusinessItemContent.cs`, `BusinessItemContentTests.cs`, and [BusinessItemEndpoints.cs](../apps/api/BusinessItems/BusinessItemEndpoints.cs). The BFF's and `spa-hosting`'s tests use `/items` only as an example of a SPA's path, so they can keep it.
-- The API's paths don't change. The BFF forwards only what's under `/api/`, so `/business-items` is the SPA's.
-- The not-found page moves into the shell through a catch-all route under `_signed-in`, which sends a signed-out visitor to sign in first, as each route under it does.
-
 #### Story 45: Tidy the business items pages' links
 
 As a user, I want each business items page to offer each action once, in the form that says what it does, and a way back to the list, so that I don't take a link for a button that deletes, or lose my place.
@@ -204,3 +177,7 @@ Notes:
 ### Story 43: Greet on Home, without what the navigation repeats
 
 Home shows the product's name and the greeting, and offers **Try again** when the greeting can't be loaded. Its refresh button, and its links to the business items list and the new item's page, are gone.
+
+### Story 44: Move business items to `/business-items`
+
+The business items pages moved to `/business-items`, with the new item's page and the trash under `~`, at `/business-items/~/new` and `/business-items/~/trash`, so `new` and `trash` are no longer reserved canonical IDs. `/items` is not found, and the not-found page is in the app shell, behind sign-in.

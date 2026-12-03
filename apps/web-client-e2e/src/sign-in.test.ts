@@ -128,14 +128,14 @@ test.describe('signing in as a demo user', () => {
     await expectLandingView(page, 'Amara Okafor')
 
     // Their team has BusinessItems already.
-    await page.goto(`${WEB_CLIENT_URL}/items/aurora-lamp`)
+    await page.goto(`${WEB_CLIENT_URL}/business-items/aurora-lamp`)
     await expect(
       page.getByRole('heading', { name: 'Aurora desk lamp' }),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
     // And drafts, marked as drafts.
-    await page.goto(`${WEB_CLIENT_URL}/items/elm-planter`)
+    await page.goto(`${WEB_CLIENT_URL}/business-items/elm-planter`)
     await expect(
       page.getByRole('heading', { name: 'Elm planter' }),
     ).toBeVisible()
@@ -156,6 +156,17 @@ test.describe('signing in as a demo user', () => {
     await expect(
       page.getByRole('grid', { name: 'Trash' }).getByRole('link'),
     ).toHaveText(['hazel-crate', 'iris-vase'])
+    await expectNoAccessibilityViolations(page)
+
+    // But not at the paths that the business items pages left, which the app shell says
+    // it doesn't have.
+    await page.goto(`${WEB_CLIENT_URL}/items/aurora-lamp`)
+    await expect(
+      page.getByRole('heading', { name: 'Page not found' }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Go to the home page' }),
+    ).toBeVisible()
     await expectNoAccessibilityViolations(page)
   })
 })

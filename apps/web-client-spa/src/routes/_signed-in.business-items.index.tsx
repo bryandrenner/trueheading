@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { parseListSearch } from '../business-item-list.ts'
 import { BusinessItemsPage } from '../pages/business-items-page.tsx'
 
-export const Route = createFileRoute('/_signed-in/items/')({
+export const Route = createFileRoute('/_signed-in/business-items/')({
   validateSearch: parseListSearch,
   component: BusinessItemsRoute,
 })

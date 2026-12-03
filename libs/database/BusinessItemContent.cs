@@ -63,9 +63,6 @@ public static class BusinessItemErrorCodes
     /// <summary>It isn't what the field takes, such as a rank that isn't a whole number.</summary>
     public const string Invalid = "invalid";
 
-    /// <summary>It names one of the web client's pages, such as <c>new</c>.</summary>
-    public const string Reserved = "reserved";
-
     /// <summary>Another item in the team has it, such as its canonical ID or rank.</summary>
     public const string Taken = "taken";
 
@@ -97,13 +94,6 @@ public sealed partial record BusinessItemContent
 
     /// <summary>The measure's digits after the point.</summary>
     public const int MeasureScale = 4;
-
-    /// <summary>
-    /// The canonical IDs that name the web client's pages beside an item's, at
-    /// <c>/items/new</c> and <c>/items/trash</c>, so that no item can be one, whatever its
-    /// case.
-    /// </summary>
-    public static readonly IReadOnlyList<string> ReservedCanonicalIds = ["new", "trash"];
 
     private BusinessItemContent() { }
 
@@ -209,18 +199,6 @@ public sealed partial record BusinessItemContent
                 Invalid(
                     BusinessItemFields.CanonicalIdField,
                     $"Enter 1 to {CanonicalIdMaxLength} letters, digits, dots, underscores, and hyphens, starting with a letter or digit."
-                )
-            );
-            return null;
-        }
-
-        if (ReservedCanonicalIds.Contains(value, StringComparer.OrdinalIgnoreCase))
-        {
-            errors.Add(
-                new FieldError(
-                    BusinessItemFields.CanonicalIdField,
-                    BusinessItemErrorCodes.Reserved,
-                    $"'{value}' names a page of the web client. Choose another canonical ID."
                 )
             );
             return null;

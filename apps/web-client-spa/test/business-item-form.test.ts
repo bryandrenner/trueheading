@@ -43,7 +43,6 @@ describe('the BusinessItem schema', () => {
   it.each([
     ['canonicalId', '-widget', 'invalid'],
     ['canonicalId', 'w'.repeat(65), 'invalid'],
-    ['canonicalId', 'TRASH', 'reserved'],
     ['name', 'Two\nlines', 'invalid'],
     ['name', 'n'.repeat(201), 'invalid'],
     ['measure', '1e3', 'invalid'],
@@ -58,6 +57,13 @@ describe('the BusinessItem schema', () => {
       [field]: code,
     })
   })
+
+  it.each(['new', 'trash', 'TRASH'])(
+    'finds nothing wrong with the canonical ID %j, which no page has',
+    (canonicalId) => {
+      expect(fieldErrorCodes({ ...VALID, canonicalId })).toEqual({})
+    },
+  )
 
   it('finds an end before the start a mistake of the end, beside other mistakes', () => {
     expect(
@@ -98,7 +104,7 @@ describe('a draft', () => {
     expect(
       fieldErrorCodes({
         ...DRAFT,
-        canonicalId: 'new',
+        canonicalId: '-new',
         name: 'Two\nlines',
         start: VALID.start,
         end: parseZonedDateTime('2026-11-17T09:29[America/Chicago]'),
@@ -107,7 +113,7 @@ describe('a draft', () => {
         tier: 'D',
       }),
     ).toEqual({
-      canonicalId: 'reserved',
+      canonicalId: 'invalid',
       name: 'invalid',
       end: 'beforeStart',
       measure: 'invalid',

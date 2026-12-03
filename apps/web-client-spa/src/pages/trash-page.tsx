@@ -87,7 +87,7 @@ export function TrashPage() {
         })}
       </p>
       <div className="flex flex-wrap gap-3">
-        <RouterLinkButton to="/items" variant="outline">
+        <RouterLinkButton to="/business-items" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.list.heading',
             defaultMessage: 'Business items',
@@ -210,7 +210,7 @@ function TrashTable({
           <TableRow>
             <TableCell>
               <RouterLinkButton
-                to="/items/$canonicalId"
+                to="/business-items/$canonicalId"
                 params={{ canonicalId: item.canonicalId }}
                 variant="link"
                 className="h-auto px-0"

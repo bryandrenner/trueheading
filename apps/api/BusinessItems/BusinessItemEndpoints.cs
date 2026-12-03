@@ -321,7 +321,7 @@ public static class BusinessItemEndpoints
         return TypedResults.Ok(BusinessItem.From(item));
     }
 
-    // The web client finds the item at `/items/{canonicalId}` by its `canonicalId` filter.
+    // The web client finds the item at `/business-items/{canonicalId}` by its `canonicalId` filter.
     private static async Task<Results<Ok<BusinessItemPage>, ValidationProblem>> ListAsync(
         [AsParameters] BusinessItemListRequest request,
         ProductDbContext database,

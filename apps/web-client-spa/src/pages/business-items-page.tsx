@@ -61,7 +61,7 @@ export function BusinessItemsPage({
       <h1 className="text-2xl font-medium">{listHeading(intl)}</h1>
       <div className="flex flex-wrap gap-3">
         {isEmpty ? null : <AddItemLink />}
-        <RouterLinkButton to="/items/trash" variant="outline">
+        <RouterLinkButton to="/business-items/~/trash" variant="outline">
           <TrashIcon />
           {intl.formatMessage({
             id: 'businessItems.trash.heading',
@@ -148,7 +148,7 @@ export function BusinessItemsPage({
 function AddItemLink() {
   const intl = useIntl()
   return (
-    <RouterLinkButton to="/items/new">
+    <RouterLinkButton to="/business-items/~/new">
       <AddIcon />
       {intl.formatMessage({
         id: 'businessItems.addItem',
@@ -205,7 +205,7 @@ function ItemsTable({
           <TableRow>
             <TableCell>
               <RouterLinkButton
-                to="/items/$canonicalId"
+                to="/business-items/$canonicalId"
                 params={{ canonicalId: item.canonicalId }}
                 variant="link"
                 className="h-auto px-0"

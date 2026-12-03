@@ -48,14 +48,14 @@ describe('the list of BusinessItems', () => {
   it('shows each item in a table, linked to its page, and marks drafts in text', async () => {
     const fetch = stubApi({ [LIST]: () => businessItems(ITEM, DRAFT) })
 
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
 
     await expect
       .element(screen.getByRole('grid', { name: 'Business items' }))
       .toBeVisible()
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
-      .toHaveAttribute('href', '/items/widget-1')
+      .toHaveAttribute('href', '/business-items/widget-1')
     const draft = screen.getByRole('row').filter({ hasText: 'sketch' })
     await expect
       .element(draft.getByText('Draft', { exact: true }))
@@ -74,14 +74,14 @@ describe('the list of BusinessItems', () => {
   it('offers to add an item when there are none', async () => {
     stubApi({ [LIST]: () => businessItems() })
 
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
 
     await expect
       .element(screen.getByText('You have no business items yet.'))
       .toBeVisible()
     await expect
       .element(screen.getByRole('link', { name: 'Add a business item' }))
-      .toHaveAttribute('href', '/items/new')
+      .toHaveAttribute('href', '/business-items/~/new')
     await expectNoAccessibilityViolations(screen.container)
   })
 
@@ -92,7 +92,9 @@ describe('the list of BusinessItems', () => {
           ? businessItems()
           : businessItems(ITEM),
     })
-    const { screen, router } = await renderRoute('/items?tier=A&sort=-name')
+    const { screen, router } = await renderRoute(
+      '/business-items?tier=A&sort=-name',
+    )
     await expect
       .element(screen.getByText('No business items match these filters.'))
       .toBeVisible()
@@ -120,7 +122,7 @@ describe('the list of BusinessItems', () => {
           ? businessItems()
           : new Promise(() => undefined),
     })
-    const { screen } = await renderRoute('/items?tier=A')
+    const { screen } = await renderRoute('/business-items?tier=A')
     await expect
       .element(screen.getByText('No business items match these filters.'))
       .toBeVisible()
@@ -137,7 +139,7 @@ describe('the list of BusinessItems', () => {
 
   it('sorts by a column, then reverses it, keeping each in the URL', async () => {
     const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
-    const { screen, router } = await renderRoute('/items?tier=B')
+    const { screen, router } = await renderRoute('/business-items?tier=B')
     const name = screen.getByRole('columnheader', { name: 'Name' })
     await expect
       .element(screen.getByRole('columnheader', { name: 'Canonical ID' }))
@@ -161,7 +163,7 @@ describe('the list of BusinessItems', () => {
 
   it('can be sorted by each column', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
 
     for (const name of [
       'Canonical ID',
@@ -181,7 +183,7 @@ describe('the list of BusinessItems', () => {
 
   it('filters by what’s chosen, once applied, keeping it in the URL', async () => {
     const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
-    const { screen, router } = await renderRoute('/items')
+    const { screen, router } = await renderRoute('/business-items')
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
       .toBeVisible()
@@ -208,7 +210,7 @@ describe('the list of BusinessItems', () => {
 
   it('keeps what’s chosen, and not yet applied, while sorting', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
-    const { screen, router } = await renderRoute('/items')
+    const { screen, router } = await renderRoute('/business-items')
     await screen
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
@@ -226,7 +228,7 @@ describe('the list of BusinessItems', () => {
 
   it('shows the filters that the URL goes back to', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
-    const { screen, router } = await renderRoute('/items?tier=A')
+    const { screen, router } = await renderRoute('/business-items?tier=A')
     await screen
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
@@ -247,7 +249,7 @@ describe('the list of BusinessItems', () => {
     const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
 
     const { screen } = await renderRoute(
-      '/items?sort=-start&tier=C&draft=true&startFrom=2026-01-31&startTo=2026-02-28',
+      '/business-items?sort=-start&tier=C&draft=true&startFrom=2026-01-31&startTo=2026-02-28',
     )
 
     await expect
@@ -286,7 +288,7 @@ describe('the list of BusinessItems', () => {
           ? businessItems(SECOND)
           : businessItemPage([ITEM], 'the-cursor'),
     })
-    const { screen } = await renderRoute('/items?sort=name')
+    const { screen } = await renderRoute('/business-items?sort=name')
     await expect
       .element(screen.getByRole('status'))
       .toHaveTextContent('1 business item shown. There are more to load.')
@@ -316,7 +318,7 @@ describe('the list of BusinessItems', () => {
           ? more()
           : businessItemPage([ITEM], 'the-cursor'),
     })
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
 
     await screen.getByRole('button', { name: 'Load more' }).click()
 
@@ -338,7 +340,7 @@ describe('the list of BusinessItems', () => {
   it('alerts the user, and tries again when asked, when the API fails', async () => {
     let respond = badGateway
     stubApi({ [LIST]: () => respond() })
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
@@ -357,7 +359,7 @@ describe('the list of BusinessItems', () => {
   it('says that the items are loading until the API answers', async () => {
     stubApi({ [LIST]: () => new Promise(() => undefined) })
 
-    const { screen } = await renderRoute('/items')
+    const { screen } = await renderRoute('/business-items')
 
     await expect
       .element(screen.getByRole('status'))

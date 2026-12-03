@@ -91,7 +91,7 @@ export function useBusinessItemTrash() {
           defaultMessage: 'Open the trash',
         }),
         onAction: () => {
-          void navigate({ to: '/items/trash' })
+          void navigate({ to: '/business-items/~/trash' })
         },
       },
     })

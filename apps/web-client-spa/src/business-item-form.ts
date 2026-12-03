@@ -68,11 +68,7 @@ const MEASURE_DIGITS_AFTER_POINT = 4
 // Each schema's message is its code, which `fieldErrorMessage` words.
 const REQUIRED = 'required'
 const INVALID = 'invalid'
-const RESERVED = 'reserved'
 const BEFORE_START = 'beforeStart'
-
-// The canonical IDs that name the web client's pages beside an item's.
-const RESERVED_CANONICAL_IDS = ['new', 'trash']
 
 const dateTime = z.custom<ZonedDateTime>((value) => value != null, REQUIRED)
 
@@ -89,11 +85,7 @@ export const businessItemSchema = z
       .trim()
       .min(1, REQUIRED)
       .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, INVALID)
-      .max(CANONICAL_ID_MAX_LENGTH, INVALID)
-      .refine(
-        (value) => !RESERVED_CANONICAL_IDS.includes(value.toLowerCase()),
-        RESERVED,
-      ),
+      .max(CANONICAL_ID_MAX_LENGTH, INVALID),
     name: z
       .string()
       .trim()
@@ -247,11 +239,6 @@ export function fieldErrorMessage(
         },
         { maxLength: CANONICAL_ID_MAX_LENGTH },
       )
-    case 'canonicalId.reserved':
-      return intl.formatMessage({
-        id: 'businessItems.canonicalId.reserved',
-        defaultMessage: 'This canonical ID is reserved. Choose another.',
-      })
     case 'canonicalId.taken':
       return intl.formatMessage({
         id: 'businessItems.canonicalId.taken',

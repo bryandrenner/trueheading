@@ -104,7 +104,7 @@ public sealed class BusinessItemContentTests
         );
     }
 
-    // It names the item, at `/items/{canonicalId}`, and can't be changed once saved.
+    // It names the item, at `/business-items/{canonicalId}`, and can't be changed once saved.
     [Fact]
     public void TryParse_ADraftWithoutACanonicalId_IsRequired()
     {
@@ -138,7 +138,7 @@ public sealed class BusinessItemContentTests
         var errors = ErrorsOf(
             Nothing with
             {
-                CanonicalId = "new",
+                CanonicalId = "-new",
                 Name = "Line one\nline two",
                 Start = Start,
                 End = Start.AddMinutes(-1),
@@ -152,7 +152,7 @@ public sealed class BusinessItemContentTests
 
         Assert.Equal(
             [
-                ("canonicalId", "reserved"),
+                ("canonicalId", "invalid"),
                 ("name", "invalid"),
                 ("end", "beforeStart"),
                 ("measure", "invalid"),
@@ -205,17 +205,15 @@ public sealed class BusinessItemContentTests
         );
     }
 
-    // So that no item hides one of the web client's pages, at `/items/new` or `/items/trash`.
+    // The web client's other pages, such as `/business-items/~/new`, are under `~`, which
+    // no canonical ID can be, so none is reserved for a page, as these once were.
     [Theory]
     [InlineData("new")]
     [InlineData("NEW")]
     [InlineData("Trash")]
-    public void TryParse_ACanonicalIdThatNamesAPage_IsReserved(string canonicalId)
+    public void TryParse_ACanonicalIdThatOnceNamedAPage_IsValid(string canonicalId)
     {
-        Assert.Equal(
-            [("canonicalId", "reserved")],
-            ErrorsOf(Valid with { CanonicalId = canonicalId })
-        );
+        Assert.Empty(ErrorsOf(Valid with { CanonicalId = canonicalId }));
     }
 
     [Fact]

@@ -48,7 +48,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
     setMoving(false)
     if (result.ok) {
       offerUndo(result.data)
-      void navigate({ to: '/items' })
+      void navigate({ to: '/business-items' })
       return
     }
     refuse(result.problem)
@@ -149,7 +149,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
             { canonicalId },
           )}
         </p>
-        <RouterLinkButton to="/items/new">
+        <RouterLinkButton to="/business-items/~/new">
           <AddIcon />
           {intl.formatMessage({
             id: 'businessItems.addItem',
@@ -381,7 +381,7 @@ function ItemDetails({
                 defaultMessage: 'Restore',
               })}
             </Button>
-            <RouterLinkButton to="/items/trash" variant="outline">
+            <RouterLinkButton to="/business-items/~/trash" variant="outline">
               <TrashIcon />
               {intl.formatMessage({
                 id: 'businessItems.trash.heading',
@@ -410,7 +410,7 @@ function ItemDetails({
                 defaultMessage: 'Delete',
               })}
             </Button>
-            <RouterLinkButton to="/items/new" variant="outline">
+            <RouterLinkButton to="/business-items/~/new" variant="outline">
               <AddIcon />
               {intl.formatMessage({
                 id: 'businessItems.item.addAnother',
@@ -419,7 +419,7 @@ function ItemDetails({
             </RouterLinkButton>
           </>
         )}
-        <RouterLinkButton to="/items" variant="outline">
+        <RouterLinkButton to="/business-items" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.list.heading',
             defaultMessage: 'Business items',

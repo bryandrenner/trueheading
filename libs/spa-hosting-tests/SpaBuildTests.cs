@@ -15,6 +15,7 @@ public sealed partial class SpaBuildTests(SpaBuildFixture spaBuild) : IClassFixt
     [InlineData("/index.html")]
     [InlineData("/items/new")]
     [InlineData("/items/a.canonical-id")]
+    [InlineData("/items/~/new")]
     public async Task Route_GetsTheDocument(string path)
     {
         using var client = spaBuild.CreateClient();

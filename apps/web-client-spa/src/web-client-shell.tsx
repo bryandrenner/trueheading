@@ -82,7 +82,7 @@ function Navigation() {
         <HomeIcon />
         {intl.formatMessage({ id: 'shell.home', defaultMessage: 'Home' })}
       </RouterAppNavLink>
-      <RouterAppNavLink to="/items">
+      <RouterAppNavLink to="/business-items">
         <BusinessItemsIcon />
         {intl.formatMessage({
           id: 'businessItems.list.heading',

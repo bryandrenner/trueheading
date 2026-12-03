@@ -1,5 +1,4 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
-import { NotFoundPage } from './pages/not-found-page.tsx'
 import { routeTree } from './routeTree.gen.ts'
 
 /**
@@ -11,7 +10,6 @@ import { routeTree } from './routeTree.gen.ts'
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({
     routeTree,
-    defaultNotFoundComponent: NotFoundPage,
     ...(history === undefined ? {} : { history }),
   })
 }

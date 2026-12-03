@@ -31,7 +31,7 @@ describe('on a wide screen', () => {
 
   it('marks Business items as current on each of its pages', async () => {
     stubApi()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await expect
       .element(
@@ -56,13 +56,13 @@ describe('on a wide screen', () => {
         screen.getByRole('heading', { level: 1, name: 'Business items' }),
       )
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items')
+    expect(router.state.location.pathname).toBe('/business-items')
     expect(leavePage).not.toHaveBeenCalled()
   })
 
   it('goes home from the product’s name', async () => {
     stubApi({ [LIST]: () => businessItems() })
-    const { router, screen } = await renderRoute('/items')
+    const { router, screen } = await renderRoute('/business-items')
 
     await screen.getByRole('link', { name: 'B2C Starter' }).click()
 
@@ -111,6 +111,6 @@ describe('on a narrow screen', () => {
     await sheet.getByRole('link', { name: 'Business items' }).click()
 
     await expect.element(sheet).not.toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/items')
+    expect(router.state.location.pathname).toBe('/business-items')
   })
 })

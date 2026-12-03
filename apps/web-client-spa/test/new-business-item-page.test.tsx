@@ -31,19 +31,19 @@ describe('adding a BusinessItem', () => {
 
   it('is offered on the list', async () => {
     stubApi({ 'GET /api/business-items': () => businessItems() })
-    const { screen, router } = await renderRoute('/items')
+    const { screen, router } = await renderRoute('/business-items')
 
     await screen.getByRole('link', { name: 'Add a business item' }).click()
 
     await expect
       .element(screen.getByRole('heading', { name: 'Add a business item' }))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items/new')
+    expect(router.state.location.pathname).toBe('/business-items/~/new')
   })
 
   it('asks for each field, of which only the notes are optional', async () => {
     stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     for (const name of ['Canonical ID', 'Name', 'Measure', 'Rank']) {
       await expect
@@ -70,7 +70,7 @@ describe('adding a BusinessItem', () => {
 
   it('shows each mistake by its field, as the user types', async () => {
     const fetch = stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await type(screen, 'Canonical ID', '-widget')
     await type(screen, 'Measure', '12,5')
@@ -98,22 +98,33 @@ describe('adding a BusinessItem', () => {
     expect(requestsTo(fetch, 'POST /api/business-items')).toEqual([])
   })
 
-  it('shows a canonical ID that names a page as reserved', async () => {
-    stubSaving()
-    const { screen } = await renderRoute('/items/new')
+  // The new item's page and the trash are under `~`, so they hide no item.
+  it.each(['new', 'trash'])(
+    'saves an item whose canonical ID is %s, and shows it at that ID',
+    async (canonicalId) => {
+      const saved = { ...ITEM, canonicalId }
+      stubApi({
+        'POST /api/business-items': () => Response.json(saved, { status: 201 }),
+        'GET /api/business-items': () => businessItems(saved),
+      })
+      const { screen, router } = await renderRoute('/business-items/~/new')
 
-    await type(screen, 'Canonical ID', 'New')
+      await fillInEverything(screen)
+      await type(screen, 'Canonical ID', canonicalId)
+      await screen.getByRole('button', { name: 'Save' }).click()
 
-    await expectError(
-      screen,
-      'Canonical ID',
-      'This canonical ID is reserved. Choose another.',
-    )
-  })
+      await expect
+        .element(screen.getByRole('heading', { name: 'Widget' }))
+        .toBeVisible()
+      expect(router.state.location.pathname).toBe(
+        `/business-items/${canonicalId}`,
+      )
+    },
+  )
 
   it('shows an end before the start as a mistake of the end', async () => {
     stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await enterDateTime(screen, 'Start', '111720260930A')
     await enterDateTime(screen, 'End', '111720260900A')
@@ -126,7 +137,7 @@ describe('adding a BusinessItem', () => {
 
   it('sends nothing while a field has a mistake, showing each, and moving to the first', async () => {
     const fetch = stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await type(screen, 'Name', 'Widget')
     await screen.getByRole('button', { name: 'Save' }).click()
@@ -148,7 +159,7 @@ describe('adding a BusinessItem', () => {
 
   it('saves what the user entered, then shows the item', async () => {
     const fetch = stubSaving()
-    const { screen, router } = await renderRoute('/items/new')
+    const { screen, router } = await renderRoute('/business-items/~/new')
 
     await fillInEverything(screen)
     await screen.getByRole('button', { name: 'Save' }).click()
@@ -156,7 +167,7 @@ describe('adding a BusinessItem', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'Widget' }))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items/widget-1')
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
     const [saved] = requestsTo(fetch, 'POST /api/business-items')
     expect(saved?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
     const body = (await saved?.json()) as Record<string, unknown>
@@ -190,7 +201,7 @@ describe('adding a BusinessItem', () => {
         },
       }),
     )
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await fillInEverything(screen)
     await screen.getByRole('button', { name: 'Save' }).click()
@@ -220,7 +231,7 @@ describe('adding a BusinessItem', () => {
         errorCodes: { canonicalId: ['taken'], rank: ['taken'] },
       }),
     )
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await fillInEverything(screen)
     await screen.getByRole('button', { name: 'Save' }).click()
@@ -263,7 +274,7 @@ describe('adding a BusinessItem', () => {
       'POST /api/business-items': () => Response.json(draft, { status: 201 }),
       'GET /api/business-items': () => Response.json({ items: [draft] }),
     })
-    const { screen, router } = await renderRoute('/items/new')
+    const { screen, router } = await renderRoute('/business-items/~/new')
 
     await toggleDraft(screen)
     for (const name of ['Name', 'Measure', 'Rank']) {
@@ -281,7 +292,7 @@ describe('adding a BusinessItem', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'widget-1' }))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items/widget-1')
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
     const [saved] = requestsTo(fetch, 'POST /api/business-items')
     expect(await saved?.json()).toEqual({
       canonicalId: 'widget-1',
@@ -298,7 +309,7 @@ describe('adding a BusinessItem', () => {
 
   it('still shows a draft’s mistakes by their fields', async () => {
     const fetch = stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await toggleDraft(screen)
     await type(screen, 'Rank', '2.5')
@@ -318,7 +329,7 @@ describe('adding a BusinessItem', () => {
 
   it('shows each empty required field at once, once the draft flag is cleared', async () => {
     stubSaving()
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
     await toggleDraft(screen)
     await type(screen, 'Canonical ID', 'widget-1')
     await type(screen, 'Name', 'Widget')
@@ -341,7 +352,7 @@ describe('adding a BusinessItem', () => {
 
   it('alerts the user when they seem to be offline', async () => {
     stubSaving(() => Promise.reject(new TypeError('Failed to fetch')))
-    const { screen } = await renderRoute('/items/new')
+    const { screen } = await renderRoute('/business-items/~/new')
 
     await fillInEverything(screen)
     await screen.getByRole('button', { name: 'Save' }).click()

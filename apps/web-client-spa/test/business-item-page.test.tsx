@@ -20,7 +20,7 @@ describe('a BusinessItem', () => {
       'GET /api/business-items': () => businessItems(ITEM),
     })
 
-    const { screen } = await renderRoute('/items/WIDGET-1')
+    const { screen } = await renderRoute('/business-items/WIDGET-1')
 
     await expect
       .element(screen.getByRole('heading', { name: 'Widget' }))
@@ -76,7 +76,7 @@ describe('a BusinessItem', () => {
         }),
     })
 
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
 
     // Named by its canonical ID, since it has no name.
     await expect
@@ -99,7 +99,7 @@ describe('a BusinessItem', () => {
   it('doesn’t mark an item that isn’t a draft', async () => {
     stubApi({ 'GET /api/business-items': () => businessItems(ITEM) })
 
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
 
     await expect
       .element(screen.getByRole('heading', { name: 'Widget' }))
@@ -110,7 +110,7 @@ describe('a BusinessItem', () => {
   it('says so when no item has the canonical ID, offering to add one', async () => {
     stubApi({ 'GET /api/business-items': () => businessItems() })
 
-    const { screen } = await renderRoute('/items/widget-9')
+    const { screen } = await renderRoute('/business-items/widget-9')
 
     await expect
       .element(screen.getByRole('heading', { name: 'Business item not found' }))
@@ -124,14 +124,14 @@ describe('a BusinessItem', () => {
       .toBeVisible()
     await expect
       .element(screen.getByRole('link', { name: 'Add a business item' }))
-      .toHaveAttribute('href', '/items/new')
+      .toHaveAttribute('href', '/business-items/~/new')
     await expectNoAccessibilityViolations(screen.container)
   })
 
   it('alerts the user, and tries again when asked, when the API fails', async () => {
     let respond = badGateway
     stubApi({ 'GET /api/business-items': () => respond() })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(

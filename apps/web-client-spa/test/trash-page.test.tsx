@@ -51,7 +51,7 @@ describe('the trash', () => {
   it('lists the trashed items, with the latest deleted first, and when each was deleted', async () => {
     const fetch = stubApi({ [LIST]: () => businessItems(TRASHED, DRAFT) })
 
-    const { screen } = await renderRoute('/items/trash')
+    const { screen } = await renderRoute('/business-items/~/trash')
 
     await expect
       .element(screen.getByRole('heading', { name: 'Trash' }))
@@ -61,7 +61,7 @@ describe('the trash', () => {
     const latest = rows.nth(1)
     await expect
       .element(latest.getByRole('link', { name: 'widget-1' }))
-      .toHaveAttribute('href', '/items/widget-1')
+      .toHaveAttribute('href', '/business-items/widget-1')
     await expect
       .element(latest.getByText('Widget', { exact: true }))
       .toBeVisible()
@@ -90,7 +90,7 @@ describe('the trash', () => {
   it('says when the trash is empty', async () => {
     stubApi({ [LIST]: () => businessItems() })
 
-    const { screen } = await renderRoute('/items/trash')
+    const { screen } = await renderRoute('/business-items/~/trash')
 
     await expect.element(screen.getByText('The trash is empty.')).toBeVisible()
     await expectNoAccessibilityViolations(screen.container)
@@ -103,7 +103,7 @@ describe('the trash', () => {
           ? businessItems(DRAFT)
           : businessItemPage([TRASHED], 'next'),
     })
-    const { screen } = await renderRoute('/items/trash')
+    const { screen } = await renderRoute('/business-items/~/trash')
 
     await screen.getByRole('button', { name: 'Load more' }).click()
 
@@ -124,7 +124,7 @@ describe('the trash', () => {
         return Response.json({ ...TRASHED, version: 5, deletedAt: null })
       },
     })
-    const { screen } = await renderRoute('/items/trash')
+    const { screen } = await renderRoute('/business-items/~/trash')
 
     await screen.getByRole('button', { name: 'Restore widget-1' }).click()
 
@@ -144,7 +144,7 @@ describe('the trash', () => {
       [LIST]: () => businessItems(TRASHED),
       [RESTORE]: () => problem(412, 'preconditionFailed'),
     })
-    const { screen } = await renderRoute('/items/trash')
+    const { screen } = await renderRoute('/business-items/~/trash')
 
     await screen.getByRole('button', { name: 'Restore widget-1' }).click()
 

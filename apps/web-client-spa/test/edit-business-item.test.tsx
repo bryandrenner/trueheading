@@ -120,11 +120,11 @@ describe('editing a BusinessItem', () => {
 
   it('offers every field but the canonical ID, as it is', async () => {
     stubEditing()
-    const { screen, router } = await renderRoute('/items/widget-1')
+    const { screen, router } = await renderRoute('/business-items/widget-1')
 
     await startEditing(screen)
 
-    expect(router.state.location.pathname).toBe('/items/widget-1')
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
     await expect
       .element(screen.getByRole('heading', { name: 'Edit widget-1' }))
       .toHaveFocus()
@@ -155,7 +155,7 @@ describe('editing a BusinessItem', () => {
 
   it('saves the changes, naming the version it edited, then shows the item', async () => {
     const fetch = stubEditing()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
@@ -185,7 +185,7 @@ describe('editing a BusinessItem', () => {
 
   it('names the newer version when edited again', async () => {
     const fetch = stubEditing()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await screen.getByRole('button', { name: 'Save' }).click()
     await expect
@@ -211,7 +211,9 @@ describe('editing a BusinessItem', () => {
       'GET /api/business-items': () => businessItems(found),
       [PUT]: () => Response.json(EDITED),
     })
-    const { screen, queryClient } = await renderRoute('/items/widget-1')
+    const { screen, queryClient } = await renderRoute(
+      '/business-items/widget-1',
+    )
     await startEditing(screen)
 
     found = { ...ITEM, name: 'Changed elsewhere', version: 9 }
@@ -229,7 +231,9 @@ describe('editing a BusinessItem', () => {
   it('keeps what the user entered when a background fetch fails', async () => {
     let respond = () => businessItems(ITEM)
     stubApi({ 'GET /api/business-items': () => respond() })
-    const { screen, queryClient } = await renderRoute('/items/widget-1')
+    const { screen, queryClient } = await renderRoute(
+      '/business-items/widget-1',
+    )
     await startEditing(screen)
     await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
 
@@ -243,7 +247,7 @@ describe('editing a BusinessItem', () => {
 
   it('says where and when the item changed, keeping what the user entered', async () => {
     stubConflict()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await saveEdits(screen)
@@ -265,7 +269,7 @@ describe('editing a BusinessItem', () => {
     stubConflict({
       newer: { ...NEWER, updatedAt: ITEM.updatedAt, updatedDevice: null },
     })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await saveEdits(screen)
@@ -279,7 +283,7 @@ describe('editing a BusinessItem', () => {
 
   it('reloads the newer version, listing what the user entered, then saves over it', async () => {
     const fetch = stubConflict()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await saveEdits(screen)
 
@@ -309,7 +313,7 @@ describe('editing a BusinessItem', () => {
 
   it('overwrites the newer version with what the user entered', async () => {
     const fetch = stubConflict()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await saveEdits(screen)
 
@@ -336,7 +340,7 @@ describe('editing a BusinessItem', () => {
           errorCodes: { rank: ['taken'] },
         }),
     })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await saveEdits(screen)
 
@@ -354,7 +358,7 @@ describe('editing a BusinessItem', () => {
 
   it('says only that the item changed when the newer version can’t be loaded', async () => {
     stubConflict({ findNewer: badGateway })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await saveEdits(screen)
@@ -374,7 +378,7 @@ describe('editing a BusinessItem', () => {
 
   it('says when the item was moved to the trash meanwhile, keeping what the user entered', async () => {
     stubEditing(() => problem(409, 'inTrash'))
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await saveEdits(screen)
@@ -394,7 +398,7 @@ describe('editing a BusinessItem', () => {
     const fetch = stubApi({
       'GET /api/business-items': () => businessItems(found),
     })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await screen.getByRole('textbox', { name: 'Name' }).fill('Edited widget')
 
@@ -410,7 +414,7 @@ describe('editing a BusinessItem', () => {
 
   it('shows each mistake by its field, and sends nothing', async () => {
     const fetch = stubEditing()
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await screen.getByRole('textbox', { name: 'Name' }).fill('')
@@ -433,7 +437,7 @@ describe('editing a BusinessItem', () => {
         errorCodes: { rank: ['taken'] },
       }),
     )
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
 
     await screen.getByRole('button', { name: 'Save' }).click()
@@ -447,7 +451,7 @@ describe('editing a BusinessItem', () => {
 
   it('requires a draft’s empty fields once its flag is cleared', async () => {
     const fetch = stubEditing(undefined, DRAFT)
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
     await startEditing(screen)
     await expect
       .element(screen.getByRole('checkbox', { name: 'Save as a draft' }))

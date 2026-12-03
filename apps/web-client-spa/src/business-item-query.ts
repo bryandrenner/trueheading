@@ -5,7 +5,7 @@ import { publicApi } from './public-api.ts'
 /**
  * The team's BusinessItem with the canonical ID, ignoring case, whether or not it's in
  * the trash, or `null` when it has none. The API names an item by its ID, which never
- * changes, so the web client finds the item at `/items/{canonicalId}` through the list's
+ * changes, so the web client finds the item at `/business-items/{canonicalId}` through the list's
  * canonical ID filter, and then, for one it doesn't find, the trash's.
  */
 export function businessItemQuery(canonicalId: string) {

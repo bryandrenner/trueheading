@@ -71,7 +71,7 @@ describe('trashing a BusinessItem', () => {
       [DELETE]: () => Response.json(TRASHED),
       [RESTORE]: () => Response.json(RESTORED),
     })
-    const { screen, router } = await renderRoute('/items/widget-1')
+    const { screen, router } = await renderRoute('/business-items/widget-1')
 
     await screen.getByRole('button', { name: 'Delete' }).click()
 
@@ -79,7 +79,7 @@ describe('trashing a BusinessItem', () => {
     await expect
       .element(toast.getByText('Moved widget-1 to the trash.'))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items')
+    expect(router.state.location.pathname).toBe('/business-items')
     await expect
       .element(screen.getByRole('status').first())
       .toHaveTextContent('0 business items shown.')
@@ -105,7 +105,7 @@ describe('trashing a BusinessItem', () => {
       [DELETE]: () => Response.json(TRASHED),
       [RESTORE]: () => problem(412, 'preconditionFailed'),
     })
-    const { screen, router } = await renderRoute('/items/widget-1')
+    const { screen, router } = await renderRoute('/business-items/widget-1')
     await screen.getByRole('button', { name: 'Delete' }).click()
 
     await toasts().getByRole('button', { name: 'Undo' }).click()
@@ -119,7 +119,9 @@ describe('trashing a BusinessItem', () => {
       )
       .toBeVisible()
     await toast.getByRole('button', { name: 'Open the trash' }).click()
-    await expect.poll(() => router.state.location.pathname).toBe('/items/trash')
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items/~/trash')
   })
 
   it('says that the item changed, rather than deleting a newer version, and shows it', async () => {
@@ -139,7 +141,7 @@ describe('trashing a BusinessItem', () => {
         return problem(412, 'preconditionFailed')
       },
     })
-    const { screen, router } = await renderRoute('/items/widget-1')
+    const { screen, router } = await renderRoute('/business-items/widget-1')
 
     await screen.getByRole('button', { name: 'Delete' }).click()
 
@@ -151,7 +153,7 @@ describe('trashing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'Changed elsewhere' }))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/items/widget-1')
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
     expect(toasts().all()).toHaveLength(0)
     await expectNoAccessibilityViolations(screen.container)
   })
@@ -159,7 +161,7 @@ describe('trashing a BusinessItem', () => {
   it('shows an item in the trash as it is, with when it was deleted, and no way to edit it', async () => {
     const fetch = stubTrash(TRASHED)
 
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
 
     await expect
       .element(screen.getByRole('heading', { name: 'Widget' }))
@@ -188,7 +190,7 @@ describe('trashing a BusinessItem', () => {
     const fetch = stubTrash(TRASHED, {
       [RESTORE]: () => Response.json(RESTORED),
     })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
 
     await screen.getByRole('button', { name: 'Restore' }).click()
 
@@ -222,7 +224,7 @@ describe('trashing a BusinessItem', () => {
         return problem(409, 'notInTrash')
       },
     })
-    const { screen } = await renderRoute('/items/widget-1')
+    const { screen } = await renderRoute('/business-items/widget-1')
 
     await screen.getByRole('button', { name: 'Restore' }).click()
 

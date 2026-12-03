@@ -38,6 +38,7 @@ public sealed class ViteDevServerTests : IAsyncLifetime
     [InlineData("/src/main.tsx")]
     [InlineData("/@vite/client")]
     [InlineData("/items/a.canonical-id")]
+    [InlineData("/items/~/new")]
     public async Task Path_IsForwarded(string path)
     {
         using var client = Host.CreateClient();
