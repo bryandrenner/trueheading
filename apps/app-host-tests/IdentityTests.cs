@@ -94,6 +94,29 @@ public sealed partial class IdentityTests(AppHostFixture appHost) : IClassFixtur
         Assert.Matches(Code(), text);
     }
 
+    // Locally, Mailpit is the only inbox, and the demo users and the end-to-end tests sign
+    // in as the same addresses many times a day, so the AppHost lifts the limit that
+    // production keeps at 10.
+    [Fact]
+    public async Task SignInEmails_ToOneAddress_GoPastProductionsLimit()
+    {
+        using var identity = await appHost.CreateHttpClientAsync("identity", CancellationToken);
+
+        for (var sent = 1; sent <= 11; sent++)
+        {
+            using var response = await identity.PostAsJsonAsync(
+                "/api/sign-in/email",
+                new { email = "often@example.test" },
+                CancellationToken
+            );
+
+            Assert.True(
+                response.StatusCode == HttpStatusCode.NoContent,
+                $"Email {sent} was refused, with {(int)response.StatusCode}."
+            );
+        }
+    }
+
     [GeneratedRegex(@"https://localhost:\d+/sign-in/link#[A-Za-z0-9_-]{43}")]
     private static partial Regex SignInLink();
 
