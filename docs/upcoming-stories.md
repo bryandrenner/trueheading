@@ -4,19 +4,13 @@ The stories that deliver the immediate epics, in the order they should land, all
 
 So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done.
 
-- [How to read this document](#how-to-read-this-document)
-- [Every story](#every-story)
-- [The sequence](#the-sequence)
-- [4. Web client polish (local)](#4-web-client-polish-local)
-- [8. The local demo](#8-the-local-demo)
-
 ## How to read this document
 
 - Each story is one changeset: atomic, verified, and leaving `main` working, with every check passing and `mise start` running everything.
 - Each story names who it's for, what they can do once it lands, and the scenarios that show it's done. The consumers are contributing developers (human or agent), operators, visitors, and users: people signed in to the web client. Until [sign-up and BusinessItems go live](upcoming-epics.md#9-sign-up-and-businessitems-live), visitors and users reach the web client only as `mise start` runs it.
 - Stories are grouped by epic, and numbered in the recommended order. A story can start once the stories it depends on have landed, so some can run in parallel. For example, collapsing the navigation ([story 46](#46-collapse-the-navigation-to-icons)) doesn't wait for the business items pages' changes (stories 44 and 45). Stories 41 and 42 keep the numbers they had when they ended the BusinessItem exemplar, though they now land last.
 - Acceptance scenarios describe outcomes, not implementation. Notes record decisions, gotchas, and pointers.
-- The plan changes as stories teach us things. When a story lands, mark it "✅ Done" in [the sequence](#the-sequence), and trim its section to one "✅ Done" line that summarizes what landed. When an epic is done, remove its stories, and add the next epic's.
+- The plan changes as stories teach us things. When a story lands, take it out of [the sequence](#the-sequence), and move it to [Done](#done), keeping its heading, with a line that summarizes what landed, if its title doesn't. When an epic is done, remove its stories from Done, since the epic's own summary records them, and add the next epic's.
 
 ## Every story
 
@@ -227,3 +221,7 @@ Acceptance:
 Notes:
 
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
+
+## Done
+
+No story of the immediate epics has landed yet.

@@ -2,58 +2,6 @@
 
 A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product/product-vision.md) and the [technical spec](engineering/technical-spec.md). The immediate epics are planned in detail, and end with a demo of the product's core, running on a contributor's workstation. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
 
-- [How to read this document](#how-to-read-this-document)
-- [The sequence](#the-sequence)
-- [1. Walking skeleton](#1-walking-skeleton)
-- [2. Sign-up, sign-in, and tenancy (local)](#2-sign-up-sign-in-and-tenancy-local)
-- [3. The BusinessItem exemplar (local)](#3-the-businessitem-exemplar-local)
-- [4. Web client polish (local)](#4-web-client-polish-local)
-  - [Goal](#goal)
-  - [Outcomes](#outcomes)
-  - [Decisions](#decisions)
-  - [Out of scope](#out-of-scope)
-  - [Done when](#done-when)
-- [5. Account settings (local)](#5-account-settings-local)
-  - [Goal](#goal-1)
-  - [Outcomes](#outcomes-1)
-  - [Decisions](#decisions-1)
-  - [Out of scope](#out-of-scope-1)
-  - [Done when](#done-when-1)
-- [6. Drafts, the trash, and uniqueness (local)](#6-drafts-the-trash-and-uniqueness-local)
-  - [Goal](#goal-2)
-  - [Outcomes](#outcomes-2)
-  - [Decisions](#decisions-2)
-  - [Out of scope](#out-of-scope-2)
-  - [Done when](#done-when-2)
-- [7. Subitems (local)](#7-subitems-local)
-  - [Goal](#goal-3)
-  - [Outcomes](#outcomes-3)
-  - [Decisions](#decisions-3)
-  - [Out of scope](#out-of-scope-3)
-  - [Done when](#done-when-3)
-- [8. The local demo](#8-the-local-demo)
-  - [Goal](#goal-4)
-  - [Outcomes](#outcomes-4)
-  - [Decisions](#decisions-4)
-  - [Out of scope](#out-of-scope-4)
-  - [Done when](#done-when-4)
-- [Later epics](#later-epics)
-  - [9. Sign-up and BusinessItems (live)](#9-sign-up-and-businessitems-live)
-  - [10. Walking skeleton fast-follow](#10-walking-skeleton-fast-follow)
-  - [11. Account security](#11-account-security)
-  - [12. Events, audit, and background work](#12-events-audit-and-background-work)
-  - [13. Staff console](#13-staff-console)
-  - [14. Feature flags, entitlements, and the billing seam](#14-feature-flags-entitlements-and-the-billing-seam)
-  - [15. Notifications](#15-notifications)
-  - [16. Personal API keys](#16-personal-api-keys)
-  - [17. Data export and account deletion](#17-data-export-and-account-deletion)
-  - [18. Public website and help center](#18-public-website-and-help-center)
-  - [19. Localization](#19-localization)
-  - [20. Consent and product analytics](#20-consent-and-product-analytics)
-  - [21. Production on AWS](#21-production-on-aws)
-  - [22. Launch readiness](#22-launch-readiness)
-- [After the MVP](#after-the-mvp)
-
 ## How to read this document
 
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
@@ -61,8 +9,8 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 - Every epic keeps two promises from the walking skeleton on:
   - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
-- Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the sections, here and in [the sequence](#the-sequence), is the order of the work. A new epic takes the next unused number.
-- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here, and trim each finished one down to a short summary.
+- Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections, and of [the sequence](#the-sequence), is the order of the work. A new epic takes the next unused number.
+- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary, and take it out of [the sequence](#the-sequence).
 - The sequence follows four rules:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
@@ -72,9 +20,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 
 ## The sequence
 
-- [1. Walking skeleton](#1-walking-skeleton) — done
-- [2. Sign-up, sign-in, and tenancy (local)](#2-sign-up-sign-in-and-tenancy-local) — done
-- [3. The BusinessItem exemplar (local)](#3-the-businessitem-exemplar-local) — done
 - [4. Web client polish (local)](#4-web-client-polish-local) — immediate
 - [5. Account settings (local)](#5-account-settings-local) — immediate
 - [6. Drafts, the trash, and uniqueness (local)](#6-drafts-the-trash-and-uniqueness-local) — immediate
@@ -95,43 +40,9 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 - [21. Production on AWS](#21-production-on-aws)
 - [22. Launch readiness](#22-launch-readiness)
 
-Epics 1 to 10 are firm, in this order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
+Epics 4 to 10 are firm, in this order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
 
 The immediate epics come quickest first, except that drafts, the trash, and uniqueness come before subitems, whose first migration follows its rules.
-
-## 1. Walking skeleton
-
-✅ Done: a thin slice through every layer of the stack, with no product features, so that the first feature's pull request is about the feature, not about plumbing.
-
-- `mise start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
-- `mise verify` and `CI=true mise verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
-- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#21-production-on-aws).
-
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#10-walking-skeleton-fast-follow).
-
-## 2. Sign-up, sign-in, and tenancy (local)
-
-✅ Done: a person signs up at the locally running web client with an emailed link or code, joins, and lands on the landing view, which greets them by name. They get a user, a hidden personal team, and an owner membership, and every team's data is isolated twice: by the API's queries, and by the database.
-
-- The identity host proves an email with a link or a 6-digit code, which Mailpit receives, keeps identities in a database of its own, and issues OIDC tokens to the web client's BFF.
-- The BFF keeps the session in an HttpOnly cookie, which lasts until 14 days pass without use, and calls the API with the user's short-lived access token, refreshing it as it expires.
-- On first sign-in, the join step records a display name, an attestation of the minimum age, and acceptance of the current terms and privacy policy, and the API creates the user, their personal team, and their owner membership in one transaction.
-- Each product operation names a resource-shaped scope, which the one policy check decides, and each team-owned table has a named query filter and a row-level security policy.
-- The DB seeder seeds three demo users. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
-
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
-
-## 3. The BusinessItem exemplar (local)
-
-✅ Done: a signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase has its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
-
-- One domain type checks each field, for the API and the DB seeder alike, and each mistake is answered by its field, with a stable code, which the web client words. A draft skips the required-field rules.
-- The list sorts by any column, filters by tier, draft, and start date, and loads more through keyset cursors, keeping its view in the URL.
-- Each write records who, when, and on what device. A save over a newer version is refused, and the web client says where and when the item changed, with **Reload** and **Overwrite**.
-- Deleting moves an item to the trash, with **Undo**, and the trash restores it.
-- Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
-
-Its demo, and its recipe for adding an entity, moved to [the local demo](#8-the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
 
 ## 4. Web client polish (local)
 
@@ -565,3 +476,41 @@ Not planned here. The vision describes each; pick them up as the product needs t
 - Third-party apps
 - Business event notifications and metric exposures
 - BusinessItem tags and archive
+
+## Done
+
+The finished epics, in the order they were done.
+
+### 1. Walking skeleton
+
+A thin slice through every layer of the stack, with no product features, so that the first feature's pull request is about the feature, not about plumbing.
+
+- `mise start` runs every host on a workstation, under the Aspire AppHost: PostgreSQL, the DB migrator, the API, the web client's BFF and SPA, and the public website. The Aspire dashboard shows a page load as one trace across the BFF and the API.
+- `mise verify` and `CI=true mise verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
+- The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#21-production-on-aws).
+
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#10-walking-skeleton-fast-follow).
+
+### 2. Sign-up, sign-in, and tenancy (local)
+
+A person signs up at the locally running web client with an emailed link or code, joins, and lands on the landing view, which greets them by name. They get a user, a hidden personal team, and an owner membership, and every team's data is isolated twice: by the API's queries, and by the database.
+
+- The identity host proves an email with a link or a 6-digit code, which Mailpit receives, keeps identities in a database of its own, and issues OIDC tokens to the web client's BFF.
+- The BFF keeps the session in an HttpOnly cookie, which lasts until 14 days pass without use, and calls the API with the user's short-lived access token, refreshing it as it expires.
+- On first sign-in, the join step records a display name, an attestation of the minimum age, and acceptance of the current terms and privacy policy, and the API creates the user, their personal team, and their owner membership in one transaction.
+- Each product operation names a resource-shaped scope, which the one policy check decides, and each team-owned table has a named query filter and a row-level security policy.
+- The DB seeder seeds three demo users. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
+
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### 3. The BusinessItem exemplar (local)
+
+A signed-in user manages BusinessItems in their personal team at the locally running web client, and the codebase has its reference implementation of a business entity (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations are the first in the `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
+
+- One domain type checks each field, for the API and the DB seeder alike, and each mistake is answered by its field, with a stable code, which the web client words. A draft skips the required-field rules.
+- The list sorts by any column, filters by tier, draft, and start date, and loads more through keyset cursors, keeping its view in the URL.
+- Each write records who, when, and on what device. A save over a newer version is refused, and the web client says where and when the item changed, with **Reload** and **Overwrite**.
+- Deleting moves an item to the trash, with **Undo**, and the trash restores it.
+- Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
+
+Its demo, and its recipe for adding an entity, moved to [the local demo](#8-the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
