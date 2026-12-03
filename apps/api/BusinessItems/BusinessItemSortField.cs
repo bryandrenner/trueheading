@@ -16,6 +16,9 @@ public abstract class BusinessItemSortField(string name)
     /// <summary>What breaks every tie, which a caller doesn't name.</summary>
     public static readonly BusinessItemSortField Id = new SortField<Guid>("id", item => item.Id);
 
+    /// <summary>The name of the field that says when an item was moved to the trash.</summary>
+    public const string DeletedAtName = "deletedAt";
+
     private static readonly BusinessItemSortField[] Fields =
     [
         new SortField<string?>(BusinessItemFields.CanonicalIdField, item => item.CanonicalId),
@@ -30,6 +33,7 @@ public abstract class BusinessItemSortField(string name)
             [BusinessItemTier.A, BusinessItemTier.B, BusinessItemTier.C]
         ),
         new SortField<bool>(BusinessItemFields.DraftField, item => item.IsDraft, [false, true]),
+        new SortField<DateTimeOffset?>(DeletedAtName, item => item.DeletedAt),
     ];
 
     /// <summary>The name that a client knows it by, such as <c>start</c>.</summary>

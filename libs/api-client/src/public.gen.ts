@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * The team's BusinessItems that every filter matches, a page at a time.
-         * @description `canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, and `draft`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.
+         * @description `canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. The trash's items are listed only when `trashed` is `true`, and then alone. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, `draft`, and `deletedAt`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending, as does `deletedAt` outside the trash. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.
          */
         get: operations["listBusinessItems"];
         put?: never;
@@ -36,10 +36,34 @@ export interface paths {
         get: operations["getBusinessItem"];
         /**
          * Replaces every field of a BusinessItem but its canonical ID.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it replaces only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.
          */
         put: operations["updateBusinessItem"];
         post?: never;
+        /**
+         * Moves a BusinessItem to the trash, from which it can be restored.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item keeps its canonical ID and rank in the trash, so that restoring it can't conflict, and is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. An item that's in the trash already is a `409` whose `code` is `inTrash`.
+         */
+        delete: operations["deleteBusinessItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-items/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brings a BusinessItem back from the trash, as it was.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`.
+         */
+        post: operations["restoreBusinessItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -77,6 +101,8 @@ export interface components {
             /** Format: uuid */
             updatedBy: string;
             updatedDevice: null | string;
+            /** Format: date-time */
+            deletedAt: null | string;
         };
         BusinessItemPage: {
             items: components["schemas"]["BusinessItem"][];
@@ -145,6 +171,7 @@ export interface operations {
                 canonicalId?: string;
                 tier?: string;
                 draft?: boolean;
+                trashed?: boolean;
                 startFrom?: string;
                 startBefore?: string;
                 sort?: string;
@@ -350,6 +377,171 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteBusinessItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessItem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    restoreBusinessItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessItem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -7,9 +7,10 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * A new user adds a BusinessItem from the landing view, and sees it at its canonical ID,
  * then adds another with the same canonical ID and rank, which the API refuses, by each
  * field, saves a draft with only a canonical ID, edits it until it's finished, and finds
- * their items by sorting and filtering the list, and resolves a conflict between two
- * of their devices. Each test signs up as a new email, whose personal team has no items
- * yet.
+ * their items by sorting and filtering the list, resolves a conflict between two
+ * of their devices, and deletes an item, undoes it, and restores it from the trash, which
+ * keeps its canonical ID. Each test signs up as a new email, whose personal team has no
+ * items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -303,6 +304,80 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Beta widget' }),
     ).toBeVisible()
+  })
+})
+
+test.describe('trashing a BusinessItem', () => {
+  test('deletes it, undoes it, deletes it again, and restores it from the trash, which keeps its canonical ID', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Katherine Johnson')
+    await page.getByRole('link', { name: 'Add an item' }).click()
+    await fillInItem(page, {
+      canonicalId: 'widget-1',
+      name: 'Widget',
+      rank: '3',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
+
+    // Without asking first, since the toast undoes it.
+    await page.getByRole('button', { name: 'Delete' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items`)
+    const toast = page.getByRole('alertdialog')
+    await expect(toast.getByText('Moved widget-1 to the trash.')).toBeVisible()
+    await expect(page.getByText('You have no items yet.')).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    await toast.getByRole('button', { name: 'Undo' }).click()
+
+    await expect(
+      page.getByRole('alertdialog').getByText('Restored widget-1.'),
+    ).toBeVisible()
+    await expect(itemLinks(page)).toHaveText(['widget-1'])
+
+    await itemLinks(page).first().click()
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items`)
+    await page.getByRole('link', { name: 'Trash' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/trash`)
+    const trash = page.getByRole('grid', { name: 'Trash' })
+    await expect(trash.getByRole('link')).toHaveText(['widget-1'])
+    await expectNoAccessibilityViolations(page)
+
+    // Its canonical ID and rank stay its own while it's in the trash.
+    await page.goto(`${WEB_CLIENT_URL}/items/new`)
+    await fillInItem(page, {
+      canonicalId: 'WIDGET-1',
+      name: 'Another widget',
+      rank: '3',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(
+      page.getByRole('textbox', { name: 'Canonical ID' }),
+    ).toHaveAccessibleDescription(
+      /An item in your trash has this canonical ID\./,
+    )
+    await expect(
+      page.getByRole('textbox', { name: 'Rank' }),
+    ).toHaveAccessibleDescription(/An item in your trash has this rank\./)
+
+    // Its page shows it as it is, but it can't be edited.
+    await page.goto(`${WEB_CLIENT_URL}/items/widget-1`)
+    await expect(page.getByText(/^In the trash since /)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
+    await expectNoAccessibilityViolations(page)
+
+    await page.getByRole('link', { name: 'Trash' }).click()
+    await page.getByRole('button', { name: 'Restore widget-1' }).click()
+
+    await expect(page.getByRole('status')).toHaveText(/^Restored widget-1\./)
+    await expect(page.getByText('The trash is empty.')).toBeVisible()
+    await page.getByRole('link', { name: 'Your items' }).click()
+    await expect(itemLinks(page)).toHaveText(['widget-1'])
   })
 })
 

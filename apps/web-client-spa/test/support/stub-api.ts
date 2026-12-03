@@ -65,6 +65,7 @@ export const ITEM = {
   updatedAt: '2026-11-17T13:00:00+00:00',
   updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
   updatedDevice: null,
+  deletedAt: null,
 } satisfies BusinessItem
 
 /** What the API answers a list of BusinessItems with, on its only page. */

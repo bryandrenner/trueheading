@@ -53,6 +53,7 @@ public sealed class BusinessItemListQueryTests
     [InlineData("-start,name", new[] { "-start", "name", "id" })]
     // The ID breaks ties in the last one's direction.
     [InlineData("tier,-rank", new[] { "tier", "-rank", "-id" })]
+    [InlineData("-deletedAt", new[] { "-deletedAt", "-id" })]
     public void ParseSort_OfFields_EndsWithTheId(string text, string[] expected) =>
         Assert.Equal(expected, BusinessItemSort.Parse(text)?.Select(sort => sort.ToString()));
 
@@ -110,6 +111,32 @@ public sealed class BusinessItemListQueryTests
                 out _,
                 out _
             )
+        );
+    }
+
+    // So that a page of the trash can't continue the other items, or the reverse.
+    [Fact]
+    public void Cursor_FromTheTrash_IsMismatchedOutsideIt()
+    {
+        Assert.True(BusinessItemListQuery.TryParse(new() { Trashed = true }, out var query, out _));
+        var cursor = query.CursorAfter(Widget()).ToString();
+
+        Assert.False(
+            BusinessItemListQuery.TryParse(new() { Cursor = cursor }, out _, out var errors)
+        );
+
+        Assert.Equal("mismatched", Assert.Single(errors).Code);
+    }
+
+    // Since the trash's items are listed only when asked for.
+    [Fact]
+    public void Cursor_OfTrashedFalse_IsTheListWithoutIt()
+    {
+        Assert.True(BusinessItemListQuery.TryParse(new(), out var query, out _));
+        var cursor = query.CursorAfter(Widget()).ToString();
+
+        Assert.True(
+            BusinessItemListQuery.TryParse(new() { Trashed = false, Cursor = cursor }, out _, out _)
         );
     }
 

@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { BusinessItem } from '../src/business-item-form.ts'
+import { expectNoAccessibilityViolations } from './support/accessibility.ts'
+import { renderRoute } from './support/render-route.tsx'
+import {
+  ANTIFORGERY_TOKEN,
+  businessItemPage,
+  businessItems,
+  ITEM,
+  problem,
+  requestsTo,
+  stubApi,
+} from './support/stub-api.ts'
+
+const LIST = 'GET /api/business-items'
+const RESTORE = `POST /api/business-items/${ITEM.id}/restore`
+
+const TRASHED: BusinessItem = {
+  ...ITEM,
+  version: 4,
+  deletedAt: '2026-11-18T09:15:00+00:00',
+}
+
+const DRAFT: BusinessItem = {
+  ...ITEM,
+  id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e32',
+  canonicalId: 'sketch',
+  draft: true,
+  name: null,
+  start: null,
+  end: null,
+  measure: null,
+  rank: null,
+  tier: null,
+  notes: null,
+  deletedAt: '2026-11-17T08:00:00+00:00',
+}
+
+// As the page shows a time, in the browser's time zone and the `en` locale.
+const shown = (time: string) =>
+  new Intl.DateTimeFormat('en', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(time))
+
+describe('the trash', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('lists the trashed items, with the latest deleted first, and when each was deleted', async () => {
+    const fetch = stubApi({ [LIST]: () => businessItems(TRASHED, DRAFT) })
+
+    const { screen } = await renderRoute('/items/trash')
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Trash' }))
+      .toBeVisible()
+    const rows = screen.getByRole('grid', { name: 'Trash' }).getByRole('row')
+    // In the order that the API answers, which is the latest deleted first.
+    const latest = rows.nth(1)
+    await expect
+      .element(latest.getByRole('link', { name: 'widget-1' }))
+      .toHaveAttribute('href', '/items/widget-1')
+    await expect
+      .element(latest.getByText('Widget', { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(latest.getByText(shown(TRASHED.deletedAt ?? '')))
+      .toBeVisible()
+    // A draft without a name.
+    const earlier = rows.nth(2)
+    await expect
+      .element(earlier.getByRole('link', { name: 'sketch' }))
+      .toBeVisible()
+    await expect.element(earlier.getByText('Not set')).toBeVisible()
+    await expect
+      .element(earlier.getByText(shown(DRAFT.deletedAt ?? '')))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('2 items shown.')
+    await expectNoAccessibilityViolations(screen.container)
+    const [listed] = requestsTo(fetch, LIST)
+    const query = new URL(listed?.url ?? '').searchParams
+    expect(query.get('trashed')).toBe('true')
+    expect(query.get('sort')).toBe('-deletedAt')
+  })
+
+  it('says when the trash is empty', async () => {
+    stubApi({ [LIST]: () => businessItems() })
+
+    const { screen } = await renderRoute('/items/trash')
+
+    await expect.element(screen.getByText('The trash is empty.')).toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('loads more, from the cursor that the page before ended with', async () => {
+    const fetch = stubApi({
+      [LIST]: (request) =>
+        new URL(request.url).searchParams.get('cursor') === 'next'
+          ? businessItems(DRAFT)
+          : businessItemPage([TRASHED], 'next'),
+    })
+    const { screen } = await renderRoute('/items/trash')
+
+    await screen.getByRole('button', { name: 'Load more' }).click()
+
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('2 items shown.')
+    await expect.element(screen.getByRole('status')).toHaveFocus()
+    expect(requestsTo(fetch, LIST)).toHaveLength(2)
+  })
+
+  it('restores an item, naming its version, which then leaves the trash', async () => {
+    let restored = false
+    const fetch = stubApi({
+      [LIST]: () =>
+        restored ? businessItems(DRAFT) : businessItems(TRASHED, DRAFT),
+      [RESTORE]: () => {
+        restored = true
+        return Response.json({ ...TRASHED, version: 5, deletedAt: null })
+      },
+    })
+    const { screen } = await renderRoute('/items/trash')
+
+    await screen.getByRole('button', { name: 'Restore widget-1' }).click()
+
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('Restored widget-1. 1 item shown.')
+    await expect.element(screen.getByRole('status')).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'widget-1' }).all()).toHaveLength(0)
+    await expectNoAccessibilityViolations(screen.container)
+    const [request] = requestsTo(fetch, RESTORE)
+    expect(request?.headers.get('If-Match')).toBe('"4"')
+    expect(request?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
+  })
+
+  it('says when an item changed after the trash was loaded, and loads it again', async () => {
+    const fetch = stubApi({
+      [LIST]: () => businessItems(TRASHED),
+      [RESTORE]: () => problem(412, 'preconditionFailed'),
+    })
+    const { screen } = await renderRoute('/items/trash')
+
+    await screen.getByRole('button', { name: 'Restore widget-1' }).click()
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'widget-1 changed after the trash was loaded, so it wasn’t restored. Check it, then try again.',
+      )
+    await expect
+      .poll(() => requestsTo(fetch, LIST).length)
+      .toBeGreaterThanOrEqual(2)
+  })
+})

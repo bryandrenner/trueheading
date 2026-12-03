@@ -249,6 +249,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                 .HasDefaultValue(1)
                 .ValueGeneratedNever()
                 .IsConcurrencyToken();
+            item.Property(i => i.DeletedAt).HasColumnName("deleted_at");
             item.Property(i => i.CreatedAt).HasColumnName("created_at");
             item.Property(i => i.CreatedBy).HasColumnName("created_by");
             item.Property(i => i.CreatedDevice)
@@ -278,7 +279,8 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Unique within a team, enforced here, so that concurrent saves can't both
-            // take one. The canonical ID's collation ignores case, so its index does.
+            // take one. The canonical ID's collation ignores case, so its index does. They
+            // cover the trash's items too, which keep theirs, so that restoring can't conflict.
             item.HasIndex(i => new { i.TeamId, i.CanonicalId })
                 .IsUnique()
                 .HasDatabaseName(BusinessItemIndexes.TeamCanonicalId);
@@ -330,6 +332,14 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                     i.Id,
                 })
                 .HasDatabaseName("ix_business_items_team_id_is_draft_id");
+            // How the trash is listed, with the latest first.
+            item.HasIndex(i => new
+                {
+                    i.TeamId,
+                    i.DeletedAt,
+                    i.Id,
+                })
+                .HasDatabaseName("ix_business_items_team_id_deleted_at_id");
 
             item.HasIndex(i => i.CreatedBy).HasDatabaseName("ix_business_items_created_by");
             item.HasIndex(i => i.UpdatedBy).HasDatabaseName("ix_business_items_updated_by");

@@ -71,7 +71,7 @@
           "BusinessItems"
         ],
         "summary": "The team's BusinessItems that every filter matches, a page at a time.",
-        "description": "`canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, and `draft`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.",
+        "description": "`canonicalId` ignores case, and `startFrom` is included, while `startBefore` isn't. The trash's items are listed only when `trashed` is `true`, and then alone. `sort` is one or more of `canonicalId`, `name`, `start`, `end`, `measure`, `rank`, `tier`, `draft`, and `deletedAt`, separated by commas, with a hyphen before one that's descending, such as `-start,name`, and is `canonicalId` when left out. A draft's empty field comes after every value, and so first when descending, as does `deletedAt` outside the trash. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same sort and filters, for the next page. No page repeats or skips an item while others are added.",
         "operationId": "listBusinessItems",
         "parameters": [
           {
@@ -90,6 +90,13 @@
           },
           {
             "name": "draft",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "trashed",
             "in": "query",
             "schema": {
               "type": "boolean"
@@ -244,7 +251,7 @@
           "BusinessItems"
         ],
         "summary": "Replaces every field of a BusinessItem but its canonical ID.",
-        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it replaces only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.",
         "operationId": "updateBusinessItem",
         "parameters": [
           {
@@ -325,6 +332,214 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BusinessItems"
+        ],
+        "summary": "Moves a BusinessItem to the trash, from which it can be restored.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item keeps its canonical ID and rank in the trash, so that restoring it can't conflict, and is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. An item that's in the trash already is a `409` whose `code` is `inTrash`.",
+        "operationId": "deleteBusinessItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/business-items/{id}/restore": {
+      "post": {
+        "tags": [
+          "BusinessItems"
+        ],
+        "summary": "Brings a BusinessItem back from the trash, as it was.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`.",
+        "operationId": "restoreBusinessItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "412": {
             "description": "Precondition Failed",
             "content": {
@@ -369,7 +584,8 @@
           "createdDevice",
           "updatedAt",
           "updatedBy",
-          "updatedDevice"
+          "updatedDevice",
+          "deletedAt"
         ],
         "type": "object",
         "properties": {
@@ -463,6 +679,13 @@
               "null",
               "string"
             ]
+          },
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

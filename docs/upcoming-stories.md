@@ -65,7 +65,7 @@ The BusinessItem exemplar, locally:
 | 37  | ✅ Done: [Find BusinessItems by sorting, filtering, and paging](#37-find-businessitems-by-sorting-filtering-and-paging) | Users                   | 35             |
 | 38  | ✅ Done: [Edit a BusinessItem](#38-edit-a-businessitem)                                                                 | Users                   | 35             |
 | 39  | ✅ Done: [Resolve an edit conflict](#39-resolve-an-edit-conflict)                                                       | Users                   | 38             |
-| 40  | [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                                | Users                   | 38             |
+| 40  | ✅ Done: [Trash and restore a BusinessItem](#40-trash-and-restore-a-businessitem)                                       | Users                   | 38             |
 | 41  | [Prove the local demo from a fresh clone](#41-prove-the-local-demo-from-a-fresh-clone)                                  | Contributing developers | 36, 37, 39, 40 |
 | 42  | [Write the recipe for adding a business entity](#42-write-the-recipe-for-adding-a-business-entity)                      | Contributing developers | 36, 37, 39, 40 |
 
@@ -157,20 +157,7 @@ The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stori
 
 #### 40. Trash and restore a BusinessItem
 
-As a user, I want a deleted BusinessItem to go to a trash I can restore it from, so that deleting by mistake costs nothing (see [Soft delete and archive](product/product-vision.md#soft-delete-and-archive)).
-
-Acceptance:
-
-- Deleting an item, with `If-Match`, moves it to the trash. It leaves the list, and can't be edited.
-- `/items/trash` lists trashed items, with when each was deleted, and restoring one brings it back as it was.
-- While an item is in the trash, its canonical ID and rank stay reserved. Adding an item that uses either is an error that says the trashed item holds it.
-- The delete and restore operations are in the `public` OpenAPI document.
-- The demo data includes trashed items.
-
-Notes:
-
-- Since the trash makes deleting reversible, prefer offering an undo to asking for confirmation.
-- Nothing purges the trash until the worker arrives, so the trash view promises no date.
+✅ Done: at `/items/{canonicalId}`, a user presses **Delete**, without being asked first, and goes to `/items`, with a toast, "Moved … to the trash.", whose **Undo** restores it, from React Aria's toast, which `ui` composes in [toast.tsx](../libs/ui/src/components/toast.tsx), since the registry's `aria-vega` style has none, and which the signed-in layout shows, so that a toast outlives its page. A toast with an action has no timeout. `/items/trash`, in [TrashPage](../apps/web-client-spa/src/pages/trash-page.tsx), which the list links to, lists the trash with the latest deleted first, and when each was deleted, and restores each item as it was, promising no purge date. A trashed item's page shows it as it is, with when it was deleted, and **Restore**, but no **Edit**, since the web client looks a canonical ID up in the trash when the list doesn't have it. `deleteBusinessItem`, `DELETE /business-items/{id}`, and `restoreBusinessItem`, `POST /business-items/{id}/restore`, are in the `public` document, and take `If-Match`, through [`BusinessItem.Trash` and `Restore`](../libs/database/BusinessItem.cs), each of which records who, when, and on what device, and increments the version, so that a stale editor's conflict names it. The [AddBusinessItemTrash](../libs/database/Migrations/20261203051732_AddBusinessItemTrash.cs) migration adds `deleted_at`, and an index that lists the trash. Updating or deleting a trashed item gets a `409` problem whose `code` is `inTrash`, and restoring one that isn't gets `notInTrash`, each checked before `If-Match`. The unique indexes still cover the trash, so a trashed item keeps its canonical ID and rank, and saving another with either is the field's new `takenInTrash` error. `listBusinessItems` leaves the trash out unless `trashed` is `true`, and sorts by `deletedAt` too. The list's filter is explicit, rather than a global query filter, which nearly every BusinessItem query would have to turn off. Each demo user's trash has `hazel-crate`, which holds rank 6, and `iris-vase`, a draft. The end-to-end journey deletes an item, undoes it, deletes it again, is refused its canonical ID and rank for another, and restores it from the trash, and the demo user's opens their trash.
 
 ### The demo and the recipe
 

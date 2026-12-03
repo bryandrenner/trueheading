@@ -35,3 +35,31 @@ export function businessItemsQuery(search: BusinessItemListSearch) {
     placeholderData: keepPreviousData,
   })
 }
+
+/**
+ * The team's trash, with the latest deleted first, a page at a time. Its key is under the
+ * list's, so that what changes the list changes it too.
+ */
+export function trashQuery() {
+  const query = { trashed: true, sort: '-deletedAt' }
+  return infiniteQueryOptions({
+    queryKey: ['businessItems', 'list', query],
+    queryFn: async ({ pageParam, signal }) => {
+      const { data, response } = await publicApi.GET('/business-items', {
+        params: {
+          query: {
+            ...query,
+            ...(pageParam === null ? {} : { cursor: pageParam }),
+          },
+        },
+        signal,
+      })
+      if (data === undefined) {
+        throw new Error(`The API answered ${String(response.status)}.`)
+      }
+      return data
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+  })
+}

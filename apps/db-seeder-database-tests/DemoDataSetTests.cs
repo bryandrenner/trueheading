@@ -87,21 +87,41 @@ public sealed class DemoDataSetTests : IAsyncLifetime
         var items = await product
             .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
             .ToListAsync(CancellationToken);
-        Assert.Equal(DemoDataSet.Users.Count * DemoDataSet.Items.Count, items.Count);
+        Assert.Equal(
+            DemoDataSet.Users.Count * (DemoDataSet.Items.Count + DemoDataSet.TrashedItems.Count),
+            items.Count
+        );
         foreach (var demoUser in DemoDataSet.Users)
         {
-            var theirs = items.Where(i => i.TeamId == demoUser.PersonalTeamId).ToList();
+            var theirs = items
+                .Where(i => i.TeamId == demoUser.PersonalTeamId && !i.IsInTrash)
+                .ToList();
+            var trashed = items
+                .Where(i => i.TeamId == demoUser.PersonalTeamId && i.IsInTrash)
+                .ToList();
             Assert.Equal(
                 DemoDataSet.Items.Select(i => i.Fields.CanonicalId).Order(),
                 theirs.Select(i => i.CanonicalId).Order()
+            );
+            Assert.Equal(
+                DemoDataSet
+                    .TrashedItems.Select(i => (i.Fields.CanonicalId, (DateTimeOffset?)i.DeletedAt))
+                    .Order(),
+                trashed.Select(i => ((string?)i.CanonicalId, i.DeletedAt)).Order()
             );
             // So that the demo shows drafts beside complete items.
             Assert.Contains(theirs, item => item.IsDraft && item.Tier is null);
             Assert.Contains(theirs, item => !item.IsDraft);
             // So that the demo shows loading more than the list's first page, of 25.
             Assert.True(theirs.Count > 25);
-            Assert.All(
+            // So that adding an item with a trashed one's rank shows that the trash keeps it.
+            Assert.Contains(trashed, item => item.Rank is not null);
+            Assert.DoesNotContain(
                 theirs,
+                item => trashed.Any(t => t.Rank is not null && t.Rank == item.Rank)
+            );
+            Assert.All(
+                theirs.Concat(trashed),
                 item =>
                 {
                     Assert.Equal(demoUser.UserId, item.CreatedBy);

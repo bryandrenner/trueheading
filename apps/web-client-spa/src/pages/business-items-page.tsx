@@ -60,6 +60,12 @@ export function BusinessItemsPage({
       <h1 className="text-2xl font-medium">{listHeading(intl)}</h1>
       <div className="flex flex-wrap gap-3">
         {isEmpty ? null : <AddItemLink />}
+        <RouterLinkButton to="/items/trash" variant="outline">
+          {intl.formatMessage({
+            id: 'businessItems.trash.heading',
+            defaultMessage: 'Trash',
+          })}
+        </RouterLinkButton>
         <RouterLinkButton to="/" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.item.home',

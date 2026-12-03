@@ -1,18 +1,21 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { createToastQueue, Toaster } from '@bryandrenner/ui/components/toast'
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, useLocation } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { JoinGate } from './join-gate.tsx'
 import { useLeavePage } from './leave-page.ts'
 import { SignedInUserContext } from './signed-in-user.ts'
+import { ToastsContext } from './toasts.ts'
 import { signInUrl, userQuery } from './user-query.ts'
 
 /**
  * Around every route that needs sign-in. It asks the BFF who's signed in, and sends a
  * signed-out browser to sign in, then back to the same route. A signed-in user who hasn't
  * joined, or has a newer version of the terms to accept, gets the join step first. The BFF serves the same
- * page for every route, so it's the SPA's router that knows which need sign-in.
+ * page for every route, so it's the SPA's router that knows which need sign-in. It shows
+ * the toasts of every route under it, so that a toast outlives the page that added it.
  */
 export function SignedInLayout() {
   const intl = useIntl()
@@ -20,6 +23,7 @@ export function SignedInLayout() {
   const leavePage = useLeavePage()
   const { href } = useLocation()
   const signedOut = user.data === null
+  const [toasts] = useState(createToastQueue)
 
   useEffect(() => {
     if (signedOut) {
@@ -30,9 +34,12 @@ export function SignedInLayout() {
   if (user.data) {
     return (
       <SignedInUserContext value={user.data}>
-        <JoinGate>
-          <Outlet />
-        </JoinGate>
+        <ToastsContext value={toasts}>
+          <JoinGate>
+            <Outlet />
+          </JoinGate>
+          <Toaster queue={toasts} />
+        </ToastsContext>
       </SignedInUserContext>
     )
   }

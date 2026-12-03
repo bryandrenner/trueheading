@@ -49,6 +49,10 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("created_device");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
                     b.Property<DateTimeOffset?>("EndsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at");
@@ -124,6 +128,9 @@ namespace B2cStarter.Database.Migrations
                     b.HasIndex("TeamId", "Rank")
                         .IsUnique()
                         .HasDatabaseName("ix_business_items_team_id_rank");
+
+                    b.HasIndex("TeamId", "DeletedAt", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_deleted_at_id");
 
                     b.HasIndex("TeamId", "EndsAt", "Id")
                         .HasDatabaseName("ix_business_items_team_id_ends_at_id");

@@ -79,6 +79,17 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
         defaultMessage:
           'This item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
       })
+    case 'inTrash':
+      return intl.formatMessage({
+        id: 'errors.inTrash',
+        defaultMessage:
+          'This item is in the trash, so it can’t be changed. Restore it first.',
+      })
+    case 'notInTrash':
+      return intl.formatMessage({
+        id: 'errors.notInTrash',
+        defaultMessage: 'This item isn’t in the trash anymore.',
+      })
     case 'networkError':
       return intl.formatMessage({
         id: 'errors.networkError',

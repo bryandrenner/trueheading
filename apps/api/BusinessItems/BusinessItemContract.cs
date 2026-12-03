@@ -92,6 +92,10 @@ public sealed record BusinessItemUpdateRequest(
 /// <param name="UpdatedAt">When it was last changed.</param>
 /// <param name="UpdatedBy">The ID of the user who last changed it.</param>
 /// <param name="UpdatedDevice">A coarse label of the device that last changed it.</param>
+/// <param name="DeletedAt">
+/// When it was moved to the trash, or none, when it isn't there. An item in the trash can't
+/// be changed until it's restored.
+/// </param>
 public sealed record BusinessItem(
     Guid Id,
     string CanonicalId,
@@ -109,7 +113,8 @@ public sealed record BusinessItem(
     string? CreatedDevice,
     DateTimeOffset UpdatedAt,
     Guid UpdatedBy,
-    string? UpdatedDevice
+    string? UpdatedDevice,
+    DateTimeOffset? DeletedAt
 )
 {
     public static BusinessItem From(Database.BusinessItem item)
@@ -133,7 +138,8 @@ public sealed record BusinessItem(
             item.CreatedDevice,
             item.UpdatedAt,
             item.UpdatedBy,
-            item.UpdatedDevice
+            item.UpdatedDevice,
+            item.DeletedAt
         );
     }
 }

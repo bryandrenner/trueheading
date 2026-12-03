@@ -14,6 +14,7 @@ public sealed class BusinessItemListRequest
     public const string CanonicalIdParameter = "canonicalId";
     public const string TierParameter = "tier";
     public const string DraftParameter = "draft";
+    public const string TrashedParameter = "trashed";
     public const string StartFromParameter = "startFrom";
     public const string StartBeforeParameter = "startBefore";
     public const string SortParameter = "sort";
@@ -28,6 +29,13 @@ public sealed class BusinessItemListRequest
 
     [FromQuery(Name = DraftParameter)]
     public bool? Draft { get; init; }
+
+    /// <summary>
+    /// Whether to list the trash's items, rather than the others. Left out, it lists the
+    /// others.
+    /// </summary>
+    [FromQuery(Name = TrashedParameter)]
+    public bool? Trashed { get; init; }
 
     [FromQuery(Name = StartFromParameter)]
     public DateTimeOffset? StartFrom { get; init; }
@@ -66,6 +74,7 @@ public sealed class BusinessItemListQuery
     private string? _canonicalId;
     private BusinessItemTier? _tier;
     private bool? _draft;
+    private bool _trashed;
     private DateTimeOffset? _startFrom;
     private DateTimeOffset? _startBefore;
     private IReadOnlyList<BusinessItemSort> _sorts = [];
@@ -92,6 +101,7 @@ public sealed class BusinessItemListQuery
             _canonicalId = request.CanonicalId?.Trim(),
             _tier = ParseTier(request.Tier, found),
             _draft = request.Draft,
+            _trashed = request.Trashed ?? false,
             // PostgreSQL's `timestamptz` takes only UTC.
             _startFrom = request.StartFrom?.ToUniversalTime(),
             _startBefore = request.StartBefore?.ToUniversalTime(),
@@ -111,6 +121,11 @@ public sealed class BusinessItemListQuery
     /// <summary>The items that the filters match, after the cursor, in the list's order.</summary>
     public IQueryable<Item> ApplyTo(IQueryable<Item> items)
     {
+        // Always, since the trash's items are listed only when asked for, and then alone.
+        items = _trashed
+            ? items.Where(i => i.DeletedAt != null)
+            : items.Where(i => i.DeletedAt == null);
+
         if (_canonicalId is { } canonicalId)
         {
             // The column's collation ignores case, so the comparison does.
@@ -191,6 +206,7 @@ public sealed class BusinessItemListQuery
                         _canonicalId?.ToUpperInvariant(),
                         _tier?.ToString(),
                         _draft,
+                        _trashed,
                         _startFrom,
                         _startBefore,
                     }

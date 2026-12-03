@@ -368,6 +368,23 @@ describe('editing a BusinessItem', () => {
       .toHaveValue('Edited widget')
   })
 
+  it('says when the item was moved to the trash meanwhile, keeping what the user entered', async () => {
+    stubEditing(() => problem(409, 'inTrash'))
+    const { screen } = await renderRoute('/items/widget-1')
+    await startEditing(screen)
+
+    await saveEdits(screen)
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'This item is in the trash, so it can’t be changed. Restore it first.',
+      )
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Edited widget')
+  })
+
   it('shows the item as it is now when cancelled, saving nothing', async () => {
     let found: BusinessItem = ITEM
     const fetch = stubApi({

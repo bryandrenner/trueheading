@@ -8,7 +8,7 @@ namespace B2cStarter.DbSeeder.DataSets;
 /// Users to sign in as, right after <c>mise start</c>, through Mailpit, each with an
 /// identity, a personal team, an owner membership, an age attestation, and acceptances
 /// of the current terms and privacy policy, so that each lands on the landing view,
-/// without joining, and BusinessItems in their team. CONTRIBUTING.md lists them, so
+/// without joining, and BusinessItems in their team, some in its trash. CONTRIBUTING.md lists them, so
 /// update it with them.
 /// </summary>
 public sealed class DemoDataSet : IDataSet
@@ -121,6 +121,49 @@ public sealed class DemoDataSet : IDataSet
         // Enough more that the list has a second page, with each tier, over a range of
         // starts.
         .. Enumerable.Range(7, 24).Select(number => (number, GravelBag(number))),
+    ];
+
+    /// <summary>
+    /// The BusinessItems in each demo user's trash, numbered after <see cref="Items"/>, with
+    /// when each was deleted. One holds the rank that the items above leave free, so that
+    /// adding an item with it shows that the trash keeps it.
+    /// </summary>
+    public static readonly IReadOnlyList<(
+        int Number,
+        BusinessItemFields Fields,
+        DateTimeOffset DeletedAt
+    )> TrashedItems =
+    [
+        (
+            31,
+            new BusinessItemFields(
+                CanonicalId: "hazel-crate",
+                Name: "Hazel storage crate",
+                Start: new DateTimeOffset(2026, 2, 10, 9, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 5, 10, 17, 0, 0, TimeSpan.Zero),
+                Measure: "18",
+                Rank: 6,
+                Tier: "B",
+                Notes: "Discontinued by the supplier.",
+                Draft: false
+            ),
+            new DateTimeOffset(2026, 1, 3, 15, 30, 0, TimeSpan.Zero)
+        ),
+        (
+            32,
+            new BusinessItemFields(
+                CanonicalId: "iris-vase",
+                Name: "Iris bud vase",
+                Start: null,
+                End: null,
+                Measure: null,
+                Rank: null,
+                Tier: null,
+                Notes: null,
+                Draft: true
+            ),
+            new DateTimeOffset(2026, 1, 2, 11, 0, 0, TimeSpan.Zero)
+        ),
     ];
 
     /// <summary>The device that each demo item was written on.</summary>
@@ -267,7 +310,7 @@ public sealed class DemoDataSet : IDataSet
         }
     }
 
-    // As the user adds them, in their personal team.
+    // As the user adds them, in their personal team, then deletes the trash's.
     private static async Task ApplyItemsAsync(
         SeedTarget target,
         DemoUser user,
@@ -276,18 +319,37 @@ public sealed class DemoDataSet : IDataSet
     {
         foreach (var (number, fields) in Items)
         {
-            var id = user.ItemId(number);
-            await target.Product.UpsertAsync(
-                BusinessItem.Create(
-                    id,
-                    user.PersonalTeamId,
-                    BusinessItemContent.Parse(fields),
-                    new BusinessItemWrite(SeededAt, user.UserId, ItemDevice)
-                ),
-                i => i.Id == id,
-                cancellationToken
-            );
+            await UpsertItemAsync(target, user, number, fields, deletedAt: null, cancellationToken);
         }
+
+        foreach (var (number, fields, deletedAt) in TrashedItems)
+        {
+            await UpsertItemAsync(target, user, number, fields, deletedAt, cancellationToken);
+        }
+    }
+
+    private static async Task UpsertItemAsync(
+        SeedTarget target,
+        DemoUser user,
+        int number,
+        BusinessItemFields fields,
+        DateTimeOffset? deletedAt,
+        CancellationToken cancellationToken
+    )
+    {
+        var id = user.ItemId(number);
+        var item = BusinessItem.Create(
+            id,
+            user.PersonalTeamId,
+            BusinessItemContent.Parse(fields),
+            new BusinessItemWrite(SeededAt, user.UserId, ItemDevice)
+        );
+        if (deletedAt is { } at)
+        {
+            item.Trash(new BusinessItemWrite(at, user.UserId, ItemDevice));
+        }
+
+        await target.Product.UpsertAsync(item, i => i.Id == id, cancellationToken);
     }
 }
 

@@ -7,7 +7,9 @@ namespace B2cStarter.Database;
 /// a canonical ID that its users choose, a name, a period, a measure, a rank, a tier, and
 /// notes, each as <see cref="BusinessItemContent"/> checks them. A draft may leave out
 /// every field but its canonical ID. It records who wrote it, when, and on what device,
-/// from its first row, since none of that can be backfilled.
+/// from its first row, since none of that can be backfilled. Deleting it moves it to the
+/// trash, from which it can be restored as it was, so that deleting by mistake costs
+/// nothing.
 /// </summary>
 public sealed class BusinessItem : ITeamOwned
 {
@@ -55,6 +57,15 @@ public sealed class BusinessItem : ITeamOwned
     /// concurrency token, when several write at once.
     /// </summary>
     public int Version { get; private set; } = 1;
+
+    /// <summary>
+    /// When it was moved to the trash, or none, while it isn't there. A trashed item can't be
+    /// changed, but keeps its canonical ID and rank, so that restoring it can't conflict.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>Whether it's in the trash.</summary>
+    public bool IsInTrash => DeletedAt is not null;
 
     public required DateTimeOffset CreatedAt { get; init; }
 
@@ -111,6 +122,7 @@ public sealed class BusinessItem : ITeamOwned
     /// <exception cref="ArgumentException">
     /// The content has another canonical ID, which can't be changed.
     /// </exception>
+    /// <exception cref="InvalidOperationException">It's in the trash.</exception>
     public void Update(BusinessItemContent content, BusinessItemWrite write)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -118,6 +130,11 @@ public sealed class BusinessItem : ITeamOwned
         if (content.CanonicalId != CanonicalId)
         {
             throw new ArgumentException("A canonical ID can't be changed.", nameof(content));
+        }
+
+        if (IsInTrash)
+        {
+            throw new InvalidOperationException("An item in the trash can't be changed.");
         }
 
         IsDraft = content.IsDraft;
@@ -128,6 +145,44 @@ public sealed class BusinessItem : ITeamOwned
         Rank = content.Rank;
         Tier = content.Tier;
         Notes = content.Notes;
+        Record(write);
+    }
+
+    /// <summary>
+    /// Moves it to the trash, as its next version, keeping its content, canonical ID, and
+    /// rank.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It's in the trash already.</exception>
+    public void Trash(BusinessItemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (IsInTrash)
+        {
+            throw new InvalidOperationException("The item is in the trash already.");
+        }
+
+        DeletedAt = write.At;
+        Record(write);
+    }
+
+    /// <summary>Brings it back from the trash, as it was, as its next version.</summary>
+    /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
+    public void Restore(BusinessItemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (!IsInTrash)
+        {
+            throw new InvalidOperationException("The item isn't in the trash.");
+        }
+
+        DeletedAt = null;
+        Record(write);
+    }
+
+    // Each write is a version, which a conflict names by its device and time, whether it
+    // changed the content or moved the item to or from the trash.
+    private void Record(BusinessItemWrite write)
+    {
         UpdatedAt = write.At;
         UpdatedBy = write.By;
         UpdatedDevice = write.Device;

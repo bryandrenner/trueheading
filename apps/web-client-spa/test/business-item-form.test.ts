@@ -151,6 +151,7 @@ describe('editing a BusinessItem', () => {
     updatedAt: '2026-11-17T12:00:00+00:00',
     updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
     updatedDevice: null,
+    deletedAt: null,
   }
 
   const draft: BusinessItem = {

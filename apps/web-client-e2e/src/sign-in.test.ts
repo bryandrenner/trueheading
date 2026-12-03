@@ -92,7 +92,7 @@ test.describe('signing up to the web client', () => {
 /**
  * A contributing developer signs in as a demo user, whom the DB seeder seeds as `mise
  * start` starts, with the code from the email, and lands on the landing view at once,
- * since the demo user has joined, with BusinessItems in their team. A developer may sign in as them too, so the test waits
+ * since the demo user has joined, with BusinessItems in their team, and in its trash. A developer may sign in as them too, so the test waits
  * for one more email than Mailpit already has.
  */
 test.describe('signing in as a demo user', () => {
@@ -135,6 +135,13 @@ test.describe('signing in as a demo user', () => {
     await page.getByRole('button', { name: 'Load more' }).click()
     await expect(items).not.toHaveCount(25)
     expect(await items.count()).toBeGreaterThan(25)
+    await expectNoAccessibilityViolations(page)
+
+    // And items in the trash.
+    await page.getByRole('link', { name: 'Trash' }).click()
+    await expect(
+      page.getByRole('grid', { name: 'Trash' }).getByRole('link'),
+    ).toHaveText(['hazel-crate', 'iris-vase'])
     await expectNoAccessibilityViolations(page)
   })
 })

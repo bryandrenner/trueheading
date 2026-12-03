@@ -2,7 +2,9 @@ using B2cStarter.Database;
 
 namespace B2cStarter.Database.Tests;
 
-/// <summary>What an update changes of a BusinessItem, and what it can't.</summary>
+/// <summary>
+/// What an update, a trashing, and a restoring change of a BusinessItem, and what they can't.
+/// </summary>
 public sealed class BusinessItemTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
@@ -45,6 +47,102 @@ public sealed class BusinessItemTests
         );
 
         Assert.Equal(("Widget", 1), (item.Name, item.Version));
+    }
+
+    [Fact]
+    public void Create_IsNotInTheTrash()
+    {
+        var item = NewItem();
+
+        Assert.Null(item.DeletedAt);
+        Assert.False(item.IsInTrash);
+    }
+
+    [Fact]
+    public void Trash_MovesItToTheTrash_AsTheNextVersion_KeepingItsContent()
+    {
+        var item = NewItem();
+        var write = new BusinessItemWrite(
+            Now.AddHours(1),
+            Guid.CreateVersion7(Now),
+            "Mac · Safari"
+        );
+
+        item.Trash(write);
+
+        Assert.True(item.IsInTrash);
+        Assert.Equal(write.At, item.DeletedAt);
+        Assert.Equal(2, item.Version);
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (item.UpdatedAt, item.UpdatedBy, item.UpdatedDevice)
+        );
+        Assert.Equal(("widget", "Widget"), (item.CanonicalId, item.Name));
+    }
+
+    [Fact]
+    public void Restore_BringsItBackAsItWas_AsTheNextVersion()
+    {
+        var item = NewItem();
+        item.Trash(new BusinessItemWrite(Now.AddHours(1), item.CreatedBy, null));
+        var write = new BusinessItemWrite(
+            Now.AddHours(2),
+            Guid.CreateVersion7(Now),
+            "Mac · Safari"
+        );
+
+        item.Restore(write);
+
+        Assert.False(item.IsInTrash);
+        Assert.Null(item.DeletedAt);
+        Assert.Equal(3, item.Version);
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (item.UpdatedAt, item.UpdatedBy, item.UpdatedDevice)
+        );
+        Assert.Equal(("widget", "Widget"), (item.CanonicalId, item.Name));
+    }
+
+    [Fact]
+    public void Trash_InTheTrash_IsABug()
+    {
+        var item = NewItem();
+        var trashedAt = Now.AddHours(1);
+        item.Trash(new BusinessItemWrite(trashedAt, item.CreatedBy, null));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            item.Trash(new BusinessItemWrite(Now.AddHours(2), item.CreatedBy, null))
+        );
+
+        Assert.Equal((trashedAt, 2), (item.DeletedAt, item.Version));
+    }
+
+    [Fact]
+    public void Restore_OutOfTheTrash_IsABug()
+    {
+        var item = NewItem();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            item.Restore(new BusinessItemWrite(Now, item.CreatedBy, null))
+        );
+
+        Assert.Equal(1, item.Version);
+    }
+
+    [Fact]
+    public void Update_InTheTrash_IsABug()
+    {
+        var item = NewItem();
+        item.Trash(new BusinessItemWrite(Now.AddHours(1), item.CreatedBy, null));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            item.Update(
+                Content("widget", name: "Edited"),
+                new BusinessItemWrite(Now.AddHours(2), item.CreatedBy, null)
+            )
+        );
+
+        Assert.Equal(("Widget", 2), (item.Name, item.Version));
     }
 
     private static BusinessItem NewItem() =>

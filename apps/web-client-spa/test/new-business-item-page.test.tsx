@@ -185,6 +185,37 @@ describe('adding a BusinessItem', () => {
     )
   })
 
+  it('says when an item in the trash holds the canonical ID or rank', async () => {
+    stubSaving(() =>
+      problem(400, 'badRequest', {
+        errors: {
+          canonicalId: ['An item in your team’s trash has this canonical ID.'],
+          rank: ['An item in your team’s trash has this rank.'],
+        },
+        errorCodes: {
+          canonicalId: ['takenInTrash'],
+          rank: ['takenInTrash'],
+        },
+      }),
+    )
+    const { screen } = await renderRoute('/items/new')
+
+    await fillInEverything(screen)
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expectError(
+      screen,
+      'Canonical ID',
+      'An item in your trash has this canonical ID. Restore it, or choose another.',
+    )
+    await expectError(
+      screen,
+      'Rank',
+      'An item in your trash has this rank. Restore it, or choose another.',
+    )
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
   it('shows what the API refused by its field, such as a canonical ID or rank that’s taken', async () => {
     stubSaving(() =>
       problem(400, 'badRequest', {
