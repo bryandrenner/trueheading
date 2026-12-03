@@ -252,7 +252,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(alert)
       .toHaveTextContent(
-        `This item was changed on iPhone · Safari at ${formatted(NEWER.updatedAt, { timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
+        `This business item was changed on iPhone · Safari at ${formatted(NEWER.updatedAt, { timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
       )
     await expect.element(alert).toHaveFocus()
     await expect
@@ -273,7 +273,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        `This item was changed at ${formatted(ITEM.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
+        `This business item was changed at ${formatted(ITEM.updatedAt, { dateStyle: 'medium', timeStyle: 'short' })}, after you started editing it. Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.`,
       )
   })
 
@@ -330,7 +330,9 @@ describe('editing a BusinessItem', () => {
     stubConflict({
       afterConflict: () =>
         problem(400, 'badRequest', {
-          errors: { rank: ['Another item in your team has this rank.'] },
+          errors: {
+            rank: ['Another business item in your team has this rank.'],
+          },
           errorCodes: { rank: ['taken'] },
         }),
     })
@@ -342,7 +344,9 @@ describe('editing a BusinessItem', () => {
 
     await expect
       .element(screen.getByRole('textbox', { name: 'Rank' }))
-      .toHaveAccessibleDescription(/Another item in your team has this rank\./)
+      .toHaveAccessibleDescription(
+        /Another business item in your team has this rank\./,
+      )
     await expect
       .element(screen.getByRole('button', { name: 'Overwrite' }))
       .toBeVisible()
@@ -358,7 +362,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        'This item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
+        'This business item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
       )
     expect(
       screen.getByRole('button', { name: 'Overwrite' }).all(),
@@ -378,7 +382,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        'This item is in the trash, so it can’t be changed. Restore it first.',
+        'This business item is in the trash, so it can’t be changed. Restore it first.',
       )
     await expect
       .element(screen.getByRole('textbox', { name: 'Name' }))
@@ -425,7 +429,7 @@ describe('editing a BusinessItem', () => {
   it('shows what the API refused by its field', async () => {
     stubEditing(() =>
       problem(400, 'badRequest', {
-        errors: { rank: ['Another item in your team has this rank.'] },
+        errors: { rank: ['Another business item in your team has this rank.'] },
         errorCodes: { rank: ['taken'] },
       }),
     )
@@ -436,7 +440,9 @@ describe('editing a BusinessItem', () => {
 
     await expect
       .element(screen.getByRole('textbox', { name: 'Rank' }))
-      .toHaveAccessibleDescription(/Another item in your team has this rank\./)
+      .toHaveAccessibleDescription(
+        /Another business item in your team has this rank\./,
+      )
   })
 
   it('requires a draft’s empty fields once its flag is cleared', async () => {

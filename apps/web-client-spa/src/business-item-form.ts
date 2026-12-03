@@ -255,13 +255,14 @@ export function fieldErrorMessage(
     case 'canonicalId.taken':
       return intl.formatMessage({
         id: 'businessItems.canonicalId.taken',
-        defaultMessage: 'Another item in your team has this canonical ID.',
+        defaultMessage:
+          'Another business item in your team has this canonical ID.',
       })
     case 'canonicalId.takenInTrash':
       return intl.formatMessage({
         id: 'businessItems.canonicalId.takenInTrash',
         defaultMessage:
-          'An item in your trash has this canonical ID. Restore it, or choose another.',
+          'A business item in your trash has this canonical ID. Restore it, or choose another.',
       })
     case 'name.required':
       return intl.formatMessage({
@@ -325,13 +326,13 @@ export function fieldErrorMessage(
     case 'rank.taken':
       return intl.formatMessage({
         id: 'businessItems.rank.taken',
-        defaultMessage: 'Another item in your team has this rank.',
+        defaultMessage: 'Another business item in your team has this rank.',
       })
     case 'rank.takenInTrash':
       return intl.formatMessage({
         id: 'businessItems.rank.takenInTrash',
         defaultMessage:
-          'An item in your trash has this rank. Restore it, or choose another.',
+          'A business item in your trash has this rank. Restore it, or choose another.',
       })
     case 'tier.required':
       return intl.formatMessage({

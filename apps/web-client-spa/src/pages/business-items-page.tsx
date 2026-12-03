@@ -100,7 +100,7 @@ export function BusinessItemsPage({
           <p>
             {intl.formatMessage({
               id: 'businessItems.list.empty',
-              defaultMessage: 'You have no items yet.',
+              defaultMessage: 'You have no business items yet.',
             })}
           </p>
           <AddItemLink />
@@ -109,7 +109,7 @@ export function BusinessItemsPage({
         <p>
           {intl.formatMessage({
             id: 'businessItems.list.noMatches',
-            defaultMessage: 'No items match these filters.',
+            defaultMessage: 'No business items match these filters.',
           })}
         </p>
       ) : null}
@@ -118,7 +118,7 @@ export function BusinessItemsPage({
           {intl.formatMessage({
             id: 'businessItems.list.failed',
             defaultMessage:
-              "We couldn't load your items. Please try again in a moment.",
+              "We couldn't load your business items. Please try again in a moment.",
           })}
         </p>
       ) : null}
@@ -158,7 +158,7 @@ function AddItemLink() {
       <AddIcon />
       {intl.formatMessage({
         id: 'businessItems.addItem',
-        defaultMessage: 'Add an item',
+        defaultMessage: 'Add a business item',
       })}
     </RouterLinkButton>
   )
@@ -240,7 +240,7 @@ function ItemsTable({
 function listHeading(intl: IntlShape): string {
   return intl.formatMessage({
     id: 'businessItems.list.heading',
-    defaultMessage: 'Your items',
+    defaultMessage: 'Business items',
   })
 }
 
@@ -255,7 +255,7 @@ function statusMessage(
   if (isLoading) {
     return intl.formatMessage({
       id: 'businessItems.list.loading',
-      defaultMessage: 'Loading your items…',
+      defaultMessage: 'Loading your business items…',
     })
   }
   if (count === undefined) {
@@ -266,7 +266,7 @@ function statusMessage(
         {
           id: 'businessItems.list.countWithMore',
           defaultMessage:
-            '{count, plural, one {# item shown.} other {# items shown.}} There are more to load.',
+            '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
         },
         { count },
       )
@@ -274,7 +274,7 @@ function statusMessage(
         {
           id: 'businessItems.list.count',
           defaultMessage:
-            '{count, plural, one {# item shown.} other {# items shown.}}',
+            '{count, plural, one {# business item shown.} other {# business items shown.}}',
         },
         { count },
       )

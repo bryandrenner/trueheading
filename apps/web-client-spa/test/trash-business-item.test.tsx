@@ -82,7 +82,7 @@ describe('trashing a BusinessItem', () => {
     expect(router.state.location.pathname).toBe('/items')
     await expect
       .element(screen.getByRole('status').first())
-      .toHaveTextContent('0 items shown.')
+      .toHaveTextContent('0 business items shown.')
     await expectNoAccessibilityViolations(screen.container)
     await expectNoAccessibilityViolations(toast.element())
     const [deleted] = requestsTo(fetch, DELETE)
@@ -146,7 +146,7 @@ describe('trashing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        'This item changed after you loaded it, so nothing was done. Check it, then try again.',
+        'This business item changed after you loaded it, so nothing was done. Check it, then try again.',
       )
     await expect
       .element(screen.getByRole('heading', { name: 'Changed elsewhere' }))
@@ -228,7 +228,7 @@ describe('trashing a BusinessItem', () => {
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('This item was already restored.')
+      .toHaveTextContent('This business item was already restored.')
     await expect
       .element(screen.getByRole('button', { name: 'Edit' }))
       .toBeVisible()

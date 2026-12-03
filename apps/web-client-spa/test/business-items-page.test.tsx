@@ -53,10 +53,10 @@ describe('the list of BusinessItems', () => {
     })
     const { screen, router } = await renderRoute('/')
 
-    await screen.getByRole('link', { name: 'Your items' }).click()
+    await screen.getByRole('link', { name: 'Business items' }).click()
 
     await expect
-      .element(screen.getByRole('heading', { name: 'Your items' }))
+      .element(screen.getByRole('heading', { name: 'Business items' }))
       .toBeVisible()
     expect(router.state.location.pathname).toBe('/items')
   })
@@ -67,7 +67,7 @@ describe('the list of BusinessItems', () => {
     const { screen } = await renderRoute('/items')
 
     await expect
-      .element(screen.getByRole('grid', { name: 'Your items' }))
+      .element(screen.getByRole('grid', { name: 'Business items' }))
       .toBeVisible()
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
@@ -82,7 +82,7 @@ describe('the list of BusinessItems', () => {
     expect(complete.getByText('Draft', { exact: true }).all()).toHaveLength(0)
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('2 items shown.')
+      .toHaveTextContent('2 business items shown.')
     expect(lastQuery(fetch)).toEqual({})
     await expectNoAccessibilityViolations(screen.container)
   })
@@ -93,10 +93,10 @@ describe('the list of BusinessItems', () => {
     const { screen } = await renderRoute('/items')
 
     await expect
-      .element(screen.getByText('You have no items yet.'))
+      .element(screen.getByText('You have no business items yet.'))
       .toBeVisible()
     await expect
-      .element(screen.getByRole('link', { name: 'Add an item' }))
+      .element(screen.getByRole('link', { name: 'Add a business item' }))
       .toHaveAttribute('href', '/items/new')
     await expectNoAccessibilityViolations(screen.container)
   })
@@ -110,7 +110,7 @@ describe('the list of BusinessItems', () => {
     })
     const { screen, router } = await renderRoute('/items?tier=A&sort=-name')
     await expect
-      .element(screen.getByText('No items match these filters.'))
+      .element(screen.getByText('No business items match these filters.'))
       .toBeVisible()
     await expectNoAccessibilityViolations(screen.container)
 
@@ -138,15 +138,17 @@ describe('the list of BusinessItems', () => {
     })
     const { screen } = await renderRoute('/items?tier=A')
     await expect
-      .element(screen.getByText('No items match these filters.'))
+      .element(screen.getByText('No business items match these filters.'))
       .toBeVisible()
 
     await screen.getByRole('button', { name: 'Clear filters' }).click()
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Loading your items…')
-    expect(screen.getByText('You have no items yet.').all()).toHaveLength(0)
+      .toHaveTextContent('Loading your business items…')
+    expect(
+      screen.getByText('You have no business items yet.').all(),
+    ).toHaveLength(0)
   })
 
   it('sorts by a column, then reverses it, keeping each in the URL', async () => {
@@ -303,7 +305,7 @@ describe('the list of BusinessItems', () => {
     const { screen } = await renderRoute('/items?sort=name')
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('1 item shown. There are more to load.')
+      .toHaveTextContent('1 business item shown. There are more to load.')
 
     await screen.getByRole('button', { name: 'Load more' }).click()
 
@@ -356,7 +358,7 @@ describe('the list of BusinessItems', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        "We couldn't load your items. Please try again in a moment.",
+        "We couldn't load your business items. Please try again in a moment.",
       )
     await expectNoAccessibilityViolations(screen.container)
 
@@ -375,7 +377,7 @@ describe('the list of BusinessItems', () => {
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Loading your items…')
+      .toHaveTextContent('Loading your business items…')
     await expectNoAccessibilityViolations(screen.container)
   })
 })

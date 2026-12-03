@@ -63,14 +63,14 @@ export function LandingPage() {
       <RouterLinkButton to="/items">
         {intl.formatMessage({
           id: 'businessItems.list.heading',
-          defaultMessage: 'Your items',
+          defaultMessage: 'Business items',
         })}
       </RouterLinkButton>
       <RouterLinkButton to="/items/new">
         <AddIcon />
         {intl.formatMessage({
           id: 'businessItems.addItem',
-          defaultMessage: 'Add an item',
+          defaultMessage: 'Add a business item',
         })}
       </RouterLinkButton>
       <Button

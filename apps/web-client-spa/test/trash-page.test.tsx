@@ -79,7 +79,7 @@ describe('the trash', () => {
       .toBeVisible()
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('2 items shown.')
+      .toHaveTextContent('2 business items shown.')
     await expectNoAccessibilityViolations(screen.container)
     const [listed] = requestsTo(fetch, LIST)
     const query = new URL(listed?.url ?? '').searchParams
@@ -109,7 +109,7 @@ describe('the trash', () => {
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('2 items shown.')
+      .toHaveTextContent('2 business items shown.')
     await expect.element(screen.getByRole('status')).toHaveFocus()
     expect(requestsTo(fetch, LIST)).toHaveLength(2)
   })
@@ -130,7 +130,7 @@ describe('the trash', () => {
 
     await expect
       .element(screen.getByRole('status'))
-      .toHaveTextContent('Restored widget-1. 1 item shown.')
+      .toHaveTextContent('Restored widget-1. 1 business item shown.')
     await expect.element(screen.getByRole('status')).toHaveFocus()
     expect(screen.getByRole('link', { name: 'widget-1' }).all()).toHaveLength(0)
     await expectNoAccessibilityViolations(screen.container)

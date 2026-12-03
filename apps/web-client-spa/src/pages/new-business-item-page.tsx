@@ -22,7 +22,7 @@ export function NewBusinessItemPage() {
       <h1 className="text-2xl font-medium">
         {intl.formatMessage({
           id: 'businessItems.new.heading',
-          defaultMessage: 'Add an item',
+          defaultMessage: 'Add a business item',
         })}
       </h1>
       <BusinessItemForm

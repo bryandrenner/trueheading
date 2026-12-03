@@ -83,14 +83,14 @@ export function TrashPage() {
         {intl.formatMessage({
           id: 'businessItems.trash.intro',
           defaultMessage:
-            'Items that you delete wait here. Restore one to bring it back as it was.',
+            'Business items that you delete wait here. Restore one to bring it back as it was.',
         })}
       </p>
       <div className="flex flex-wrap gap-3">
         <RouterLinkButton to="/items" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.list.heading',
-            defaultMessage: 'Your items',
+            defaultMessage: 'Business items',
           })}
         </RouterLinkButton>
         <RouterLinkButton to="/" variant="outline">
@@ -307,7 +307,7 @@ function statusMessage(
             {
               id: 'businessItems.list.countWithMore',
               defaultMessage:
-                '{count, plural, one {# item shown.} other {# items shown.}} There are more to load.',
+                '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
             },
             { count },
           )
@@ -315,7 +315,7 @@ function statusMessage(
             {
               id: 'businessItems.list.count',
               defaultMessage:
-                '{count, plural, one {# item shown.} other {# items shown.}}',
+                '{count, plural, one {# business item shown.} other {# business items shown.}}',
             },
             { count },
           )

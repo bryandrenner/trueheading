@@ -129,7 +129,7 @@ test.describe('signing in as a demo user', () => {
     await expectNoAccessibilityViolations(page)
 
     // And more than the list's first page.
-    await page.getByRole('link', { name: 'Your items' }).click()
+    await page.getByRole('link', { name: 'Business items' }).click()
     const items = page.getByRole('grid').getByRole('link')
     await expect(items).toHaveCount(25)
     await page.getByRole('button', { name: 'Load more' }).click()

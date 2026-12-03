@@ -284,7 +284,8 @@ export function BusinessItemForm({
         })}
         description={intl.formatMessage({
           id: 'businessItems.rank.description',
-          defaultMessage: 'A whole number, which no other item of yours has.',
+          defaultMessage:
+            'A whole number, which no other business item of yours has.',
         })}
       />
       <RadioGroup

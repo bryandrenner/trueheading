@@ -41,10 +41,10 @@ describe('adding a BusinessItem', () => {
     })
     const { screen, router } = await renderRoute('/')
 
-    await screen.getByRole('link', { name: 'Add an item' }).click()
+    await screen.getByRole('link', { name: 'Add a business item' }).click()
 
     await expect
-      .element(screen.getByRole('heading', { name: 'Add an item' }))
+      .element(screen.getByRole('heading', { name: 'Add a business item' }))
       .toBeVisible()
     expect(router.state.location.pathname).toBe('/items/new')
   })
@@ -206,12 +206,12 @@ describe('adding a BusinessItem', () => {
     await expectError(
       screen,
       'Canonical ID',
-      'An item in your trash has this canonical ID. Restore it, or choose another.',
+      'A business item in your trash has this canonical ID. Restore it, or choose another.',
     )
     await expectError(
       screen,
       'Rank',
-      'An item in your trash has this rank. Restore it, or choose another.',
+      'A business item in your trash has this rank. Restore it, or choose another.',
     )
     await expectNoAccessibilityViolations(screen.container)
   })
@@ -220,8 +220,10 @@ describe('adding a BusinessItem', () => {
     stubSaving(() =>
       problem(400, 'badRequest', {
         errors: {
-          canonicalId: ['Another item in your team has this canonical ID.'],
-          rank: ['Another item in your team has this rank.'],
+          canonicalId: [
+            'Another business item in your team has this canonical ID.',
+          ],
+          rank: ['Another business item in your team has this rank.'],
         },
         errorCodes: { canonicalId: ['taken'], rank: ['taken'] },
       }),
@@ -234,12 +236,12 @@ describe('adding a BusinessItem', () => {
     await expectError(
       screen,
       'Canonical ID',
-      'Another item in your team has this canonical ID.',
+      'Another business item in your team has this canonical ID.',
     )
     await expectError(
       screen,
       'Rank',
-      'Another item in your team has this rank.',
+      'Another business item in your team has this rank.',
     )
     await expect
       .element(screen.getByRole('textbox', { name: 'Canonical ID' }))

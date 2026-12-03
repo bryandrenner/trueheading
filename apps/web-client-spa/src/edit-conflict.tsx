@@ -42,7 +42,7 @@ export function EditConflict({
           {
             id: 'businessItems.conflict.changed',
             defaultMessage:
-              'This item was changed at {when}, after you started editing it.',
+              'This business item was changed at {when}, after you started editing it.',
           },
           { when },
         )
@@ -50,7 +50,7 @@ export function EditConflict({
           {
             id: 'businessItems.conflict.changedOn',
             defaultMessage:
-              'This item was changed on {device} at {when}, after you started editing it.',
+              'This business item was changed on {device} at {when}, after you started editing it.',
           },
           { device: newer.updatedDevice, when },
         )

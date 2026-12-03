@@ -100,7 +100,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
           {intl.formatMessage({
             id: 'businessItems.item.failed',
             defaultMessage:
-              "We couldn't load this item. Please try again in a moment.",
+              "We couldn't load this business item. Please try again in a moment.",
           })}
         </p>
         <Button
@@ -123,7 +123,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
         <p role="status">
           {intl.formatMessage({
             id: 'businessItems.item.loading',
-            defaultMessage: 'Loading the item…',
+            defaultMessage: 'Loading the business item…',
           })}
         </p>
       </Page>
@@ -136,7 +136,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
         <h1 className="text-2xl font-medium">
           {intl.formatMessage({
             id: 'businessItems.item.notFound.heading',
-            defaultMessage: 'Item not found',
+            defaultMessage: 'Business item not found',
           })}
         </h1>
         <p>
@@ -144,7 +144,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
             {
               id: 'businessItems.item.notFound',
               defaultMessage:
-                'No item of yours has the canonical ID {canonicalId}.',
+                'No business item of yours has the canonical ID {canonicalId}.',
             },
             { canonicalId },
           )}
@@ -153,7 +153,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
           <AddIcon />
           {intl.formatMessage({
             id: 'businessItems.addItem',
-            defaultMessage: 'Add an item',
+            defaultMessage: 'Add a business item',
           })}
         </RouterLinkButton>
       </Page>
@@ -193,17 +193,17 @@ function refusalMessage(intl: IntlShape, problem: Problem): string {
       return intl.formatMessage({
         id: 'businessItems.trash.changed',
         defaultMessage:
-          'This item changed after you loaded it, so nothing was done. Check it, then try again.',
+          'This business item changed after you loaded it, so nothing was done. Check it, then try again.',
       })
     case 'inTrash':
       return intl.formatMessage({
         id: 'businessItems.trash.alreadyTrashed',
-        defaultMessage: 'This item was already moved to the trash.',
+        defaultMessage: 'This business item was already moved to the trash.',
       })
     case 'notInTrash':
       return intl.formatMessage({
         id: 'businessItems.trash.alreadyRestored',
-        defaultMessage: 'This item was already restored.',
+        defaultMessage: 'This business item was already restored.',
       })
     default:
       return problemMessage(intl, problem)
@@ -414,7 +414,7 @@ function ItemDetails({
               <AddIcon />
               {intl.formatMessage({
                 id: 'businessItems.item.addAnother',
-                defaultMessage: 'Add another item',
+                defaultMessage: 'Add another business item',
               })}
             </RouterLinkButton>
           </>
@@ -422,7 +422,7 @@ function ItemDetails({
         <RouterLinkButton to="/items" variant="outline">
           {intl.formatMessage({
             id: 'businessItems.list.heading',
-            defaultMessage: 'Your items',
+            defaultMessage: 'Business items',
           })}
         </RouterLinkButton>
         <RouterLinkButton to="/" variant="outline">

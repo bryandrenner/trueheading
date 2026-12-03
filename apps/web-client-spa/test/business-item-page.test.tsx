@@ -113,15 +113,17 @@ describe('a BusinessItem', () => {
     const { screen } = await renderRoute('/items/widget-9')
 
     await expect
-      .element(screen.getByRole('heading', { name: 'Item not found' }))
+      .element(screen.getByRole('heading', { name: 'Business item not found' }))
       .toBeVisible()
     await expect
       .element(
-        screen.getByText('No item of yours has the canonical ID widget-9.'),
+        screen.getByText(
+          'No business item of yours has the canonical ID widget-9.',
+        ),
       )
       .toBeVisible()
     await expect
-      .element(screen.getByRole('link', { name: 'Add an item' }))
+      .element(screen.getByRole('link', { name: 'Add a business item' }))
       .toHaveAttribute('href', '/items/new')
     await expectNoAccessibilityViolations(screen.container)
   })
@@ -133,7 +135,7 @@ describe('a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        "We couldn't load this item. Please try again in a moment.",
+        "We couldn't load this business item. Please try again in a moment.",
       )
     await expectNoAccessibilityViolations(screen.container)
 

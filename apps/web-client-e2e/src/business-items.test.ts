@@ -19,10 +19,10 @@ test.describe('adding a BusinessItem', () => {
   }) => {
     await signUp(page, request, 'Ada Lovelace')
 
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items/new`)
     await expect(
-      page.getByRole('heading', { name: 'Add an item' }),
+      page.getByRole('heading', { name: 'Add a business item' }),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
     await fillInItem(page, {
@@ -43,7 +43,7 @@ test.describe('adding a BusinessItem', () => {
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
-    await page.getByRole('link', { name: 'Add another item' }).click()
+    await page.getByRole('link', { name: 'Add another business item' }).click()
     await fillInItem(page, {
       canonicalId: 'WIDGET-1',
       name: 'Another widget',
@@ -54,11 +54,13 @@ test.describe('adding a BusinessItem', () => {
     await expect(
       page.getByRole('textbox', { name: 'Canonical ID' }),
     ).toHaveAccessibleDescription(
-      /Another item in your team has this canonical ID\./,
+      /Another business item in your team has this canonical ID\./,
     )
     await expect(
       page.getByRole('textbox', { name: 'Rank' }),
-    ).toHaveAccessibleDescription(/Another item in your team has this rank\./)
+    ).toHaveAccessibleDescription(
+      /Another business item in your team has this rank\./,
+    )
     await expectNoAccessibilityViolations(page)
 
     // Found by its canonical ID, ignoring case, when its URL is opened.
@@ -73,7 +75,7 @@ test.describe('saving a BusinessItem as a draft', () => {
     request,
   }) => {
     await signUp(page, request, 'Grace Hopper')
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
 
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
@@ -91,7 +93,7 @@ test.describe('saving a BusinessItem as a draft', () => {
     request,
   }) => {
     await signUp(page, request, 'Katherine Johnson')
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-2')
 
@@ -113,7 +115,7 @@ test.describe('editing a BusinessItem', () => {
     request,
   }) => {
     await signUp(page, request, 'Dorothy Vaughan')
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -162,7 +164,7 @@ test.describe('resolving an edit conflict', () => {
     request,
   }) => {
     const email = await signUp(page, request, 'Annie Easley')
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
@@ -185,7 +187,7 @@ test.describe('resolving an edit conflict', () => {
       await page.getByRole('textbox', { name: 'Name' }).fill('From the laptop')
       await page.getByRole('button', { name: 'Save' }).click()
       await expect(page.getByRole('alert')).toContainText(
-        'This item was changed on iPhone · Safari at ',
+        'This business item was changed on iPhone · Safari at ',
       )
       await expect(page.getByRole('alert')).toBeFocused()
       await expectNoAccessibilityViolations(page)
@@ -238,11 +240,13 @@ test.describe('finding BusinessItems', () => {
   }) => {
     await signUp(page, request, 'Mary Jackson')
 
-    await page.getByRole('link', { name: 'Your items' }).click()
-    await expect(page.getByText('You have no items yet.')).toBeVisible()
+    await page.getByRole('link', { name: 'Business items' }).click()
+    await expect(
+      page.getByText('You have no business items yet.'),
+    ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await fillInItem(page, {
       canonicalId: 'widget-1',
       name: 'Alpha widget',
@@ -252,7 +256,7 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Alpha widget' }),
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Add another item' }).click()
+    await page.getByRole('link', { name: 'Add another business item' }).click()
     await fillInItem(page, {
       canonicalId: 'widget-2',
       name: 'Beta widget',
@@ -262,13 +266,13 @@ test.describe('finding BusinessItems', () => {
     await expect(
       page.getByRole('heading', { name: 'Beta widget' }),
     ).toBeVisible()
-    await page.getByRole('link', { name: 'Add another item' }).click()
+    await page.getByRole('link', { name: 'Add another business item' }).click()
     await draftCheckbox(page).click()
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Your items' }).click()
+    await page.getByRole('link', { name: 'Business items' }).click()
     await expect(itemLinks(page)).toHaveText([
       'sketch-1',
       'widget-1',
@@ -313,7 +317,7 @@ test.describe('trashing a BusinessItem', () => {
     request,
   }) => {
     await signUp(page, request, 'Katherine Johnson')
-    await page.getByRole('link', { name: 'Add an item' }).click()
+    await page.getByRole('link', { name: 'Add a business item' }).click()
     await fillInItem(page, {
       canonicalId: 'widget-1',
       name: 'Widget',
@@ -328,7 +332,9 @@ test.describe('trashing a BusinessItem', () => {
     await expect(page).toHaveURL(`${WEB_CLIENT_URL}/items`)
     const toast = page.getByRole('alertdialog')
     await expect(toast.getByText('Moved widget-1 to the trash.')).toBeVisible()
-    await expect(page.getByText('You have no items yet.')).toBeVisible()
+    await expect(
+      page.getByText('You have no business items yet.'),
+    ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
     await toast.getByRole('button', { name: 'Undo' }).click()
@@ -359,11 +365,13 @@ test.describe('trashing a BusinessItem', () => {
     await expect(
       page.getByRole('textbox', { name: 'Canonical ID' }),
     ).toHaveAccessibleDescription(
-      /An item in your trash has this canonical ID\./,
+      /A business item in your trash has this canonical ID\./,
     )
     await expect(
       page.getByRole('textbox', { name: 'Rank' }),
-    ).toHaveAccessibleDescription(/An item in your trash has this rank\./)
+    ).toHaveAccessibleDescription(
+      /A business item in your trash has this rank\./,
+    )
 
     // Its page shows it as it is, but it can't be edited.
     await page.goto(`${WEB_CLIENT_URL}/items/widget-1`)
@@ -376,7 +384,7 @@ test.describe('trashing a BusinessItem', () => {
 
     await expect(page.getByRole('status')).toHaveText(/^Restored widget-1\./)
     await expect(page.getByText('The trash is empty.')).toBeVisible()
-    await page.getByRole('link', { name: 'Your items' }).click()
+    await page.getByRole('link', { name: 'Business items' }).click()
     await expect(itemLinks(page)).toHaveText(['widget-1'])
   })
 })
@@ -391,7 +399,7 @@ async function saveName(page: Page, name: string): Promise<void> {
 
 // Each item's link, in the list's order.
 function itemLinks(page: Page) {
-  return page.getByRole('grid', { name: 'Your items' }).getByRole('link')
+  return page.getByRole('grid', { name: 'Business items' }).getByRole('link')
 }
 
 // By its label, which is what a user presses, since React Aria hides the input itself.
