@@ -140,3 +140,23 @@ React Aria puts a shown tooltip in a container at the end of the body, which axe
 
 - **Effect:** none for users, since the tooltip only repeats its trigger's name, and its trigger is in a landmark. A journey that checked a page with a tooltip shown would fail.
 - **Fix:** if a journey needs to, render tooltips into a container inside the page's landmarks, through React Aria's `UNSTABLE_PortalProvider`, or leave the `region` rule out of the check for tooltips' containers.
+
+## The workstation setup assumes Zsh
+
+The dev handbook's guides, which [CONTRIBUTING.md](../../CONTRIBUTING.md#one-time-workstation-setup) links to for setting up mise and SOPS, assume macOS and Zsh, and VS Code's tasks and debug sessions run in a Zsh login shell, through `terminal.integrated.automationProfile.osx` in [.vscode/settings.json](../../.vscode/settings.json). The repository's own commands don't depend on the shell.
+
+- **Effect:** a contributor who uses Bash, or Linux, adapts the handbook's steps themselves, and on Linux, VS Code's tasks and debug sessions find mise's tools only if VS Code was started from a shell where mise is activated.
+- **Fix, if a contributor needs it:** add Bash and Linux variants to the handbook's guides, and an `automationProfile.linux` beside the macOS one.
+
+## The dev handbook that the setup links to is private
+
+CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-handbook)'s guides for setting up mise and SOPS, and the handbook's repository is private, as this one is for now.
+
+- **Effect:** once this repository is public, or duplicated by a product org, anyone without access to the handbook can't follow those steps.
+- **Fix:** make the handbook public before this repository is, and check that each link from CONTRIBUTING.md still resolves.
+
+## Some workstation setup isn't specific to this repository
+
+CONTRIBUTING.md's [one-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
+
+- **Fix:** when the dev handbook has guides for Podman and for .NET with mise, link to them, and keep here only what's specific to this repository, such as the Podman machine's memory.

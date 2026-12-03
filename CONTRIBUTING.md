@@ -4,7 +4,8 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 
 - [Quick start](#quick-start)
   - [One-time workstation setup](#one-time-workstation-setup)
-  - [After cloning, and at the start of each day](#after-cloning-and-at-the-start-of-each-day)
+  - [After cloning](#after-cloning)
+  - [At the start of each day](#at-the-start-of-each-day)
   - [After switching to a different commit](#after-switching-to-a-different-commit)
   - [Cloud agent sessions](#cloud-agent-sessions)
 - [Common tasks](#common-tasks)
@@ -21,48 +22,25 @@ This document is for every contributor, human or agent. Agents start from [AGENT
 
 ### One-time workstation setup
 
-This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It's meant to work on common Linux distributions too, but only macOS is tested, through use, so expect rough edges on Linux. It is likely compatible, though less convenient, with other OSes and editors.
+This repository's dev setup is tuned for macOS and Visual Studio Code. It's meant to work on common Linux distributions too, but only macOS is tested, through use, so expect rough edges on Linux. Setup that's the same in every repository that uses a tool is in the [dev handbook](https://github.com/bryandrenner/dev-handbook), and the steps here link to its guides.
 
-1. **Install mise.**
+1. **Set up mise,** as the handbook's [mise workstation setup guide](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/mise/workstation-setup.md) describes, including the shims for non-interactive shells, which VS Code's tasks and debug sessions use.
 
-   [mise](https://mise.jdx.dev/) installs the repository's other tools, at the exact versions in [mise.toml](mise.toml), and the .NET SDK at the version in [global.json](global.json). [mise.lock](mise.lock) records each one's download and checksum, so every workstation, CI, and cloud session runs the same ones. Install mise as [mise's guide](https://mise.jdx.dev/getting-started.html) describes, such as with [Homebrew](https://brew.sh). If it's older than `min_version` in `mise.toml`, mise says so, and `mise self-update`, or your package manager, upgrades it:
+   [mise](https://mise.jdx.dev/) installs the repository's other tools, at the exact versions in [mise.toml](mise.toml), and the .NET SDK at the version in [global.json](global.json). [mise.lock](mise.lock) records each one's download and checksum, so every workstation, CI, and cloud session runs the same ones. They include Node, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI. Before a task runs, mise installs any pinned tool that's missing. Run a task with `mise <task>`, such as `mise prep`. `mise tasks` lists them, and `mise <task> --help` shows a task's options.
 
-   ```sh
-   brew install mise
-   ```
+   Put nothing that has the same tools, such as a Node from nvm, or an OpenTofu from Homebrew, ahead of mise on the `PATH`: mise's tasks run its own, but `nx`, and the other commands you run yourself, run the first they find. Activation also puts the repository's `node_modules/.bin` on the `PATH`, so that `nx` runs the repository's own Nx.
 
-   Then activate it in your shell's profile, so that, in the repository, your shell runs the versions it pins. For Bash, add this to `~/.bashrc`, and start a new shell:
-
-   ```sh
-   eval "$(mise activate bash)"
-   ```
-
-   For another shell, see [mise's guide to activation](https://mise.jdx.dev/getting-started.html#activate-mise). Activation also puts the repository's `node_modules/.bin` on the `PATH`, so that `nx` runs the repository's own Nx, and VS Code, started from that shell, runs the same tools. If you'd rather use mise's shims, as an IDE started some other way needs, see [mise's guide to shims](https://mise.jdx.dev/dev-tools/shims.html). Put nothing that has the same tools, such as a Node from nvm, or an OpenTofu from Homebrew, ahead of mise on the `PATH`: mise's tasks run its own, but `nx`, and the other commands you run yourself, run the first they find.
-
-2. **Install the pinned tools.**
-
-   From the repository's root:
-
-   ```sh
-   mise trust
-   mise install
-   ```
-
-   mise asks you to trust `mise.toml` once, since it sets environment variables. This installs Node, the .NET SDK, [OpenTofu](https://opentofu.org/), the [AWS CLI](https://aws.amazon.com/cli/), [SOPS](https://getsops.io/docs/), and the [GitHub CLI](https://cli.github.com/). The last three are only for deploying, [secrets](#secrets), and rolling out `main` by hand.
-
-   `mise.toml` also holds the commands that check your workstation and get the repository ready, as [mise tasks](https://mise.jdx.dev/tasks/). Run one with `mise <task>`, such as `mise prep`. `mise tasks` lists them, and `mise <task> --help` shows a task's options. Before a task runs, mise installs any pinned tool that's missing.
+2. **If you'll deploy, or run other commands that need secrets, set up SOPS,** as the handbook's [SOPS workstation setup guide](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/sops/workstation-setup.md) describes. Its age key in a macOS keychain is one choice, not a requirement (see [Secrets](#secrets)). mise installs SOPS, but not age, so install age yourself, such as with `brew install age`.
 
 3. **Install Podman.**
 
    [Podman](https://podman.io/docs/installation) runs PostgreSQL and Mailpit for `mise start`, and the security scanners and OpenTofu checks for `CI=true mise verify`, in containers. mise doesn't install it, since it needs a virtual machine on macOS, and a system service on Linux, so install it however you like, such as with Homebrew.
 
-   On macOS, Podman runs containers in a virtual machine, which needs at least 4 GiB of memory. `CI=true mise verify` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB. A check killed this way fails with no error of its own. Create the machine with enough:
+   On macOS, create its virtual machine with at least 4 GiB of memory. `CI=true mise verify` runs several containers at once, and the OpenTofu checks run out of memory in the default 2 GiB, failing with no error of their own:
 
    ```sh
    podman machine init --memory 4096
    ```
-
-   On Linux, Podman runs containers without a virtual machine, so skip that step.
 
    [Testcontainers](https://dotnet.testcontainers.org/), which the database tests and the email library's SMTP tests use, looks for Docker's API rather than the `podman` command. If those tests fail to find a Docker endpoint, point it at Podman's socket, in your shell's profile:
 
@@ -70,7 +48,7 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
    export DOCKER_HOST="unix://$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
    ```
 
-   On Linux, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`. On macOS, `sudo podman-mac-helper install` instead sets up the socket that Testcontainers looks for by default.
+   On macOS, `sudo podman-mac-helper install` instead sets up the socket that Testcontainers looks for by default. On Linux, skip the virtual machine, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`.
 
    `mise session-up`, which `mise prep` runs, checks that Podman is installed, and, on macOS, that its machine exists and has enough memory, naming the fix if not. So does each Nx target that needs containers.
 
@@ -78,17 +56,11 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
 4. **Trust the HTTPS development certificate.**
 
-   The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. Create it and trust it once per workstation:
+   The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. `mise prep` creates and trusts it, through `mise repo-wire`, which on macOS asks for your password the first time, to add the certificate to your login keychain. If it can't trust the certificate, it prints a warning, and on macOS, `mise start` then stops at `repo-check`, which names `mise repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
-   ```sh
-   mise repo-wire
-   ```
+5. **Point C# Dev Kit at mise's .NET.**
 
-   If the certificate isn't trusted yet, on macOS it asks for your password, to add the certificate to your login keychain. It's safe to rerun, and says when the certificate is already trusted. If it can't trust the certificate, it prints a warning, which doesn't affect its exit code. To print nothing when the certificate is already trusted, add `--quiet`. If you skip this step on macOS, `mise start` stops at `repo-check`, which names `mise repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
-
-5. **Install the recommended VS Code extensions,** when VS Code offers them. They're listed in [.vscode/extensions.json](.vscode/extensions.json).
-
-   If VS Code finds `dotnet` through mise's shims, C# Dev Kit follows the shim to the `mise` binary, and C# Doctor reports that the .NET SDK isn't installed, with mise's folder as the selected .NET root. Don't use its **Install .NET SDK** button, which switches new shells away from mise's .NET. Instead, point C# Dev Kit at mise's .NET, in your user settings, since the path is your own, and reload the window. If you keep a VS Code profile for each repository, set it in this one's, so that other repositories keep their own .NET. From the repository's root, `mise which dotnet` prints the path:
+   VS Code finds `dotnet` through mise's shims, and C# Dev Kit follows the shim to the `mise` binary, so C# Doctor reports that the .NET SDK isn't installed. Don't use its **Install .NET SDK** button, which switches new shells away from mise's .NET. Instead, set the SDK's path in this repository's VS Code profile, since the path is your own, and reload the window. From the repository's root, `mise which dotnet` prints it:
 
    ```jsonc
    "dotnet.projectSdkPath": "/Users/<you>/.local/share/mise/dotnet-root/dotnet"
@@ -96,9 +68,18 @@ This repository's dev setup is tuned for macOS, Bash, and Visual Studio Code. It
 
    mise installs every .NET SDK into that one folder, so the setting stays right when [global.json](global.json) moves to a new SDK.
 
-6. **If you'll run commands that need secrets, set up SOPS.** See [Secrets](#secrets).
+### After cloning
 
-### After cloning, and at the start of each day
+1. **Follow the handbook's [mise post-clone steps](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/mise/post-clone-steps.md).** They set up a VS Code profile for this repository, its mise extension, and mise's MCP server, and trust `mise.toml`, which sets environment variables. Install the rest of the recommended extensions, which [.vscode/extensions.json](.vscode/extensions.json) lists, when VS Code offers them.
+
+2. **If you'll deploy, follow the handbook's [SOPS post-clone steps](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/sops/post-clone-steps.md).** Then:
+
+   1. Have an operator who already deploys add your public key to each environment's `live-obfuscated.enc.yaml`, as [Secrets](#secrets) describes.
+   2. For each environment you'll work on, such as `dev`, copy `workstation-config.yaml` and `workstation-secrets.enc.yaml` from [envs/example/](envs/example) into its folder, change their values, and encrypt the secrets, as [Target environment](#target-environment) describes.
+
+3. **Get the repository ready,** as at the [start of each day](#at-the-start-of-each-day).
+
+### At the start of each day
 
 ```sh
 mise prep
@@ -121,7 +102,7 @@ export AWS_PROFILE=b2c-starter-dev
 mise catchup
 ```
 
-Like every task, this first installs any tool whose pin in `mise.toml`, `mise.lock`, or `global.json` changed, and mise's shell activation then selects the pinned versions on its own, at your next prompt. Then it runs `mise deps-restore`, which runs `npm install`, which also installs the commit hook, then `dotnet tool restore`, which installs the .NET tools in [dotnet-tools.json](dotnet-tools.json), such as CSharpier, which the commit hook runs, then `dotnet restore`. To print nothing when everything is already installed, add `--quiet`.
+This installs any tool whose pin changed, then restores the npm, .NET tool, and NuGet dependencies, and installs the commit hook. To print nothing when everything is already installed, add `--quiet`.
 
 npm stops first, before installing anything, if the active Node is incompatible with `engines` in [package.json](package.json). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
 
@@ -445,7 +426,7 @@ To change the shared infrastructure, see [Applying a configuration](docs/enginee
 
 Secrets never enter the repository in a readable form. A secret that a command on your workstation needs, such as the passphrase that encrypts OpenTofu's state, lives in `envs/<environment>/workstation-secrets.enc.yaml`, which git ignores. Values that aren't secret, but shouldn't be readable at a glance, such as the alert email addresses, live in `envs/<environment>/live-obfuscated.enc.yaml`, which is checked in, so hold nothing there that would hurt if it were decrypted.
 
-Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as [an age key in a macOS keychain](docs/engineering/how-tos/sops-age-setup.md) or a password manager's. How you configure SOPS is up to you, though to encrypt a new file, it needs a [creation rule](https://getsops.io/docs/#using-sops-yaml-conf-to-select-kms-pgp-and-age-for-new-files) that covers this repository. Every operator needs to be able to decrypt `live-obfuscated.enc.yaml`, so to give another operator access, add their key:
+Encrypt each file with [SOPS](https://getsops.io/docs/), using whichever key you like, such as an age key in a macOS keychain, as the dev handbook's [SOPS workstation setup guide](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/sops/workstation-setup.md) describes, or a password manager's. How you configure SOPS is up to you, though to encrypt a new file, it needs a [creation rule](https://getsops.io/docs/#using-sops-yaml-conf-to-select-kms-pgp-and-age-for-new-files) that covers this repository. Every operator needs to be able to decrypt `live-obfuscated.enc.yaml`, so to give another operator access, add their key:
 
 ```sh
 sops rotate --in-place --add-age <their-public-key> envs/dev/live-obfuscated.enc.yaml
