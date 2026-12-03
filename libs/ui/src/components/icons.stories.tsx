@@ -1,17 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 import { Button } from './button.tsx'
+import { IconButton } from './icon-button.tsx'
 import {
+  AccountIcon,
+  AccountSettingsIcon,
   AddIcon,
+  BusinessItemsIcon,
   ClearIcon,
   DeleteIcon,
   EditIcon,
+  HomeIcon,
+  NavigationIcon,
   RestoreIcon,
   SignOutIcon,
   TrashIcon,
 } from './icons.tsx'
 
-// Each icon as it's used: at the start of a button, beside the text that names it.
+// Each icon as it's used: at the start of a button, beside the text that names it, or
+// alone in an icon button, whose label names it.
 const meta = {
   component: Button,
   render: () => (
@@ -44,6 +51,25 @@ const meta = {
         <SignOutIcon />
         Sign out
       </Button>
+      <Button variant="ghost">
+        <HomeIcon />
+        Home
+      </Button>
+      <Button variant="ghost">
+        <BusinessItemsIcon />
+        Business items
+      </Button>
+      <Button variant="ghost">
+        <AccountIcon />
+        Ada
+      </Button>
+      <Button variant="ghost">
+        <AccountSettingsIcon />
+        Account settings
+      </Button>
+      <IconButton aria-label="Show navigation">
+        <NavigationIcon />
+      </IconButton>
     </div>
   ),
 } satisfies Meta<typeof Button>

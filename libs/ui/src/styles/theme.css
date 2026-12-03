@@ -21,6 +21,18 @@
   --muted: oklch(0.967 0.007 155);
   /* Darker than shadcn/ui's, so that it passes WCAG AA on `--muted` too. */
   --muted-foreground: oklch(0.54 0.014 155);
+  /* What a menu's item, or a sheet's, has under the pointer or the focus. */
+  --accent: oklch(0.967 0.007 155);
+  --accent-foreground: oklch(0.205 0.01 155);
+  /* What floats over the page, such as a menu or a sheet. */
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0.01 155);
+  /* The app shell's navigation, beside the page. */
+  --sidebar: oklch(0.985 0.003 155);
+  --sidebar-foreground: oklch(0.145 0.01 155);
+  --sidebar-accent: oklch(0.945 0.012 155);
+  --sidebar-accent-foreground: oklch(0.205 0.01 155);
+  --sidebar-border: oklch(0.92 0.009 155);
   /* Darker than shadcn/ui's, whose text on its own tint falls short of WCAG AA. */
   --destructive: oklch(0.505 0.213 27.518);
   --border: oklch(0.92 0.009 155);
@@ -40,6 +52,15 @@
   --secondary-foreground: oklch(0.985 0.003 155);
   --muted: oklch(0.27 0.01 155);
   --muted-foreground: oklch(0.72 0.012 155);
+  --accent: oklch(0.32 0.012 155);
+  --accent-foreground: oklch(0.985 0.003 155);
+  --popover: oklch(0.205 0.01 155);
+  --popover-foreground: oklch(0.985 0.003 155);
+  --sidebar: oklch(0.185 0.009 155);
+  --sidebar-foreground: oklch(0.985 0.003 155);
+  --sidebar-accent: oklch(0.27 0.01 155);
+  --sidebar-accent-foreground: oklch(0.985 0.003 155);
+  --sidebar-border: oklch(1 0 0 / 10%);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
