@@ -16,7 +16,8 @@
         "Email__SenderAddress": "sign-in@b2c-starter.test",
         "Email__SenderName": "B2C Starter",
         "SignIn__PublicUrl": "https://localhost:7300",
-        "SignIn__EmailsPerAddressPerDay": "1000"
+        "SignIn__EmailsPerAddressPerDay": "1000",
+        "SignIn__RequestsPerIpPerHour": "1000"
       }
     }
   }

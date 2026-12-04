@@ -117,6 +117,29 @@ public sealed partial class IdentityTests(AppHostFixture appHost) : IClassFixtur
         }
     }
 
+    // Locally, every request comes from the workstation, and a run of the end-to-end tests
+    // alone asks for more sign-in emails than production allows one IP in an hour, 20, so
+    // the AppHost lifts that limit too.
+    [Fact]
+    public async Task SignInEmails_FromOneIp_GoPastProductionsLimit()
+    {
+        using var identity = await appHost.CreateHttpClientAsync("identity", CancellationToken);
+
+        for (var sent = 1; sent <= 21; sent++)
+        {
+            using var response = await identity.PostAsJsonAsync(
+                "/api/sign-in/email",
+                new { email = $"busy-{sent}@example.test" },
+                CancellationToken
+            );
+
+            Assert.True(
+                response.StatusCode == HttpStatusCode.NoContent,
+                $"Email {sent} was refused, with {(int)response.StatusCode}."
+            );
+        }
+    }
+
     [GeneratedRegex(@"https://localhost:\d+/sign-in/link#[A-Za-z0-9_-]{43}")]
     private static partial Regex SignInLink();
 

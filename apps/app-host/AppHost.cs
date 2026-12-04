@@ -103,7 +103,9 @@ var webClientOidcClientSecret = builder.AddParameter(
 // `https` endpoint, which the browser on the workstation trusts. Mailpit is the only
 // inbox, so there's none to flood, and the demo users and the end-to-end tests sign in
 // as the same addresses many times a day, so it allows an address 1000 emails in 24
-// hours, the most that the setting takes, rather than production's 10.
+// hours, the most that the setting takes, rather than production's 10. Every request
+// comes from the workstation, and a run of the end-to-end tests alone asks for more than
+// production's 20 an hour from one IP, so it allows 1000.
 var mailpitSmtp = mailpit.GetEndpoint("smtp");
 var identity = builder
     .AddProject<Projects.B2cStarter_Identity>("identity")
@@ -126,6 +128,7 @@ var identity = builder
     .WithEnvironment("Email__SenderAddress", "sign-in@b2c-starter.test")
     .WithEnvironment("Email__SenderName", "B2C Starter")
     .WithEnvironment("SignIn__EmailsPerAddressPerDay", "1000")
+    .WithEnvironment("SignIn__RequestsPerIpPerHour", "1000")
     .WithEnvironment(
         $"OidcClients__{webClientOidcClientId}__ClientSecret",
         webClientOidcClientSecret
