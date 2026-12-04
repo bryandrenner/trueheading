@@ -27,7 +27,7 @@ A signed-in user changes their display name and their verified email in account 
 
 Why now: the vision marks updating a user's details, and changing their verified email, `[mvp]` (see [Web client](product/product-vision.md#web-client)). Account settings already shows both, read-only, and neither needs a cloud service.
 
-Its stories are planned once web client polish is nearly done.
+[Upcoming stories](upcoming-stories.md#epic-5-account-settings-local) breaks the epic into stories.
 
 ### Outcomes
 

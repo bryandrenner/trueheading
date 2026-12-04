@@ -2,7 +2,7 @@
 
 The stories that deliver the [immediate epics](upcoming-epics.md), in the order they should land, all on a workstation, under `mise start`. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
-So far, only the last epic has its stories. Each epic before it gets its stories here once the one before that is nearly done, starting with [account settings](upcoming-epics.md#epic-5-account-settings-local).
+So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done, starting with [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local).
 
 ## How to read this document
 
@@ -32,6 +32,112 @@ Besides its own acceptance scenarios, each story:
 - Gives each new entity demo data, in the DB seeder's `demo` data set.
 
 The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
+
+## Epic 5: Account settings (local)
+
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Stories 49 and 50 can run in parallel.
+
+### The display name
+
+#### Story 49: Change the display name in place
+
+As a user, I want to change my display name where account settings shows it, so that the product greets me as I want to be called.
+
+Acceptance:
+
+- A pencil button named "Edit display name", beside the name, turns it into a text field that holds the name and has the focus, with **Save** and **Cancel**.
+- **Save** stores the name, trimmed, shows it in place, and returns the focus to the pencil. Home's greeting and the user menu use it at once, without a reload.
+- A blank name, or one on more than one line, is refused by its field, with joining's message, and nothing changes. The field takes at most 100 characters.
+- **Cancel** puts back the saved name.
+- With unsaved edits, leaving asks first, and reloading gets the browser's own prompt, as an item's form does.
+- An owner, a member, and a viewer can each change their own name, and only their own.
+- When two tabs save different names, the last save wins, with no conflict.
+- A save that fails says so, and keeps the edit.
+
+Notes:
+
+- The operation joins `getMe` in the `internal` document, in the `RequireJoined` group in the API's [Program.cs](../apps/api/Program.cs), such as `PUT /internal/me/display-name`.
+  - It needs a scope of its own in [ProductScopes](../apps/api/Access/Scope.cs), granted to viewers, such as `user:write`. Not `account:…`, since [the README](../README.md#disambiguating-concepts) keeps "account" for UI language.
+  - It answers with the caller, as `getMe` does, through `Callers.Describe`, so that the SPA can set `meQuery`'s data. Home, the user menu, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), and account settings each read it.
+- It parses the name with [DisplayName](../apps/api/Joining/DisplayName.cs), and refuses it by its field with a stable code, such as `invalid`, through `FieldProblems.Of`. Joining's refusal, in [JoinRules.cs](../apps/api/Joining/JoinRules.cs), has no code, so the join page words it whatever's wrong.
+- `CurrentMember.User` isn't tracked, since `JoinedUsers.FindJoinedAsync` reads it with `AsNoTracking`, so the update can be an `ExecuteUpdateAsync`, filtered by the user's ID. `users` has no row-level security, so that filter alone keeps a caller to their own row, which an API database test proves.
+- Record the last save winning in the [technical spec](engineering/technical-spec.md#conventions-at-one-way-doors)'s concurrency convention, as its exception.
+- [icons.tsx](../libs/ui/src/components/icons.tsx)'s `EditIcon` sits before a label, so the `IconButton` needs a standalone pencil, as `NavigationIcon` is. Account settings edits in place, rather than swapping the page for an editor, as an item's page does, and reuses `UnsavedEditsGuard`.
+- The DB seeder puts each demo user's display name back on each `mise start` and `mise db-seed`, which suits a demo.
+
+### The email
+
+#### Story 50: Change the email with a code
+
+As a user, I want to change my email to a new address, once I've proven it's mine, so that I sign in, and hear from the product, at the address I use now.
+
+Acceptance:
+
+- **Change**, beside the email in account settings, goes to the identity host's change-email page, which names the current address, and asks for the new one. **Cancel** there goes back to account settings, unchanged.
+- The new address gets an email with a 6-digit code. Entering it changes the email, and goes back to account settings, which says that the email is now the new address, and shows it.
+- The code is single-use, for 15 minutes, superseded by a newer email, with at most 5 wrong codes, under the same per-address and per-IP limits as signing in.
+- An address that another identity has is refused only once it's proven, and nothing changes, so that asking for it says nothing about whether it has an account. The current address is refused at once.
+- The user then signs in with the new address. The old address no longer reaches them: proving it starts joining, as any new address does.
+- If the identity host's own session has ended, the user proves their current email first.
+
+Notes:
+
+- The BFF's new endpoint, such as `/bff/change-email`, is for a signed-in browser. It challenges with an item in its `AuthenticationProperties`, which a new `OnRedirectToIdentityProvider`, in [UserSession.cs](../apps/web-client/UserSession.cs), turns into a parameter of the authorization request. The callback's `StartSession` gives the session a new `session_id`, so the SPA loads the user again, for a sign-out URL that names it.
+- In [OidcEndpoints](../apps/identity/OidcEndpoints.cs)' `AuthorizeAsync`, before it signs the identity in, the parameter turns the browser to the identity SPA's change-email page, whose return URL is the same request without the parameter. The tokens it then issues already carry the store's email.
+- `pending_email_changes`, in a new migration, follows [PendingSignIn](../libs/identity-store/PendingSignIn.cs) and its configuration in `IdentityStoreDbContext`, with the identity's ID. Its endpoints follow [EmailSignInEndpoints](../apps/identity/SignIn/EmailSignInEndpoints.cs): JSON only, a cookie that binds the browser, a per-IP rate limiter policy, and secrets from `SignInSecrets`. Its email is a Razor template with a `.resx`, as `SignInEmail` is.
+- Changing the email and the username, and their normalized forms, through `UserManager`, renews the identity's security stamp, so refresh the identity host's own sign-in, or it ends at the next validation.
+- The [debt](engineering/debt.md#a-sign-in-request-holds-a-transaction-while-it-sends-the-email) of a sign-in request that holds a transaction while it sends its email applies to a change too, if it's built the same way. Extend that entry.
+- Reseeding puts a demo identity's email back, and refuses to run if another identity has the demo address by then, which `mise db-reset` fixes.
+- The end-to-end support's [mailpit.ts](../apps/web-client-e2e/src/support/mailpit.ts) reads only sign-in emails, so it reads a change email too.
+
+#### Story 51: Change the email with a link
+
+As a user, I want to prove my new email by opening the link in the email, so that I needn't copy a code.
+
+Depends on [story 50](#story-50-change-the-email-with-a-code).
+
+Acceptance:
+
+- The change email has a link too. Its page asks the user to confirm the change to the new address before making it, so that an email scanner can't use the link up.
+- Confirming, in the browser that asked, changes the email, and goes back to account settings, as the code does.
+- Confirming, in another browser, makes the change there, and says so. The tab that asked goes back to account settings once it sees the change made.
+- A link that's been used, has expired, or has been superseded says so.
+
+Notes:
+
+- Its page follows [sign-in-link-page.tsx](../apps/identity-spa/src/pages/sign-in-link-page.tsx), with the token in the URL's fragment.
+- Nothing polls today. The tab that asked can check the change's status every few seconds, through the cookie that binds the browser.
+
+#### Story 52: Tell the old address of an email change
+
+As a user, I want my old address told when my email changes, so that I notice a change that I didn't make.
+
+Depends on [story 50](#story-50-change-the-email-with-a-code).
+
+Acceptance:
+
+- Once the email changes, the old address gets an email saying that it changed, to which address, and when.
+- If that email can't be sent, the change stands, and a warning is logged.
+
+Notes:
+
+- Its undo link waits for [account security](upcoming-epics.md#epic-11-account-security), and sending it through the outbox for [events, audit, and background work](upcoming-epics.md#epic-12-events-audit-and-background-work).
+
+#### Story 53: Show a changed email in every session
+
+As a user signed in on several devices, I want each to show my new email, so that none shows an address I've left.
+
+Depends on [story 50](#story-50-change-the-email-with-a-code).
+
+Acceptance:
+
+- After a change in one browser, account settings in another shows the new address within an access token's lifetime, without signing in again.
+
+Notes:
+
+- `ApiAccessToken.AttachAsync`, in [ApiAccessToken.cs](../apps/web-client/ApiAccessToken.cs), signs the session in again with its first claims. Take `email` from the refreshed ID token, once it's validated, and keep that ID token, so that signing out names the current one.
+- The BFF's tests' `StandInIdentityProvider` sends the first ID token again on a refresh, so it issues a new one.
+- Only an API call refreshes the tokens, so account settings loads the user after one, such as `getMe`.
 
 ## Epic 8: The local demo
 
