@@ -33,6 +33,17 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+// Named for assistive technology alone, where something beside it shows what it's for.
+export const WithItsLabelHidden: Story = {
+  args: { isLabelHidden: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByRole('textbox', { name: 'Email' })).toBeVisible()
+    await expect(canvas.getByText('Email')).toHaveClass('sr-only')
+  },
+}
+
 export const Multiline: Story = {
   args: {
     label: 'Notes',

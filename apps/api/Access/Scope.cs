@@ -52,6 +52,12 @@ public static class ProductScopes
     /// <summary>Reading the team that the caller acts in, and their place in it.</summary>
     public static readonly Scope TeamRead = new("team:read", TeamRole.Viewer);
 
+    /// <summary>
+    /// Changing the caller's own user, such as their display name. It's the user's, not the
+    /// team's, so even a viewer has it.
+    /// </summary>
+    public static readonly Scope UserWrite = new("user:write", TeamRole.Viewer);
+
     /// <summary>Reading the team's BusinessItems.</summary>
     public static readonly Scope BusinessItemsRead = new("business-items:read", TeamRole.Viewer);
 

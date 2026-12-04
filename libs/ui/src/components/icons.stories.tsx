@@ -15,6 +15,7 @@ import {
   NavigationIcon,
   RestoreIcon,
   SignOutIcon,
+  StandaloneEditIcon,
   TrashIcon,
 } from './icons.tsx'
 import { Link } from './link.tsx'
@@ -75,6 +76,9 @@ const meta = {
       </Link>
       <IconButton aria-label="Show navigation">
         <NavigationIcon />
+      </IconButton>
+      <IconButton aria-label="Edit display name">
+        <StandaloneEditIcon />
       </IconButton>
     </div>
   ),

@@ -1,12 +1,13 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
+import { DisplayNameSetting } from '../display-name-setting.tsx'
 import { meQuery } from '../me-query.ts'
 import { useSignedInUser } from '../signed-in-user.ts'
 
 /**
- * The user's account settings, which show their display name, as the API knows it, and
- * their email, as the BFF does. Changing them is for a later epic.
+ * The user's account settings, which show their display name, as the API knows it, which
+ * they change in place, and their email, as the BFF does.
  */
 export function AccountSettingsPage() {
   const intl = useIntl()
@@ -45,7 +46,7 @@ export function AccountSettingsPage() {
               })}
             </span>
           ) : (
-            me.data.displayName
+            <DisplayNameSetting name={me.data.displayName} />
           )}
         </dd>
         <dt className="font-medium">

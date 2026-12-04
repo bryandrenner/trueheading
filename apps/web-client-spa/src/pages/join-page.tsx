@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Form } from 'react-aria-components'
 import { type IntlShape, useIntl } from 'react-intl'
+import { DISPLAY_NAME_MAX_LENGTH, displayNameRefusal } from '../display-name.ts'
 import { internalApi } from '../internal-api.ts'
 import { joinQuery, type JoinStatus } from '../join-query.ts'
 import { meQuery } from '../me-query.ts'
@@ -18,9 +19,6 @@ const DISPLAY_NAME = 'displayName'
 const ATTESTS_MINIMUM_AGE = 'attestsMinimumAge'
 const TERMS_VERSION = 'termsVersion'
 const PRIVACY_POLICY_VERSION = 'privacyPolicyVersion'
-
-// What the API's `displayName` holds at most, as `DisplayName.MaxLength` says.
-const DISPLAY_NAME_MAX_LENGTH = 100
 
 /**
  * The join step, which a signed-in user sees until they've joined, and whenever a newer
@@ -256,14 +254,7 @@ function fieldErrors(
   const errors = problem?.errors ?? {}
   const messages: Record<string, string> = {}
   if (errors[DISPLAY_NAME] !== undefined) {
-    messages[DISPLAY_NAME] = intl.formatMessage(
-      {
-        id: 'join.displayName.invalid',
-        defaultMessage:
-          'Enter a name of 1 to {maxLength} characters, on one line.',
-      },
-      { maxLength: DISPLAY_NAME_MAX_LENGTH },
-    )
+    messages[DISPLAY_NAME] = displayNameRefusal(intl)
   }
   if (errors[ATTESTS_MINIMUM_AGE] !== undefined) {
     messages[ATTESTS_MINIMUM_AGE] = attestationRequired(intl, status)

@@ -18,6 +18,7 @@ import { Textarea } from './textarea.tsx'
 // the registry's `textarea` the same way.
 function TextField({
   label,
+  isLabelHidden = false,
   description,
   errorMessage,
   placeholder,
@@ -27,6 +28,11 @@ function TextField({
 }: Omit<TextFieldPrimitiveProps, 'className' | 'children'> & {
   /** What the field is for, which assistive technology announces as its name. */
   label: string
+  /**
+   * Whether the label is only for assistive technology, since something beside the
+   * field already shows what it's for, such as a term in a description list.
+   */
+  isLabelHidden?: boolean
   /** More about what to enter, beneath the field. */
   description?: string
   /**
@@ -47,7 +53,7 @@ function TextField({
       className={cn('group/field flex w-full flex-col gap-3', className)}
       {...props}
     >
-      <Label>{label}</Label>
+      <Label className={isLabelHidden ? 'sr-only' : undefined}>{label}</Label>
       {multiline ? (
         <Textarea {...placeholderProps} />
       ) : (

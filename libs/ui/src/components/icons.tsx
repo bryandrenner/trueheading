@@ -60,6 +60,7 @@ const AccountIcon = inlineStart(CircleUser, 'AccountIcon')
 const AccountSettingsIcon = inlineStart(Settings, 'AccountSettingsIcon')
 const BackIcon = inlineStart(ChevronLeft, 'BackIcon')
 const NavigationIcon = standalone(Menu, 'NavigationIcon')
+const StandaloneEditIcon = standalone(Pencil, 'StandaloneEditIcon')
 
 export {
   AccountIcon,
@@ -74,5 +75,6 @@ export {
   NavigationIcon,
   RestoreIcon,
   SignOutIcon,
+  StandaloneEditIcon,
   TrashIcon,
 }

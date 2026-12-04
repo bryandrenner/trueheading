@@ -35,10 +35,7 @@ public static class JoinRules
         var errors = new Dictionary<string, string[]>();
         if (!DisplayName.TryParse(request.DisplayName, out var displayName))
         {
-            errors["displayName"] =
-            [
-                $"Enter a name of 1 to {DisplayName.MaxLength} characters, on one line.",
-            ];
+            errors["displayName"] = [DisplayName.Refusal];
         }
 
         if (!request.AttestsMinimumAge)

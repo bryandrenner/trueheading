@@ -35,35 +35,7 @@ The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.
 
 ## Epic 5: Account settings (local)
 
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Stories 49 and 50 can run in parallel.
-
-### The display name
-
-#### Story 49: Change the display name in place
-
-As a user, I want to change my display name where account settings shows it, so that the product greets me as I want to be called.
-
-Acceptance:
-
-- A pencil button named "Edit display name", beside the name, turns it into a text field that holds the name and has the focus, with **Save** and **Cancel**.
-- **Save** stores the name, trimmed, shows it in place, and returns the focus to the pencil. Home's greeting and the user menu use it at once, without a reload.
-- A blank name, or one on more than one line, is refused by its field, with joining's message, and nothing changes. The field takes at most 100 characters.
-- **Cancel** puts back the saved name.
-- With unsaved edits, leaving asks first, and reloading gets the browser's own prompt, as an item's form does.
-- An owner, a member, and a viewer can each change their own name, and only their own.
-- When two tabs save different names, the last save wins, with no conflict.
-- A save that fails says so, and keeps the edit.
-
-Notes:
-
-- The operation joins `getMe` in the `internal` document, in the `RequireJoined` group in the API's [Program.cs](../apps/api/Program.cs), such as `PUT /internal/me/display-name`.
-  - It needs a scope of its own in [ProductScopes](../apps/api/Access/Scope.cs), granted to viewers, such as `user:write`. Not `account:…`, since [the README](../README.md#disambiguating-concepts) keeps "account" for UI language.
-  - It answers with the caller, as `getMe` does, through `Callers.Describe`, so that the SPA can set `meQuery`'s data. Home, the user menu, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx), and account settings each read it.
-- It parses the name with [DisplayName](../apps/api/Joining/DisplayName.cs), and refuses it by its field with a stable code, such as `invalid`, through `FieldProblems.Of`. Joining's refusal, in [JoinRules.cs](../apps/api/Joining/JoinRules.cs), has no code, so the join page words it whatever's wrong.
-- `CurrentMember.User` isn't tracked, since `JoinedUsers.FindJoinedAsync` reads it with `AsNoTracking`, so the update can be an `ExecuteUpdateAsync`, filtered by the user's ID. `users` has no row-level security, so that filter alone keeps a caller to their own row, which an API database test proves.
-- Record the last save winning in the [technical spec](engineering/technical-spec.md#conventions-at-one-way-doors)'s concurrency convention, as its exception.
-- [icons.tsx](../libs/ui/src/components/icons.tsx)'s `EditIcon` sits before a label, so the `IconButton` needs a standalone pencil, as `NavigationIcon` is. Account settings edits in place, rather than swapping the page for an editor, as an item's page does, and reuses `UnsavedEditsGuard`.
-- The DB seeder puts each demo user's display name back on each `mise start` and `mise db-seed`, which suits a demo.
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
 ### The email
 
@@ -185,4 +157,6 @@ Notes:
 
 ## Done
 
-No story has landed since [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) was done.
+### Story 49: Change the display name in place
+
+In account settings, the pencil beside the display name, "Edit display name", turns it into a field, with **Save** and **Cancel**, and the unsaved-edits guard. Saving calls the API's new `PUT /internal/me/display-name`, under the `user:write` scope, granted to viewers, which keeps joining's rules, refusing a name by its field with the code `invalid`, answers with the caller, and lets the last save win. The greeting and the user menu use the new name at once. `ui` gains `StandaloneEditIcon`, and `TextField` gains `isLabelHidden`.

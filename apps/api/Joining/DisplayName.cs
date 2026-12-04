@@ -13,6 +13,16 @@ public sealed record DisplayName
 {
     public const int MaxLength = User.DisplayNameMaxLength;
 
+    /// <summary>
+    /// The code of the one error that a display name's field can have, which a client words
+    /// in its user's language.
+    /// </summary>
+    public const string InvalidCode = "invalid";
+
+    /// <summary>What's wrong with a name that <see cref="TryParse"/> refuses, in English.</summary>
+    public static string Refusal { get; } =
+        $"Enter a name of 1 to {MaxLength} characters, on one line.";
+
     private DisplayName(string value) => Value = value;
 
     public string Value { get; }
