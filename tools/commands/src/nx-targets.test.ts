@@ -303,7 +303,7 @@ describe('what needs containers', () => {
   )
 })
 
-describe('the ops targets', () => {
+describe('the infrastructure targets', () => {
   const ROOTS = [
     'infra-cost-alerts',
     'infra-database',
@@ -312,21 +312,25 @@ describe('the ops targets', () => {
     'infra-network',
     'infra-platform',
   ]
-  const ACTIONS = ['plan', 'apply', 'destroy']
+  // Each target, and the OpenTofu command that its script runs.
+  const ACTIONS = [
+    ['preview-infra', 'plan'],
+    ['provision-infra', 'apply'],
+    ['destroy-infra', 'destroy'],
+  ] as const
+  const TARGETS = ACTIONS.map(([name]) => name)
 
-  it.each(ROOTS.flatMap((root) => ACTIONS.map((action) => [root, action])))(
+  it.each(ROOTS.flatMap((root) => TARGETS.map((name) => [root, name])))(
     '%s checks access before its %s',
-    (root = '', action = '') => {
-      expect(target(root, action).dependsOn).toEqual([
-        check('check-deploy-env'),
-      ])
+    (root = '', name = '') => {
+      expect(target(root, name).dependsOn).toEqual([check('check-deploy-env')])
     },
   )
 
-  it.each(['plan', 'apply'])(
+  it.each(['preview-infra', 'provision-infra'])(
     'infra-bootstrap checks access before its %s',
-    (action = '') => {
-      expect(target('infra-bootstrap', action).dependsOn).toEqual([
+    (name = '') => {
+      expect(target('infra-bootstrap', name).dependsOn).toEqual([
         check('check-deploy-env'),
       ])
     },
@@ -334,9 +338,9 @@ describe('the ops targets', () => {
 
   // Destroying the deploy role cuts CI off from AWS, so it takes a deliberate
   // `mise tofu`.
-  it('infra-bootstrap has no destroy target', () => {
+  it('infra-bootstrap has no destroy-infra target', () => {
     expect(Object.keys(PROJECTS.get('infra-bootstrap') ?? {})).not.toContain(
-      'destroy',
+      'destroy-infra',
     )
   })
 
@@ -344,23 +348,21 @@ describe('the ops targets', () => {
   it.each(['infra-api', 'infra-db-migrator', 'infra-public-website'])(
     '%s has none of them',
     (project) => {
-      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toEqual(
-        expect.arrayContaining(['plan']),
-      )
-      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toContain('apply')
-      expect(Object.keys(PROJECTS.get(project) ?? {})).not.toContain('destroy')
+      for (const name of TARGETS) {
+        expect(Object.keys(PROJECTS.get(project) ?? {})).not.toContain(name)
+      }
     },
   )
 
   it.each(ACTIONS)(
     'runs %s through its script, and never caches it',
-    (action) => {
+    (name, action) => {
       const defaults = (
         NX_JSON.targetDefaults as unknown as Record<
           string,
           { command: string; cache: boolean }
         >
-      )[action]
+      )[name]
 
       expect(defaults?.cache).toBe(false)
       expect(defaults?.command).toBe(

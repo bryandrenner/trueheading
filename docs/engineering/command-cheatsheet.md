@@ -223,7 +223,7 @@ aws s3 mb "s3://<bucket>" --region <region>
 ### Apply the deploy role
 
 ```sh
-nx apply infra-bootstrap --no-tui
+nx provision-infra infra-bootstrap --no-tui
 mise tofu infra/bootstrap output deploy_role_arn   # for role-to-assume in deploy.yml
 mise tofu infra/bootstrap plan -detailed-exitcode
 ```
@@ -232,7 +232,7 @@ The last plan must exit `0`; exit `2` means the bootstrap isn't idempotent.
 
 ### Later changes
 
-After a change to `infra/bootstrap/` lands on `main`, run `nx plan infra-bootstrap`, then `nx apply infra-bootstrap --no-tui`.
+After a change to `infra/bootstrap/` lands on `main`, run `nx preview-infra infra-bootstrap`, then `nx provision-infra infra-bootstrap --no-tui`.
 
 ## Environment infrastructure
 
@@ -240,24 +240,24 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Daily operator commands
 
-| Command                                                                                                  | What it does                                                                                                                                                            |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mise env-down dev`                                                                                      | Destroys each deployable's configuration, then `platform`, then `egress` (saves about $3 a day). Keeps `database` and its data, and `network`. Asks before each destroy |
-| `mise env-up dev`                                                                                        | Applies `egress`, then `platform`, then each deployable's configuration; then roll out `main`, as below                                                                 |
-| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `mise env-up`                                                                                        |
-| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                                                                                                              |
-| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `mise env-up` or `mise env-down` once a session expires                                                                                         |
-| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`                                                                                      |
+| Command                                                                                                  | What it does                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise destroy-deploy-env`                                                                                | Destroys each deployable's configuration, then `platform`, then `egress` (saves about $3 a day). Keeps `database` and its data, and `network`. Asks you to confirm the deploy environment, then OpenTofu asks before each destroy |
+| `mise provision-deploy-env`                                                                              | Applies `egress`, then `platform`, then each deployable's configuration; then roll out `main`, as below                                                                                                                           |
+| `gh workflow run deploy.yml --ref main`                                                                  | Rolls out `main` to `dev`, the API then the website, such as after `mise provision-deploy-env`                                                                                                                                    |
+| `gh run watch "$(gh run list --workflow deploy.yml --limit 1 --json databaseId --jq '.[0].databaseId')"` | Watches the latest rollout                                                                                                                                                                                                        |
+| `aws sso login --sso-session b2c-starter`                                                                | Signs in; needed before `mise provision-deploy-env` or `mise destroy-deploy-env` once a session expires                                                                                                                           |
+| `aws logs tail /ecs/b2c-starter-dev-api --since 1h`                                                      | A deployable's task output; the website's is `/ecs/b2c-starter-dev-public-website`                                                                                                                                                |
 
 ### Any configuration (`dns` as the example)
 
-`infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform` have these targets. They use the deploy environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
+`infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform` have these targets. They use the deploy environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. Provisioning and destroying ask you to type the deploy environment's name, then OpenTofu asks `yes`. `--no-tui` lets you answer the prompts by typing. In the terminal UI, press Enter, then `i`, first.
 
 ```sh
 mise check-deploy-env
-nx plan infra-dns
-nx apply infra-dns --no-tui
-nx destroy infra-dns --no-tui
+nx preview-infra infra-dns
+nx provision-infra infra-dns --no-tui
+nx destroy-infra infra-dns --no-tui
 ```
 
 Every configuration, with `mise tofu`, which runs only what you name, so run `init` first:
@@ -403,7 +403,7 @@ Most failures trace to an expired AWS session, a missing file in `envs/`, a miss
 | A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                                  |
 | The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                                           |
 | A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`                               |
-| The deploy workflow says there's no service                                   | `mise env-up dev`                                                                          |
+| The deploy workflow says there's no service                                   | `mise provision-deploy-env`                                                                |
 | The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                                    |
 | Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it                        |
 | Browser warns about the Aspire dashboard                                      | `mise repo-wire`                                                                           |

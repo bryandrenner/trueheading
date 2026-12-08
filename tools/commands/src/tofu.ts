@@ -4,15 +4,19 @@
  * variables, along with any `<environment>.tfvars` beside the configuration, for
  * what only that configuration needs.
  *
- * It never approves anything itself. Locally, `apply` and `destroy` show OpenTofu's
- * plan and prompt. In CI, where no one can answer, `-input=false` makes them fail
- * rather than wait.
+ * Locally, `apply` and `destroy` first ask the contributor to confirm the deploy
+ * environment, by typing its name, and then OpenTofu shows its plan, and asks
+ * again before changing anything. In CI, where no one can answer, they change
+ * what the plan shows without asking, as the dev-commands standard's CI variants
+ * of provision-infra and destroy-infra do, and `-input=false` makes a missing
+ * variable fail rather than wait. CI has no decrypted secrets but its own, so a
+ * workstation with CI set fails before it changes anything.
  *
  * Usage, from the repository's root:
  *
- *     nx plan infra-dns
- *     nx apply infra-dns
- *     nx destroy infra-dns
+ *     nx preview-infra infra-dns
+ *     nx provision-infra infra-dns
+ *     nx destroy-infra infra-dns
  *     mise tofu infra/dns output name_servers
  */
 
@@ -29,8 +33,13 @@ import {
   workstationSecretsPath,
 } from './environment-files.ts'
 import { isJsonObject } from './json-schema.ts'
-import { resolveDeployEnvironment } from './deploy-environment.ts'
 import {
+  confirmDeployEnvironment,
+  resolveDeployEnvironment,
+} from './deploy-environment.ts'
+import {
+  type Ask,
+  askOnTerminal,
   CommandFailedError,
   hostTerminal,
   type Terminal,
@@ -43,6 +52,12 @@ Runs OpenTofu on a configuration, such as infra/dns, against the deploy environm
 The first form initializes first. The second runs just what you name.`
 
 const ACTIONS: readonly string[] = ['plan', 'apply', 'destroy']
+
+// What each action that changes the deploy environment does, for its confirmation.
+const CHANGES: Readonly<Record<string, string>> = {
+  apply: 'applies',
+  destroy: 'destroys',
+}
 
 const CONFIGURATION_PATH = /^[a-z][a-z0-9/_-]*$/
 
@@ -71,6 +86,7 @@ export interface TofuHost {
   readonly isContinuousIntegration: boolean
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
+  readonly ask: Ask
   /** Returns the decrypted file's keys and values. */
   decrypt(path: string): Readonly<Record<string, string>>
   /** Leaves the command on the terminal, and returns its exit code. */
@@ -93,11 +109,18 @@ type Invocation =
       readonly args: readonly string[]
     }
 
+/** How a caller, such as environment-up-down.ts, changes what this does. */
+export interface TofuOptions {
+  /** The caller has already had the contributor confirm the deploy environment. */
+  readonly isDeployEnvironmentConfirmed?: boolean
+}
+
 /** Runs OpenTofu, and returns the process's exit code. */
 export function main(
   args: readonly string[],
   loadHost: () => TofuHost = hostOfThisProcess,
   terminal: Terminal = hostTerminal,
+  options: TofuOptions = {},
 ): number {
   if (args[0] === '--help') {
     terminal.out(USAGE)
@@ -111,7 +134,7 @@ export function main(
   }
 
   try {
-    return runTofu(invocation, loadHost(), terminal)
+    return runTofu(invocation, loadHost(), terminal, options)
   } catch (error) {
     if (error instanceof CommandFailedError) {
       terminal.err(error.message)
@@ -141,6 +164,7 @@ function runTofu(
   invocation: Invocation,
   host: TofuHost,
   terminal: Terminal,
+  options: TofuOptions,
 ): number {
   const { configuration } = invocation
   const target = resolveDeployEnvironment(host)
@@ -195,6 +219,21 @@ function runTofu(
     )
   }
 
+  const change = CHANGES[invocation.action]
+  if (
+    change !== undefined &&
+    !host.isContinuousIntegration &&
+    options.isDeployEnvironmentConfirmed !== true &&
+    !confirmDeployEnvironment(
+      target.name,
+      `This ${change} ${configuration}`,
+      host.ask,
+      terminal,
+    )
+  ) {
+    return 1
+  }
+
   terminal.out(`==> ${invocation.action} ${configuration} in ${target.name}`)
   // -reconfigure points this checkout's copy of the configuration at the selected
   // environment's bucket. Without it, OpenTofu refuses to run after a switch, since
@@ -207,12 +246,19 @@ function runTofu(
     return initialized
   }
   return host.run(
-    tofu(
-      invocation.action,
-      ...(host.isContinuousIntegration ? ['-input=false'] : []),
-    ),
+    tofu(invocation.action, ...ciFlags(invocation.action, host)),
     environment,
   )
+}
+
+// In CI, no one can answer a prompt, so a change goes ahead without one.
+function ciFlags(action: string, host: TofuHost): readonly string[] {
+  if (!host.isContinuousIntegration) {
+    return []
+  }
+  return CHANGES[action] === undefined
+    ? ['-input=false']
+    : ['-auto-approve', '-input=false']
 }
 
 // A configuration ignores any of these that it doesn't declare.
@@ -271,6 +317,7 @@ function hostOfThisProcess(): TofuHost {
     isContinuousIntegration: (process.env['CI'] ?? '') !== '',
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
+    ask: askOnTerminal,
     decrypt: decryptWithSops,
     run: (command, environment) => {
       const [file, ...args] = command

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { main, type TofuHost } from './tofu.ts'
+import { main, type TofuHost, type TofuOptions } from './tofu.ts'
 import type { Terminal } from './workstation.ts'
 import { CommandFailedError } from './workstation.ts'
 
@@ -10,6 +10,8 @@ interface HostState {
   exitCodes?: readonly number[]
   cannotStart?: boolean
   cannotDecrypt?: boolean
+  /** What the contributor types when asked, or null if the input ends. */
+  answer?: string | null
 }
 
 interface Run {
@@ -47,9 +49,11 @@ function hostIn(state: HostState = {}): {
   host: TofuHost
   runs: Run[]
   decrypted: string[]
+  questions: string[]
 } {
   const runs: Run[] = []
   const decrypted: string[] = []
+  const questions: string[] = []
   const exitCodes = [...(state.exitCodes ?? [])]
   const host: TofuHost = {
     deployEnv: state.deployEnv,
@@ -72,6 +76,11 @@ function hostIn(state: HostState = {}): {
       }
       return 'exists'
     },
+    ask: (question) => {
+      questions.push(question)
+      const answer = state.answer === undefined ? 'dev' : state.answer
+      return answer ?? undefined
+    },
     decrypt: (path) => {
       decrypted.push(path)
       if (state.cannotDecrypt) {
@@ -87,12 +96,13 @@ function hostIn(state: HostState = {}): {
       return exitCodes.shift() ?? 0
     },
   }
-  return { host, runs, decrypted }
+  return { host, runs, decrypted, questions }
 }
 
 function run(
   args: readonly string[],
   host: TofuHost,
+  options: TofuOptions = {},
 ): { exitCode: number; stdout: string; stderr: string } {
   const out: string[] = []
   const err: string[] = []
@@ -100,7 +110,7 @@ function run(
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, () => host, terminal)
+  const exitCode = main(args, () => host, terminal, options)
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
@@ -130,6 +140,68 @@ describe('an action, on a workstation', () => {
     const commands = runs.map(({ command }) => command)
     expect(commands.join('\n')).not.toContain('-auto-approve')
     expect(commands[1]).not.toContain('-input=false')
+  })
+
+  it.each([
+    ['apply', 'applies'],
+    ['destroy', 'destroys'],
+  ])(
+    'has the contributor confirm the deploy environment before %s',
+    (action, change) => {
+      const { host, questions } = hostIn()
+
+      run([action, 'infra/dns'], host)
+
+      expect(questions).toEqual([
+        `This ${change} infra/dns in the dev deploy environment. Type dev to continue: `,
+      ])
+    },
+  )
+
+  it.each([['yes'], ['staging'], [''], [null]])(
+    'changes nothing when the answer is %j, rather than the name',
+    (answer) => {
+      const { host, runs } = hostIn({ answer })
+
+      const result = run(['apply', 'infra/dns'], host)
+
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr).toContain('nothing changed in dev')
+      expect(runs).toEqual([])
+    },
+  )
+
+  it('accepts the name with space around it', () => {
+    const { host, runs } = hostIn({ answer: ' dev ' })
+
+    expect(run(['apply', 'infra/dns'], host).exitCode).toBe(0)
+    expect(runs).toHaveLength(2)
+  })
+
+  it('asks nothing before a plan, which changes nothing', () => {
+    const { host, questions } = hostIn()
+
+    run(['plan', 'infra/dns'], host)
+
+    expect(questions).toEqual([])
+  })
+
+  it('asks nothing when its caller has had the deploy environment confirmed', () => {
+    const { host, runs, questions } = hostIn()
+
+    run(['destroy', 'infra/dns'], host, { isDeployEnvironmentConfirmed: true })
+
+    expect(questions).toEqual([])
+    expect(runs).toHaveLength(2)
+  })
+
+  it('asks only once it has everything it needs', () => {
+    const { host, questions } = hostIn({
+      missingFiles: ['envs/dev/workstation-secrets.enc.yaml'],
+    })
+
+    expect(run(['apply', 'infra/dns'], host).exitCode).toBe(1)
+    expect(questions).toEqual([])
   })
 
   it('never moves state when it points at another bucket', () => {
@@ -351,10 +423,14 @@ describe('a pass-through', () => {
 })
 
 describe('in CI', () => {
-  it.each(['plan', 'apply', 'destroy'])(
-    'makes %s fail rather than wait for an answer, with only the live config',
-    (action) => {
-      const { host, runs, decrypted } = hostIn({
+  it.each([
+    ['plan', '-input=false'],
+    ['apply', '-auto-approve -input=false'],
+    ['destroy', '-auto-approve -input=false'],
+  ])(
+    'runs %s without asking anything, with only the live config',
+    (action, flags) => {
+      const { host, runs, decrypted, questions } = hostIn({
         isContinuousIntegration: true,
         deployEnv: 'dev',
       })
@@ -362,10 +438,11 @@ describe('in CI', () => {
       run([action, 'infra/dns'], host)
 
       expect(runs[1]?.command).toBe(
-        `tofu -chdir=infra/dns ${action} -var-file=dev.tfvars -input=false`,
+        `tofu -chdir=infra/dns ${action} -var-file=dev.tfvars ${flags}`,
       )
       expect(runs[1]?.environment).toEqual(DEV_SETTINGS)
       expect(decrypted).toEqual([])
+      expect(questions).toEqual([])
     },
   )
 

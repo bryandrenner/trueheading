@@ -10,6 +10,7 @@ import {
   accessSync,
   constants,
   readdirSync,
+  readSync,
   realpathSync,
   statSync,
 } from 'node:fs'
@@ -41,6 +42,12 @@ export interface Terminal {
   out(line: string): void
   err(line: string): void
 }
+
+/**
+ * Asks a question, and returns the line typed in answer, or undefined if the
+ * input ends first.
+ */
+export type Ask = (question: string) => string | undefined
 
 export class CommandFailedError extends Error {
   constructor(command: readonly string[]) {
@@ -111,6 +118,39 @@ export const hostTerminal: Terminal = {
   err: (line) => {
     console.error(line)
   },
+}
+
+/**
+ * Asks on the terminal. The question goes to stderr, so that what a command
+ * prints to stdout stays its own. It reads a byte at a time, synchronously, as
+ * these scripts do everything else, so it stops at the end of the line, leaving
+ * the rest of the input to whatever runs next.
+ */
+export const askOnTerminal: Ask = (question) => {
+  process.stderr.write(question)
+  const byte = Buffer.alloc(1)
+  let line = ''
+  for (;;) {
+    let count: number
+    try {
+      count = readSync(0, byte, 0, 1, null)
+    } catch (error) {
+      // A nonblocking input has nothing yet, so this waits, rather than spins.
+      if ((error as NodeJS.ErrnoException).code === 'EAGAIN') {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
+        continue
+      }
+      throw error
+    }
+    if (count === 0) {
+      return line === '' ? undefined : line
+    }
+    const character = byte.toString('utf8')
+    if (character === '\n') {
+      return line
+    }
+    line += character
+  }
 }
 
 function isExecutableFile(path: string): boolean {

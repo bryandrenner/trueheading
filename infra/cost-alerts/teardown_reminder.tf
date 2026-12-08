@@ -68,7 +68,7 @@ locals {
         Arguments = {
           TopicArn = aws_sns_topic.teardown_reminder.arn
           Subject  = "b2c-starter: ${var.environment} is still up"
-          Message  = "{% 'The ${var.environment} environment is still up, and charged by the hour. NAT gateways: ' & $natGatewayCount & '. Load balancers: ' & $loadBalancerCount & '.\\n\\nIf no one is using it, tear it down with mise env-down ${var.environment}.' %}"
+          Message  = "{% 'The ${var.environment} environment is still up, and charged by the hour. NAT gateways: ' & $natGatewayCount & '. Load balancers: ' & $loadBalancerCount & '.\\n\\nIf no one is using it, tear it down with DEPLOY_ENV=${var.environment} mise destroy-deploy-env.' %}"
         }
         End = true
       }

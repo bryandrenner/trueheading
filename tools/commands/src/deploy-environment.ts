@@ -27,7 +27,7 @@ import {
   readRepositoryFile,
   reportShellAwsProfile,
 } from './environment-files.ts'
-import { hostTerminal, type Terminal } from './workstation.ts'
+import { type Ask, hostTerminal, type Terminal } from './workstation.ts'
 
 /** Where the selection lasts, across shells. Nx also loads this file. */
 export const SELECTION_FILE = '.env'
@@ -85,6 +85,32 @@ export function resolveDeployEnvironment({
   return inFile === undefined
     ? unavailable(SELECT_ENVIRONMENT)
     : selected(inFile, false, known)
+}
+
+/**
+ * Asks the contributor to confirm the deploy environment that a command is about
+ * to change, by typing its name, as the dev-commands standard requires of every
+ * command that changes a deployed instance or its configuration. Commands skip
+ * this in CI, where no one can answer. Returns whether they confirmed it.
+ *
+ * @example
+ *   confirmDeployEnvironment('dev', 'This applies infra/dns', ask, terminal)
+ *   // asks: "This applies infra/dns in the dev deploy environment. Type dev to continue: "
+ */
+export function confirmDeployEnvironment(
+  name: string,
+  change: string,
+  ask: Ask,
+  terminal: Terminal,
+): boolean {
+  const answer = ask(
+    `${change} in the ${name} deploy environment. Type ${name} to continue: `,
+  )
+  if (answer?.trim() === name) {
+    return true
+  }
+  terminal.err(`Cancelled, so nothing changed in ${name}.`)
+  return false
 }
 
 /** What selecting an environment touches, which tests can replace. */

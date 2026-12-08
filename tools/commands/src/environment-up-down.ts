@@ -1,25 +1,39 @@
 /**
- * Brings an environment's disposable, hourly-charged configurations up or down,
- * each in its turn, so that tearing them down while no one's using the environment
- * is one command. The ones before them, such as dns, cost-alerts, network, and
- * database, are left alone, so the database's data survives. OpenTofu still shows
- * each plan, and asks before changing anything. See
- * docs/engineering/how-tos/infrastructure.md.
+ * Brings the selected deploy environment's disposable, hourly-charged
+ * configurations up or down, each in its turn, so that tearing them down while no
+ * one's using the environment is one command. The ones before them, such as dns,
+ * cost-alerts, network, and database, are left alone, so the database's data
+ * survives. It has the contributor confirm the deploy environment once, up front,
+ * and OpenTofu still shows each plan, and asks before changing anything. In CI,
+ * it asks nothing. See docs/engineering/how-tos/infrastructure.md.
  *
  * Usage, from anywhere in the repository:
  *
- *     mise env-down dev
- *     mise env-up dev
+ *     mise destroy-deploy-env
+ *     mise provision-deploy-env
  */
 
 import { main as runCheckDeployEnv } from './check-deploy-env.ts'
+import {
+  confirmDeployEnvironment,
+  type DeployEnvironment,
+  resolveDeployEnvironment,
+} from './deploy-environment.ts'
+import { knownEnvironments, readRepositoryFile } from './environment-files.ts'
 import { main as runTofu } from './tofu.ts'
-import { hostTerminal, type Terminal } from './workstation.ts'
+import {
+  type Ask,
+  askOnTerminal,
+  HostWorkstation,
+  hostTerminal,
+  type Terminal,
+} from './workstation.ts'
 
-const USAGE = `Usage: environment-up-down <up|down> <environment>
+const USAGE = `Usage: environment-up-down <up|down>
 
-Applies or destroys the environment's hourly-charged configurations, each in its
-turn. OpenTofu shows each plan, and asks before changing anything.`
+Applies or destroys the selected deploy environment's hourly-charged
+configurations, each in its turn. OpenTofu shows each plan, and asks before
+changing anything.`
 
 // In the order they're applied, and the reverse of the order they're destroyed.
 // Each deployable's configuration uses the platform's resources, and its rules
@@ -45,16 +59,17 @@ const ROLL_OUT_REMINDER =
 
 type TofuAction = 'apply' | 'destroy'
 
-/** What this runs, which tests can replace. Each returns its exit code. */
+/** What this reads and runs, which tests can replace. Each run returns its exit code. */
 export interface EnvironmentCommands {
+  readonly isContinuousIntegration: boolean
+  readonly ask: Ask
+  deployEnvironment(): DeployEnvironment
   checkDeployEnv(environment: string): number
+  /** Runs OpenTofu, with the deploy environment already confirmed. */
   tofu(action: TofuAction, configuration: string, environment: string): number
 }
 
-interface Invocation {
-  readonly direction: 'up' | 'down'
-  readonly environment: string
-}
+type Direction = 'up' | 'down'
 
 /** Brings the environment up or down, and returns the process's exit code. */
 export function main(
@@ -67,16 +82,35 @@ export function main(
     return 0
   }
 
-  const invocation = parseArguments(args)
-  if (invocation === undefined) {
+  const direction = parseArguments(args)
+  if (direction === undefined) {
     terminal.err(USAGE)
     return 2
   }
 
-  const { direction, environment } = invocation
+  const selected = commands.deployEnvironment()
+  if (selected.status === 'unavailable') {
+    terminal.err(selected.problem)
+    return 1
+  }
+  const environment = selected.name
+
   const checked = commands.checkDeployEnv(environment)
   if (checked !== 0) {
     return checked
+  }
+
+  const change = direction === 'up' ? 'applies' : 'destroys'
+  if (
+    !commands.isContinuousIntegration &&
+    !confirmDeployEnvironment(
+      environment,
+      `This ${change} ${HOURLY_CHARGED_CONFIGURATIONS.join(', ')}`,
+      commands.ask,
+      terminal,
+    )
+  ) {
+    return 1
   }
 
   if (direction === 'down') {
@@ -100,19 +134,11 @@ export function main(
   return applied
 }
 
-function parseArguments(args: readonly string[]): Invocation | undefined {
-  const [direction, environment, ...rest] = args
-  // An empty name would fall through to the selection in .env, which would act
-  // on an environment that the command doesn't name.
-  if (
-    (direction !== 'up' && direction !== 'down') ||
-    environment === undefined ||
-    environment === '' ||
-    rest.length > 0
-  ) {
-    return undefined
-  }
-  return { direction, environment }
+function parseArguments(args: readonly string[]): Direction | undefined {
+  const [direction, ...rest] = args
+  return (direction === 'up' || direction === 'down') && rest.length === 0
+    ? direction
+    : undefined
 }
 
 // Stops at the first failure, since each configuration relies on the ones before
@@ -133,16 +159,30 @@ function runInTurn(
 }
 
 // DEPLOY_ENV is how both commands learn the deploy environment, and it takes
-// priority over the selection in .env, so this acts on the one that's named.
+// priority over the selection in .env. Setting it to the one that was confirmed
+// keeps a selection made in another shell, while this runs, from redirecting it.
 function hostCommands(): EnvironmentCommands {
+  const isContinuousIntegration =
+    new HostWorkstation().isContinuousIntegration()
   return {
+    isContinuousIntegration,
+    ask: askOnTerminal,
+    deployEnvironment: () =>
+      resolveDeployEnvironment({
+        deployEnv: process.env['DEPLOY_ENV'],
+        isContinuousIntegration,
+        knownEnvironments: knownEnvironments(),
+        read: readRepositoryFile,
+      }),
     checkDeployEnv: (environment) => {
       process.env['DEPLOY_ENV'] = environment
       return runCheckDeployEnv(['--quiet'])
     },
     tofu: (action, configuration, environment) => {
       process.env['DEPLOY_ENV'] = environment
-      return runTofu([action, configuration])
+      return runTofu([action, configuration], undefined, undefined, {
+        isDeployEnvironmentConfirmed: true,
+      })
     },
   }
 }

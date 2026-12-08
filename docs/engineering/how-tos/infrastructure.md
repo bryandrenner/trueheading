@@ -99,14 +99,14 @@ Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json
 Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](../../../CONTRIBUTING.md#deploy-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
-nx plan infra-dns
-nx apply infra-dns --no-tui
+nx preview-infra infra-dns
+nx provision-infra infra-dns --no-tui
 ```
 
-Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, `database`, `egress`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform`. `bootstrap` has only `plan` and `apply`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
+First it asks you to confirm the deploy environment, by typing its name. Then review the plan, and answer `yes`. Anything else cancels either. `dns`, `cost-alerts`, `network`, `database`, `egress`, and `platform` each have `preview-infra`, `provision-infra`, and `destroy-infra` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform`. `bootstrap` has only `preview-infra` and `provision-infra`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you, except in CI, where no one can answer, so a change goes ahead without asking.
 
 > [!IMPORTANT]
-> `--no-tui` lets you answer OpenTofu's prompt by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
+> `--no-tui` lets you answer the prompts by typing. Without it, Nx's terminal UI holds your keys, so typing does nothing, and the prompt waits. In the UI, select the task, press Enter to show its output, press `i`, then answer. Press `q` to close the UI afterward.
 
 Each deployable's configuration has no targets yet, so use `mise tofu` for those, or for anything else, such as `output` or `-replace`. It loads the same settings and secrets, and runs only what you name, so run `init` first:
 
@@ -184,7 +184,7 @@ Its status becomes `ISSUED`. Until then, it's `PENDING_VALIDATION`. The configur
 ### 5. Confirm that a second apply changes nothing
 
 ```sh
-nx plan infra-dns
+nx preview-infra infra-dns
 ```
 
 It reports `No changes`.
@@ -215,7 +215,7 @@ TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
 Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration):
 
 ```sh
-nx apply infra-cost-alerts --no-tui
+nx provision-infra infra-cost-alerts --no-tui
 ```
 
 If it asks for `var.alert_emails`, that file is missing `TF_VAR_alert_emails` (see [step 1](#1-add-the-alert-addresses-to-the-environments-obfuscated-file)).
@@ -274,17 +274,17 @@ Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its c
 
 ### 1. Apply the network, then the database
 
-Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `nx apply infra-network --no-tui`.
+Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `nx provision-infra infra-network --no-tui`.
 
-Then apply `database`, with `nx apply infra-database --no-tui`. It looks up the VPC and its subnets by name, so it fails to plan until `network` is applied. Creating the instance usually takes 5 to 15 minutes.
+Then apply `database`, with `nx provision-infra infra-database --no-tui`. It looks up the VPC and its subnets by name, so it fails to plan until `network` is applied. Creating the instance usually takes 5 to 15 minutes.
 
 These two stay up when `dev` is [torn down](#tearing-down), so you apply them only the first time, and again after a change to them lands on `main`.
 
 ### 2. Apply egress, the platform, then each deployable's configuration
 
-Apply `egress`, with `nx apply infra-egress --no-tui`. It looks up the public subnets and the private route table by name, so it fails to plan until `network` is applied. It takes a few minutes, mostly for the NAT gateway.
+Apply `egress`, with `nx provision-infra infra-egress --no-tui`. It looks up the public subnets and the private route table by name, so it fails to plan until `network` is applied. It takes a few minutes, mostly for the NAT gateway.
 
-Apply `platform` the same way, with `nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
+Apply `platform` the same way, with `nx provision-infra infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
 Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database, its security group, and the API role's secret, and the DB migrator looks up the same three, and the identity role's secret. So each fails to plan until what it looks up is applied.
 
@@ -466,7 +466,7 @@ Apply `platform` again, without `-var`, as in [Applying a configuration](#applyi
 
 ## Tearing down
 
-Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `nx destroy <project> --no-tui`, such as `nx destroy infra-platform --no-tui`, or `mise tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
+Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `nx destroy-infra <project> --no-tui`, such as `nx destroy-infra infra-platform --no-tui`, or `mise tofu <configuration> destroy` where there's no target. Each asks you to confirm the deploy environment, then OpenTofu shows what it would destroy, and asks first.
 
 To cut `dev`'s cost while no one's using it, destroy each deployable's configuration, `platform`, and `egress`, and keep the rest: `dns`, so the delegation and the certificate survive, `cost-alerts`, so the reminders do too, and `database`, so its data survives, with the `network` it sits in. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 
@@ -475,17 +475,17 @@ The database goes on costing about $15 a month while `dev` is down, and AWS won'
 > [!CAUTION]
 > Destroying `database` by hand deletes the instance's data and its automated backups, with no final snapshot, so keep nothing there that you can't lose. An environment with real users' data needs the opposite, which [launch readiness](../../upcoming-epics.md#epic-22-launch-readiness) decides.
 
-`mise env-down` does this in one command, destroying each deployable's configuration, then `platform`, then `egress`. OpenTofu still shows each plan, and asks before destroying anything:
+`mise destroy-deploy-env` does this in one command, for the selected deploy environment, destroying each deployable's configuration, then `platform`, then `egress`. It asks you to confirm the deploy environment once, up front, then OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
 mise session-up
-mise env-down dev
+mise destroy-deploy-env
 ```
 
 To bring them back, applying `egress`, then `platform`, then each deployable's configuration, then roll out `main`:
 
 ```sh
-mise env-up dev
+mise provision-deploy-env
 gh workflow run deploy.yml --ref main
 ```
 
@@ -530,8 +530,8 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
 - **A plan of `platform` fails with `reading ACM Certificates: empty result`:** the certificate isn't issued yet. See [step 4 of setting up DNS](#4-wait-for-the-certificate).
 - **A plan of `database` or `egress` fails with `no matching EC2 VPC found`, or can't find a route table:** apply `network` first.
 - **An apply of `egress` fails with `RouteAlreadyExists`:** the private route table still has a route to the internet, such as from before the NAT gateway moved out of `network`. Apply `network` first, which removes it.
-- **`mise env-up` fails, saying it can't find the database's security group:** `database` isn't applied, since `mise env-up` leaves it alone. Apply it, as in [step 1 of standing up the network](#1-apply-the-network-then-the-database), then run `mise env-up` again.
-- **Destroying `network` fails, saying a subnet or the VPC has dependencies:** the database is using them. `mise env-down` leaves both up, so this comes only from destroying `network` by hand. Destroy `database` first, which deletes its data.
+- **`mise provision-deploy-env` fails, saying it can't find the database's security group:** `database` isn't applied, since `mise provision-deploy-env` leaves it alone. Apply it, as in [step 1 of standing up the network](#1-apply-the-network-then-the-database), then run `mise provision-deploy-env` again.
+- **Destroying `network` fails, saying a subnet or the VPC has dependencies:** the database is using them. `mise destroy-deploy-env` leaves both up, so this comes only from destroying `network` by hand. Destroy `database` first, which deletes its data.
 - **A plan of a deployable's configuration fails, saying it can't find the cluster, the load balancer, or a security group:** apply `platform` and `database` first. If they're applied, check that the name in the configuration's `lookups.tf` still matches the platform's. Their tests run against mocks, so a rename in one doesn't fail the other's.
 - **No reminder comes, though `dev` is up:** check that the address confirmed its subscription, in the SNS console, under the `b2c-starter-dev-teardown-reminder` topic. Then check the state machine's latest execution, in the Step Functions console. A schedule that couldn't start it shows in the schedule's `TargetErrorCount` metric, in CloudWatch.
 - **The deploy workflow fails with `AccessDenied`:** the deploy role lacks a permission that the rollout needs. Apply the [bootstrap](bootstrap.md#changing-the-bootstrap-later), which holds the role's permissions, then run the workflow again.

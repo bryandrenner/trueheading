@@ -227,19 +227,20 @@ description = "Checks that a deploy environment is selected, that envs/ defines 
 hide = true
 run = "node tools/commands/src/check-deploy-env.ts"
 
-[tasks.env-up]
-description = "Applies the named environment's hourly-charged configurations, each in its turn. OpenTofu asks before changing anything. Then roll out main."
-usage = 'arg "<name>" help="The environment, named for its folder in envs/"'
-run = 'node tools/commands/src/environment-up-down.ts up "${usage_name?}"'
+# The standard has no command for these. They're named as its commands are, for
+# what they act on, which is the deploy environment's hourly-charged
+# configurations, and none of its others.
+[tasks.provision-deploy-env]
+description = "Applies the deploy environment's hourly-charged configurations, each in its turn, once you confirm the deploy environment. OpenTofu asks before changing anything. Then roll out main."
+run = "node tools/commands/src/environment-up-down.ts up"
 
-[tasks.env-down]
-description = "Destroys the named environment's hourly-charged configurations, each in its turn. OpenTofu asks before changing anything."
-usage = 'arg "<name>" help="The environment, named for its folder in envs/"'
-run = 'node tools/commands/src/environment-up-down.ts down "${usage_name?}"'
+[tasks.destroy-deploy-env]
+description = "Destroys the deploy environment's hourly-charged configurations, each in its turn, once you confirm the deploy environment. OpenTofu asks before changing anything. The database, and the network it sits in, stay."
+run = "node tools/commands/src/environment-up-down.ts down"
 
 # Every argument, --help included, goes to the script unchanged.
 [tasks.tofu]
-description = "Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets: mise tofu <configuration> <command>. To plan or apply one with a target, use Nx."
+description = "Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets: mise tofu <configuration> <command>. To preview or provision one with a target, use Nx."
 raw_args = true
 run = "node tools/commands/src/tofu.ts run"
 

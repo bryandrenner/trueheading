@@ -254,10 +254,10 @@ What each setting is for:
 
 ```sh
 mise session-up
-nx apply infra-bootstrap --no-tui
+nx provision-infra infra-bootstrap --no-tui
 ```
 
-Review the plan, then answer `yes`. It creates the deploy role, and keeps its state in the bucket, as `bootstrap.tfstate`.
+Type the deploy environment's name to confirm it, review the plan, then answer `yes`. It creates the deploy role, and keeps its state in the bucket, as `bootstrap.tfstate`.
 
 Then set the role's ARN as `role-to-assume` in [the deploy workflow](../../../.github/workflows/deploy.yml):
 
@@ -279,8 +279,8 @@ After a change to [infra/bootstrap/](../../../infra/bootstrap) lands on `main`, 
 
 ```sh
 mise session-up
-nx plan infra-bootstrap
-nx apply infra-bootstrap --no-tui
+nx preview-infra infra-bootstrap
+nx provision-infra infra-bootstrap --no-tui
 ```
 
 ## Troubleshooting

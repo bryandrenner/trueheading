@@ -2,11 +2,11 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "infra-bootstrap",
   "targets": {
-    "apply": {
+    "clean": {},
+    "preview-infra": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
-    "clean": {},
-    "plan": {
+    "provision-infra": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
     "tflint": {

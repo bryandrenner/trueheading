@@ -16,10 +16,6 @@
     ]
   },
   "targetDefaults": {
-    "apply": {
-      "command": "node tools/commands/src/tofu.ts apply {projectRoot}",
-      "cache": false
-    },
     "check-syntax": {
       "cache": true
     },
@@ -32,15 +28,19 @@
       "command": "echo \"A shell can't attach a debugger to {projectName} without another tool. In VS Code's Run and Debug view, start the {projectName} configuration.\" >&2; exit 1",
       "cache": false
     },
-    "destroy": {
+    "destroy-infra": {
       "command": "node tools/commands/src/tofu.ts destroy {projectRoot}",
       "cache": false
     },
     "lint": {
       "cache": true
     },
-    "plan": {
+    "preview-infra": {
       "command": "node tools/commands/src/tofu.ts plan {projectRoot}",
+      "cache": false
+    },
+    "provision-infra": {
+      "command": "node tools/commands/src/tofu.ts apply {projectRoot}",
       "cache": false
     },
     "push-image": {

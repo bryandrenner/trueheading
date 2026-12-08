@@ -2,14 +2,14 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "infra-platform",
   "targets": {
-    "apply": {
-      "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
-    },
     "clean": {},
-    "destroy": {
+    "destroy-infra": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
-    "plan": {
+    "preview-infra": {
+      "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
+    },
+    "provision-infra": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
     "tflint": {
