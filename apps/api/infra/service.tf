@@ -194,7 +194,7 @@ resource "aws_ecs_task_definition" "api" {
   ])
 
   # The deploy workflow builds images on x86-64 runners, and refuses to push
-  # any other architecture (see tools/commands/src/push-image.ts).
+  # any other architecture (see tools/commands/src/publish.ts).
   runtime_platform {
     cpu_architecture        = "X86_64"
     operating_system_family = "LINUX"

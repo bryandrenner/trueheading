@@ -1,6 +1,6 @@
 # Images and rollouts
 
-How to build, test, scan, push, and roll out a deployable's image by hand. The deploy workflow does this for each commit on `main`, as [Continuous integration](../../../CONTRIBUTING.md#continuous-integration) describes.
+How to build, test, scan, publish, and deploy a deployable's image by hand. The deploy workflow does this for each commit on `main`, as [Continuous integration](../../../CONTRIBUTING.md#continuous-integration) describes.
 
 ## Build, test, and scan a deployable's image
 
@@ -28,7 +28,7 @@ nx scan-image identity
 
 These are performed as a part of `CI=true mise verify`, and need Podman running.
 
-- `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's, the DB migrator's, the web client's, and the identity host's are published by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight to Podman, with no `Containerfile`. The web client's builds the SPA first, and holds its production build.
+- `package` checks that the workstation is ready and that Podman is running, naming the fix if not, then builds the deployable, then its image, tagged with the full SHA of `HEAD`. Uncommitted changes are included, though the tag doesn't say so. The public website's image is built from its `Containerfile`. The API's, the DB migrator's, the web client's, and the identity host's are built by the .NET SDK, with `dotnet publish -t:PublishContainer`, straight into Podman, with no `Containerfile`. The web client's builds the SPA first, and holds its production build.
 - `image-test` builds the image, runs it in a container, and tests it, such as that it runs as a non-root user. The public website's tests use Vitest, and the API's and the DB migrator's are in [apps/api-image-tests](../../../apps/api-image-tests) and [apps/db-migrator-image-tests](../../../apps/db-migrator-image-tests), which run them against PostgreSQL. The web client's are in [apps/web-client-image-tests](../../../apps/web-client-image-tests), and the identity host's in [apps/identity-image-tests](../../../apps/identity-image-tests), which run it with throwaway certificates. In VS Code, the **public-website: image tests**, **api: image tests**, **db-migrator: image tests**, **web-client: image tests**, and **identity: image tests** configurations build the image, then debug these tests.
 - `scan-image` builds the image, then runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in it. It's defined once, in `targetDefaults` in [nx.json](../../../nx.json).
 
@@ -45,24 +45,26 @@ Each base image is pinned by tag and digest, the public website's in its [Contai
 
 The chiseled image has no ICU, so the DB migrator and the web client's BFF run in invariant globalization mode, set by `InvariantGlobalization` in their project files, locally too. If one needs culture data, such as to format a date for a locale, switch its base image to the `noble-chiseled-extra` variant, and remove `InvariantGlobalization`, as the identity host and the API do: the identity host compares emails after normalizing them to NFC, and the API normalizes what users type, such as display names, which does nothing in invariant mode, so each refuses to start without ICU.
 
-## Push and roll out a deployable
+## Publish and deploy a deployable
 
 ```sh
-nx push-image public-website --environment=dev
-nx roll-out public-website --environment=dev
+nx publish public-website
+nx deploy public-website
 nx smoke-test public-website
 
-nx push-image api --environment=dev
-nx roll-out api --environment=dev
+nx publish api
+nx deploy api
 
-nx migrate-database db-migrator --environment=dev
+nx migrate-database db-migrator
 ```
 
-The deploy workflow runs these, so you needn't, except to troubleshoot it. The first two need Podman running. They use the AWS profile in the environment's `workstation-config.yaml`, whatever `AWS_PROFILE` your shell has, and fail without one. In CI, they use the deploy role.
+The deploy workflow runs these, so you needn't, except to troubleshoot it. Each acts on the selected deploy environment (see [Deploy environment](../../../CONTRIBUTING.md#deploy-environment)), and first checks that you can act on it, as `mise check-deploy-env` does. All but `smoke-test` need Podman running. They use the AWS profile in the environment's `workstation-config.yaml`, whatever `AWS_PROFILE` your shell has, and fail without one. In CI, they use the deploy role.
 
-- `push-image` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
-- `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`, which covers the database. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.
-- `migrate-database` pushes the DB migrator's image, registers a revision of its task definition with only its image changed, runs it as a one-off task, in the private subnets, and waits until it stops. It fails unless the task exits with zero, naming where its output is. It stops a task that's still running after 15 minutes. Running it again for the same commit runs the task again, which applies nothing.
-- `smoke-test` requests the homepage at `DEPLOYED_URL`, such as `DEPLOYED_URL=https://b2cstarter.drenner.tech nx smoke-test public-website`, and checks that it's served. In VS Code, the **public-website: smoke tests** configuration debugs it against `dev`. The API has no smoke test, since nothing outside the VPC can reach it, so its rollout's health check is its only check.
+- `publish` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
+- `deploy` publishes the image, then asks you to confirm the deploy environment by typing its name. Then it registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`, which covers the database. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.
+- `migrate-database` publishes the DB migrator's image, then asks you to confirm the deploy environment. Then it registers a revision of its task definition with only its image changed, runs it as a one-off task, in the private subnets, and waits until it stops. It fails unless the task exits with zero, naming where its output is. It stops a task that's still running after 15 minutes. Running it again for the same commit runs the task again, which applies nothing.
+- `smoke-test` requests the homepage at the deploy environment's base domain, from its `live-config.yaml`, and checks that it's served. To request another URL, set `DEPLOYED_URL`, such as `DEPLOYED_URL=https://b2cstarter.example.com nx smoke-test public-website`. In VS Code, the **public-website: smoke tests** configuration debugs it against `dev`. The API has no smoke test, since nothing outside the VPC can reach it, so its rollout's health check is its only check.
+
+In CI, `deploy` and `migrate-database` don't ask, since no one can answer. Locally, `--no-tui` lets you answer by typing, as in `nx deploy api --no-tui`.
 
 OpenTofu owns each task definition's shape, such as its CPU, memory, ports, and logging, in the deployable's `infra/` folder, such as [apps/public-website/infra](../../../apps/public-website/infra). A change to it reaches the service with the next rollout after that configuration is applied.

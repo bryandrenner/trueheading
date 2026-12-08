@@ -1,15 +1,17 @@
 /**
  * Pushes a deployable's image, as `nx package` built it for HEAD, to the
- * deployable's registry in the environment's account, tagged with HEAD's full SHA.
- * Tags are immutable, so if the registry already has the tag, it pushes nothing.
- * The `push-image` Nx target runs it, after testing and scanning the image. See
- * docs/engineering/how-tos/images-and-rollouts.md.
+ * deployable's registry in the deploy environment's account, tagged with HEAD's
+ * full SHA. Tags are immutable, so if the registry already has the tag, it pushes
+ * nothing. The `publish` Nx target runs it, after testing and scanning the image.
+ * See docs/engineering/how-tos/images-and-rollouts.md.
  *
- * deploy-runner.ts says which AWS credentials this uses.
+ * It changes nothing that runs in the deploy environment, so it doesn't ask to
+ * confirm the environment. deploy-runner.ts says which environment and AWS
+ * credentials this uses.
  *
  * Usage, from anywhere in the repository:
  *
- *     nx push-image public-website --environment=dev
+ *     nx publish public-website
  */
 
 import { spawnSync } from 'node:child_process'
@@ -33,9 +35,10 @@ import {
   type Terminal,
 } from './workstation.ts'
 
-const USAGE = `Usage: push-image <deployable> <environment>
+const USAGE = `Usage: publish <deployable>
 
-Pushes HEAD's image of the deployable to its registry in the environment's account.`
+Pushes HEAD's image of the deployable to its registry in the deploy environment's
+account.`
 
 // The services run on x86-64 (see each deployable's infra/ folder), which CI's
 // runners build for. An image built on an Arm workstation would never start.
@@ -63,6 +66,7 @@ export function main(
   return runDeployCommand(
     {
       usage: USAGE,
+      change: () => undefined,
       run: ({ deployable }, awsProfile) =>
         pushImage(deployable, hostAs(awsProfile), terminal),
     },
@@ -218,7 +222,7 @@ function push(
 // file. Podman reads this before logging in, and rejects an empty file as invalid
 // JSON, so it starts as an empty object.
 function withThrowawayAuthFile(use: (authFile: string) => void): void {
-  const folder = mkdtempSync(join(tmpdir(), 'push-image-'))
+  const folder = mkdtempSync(join(tmpdir(), 'publish-'))
   // Without a handler, a signal ends Node at once, leaving the token on disk. With
   // one, spawnSync returns once Podman stops, so `finally` still runs.
   const waitForPodman = (): void => undefined

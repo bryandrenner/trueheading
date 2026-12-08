@@ -28,6 +28,14 @@
       "command": "echo \"A shell can't attach a debugger to {projectName} without another tool. In VS Code's Run and Debug view, start the {projectName} configuration.\" >&2; exit 1",
       "cache": false
     },
+    "deploy": {
+      "command": "node tools/commands/src/deploy.ts {projectName}",
+      "dependsOn": [
+        "publish",
+        { "projects": ["commands"], "target": "check-deploy-env" }
+      ],
+      "cache": false
+    },
     "destroy-infra": {
       "command": "node tools/commands/src/tofu.ts destroy {projectRoot}",
       "cache": false
@@ -43,14 +51,13 @@
       "command": "node tools/commands/src/tofu.ts apply {projectRoot}",
       "cache": false
     },
-    "push-image": {
-      "command": "node tools/commands/src/push-image.ts {projectName} {args.environment}",
-      "dependsOn": ["image-test", "scan-image"],
-      "cache": false
-    },
-    "roll-out": {
-      "command": "node tools/commands/src/roll-out.ts {projectName} {args.environment}",
-      "dependsOn": [{ "target": "push-image", "params": "forward" }],
+    "publish": {
+      "command": "node tools/commands/src/publish.ts {projectName}",
+      "dependsOn": [
+        "image-test",
+        "scan-image",
+        { "projects": ["commands"], "target": "check-deploy-env" }
+      ],
       "cache": false
     },
     "scan-image": {
@@ -91,6 +98,7 @@
         "libs/*-smtp-tests/**"
       ],
       "options": {
+        "publish": false,
         "restore": {
           "dependsOn": ["^restore"],
           "configurations": {
@@ -131,6 +139,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/app-host-tests/**"],
       "options": {
+        "publish": false,
         "restore": {
           "dependsOn": ["^restore"],
           "configurations": {
@@ -161,6 +170,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/*-database-tests/**"],
       "options": {
+        "publish": false,
         "restore": {
           "dependsOn": ["^restore"],
           "configurations": {
@@ -191,6 +201,7 @@
       "plugin": "@nx/dotnet",
       "include": ["libs/*-smtp-tests/**"],
       "options": {
+        "publish": false,
         "restore": {
           "dependsOn": ["^restore"],
           "configurations": {
@@ -221,6 +232,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/*-image-tests/**"],
       "options": {
+        "publish": false,
         "restore": {
           "dependsOn": ["^restore"],
           "configurations": {

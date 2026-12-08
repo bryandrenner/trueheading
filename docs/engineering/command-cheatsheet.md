@@ -130,33 +130,33 @@ Every build of the API regenerates `apps/api/openapi/api_public.json` and `api_i
 
 ### Images and scans
 
-| Command                                                                     | What it does                                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `nx package public-website`                                                 | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included                |
-| `nx run-many -t image-test`                                                 | Builds, runs, and tests every deployable's image; needs Podman running                           |
-| `nx image-test public-website`                                              | Builds, runs, and tests the image with Vitest                                                    |
-| `nx scan-image public-website`                                              | Builds the image and scans its packages with OSV-Scanner                                         |
-| `nx package web-client`                                                     | Builds the SPA, then the web client's image, which isn't rolled out yet                          |
-| `nx image-test web-client`                                                  | Builds, runs, and tests the web client's image                                                   |
-| `nx scan-image web-client`                                                  | Builds the web client's image and scans its packages                                             |
-| `nx package identity`                                                       | Publishes the identity host's image, which isn't rolled out yet                                  |
-| `nx image-test identity`                                                    | Builds, runs, and tests the identity host's image                                                |
-| `nx scan-image identity`                                                    | Builds the identity host's image and scans its packages                                          |
-| `nx push-image public-website --environment=dev`                            | Builds, tests, scans, and pushes the image to `dev`'s ECR registry                               |
-| `nx roll-out public-website --environment=dev`                              | Pushes the image, rolls it out to `dev`, and waits until it's stable                             |
-| `DEPLOYED_URL=https://b2cstarter.drenner.tech nx smoke-test public-website` | Checks that the deployed homepage is served                                                      |
-| `nx package api`                                                            | Publishes the API's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA             |
-| `nx image-test api`                                                         | Builds, runs, and tests the API's image                                                          |
-| `nx scan-image api`                                                         | Builds the API's image and scans its packages with OSV-Scanner                                   |
-| `nx push-image api --environment=dev`                                       | Builds, tests, scans, and pushes the API's image to `dev`'s ECR registry                         |
-| `nx roll-out api --environment=dev`                                         | Pushes the API's image, rolls it out to `dev`, and waits until `/health` passes                  |
-| `nx package db-migrator`                                                    | Publishes the DB migrator's image to Podman with the .NET SDK, tagged with `HEAD`'s full SHA     |
-| `nx image-test db-migrator`                                                 | Builds the DB migrator's image, and tests it against PostgreSQL                                  |
-| `nx migrate-database db-migrator --environment=dev`                         | Pushes the DB migrator's image, runs it as a one-off task in `dev`, and fails unless it succeeds |
-| `nx scan-secrets workspace`                                                 | gitleaks over every commit (not uncommitted changes)                                             |
-| `nx scan-dependencies workspace`                                            | OSV-Scanner over every tracked lockfile                                                          |
-| `podman images --filter reference='b2c-starter-*'` **(likely)**             | Lists built images                                                                               |
-| `podman image prune` **(likely)**                                           | Frees disk from old untagged images                                                              |
+| Command                                                         | What it does                                                                                                                                 |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nx package public-website`                                     | Builds the image, tagged with `HEAD`'s full SHA; uncommitted changes are included                                                            |
+| `nx run-many -t image-test`                                     | Builds, runs, and tests every deployable's image; needs Podman running                                                                       |
+| `nx image-test public-website`                                  | Builds, runs, and tests the image with Vitest                                                                                                |
+| `nx scan-image public-website`                                  | Builds the image and scans its packages with OSV-Scanner                                                                                     |
+| `nx package web-client`                                         | Builds the SPA, then the web client's image, which isn't rolled out yet                                                                      |
+| `nx image-test web-client`                                      | Builds, runs, and tests the web client's image                                                                                               |
+| `nx scan-image web-client`                                      | Builds the web client's image and scans its packages                                                                                         |
+| `nx package identity`                                           | Builds the identity host's image with the .NET SDK, which isn't deployed yet                                                                 |
+| `nx image-test identity`                                        | Builds, runs, and tests the identity host's image                                                                                            |
+| `nx scan-image identity`                                        | Builds the identity host's image and scans its packages                                                                                      |
+| `nx publish public-website`                                     | Builds, tests, scans, and pushes the image to the deploy environment's ECR registry                                                          |
+| `nx deploy public-website`                                      | Publishes the image, asks you to confirm the deploy environment, rolls it out there, and waits until it's stable                             |
+| `nx smoke-test public-website`                                  | Checks that the deploy environment serves the homepage, at its base domain, or at `DEPLOYED_URL` if that's set                               |
+| `nx package api`                                                | Builds the API's image in Podman with the .NET SDK, tagged with `HEAD`'s full SHA                                                            |
+| `nx image-test api`                                             | Builds, runs, and tests the API's image                                                                                                      |
+| `nx scan-image api`                                             | Builds the API's image and scans its packages with OSV-Scanner                                                                               |
+| `nx publish api`                                                | Builds, tests, scans, and pushes the API's image to the deploy environment's ECR registry                                                    |
+| `nx deploy api`                                                 | Publishes the API's image, asks you to confirm the deploy environment, rolls it out there, and waits until `/health` passes                  |
+| `nx package db-migrator`                                        | Builds the DB migrator's image in Podman with the .NET SDK, tagged with `HEAD`'s full SHA                                                    |
+| `nx image-test db-migrator`                                     | Builds the DB migrator's image, and tests it against PostgreSQL                                                                              |
+| `nx migrate-database db-migrator`                               | Publishes the DB migrator's image, asks you to confirm the deploy environment, runs it as a one-off task there, and fails unless it succeeds |
+| `nx scan-secrets workspace`                                     | gitleaks over every commit (not uncommitted changes)                                                                                         |
+| `nx scan-dependencies workspace`                                | OSV-Scanner over every tracked lockfile                                                                                                      |
+| `podman images --filter reference='b2c-starter-*'` **(likely)** | Lists built images                                                                                                                           |
+| `podman image prune` **(likely)**                               | Frees disk from old untagged images                                                                                                          |
 
 ### Database
 

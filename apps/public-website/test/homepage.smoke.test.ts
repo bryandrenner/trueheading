@@ -7,7 +7,7 @@ describe('deployed homepage', () => {
   it('is served', async () => {
     if (!deployedUrl) {
       throw new Error(
-        'Set DEPLOYED_URL to the deployed public website, such as https://b2cstarter.drenner.tech.',
+        "Set DEPLOYED_URL to the deployed public website, such as https://b2cstarter.drenner.tech. Or run: nx smoke-test public-website, which sets it to the deploy environment's.",
       )
     }
 

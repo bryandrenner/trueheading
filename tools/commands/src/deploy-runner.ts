@@ -1,6 +1,11 @@
 /**
- * What the deploy scripts share: their arguments, their exit codes, the AWS
- * credentials that they act with, and how they run the AWS CLI.
+ * What the deploy scripts share: their arguments, the deploy environment that they
+ * act on, their exit codes, the AWS credentials that they act with, and how they
+ * run the AWS CLI.
+ *
+ * They act on the selected deploy environment (see deploy-environment.ts). One
+ * that changes what runs there asks the contributor to confirm it first, except in
+ * CI, where no one can answer.
  *
  * On a workstation, they use the AWS profile in the environment's
  * workstation-config.yaml, and fail without one, rather than falling back on
@@ -10,23 +15,33 @@
 
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process'
 import {
+  confirmDeployEnvironment,
+  type DeployEnvironmentInputs,
+  resolveDeployEnvironment,
+} from './deploy-environment.ts'
+import {
+  knownEnvironments,
   loadWorkstationConfig,
-  type ReadFile,
   readRepositoryFile,
 } from './environment-files.ts'
-import { CommandFailedError, type Terminal } from './workstation.ts'
+import {
+  type Ask,
+  askOnTerminal,
+  CommandFailedError,
+  type Terminal,
+} from './workstation.ts'
 
 /** The prefix of what the configurations name, such as each registry. */
 export const PROJECT = 'b2c-starter'
 
 const DEPLOYABLE_NAME = /^[a-z][a-z0-9-]*$/
 
-const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
-
-/** What decides the AWS credentials, which tests can replace. */
-export interface DeployInputs {
-  readonly isContinuousIntegration: boolean
-  readonly read: ReadFile
+/**
+ * What decides the deploy environment and the AWS credentials, and asks to
+ * confirm the environment, which tests can replace.
+ */
+export interface DeployInputs extends DeployEnvironmentInputs {
+  readonly ask: Ask
 }
 
 /** What a deploy script acts on. */
@@ -38,6 +53,12 @@ export interface DeployTarget {
 /** What makes one deploy script different from another. */
 export interface DeployCommand {
   readonly usage: string
+  /**
+   * Says what it's about to change in the deploy environment, such as "This rolls
+   * out api", for the contributor to confirm. Undefined if it changes nothing that
+   * runs there, so there's nothing to confirm.
+   */
+  change(deployable: string): string | undefined
   /** Returns the exit code. Without a profile, it uses the process's credentials. */
   run(target: DeployTarget, awsProfile: string | undefined): number
 }
@@ -54,12 +75,8 @@ export function runDeployCommand(
     return 0
   }
 
-  const [deployable, environment, ...rest] = args
-  if (
-    deployable === undefined ||
-    environment === undefined ||
-    rest.length > 0
-  ) {
+  const [deployable, ...rest] = args
+  if (deployable === undefined || rest.length > 0) {
     terminal.err(command.usage)
     return 2
   }
@@ -69,21 +86,29 @@ export function runDeployCommand(
     )
     return 2
   }
-  // Also catches the target's placeholder, which Nx leaves as it is when the
-  // command has no --environment.
-  if (!ENVIRONMENT_NAME.test(environment)) {
-    terminal.err(
-      "The environment's name must be lowercase letters and digits, starting with a letter, such as dev.",
-    )
-    return 2
-  }
 
   const inputs = loadInputs()
+  const selection = resolveDeployEnvironment(inputs)
+  if (selection.status === 'unavailable') {
+    terminal.err(selection.problem)
+    return 1
+  }
+  const environment = selection.name
+
   const config = inputs.isContinuousIntegration
     ? undefined
     : loadWorkstationConfig(environment, inputs.read)
   if (config?.status === 'unavailable') {
     terminal.err(config.problem)
+    return 1
+  }
+
+  const change = command.change(deployable)
+  if (
+    change !== undefined &&
+    !inputs.isContinuousIntegration &&
+    !confirmDeployEnvironment(environment, change, inputs.ask, terminal)
+  ) {
     return 1
   }
 
@@ -100,8 +125,11 @@ export function runDeployCommand(
 
 export function hostDeployInputs(): DeployInputs {
   return {
+    deployEnv: process.env['DEPLOY_ENV'],
     isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
+    ask: askOnTerminal,
   }
 }
 

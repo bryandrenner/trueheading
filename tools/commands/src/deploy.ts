@@ -1,7 +1,7 @@
 /**
- * Rolls out HEAD's image of a deployable to its service in an environment, and
- * waits until the service is stable. The `roll-out` Nx target runs it, after
- * pushing the image. See docs/engineering/how-tos/images-and-rollouts.md.
+ * Rolls out HEAD's image of a deployable to its service in the deploy environment,
+ * and waits until the service is stable. The `deploy` Nx target runs it, after
+ * publishing the image. See docs/engineering/how-tos/images-and-rollouts.md.
  *
  * OpenTofu owns each task definition's shape (see the deployable's infra/ folder,
  * such as apps/public-website/infra). A rollout registers a copy of the family's
@@ -12,11 +12,12 @@
  * If the rollout's tasks keep failing, ECS rolls the service back to the last
  * version that completed, which keeps serving, and this fails.
  *
- * deploy-runner.ts says which AWS credentials this uses.
+ * Except in CI, it asks the contributor to confirm the deploy environment first.
+ * deploy-runner.ts says which environment and AWS credentials this uses.
  *
  * Usage, from anywhere in the repository:
  *
- *     nx roll-out public-website --environment=dev
+ *     nx deploy public-website
  */
 
 import { isDeepStrictEqual } from 'node:util'
@@ -44,10 +45,10 @@ import {
   type Terminal,
 } from './workstation.ts'
 
-const USAGE = `Usage: roll-out <deployable> <environment>
+const USAGE = `Usage: deploy <deployable>
 
-Rolls out HEAD's image of the deployable to its service in the environment, and
-waits until the service is stable.`
+Rolls out HEAD's image of the deployable to its service in the deploy
+environment, and waits until the service is stable.`
 
 const TIMEOUT_SECONDS = 900
 
@@ -83,6 +84,7 @@ export function main(
   return runDeployCommand(
     {
       usage: USAGE,
+      change: (deployable) => `This rolls out ${deployable}`,
       run: (target, awsProfile) =>
         rollOut(rolloutOf(target), hostAs(awsProfile), terminal),
     },

@@ -11,8 +11,11 @@
       ]
     },
     "migrate-database": {
-      "command": "node tools/commands/src/migrate-database.ts {projectName} {args.environment}",
-      "dependsOn": [{ "target": "push-image", "params": "forward" }],
+      "command": "node tools/commands/src/migrate-database.ts {projectName}",
+      "dependsOn": [
+        "publish",
+        { "projects": ["commands"], "target": "check-deploy-env" }
+      ],
       "cache": false
     },
     "package": {
@@ -24,7 +27,7 @@
       ],
       "cache": false
     },
-    "push-image": {},
+    "publish": {},
     "scan-image": {
       "dependsOn": [
         "package",

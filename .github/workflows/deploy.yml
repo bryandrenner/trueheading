@@ -36,6 +36,9 @@ jobs:
       contents: read
       # Signs in to AWS through GitHub's OIDC provider.
       id-token: write
+    # The deploy environment that every command acts on. The role below is its own.
+    env:
+      DEPLOY_ENV: dev
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,7 +47,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      # Publishes the .NET images, and builds Nx's project graph.
+      # Installs what building the images, and Nx's project graph, need.
       - name: Set up
         uses: ./.github/actions/setup
 
@@ -58,26 +61,25 @@ jobs:
           role-to-assume: arn:aws:iam::227855172567:role/b2c-starter-dev-deploy
           aws-region: us-east-1
 
-      # Before anything rolls out, so that new code never runs against an old
-      # schema. It builds, tests, scans, and pushes the DB migrator's image, runs it
-      # as a one-off task, and fails if the task does, which ends this job. So a
+      # Before anything is deployed, so that new code never runs against an old
+      # schema. It builds, tests, scans, and publishes the DB migrator's image, runs
+      # it as a one-off task, and fails if the task does, which ends this job. So a
       # failed migration leaves the previous versions serving.
       - name: Migrate the database
-        run: nx migrate-database db-migrator --environment=dev
+        run: nx migrate-database db-migrator
 
-      # Each builds, tests, scans, and pushes the image, then rolls it out,
+      # Each builds, tests, scans, and publishes the image, then rolls it out,
       # and waits until the service is stable.
       #
       # The API has no smoke test, since it's reachable only from inside the
       # VPC. Its rollout completes only once its tasks pass the internal load
       # balancer's health check, on `/health`.
-      - name: Roll out the API
-        run: nx roll-out api --environment=dev
+      - name: Deploy the API
+        run: nx deploy api
 
-      - name: Roll out the public website
-        run: nx roll-out public-website --environment=dev
+      - name: Deploy the public website
+        run: nx deploy public-website
 
+      # At the deploy environment's base domain.
       - name: Smoke-test the public website
         run: nx smoke-test public-website
-        env:
-          DEPLOYED_URL: https://b2cstarter.drenner.tech

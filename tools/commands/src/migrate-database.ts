@@ -1,8 +1,8 @@
 /**
- * Runs HEAD's image of the DB migrator as a one-off task in an environment, waits
- * until it stops, and fails unless it exited with zero. The `migrate-database` Nx
- * target runs it, after pushing the image, and the deploy workflow runs that before
- * rolling out anything else. So a failed migration leaves the previous versions
+ * Runs HEAD's image of the DB migrator as a one-off task in the deploy
+ * environment, waits until it stops, and fails unless it exited with zero. The
+ * `migrate-database` Nx target runs it, after publishing the image, and the deploy
+ * workflow runs that before deploying anything else. So a failed migration leaves the previous versions
  * serving. See docs/engineering/how-tos/images-and-rollouts.md.
  *
  * OpenTofu owns the task definition's shape (see apps/db-migrator/infra). This
@@ -10,11 +10,12 @@
  * unless that revision already has it. Running it again for the same commit runs the
  * task again, which applies nothing.
  *
- * deploy-runner.ts says which AWS credentials this uses.
+ * Except in CI, it asks the contributor to confirm the deploy environment first.
+ * deploy-runner.ts says which environment and AWS credentials this uses.
  *
  * Usage, from anywhere in the repository:
  *
- *     nx migrate-database db-migrator --environment=dev
+ *     nx migrate-database db-migrator
  */
 
 import { isDeepStrictEqual } from 'node:util'
@@ -43,10 +44,10 @@ import {
   type Terminal,
 } from './workstation.ts'
 
-const USAGE = `Usage: migrate-database <deployable> <environment>
+const USAGE = `Usage: migrate-database <deployable>
 
-Runs HEAD's image of the DB migrator as a one-off task in the environment, and
-fails unless it succeeds.`
+Runs HEAD's image of the DB migrator as a one-off task in the deploy
+environment, and fails unless it succeeds.`
 
 const TIMEOUT_SECONDS = 900
 
@@ -78,6 +79,7 @@ export function main(
   return runDeployCommand(
     {
       usage: USAGE,
+      change: () => 'This migrates the database',
       run: (target, awsProfile) =>
         migrate(oneOffTaskOf(target), hostAs(awsProfile), terminal),
     },

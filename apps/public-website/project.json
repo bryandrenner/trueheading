@@ -29,6 +29,7 @@
       ],
       "continuous": true
     },
+    "deploy": {},
     "image-test": {
       "command": "vitest run --project image",
       "options": { "cwd": "{projectRoot}" },
@@ -47,8 +48,7 @@
       ],
       "cache": false
     },
-    "push-image": {},
-    "roll-out": {},
+    "publish": {},
     "scan-image": {
       "dependsOn": [
         "package",
@@ -56,8 +56,7 @@
       ]
     },
     "smoke-test": {
-      "command": "vitest run --project smoke",
-      "options": { "cwd": "{projectRoot}" },
+      "command": "node tools/commands/src/smoke-test.ts {projectRoot}",
       "cache": false
     },
     "start": {

@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DeployInputs } from './deploy-runner.ts'
-import { main } from './roll-out.ts'
+import { main } from './deploy.ts'
 import { type DeployHost, hostOfThisProcess } from './task-definitions.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
@@ -116,13 +116,16 @@ function hostIn(state: HostState = {}): {
 }
 
 const ON_A_WORKSTATION: DeployInputs = {
+  deployEnv: 'dev',
   isContinuousIntegration: false,
+  knownEnvironments: ['dev', 'staging'],
   read: () => 'awsProfile: acme-dev\n',
+  ask: () => 'dev',
 }
 
 function run(
   host: DeployHost,
-  args: readonly string[] = ['api', 'dev'],
+  args: readonly string[] = ['api'],
   inputs: DeployInputs = ON_A_WORKSTATION,
 ): {
   exitCode: number
@@ -566,13 +569,10 @@ describe('what stops a rollout before it changes anything', () => {
 describe('main', () => {
   it.each([
     [[]],
-    [['api']],
-    [['api', 'dev', 'extra']],
-    [['Not-A-Name', 'dev']],
-    [['api; rm -rf x', 'dev']],
-    [['api', 'DEV']],
-    [['api', '{args.environment}']],
-    [['api', '']],
+    [['api', 'dev']],
+    [['Not-A-Name']],
+    [['api; rm -rf x']],
+    [['']],
   ])('refuses %j, calling nothing', (args: string[]) => {
     const { host, calls } = hostIn()
 
@@ -591,8 +591,113 @@ describe('main', () => {
   })
 })
 
+describe('the deploy environment', () => {
+  it('is the one that DEPLOY_ENV selects', () => {
+    const { host, calls } = hostIn()
+
+    run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: 'staging',
+      ask: () => 'staging',
+    })
+
+    expect(callTo(calls, 'describe-services')).toContain('b2c-starter-staging')
+  })
+
+  it('is the one that .env selects, without DEPLOY_ENV', () => {
+    const { host, calls } = hostIn()
+
+    run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: undefined,
+      read: (path) =>
+        path === '.env' ? 'DEPLOY_ENV=staging\n' : 'awsProfile: acme-staging\n',
+      ask: () => 'staging',
+    })
+
+    expect(callTo(calls, 'describe-services')).toContain('b2c-starter-staging')
+  })
+
+  it('stops the rollout, reaching no AWS, if none is selected', () => {
+    const { host, calls } = hostIn()
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: undefined,
+      read: () => undefined,
+    })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('No deploy environment is selected.')
+    expect(result.awsProfiles).toEqual([])
+    expect(calls).toEqual([])
+  })
+
+  it('stops the rollout if envs/ has no such environment', () => {
+    const { host, calls } = hostIn()
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: 'nosuchenv',
+    })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain("There's no envs/nosuchenv folder.")
+    expect(calls).toEqual([])
+  })
+
+  it('is confirmed first, naming what the rollout changes', () => {
+    const { host } = hostIn()
+    const questions: string[] = []
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      ask: (question) => {
+        questions.push(question)
+        return 'dev\n'
+      },
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(questions).toEqual([
+      'This rolls out api in the dev deploy environment. Type dev to continue: ',
+    ])
+  })
+
+  it.each([['yes'], ['DEV'], [''], [undefined]])(
+    'cancels the rollout, reaching no AWS, on the answer %j',
+    (answer) => {
+      const { host, calls } = hostIn()
+
+      const result = run(host, ['api'], {
+        ...ON_A_WORKSTATION,
+        ask: () => answer,
+      })
+
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr).toBe('Cancelled, so nothing changed in dev.')
+      expect(result.awsProfiles).toEqual([])
+      expect(calls).toEqual([])
+    },
+  )
+
+  it('isn’t confirmed in CI, where no one can answer', () => {
+    const { host } = hostIn()
+    const ask = vi.fn(() => undefined)
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      isContinuousIntegration: true,
+      ask,
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(ask).not.toHaveBeenCalled()
+  })
+})
+
 describe('the AWS credentials', () => {
-  it('are the workstation’s profile for the environment it names', () => {
+  it('are the workstation’s profile for the deploy environment', () => {
     const { host } = hostIn()
     const read = vi.fn((path: string) =>
       path === 'envs/staging/workstation-config.yaml'
@@ -600,9 +705,11 @@ describe('the AWS credentials', () => {
         : undefined,
     )
 
-    const result = run(host, ['api', 'staging'], {
-      isContinuousIntegration: false,
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: 'staging',
       read,
+      ask: () => 'staging',
     })
 
     expect(result.awsProfiles).toEqual(['acme-staging'])
@@ -616,8 +723,8 @@ describe('the AWS credentials', () => {
     (_, contents, expected) => {
       const { host, calls } = hostIn()
 
-      const result = run(host, ['api', 'dev'], {
-        isContinuousIntegration: false,
+      const result = run(host, ['api'], {
+        ...ON_A_WORKSTATION,
         read: () => contents,
       })
 
@@ -632,7 +739,8 @@ describe('the AWS credentials', () => {
   it('are the process’s in CI, which needs no workstation config', () => {
     const { host } = hostIn()
 
-    const result = run(host, ['api', 'dev'], {
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
       isContinuousIntegration: true,
       read: () => undefined,
     })
@@ -644,7 +752,7 @@ describe('the AWS credentials', () => {
 
 // The stand-in comes first on the PATH, so that this reaches no AWS account.
 function withStandInAws<T>(script: string, use: (path: string) => T): T {
-  const folder = mkdtempSync(join(tmpdir(), 'roll-out-'))
+  const folder = mkdtempSync(join(tmpdir(), 'deploy-'))
   try {
     const aws = join(folder, 'aws')
     writeFileSync(aws, `#!/bin/sh\n${script}\n`)
@@ -686,7 +794,7 @@ describe('the AWS CLI, on this host', () => {
 })
 
 describe('the script', () => {
-  const SCRIPT = fileURLToPath(new URL('./roll-out.ts', import.meta.url))
+  const SCRIPT = fileURLToPath(new URL('./deploy.ts', import.meta.url))
 
   // CI's rules, since the workstation config is git-ignored, so may not exist.
   function runWithStandInAws(script: string): {
@@ -694,23 +802,28 @@ describe('the script', () => {
     stderr: string
   } {
     return withStandInAws(script, (path) =>
-      spawnSync(process.execPath, [SCRIPT, 'api', 'dev'], {
+      spawnSync(process.execPath, [SCRIPT, 'api'], {
         encoding: 'utf8',
-        env: { ...process.env, CI: 'true', PATH: path },
+        env: { ...process.env, CI: 'true', DEPLOY_ENV: 'dev', PATH: path },
       }),
     )
   }
 
-  it('reaches the real workstation config for the environment it names', () => {
+  it('looks for the deploy environment in the real envs/ folder', () => {
     const result = withStandInAws('exit 255', (path) =>
-      spawnSync(process.execPath, [SCRIPT, 'api', 'nosuchenv'], {
+      spawnSync(process.execPath, [SCRIPT, 'api'], {
         encoding: 'utf8',
-        env: { ...process.env, CI: '', PATH: path },
+        env: {
+          ...process.env,
+          CI: 'true',
+          DEPLOY_ENV: 'nosuchenv',
+          PATH: path,
+        },
       }),
     )
 
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('envs/nosuchenv/workstation-config.yaml')
+    expect(result.stderr).toContain("There's no envs/nosuchenv folder.")
   })
 
   it('names the subcommand that failed, and leaves the CLI’s own message', () => {

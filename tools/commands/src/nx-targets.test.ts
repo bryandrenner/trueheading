@@ -29,9 +29,10 @@ interface Target {
 interface NxJson {
   targetDefaults: {
     clean: { command: string }
-    'push-image': { command: string }
-    'roll-out': { command: string; dependsOn: unknown[] }
+    deploy: Target
+    publish: Target
   }
+  plugins: { plugin: string; options?: Record<string, unknown> }[]
 }
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -508,53 +509,76 @@ describe('the link check', () => {
 })
 
 describe('the deploy targets', () => {
-  // Until sign-up goes live, its image is built, tested, and scanned, but not rolled out.
-  it.each(['push-image', 'roll-out'])(
-    'the web client has no %s yet',
-    (name) => {
-      expect(Object.keys(PROJECTS.get('web-client') ?? {})).not.toContain(name)
-    },
+  const DEPLOY_WORKFLOW = readFileSync(
+    join(REPOSITORY_ROOT, '.github/workflows/deploy.yml'),
+    'utf8',
   )
 
-  it.each(['push-image', 'roll-out'] as const)(
-    '%s acts on the environment it is given',
-    (name) => {
-      expect(NX_JSON.targetDefaults[name].command).toContain(
-        '{projectName} {args.environment}',
-      )
-    },
-  )
-
-  // Otherwise a rollout could push with one environment's credentials, and roll
-  // out to another.
-  it('roll-out gives push-image its environment', () => {
-    expect(NX_JSON.targetDefaults['roll-out'].dependsOn).toEqual([
-      { target: 'push-image', params: 'forward' },
-    ])
+  // Until sign-up goes live, its image is built, tested, and scanned, but not deployed.
+  it.each(['publish', 'deploy'])('the web client has no %s yet', (name) => {
+    expect(Object.keys(PROJECTS.get('web-client') ?? {})).not.toContain(name)
   })
 
-  it('migrate-database gives push-image its environment', () => {
-    const migrate = target('db-migrator', 'migrate-database')
-
-    expect(migrate.command).toContain('{projectName} {args.environment}')
-    expect(migrate.dependsOn).toEqual([
-      { target: 'push-image', params: 'forward' },
-    ])
+  // Rather than an environment that each command names, which could differ from
+  // one command to the next.
+  it.each([
+    ['publish', NX_JSON.targetDefaults.publish],
+    ['deploy', NX_JSON.targetDefaults.deploy],
+    ['migrate-database', target('db-migrator', 'migrate-database')],
+  ])('%s acts on the selected deploy environment', (name, found) => {
+    expect(found.command).toBe(
+      `node tools/commands/src/${name}.ts {projectName}`,
+    )
   })
 
-  // So that a failed migration stops the rollout, and new code never runs against
-  // an old schema.
-  it('migrates the database before the workflow rolls out anything', () => {
-    const workflow = readFileSync(
-      join(REPOSITORY_ROOT, '.github/workflows/deploy.yml'),
-      'utf8',
+  it.each([
+    ['publish', NX_JSON.targetDefaults.publish],
+    ['deploy', NX_JSON.targetDefaults.deploy],
+    ['migrate-database', target('db-migrator', 'migrate-database')],
+  ])('%s checks the deploy environment first', (_, found) => {
+    expect(found.dependsOn).toContainEqual(check('check-deploy-env'))
+  })
+
+  it.each([
+    ['deploy', NX_JSON.targetDefaults.deploy],
+    ['migrate-database', target('db-migrator', 'migrate-database')],
+  ])('%s publishes the image first', (_, found) => {
+    expect(found.dependsOn).toContain('publish')
+  })
+
+  // Otherwise the plugin infers a `publish` target that runs `dotnet publish`,
+  // which would take the place of the one that pushes each image.
+  it('leaves @nx/dotnet to infer no publish target', () => {
+    const dotnet = NX_JSON.plugins.filter(
+      (entry) => entry.plugin === '@nx/dotnet',
     )
 
-    const migrating = workflow.indexOf('nx migrate-database db-migrator')
-    const rollingOut = workflow.indexOf('nx roll-out')
+    expect(dotnet).not.toHaveLength(0)
+    for (const entry of dotnet) {
+      expect(entry.options?.['publish']).toBe(false)
+    }
+  })
+
+  it('smoke-tests the selected deploy environment', () => {
+    expect(target('public-website', 'smoke-test').command).toBe(
+      'node tools/commands/src/smoke-test.ts {projectRoot}',
+    )
+  })
+
+  // The role that the workflow signs in as is dev's, so nothing else could work.
+  it('deploys to dev, which the workflow selects', () => {
+    expect(DEPLOY_WORKFLOW).toMatch(/^ {6}DEPLOY_ENV: dev$/m)
+    expect(DEPLOY_WORKFLOW).toContain('role/b2c-starter-dev-deploy')
+  })
+
+  // So that a failed migration stops the deployment, and new code never runs
+  // against an old schema.
+  it('migrates the database before the workflow deploys anything', () => {
+    const migrating = DEPLOY_WORKFLOW.indexOf('nx migrate-database db-migrator')
+    const deploying = DEPLOY_WORKFLOW.indexOf('nx deploy')
 
     expect(migrating).toBeGreaterThan(-1)
-    expect(rollingOut).toBeGreaterThan(migrating)
+    expect(deploying).toBeGreaterThan(migrating)
   })
 })
 

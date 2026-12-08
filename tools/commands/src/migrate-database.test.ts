@@ -101,13 +101,17 @@ function hostIn(state: HostState = {}): {
 }
 
 const ON_A_WORKSTATION: DeployInputs = {
+  deployEnv: 'dev',
   isContinuousIntegration: false,
+  knownEnvironments: ['dev'],
   read: () => 'awsProfile: acme-dev\n',
+  ask: () => 'dev',
 }
 
 function run(
   host: DeployHost,
-  args: readonly string[] = ['db-migrator', 'dev'],
+  args: readonly string[] = ['db-migrator'],
+  inputs: DeployInputs = ON_A_WORKSTATION,
 ): { exitCode: number; stdout: string; stderr: string } {
   const out: string[] = []
   const err: string[] = []
@@ -117,7 +121,7 @@ function run(
   }
   const exitCode = main(
     args,
-    () => ON_A_WORKSTATION,
+    () => inputs,
     () => host,
     terminal,
   )
@@ -407,18 +411,15 @@ describe('what stops it before anything runs', () => {
 })
 
 describe('main', () => {
-  it.each([
-    [[]],
-    [['db-migrator']],
-    [['db-migrator', 'dev', 'extra']],
-    [['Not-A-Name', 'dev']],
-    [['db-migrator', '{args.environment}']],
-  ])('refuses %j, calling nothing', (args: string[]) => {
-    const { host, calls } = hostIn()
+  it.each([[[]], [['db-migrator', 'dev']], [['Not-A-Name']]])(
+    'refuses %j, calling nothing',
+    (args: string[]) => {
+      const { host, calls } = hostIn()
 
-    expect(run(host, args).exitCode).toBe(2)
-    expect(calls).toEqual([])
-  })
+      expect(run(host, args).exitCode).toBe(2)
+      expect(calls).toEqual([])
+    },
+  )
 
   it('prints its usage with --help', () => {
     const { host, calls } = hostIn()
@@ -427,6 +428,40 @@ describe('main', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Usage:')
+    expect(calls).toEqual([])
+  })
+})
+
+// deploy.test.ts covers how the deploy scripts find and confirm the environment.
+describe('the deploy environment', () => {
+  it('is confirmed first, naming what the run changes', () => {
+    const { host } = hostIn()
+    const questions: string[] = []
+
+    const result = run(host, ['db-migrator'], {
+      ...ON_A_WORKSTATION,
+      ask: (question) => {
+        questions.push(question)
+        return 'dev'
+      },
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(questions).toEqual([
+      'This migrates the database in the dev deploy environment. Type dev to continue: ',
+    ])
+  })
+
+  it('cancels the run, calling nothing, unless it’s confirmed', () => {
+    const { host, calls } = hostIn()
+
+    const result = run(host, ['db-migrator'], {
+      ...ON_A_WORKSTATION,
+      ask: () => 'no',
+    })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toBe('Cancelled, so nothing changed in dev.')
     expect(calls).toEqual([])
   })
 })

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DeployInputs } from './deploy-runner.ts'
-import { hostOfThisProcess, main, type PushImageHost } from './push-image.ts'
+import { hostOfThisProcess, main, type PushImageHost } from './publish.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
 const COMMIT = 'abc123'
@@ -29,8 +29,13 @@ interface HostState {
 }
 
 const ON_A_WORKSTATION: DeployInputs = {
+  deployEnv: 'dev',
   isContinuousIntegration: false,
+  knownEnvironments: ['dev', 'staging'],
   read: () => 'awsProfile: acme-dev\n',
+  ask: () => {
+    throw new Error('Publishing asked to confirm the deploy environment.')
+  },
 }
 
 function hostIn(state: HostState = {}): {
@@ -74,7 +79,7 @@ function hostIn(state: HostState = {}): {
 
 function run(
   host: PushImageHost,
-  args: readonly string[] = ['api', 'dev'],
+  args: readonly string[] = ['api'],
   inputs: DeployInputs = ON_A_WORKSTATION,
 ): {
   exitCode: number
@@ -184,12 +189,39 @@ describe('what stops a push', () => {
   )
 })
 
-describe('the AWS credentials', () => {
-  it('are the workstation’s profile for the environment it names', () => {
+// deploy.test.ts covers how the deploy scripts find and confirm the environment.
+describe('the deploy environment', () => {
+  // Since publishing changes nothing that runs there. ON_A_WORKSTATION fails
+  // any test that asks.
+  it('isn’t confirmed', () => {
     const { host } = hostIn()
 
-    const result = run(host, ['api', 'staging'], {
-      isContinuousIntegration: false,
+    expect(run(host).exitCode).toBe(0)
+  })
+
+  it('stops the push, reaching nothing, if none is selected', () => {
+    const { host, calls } = hostIn()
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: undefined,
+      read: () => undefined,
+    })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('No deploy environment is selected.')
+    expect(result.awsProfiles).toEqual([])
+    expect(calls).toEqual([])
+  })
+})
+
+describe('the AWS credentials', () => {
+  it('are the workstation’s profile for the deploy environment', () => {
+    const { host } = hostIn()
+
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
+      deployEnv: 'staging',
       read: (path) =>
         path === 'envs/staging/workstation-config.yaml'
           ? 'awsProfile: acme-staging\n'
@@ -202,8 +234,8 @@ describe('the AWS credentials', () => {
   it('stop the push, reaching nothing, without a workstation config', () => {
     const { host, calls } = hostIn()
 
-    const result = run(host, ['api', 'dev'], {
-      isContinuousIntegration: false,
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
       read: () => undefined,
     })
 
@@ -216,7 +248,8 @@ describe('the AWS credentials', () => {
   it('are the process’s in CI, which needs no workstation config', () => {
     const { host } = hostIn()
 
-    const result = run(host, ['api', 'dev'], {
+    const result = run(host, ['api'], {
+      ...ON_A_WORKSTATION,
       isContinuousIntegration: true,
       read: () => undefined,
     })
@@ -229,13 +262,10 @@ describe('the AWS credentials', () => {
 describe('main', () => {
   it.each([
     [[]],
-    [['api']],
-    [['api', 'dev', 'extra']],
-    [['Not-A-Name', 'dev']],
-    [['api; rm -rf x', 'dev']],
-    [['api', 'DEV']],
-    [['api', '{args.environment}']],
-    [['api', '']],
+    [['api', 'dev']],
+    [['Not-A-Name']],
+    [['api; rm -rf x']],
+    [['']],
   ])('refuses %j, doing nothing', (args: string[]) => {
     const { host, calls } = hostIn()
 
@@ -284,7 +314,7 @@ esac
     result: T
     temporaryFiles: string[]
   } {
-    const folder = mkdtempSync(join(tmpdir(), 'push-image-test-'))
+    const folder = mkdtempSync(join(tmpdir(), 'publish-test-'))
     const temporary = join(folder, 'tmp')
     const logPath = join(folder, 'log')
     try {

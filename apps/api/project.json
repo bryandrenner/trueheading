@@ -15,6 +15,7 @@
       ]
     },
     "debug": {},
+    "deploy": {},
     "image-test": {
       "executor": "nx:noop",
       "dependsOn": [{ "projects": ["api-image-tests"], "target": "image-test" }]
@@ -28,8 +29,7 @@
       ],
       "cache": false
     },
-    "push-image": {},
-    "roll-out": {},
+    "publish": {},
     "scan-image": {
       "dependsOn": [
         "package",
