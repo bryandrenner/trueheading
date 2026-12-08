@@ -66,7 +66,7 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
       return intl.formatMessage({
         id: 'errors.emailChangeExpired',
         defaultMessage:
-          'This code has expired, been used, or been replaced by a newer email. Ask for a new email.',
+          'This link or code has expired, been used, or been replaced by a newer email. Ask for a new email.',
       })
     case 'emailTaken':
       return intl.formatMessage({

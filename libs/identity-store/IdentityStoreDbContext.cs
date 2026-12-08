@@ -102,7 +102,8 @@ public sealed class IdentityStoreDbContext(DbContextOptions<IdentityStoreDbConte
                 .HasForeignKey(change => change.IdentityId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // How a browser entering a code finds its change.
+            // How a link, or a browser entering a code, finds its change.
+            pendingEmailChange.HasIndex(change => change.LinkTokenHash).IsUnique();
             pendingEmailChange.HasIndex(change => change.BrowserBindingHash).IsUnique();
 
             // For superseding an identity's earlier requests.

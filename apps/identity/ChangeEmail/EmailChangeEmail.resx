@@ -18,13 +18,20 @@
   <data name="Heading" xml:space="preserve">
     <value>Change your email</value>
   </data>
+  <data name="LinkIntro" xml:space="preserve">
+    <value>To change your B2C Starter email to this address, open this link, in any browser, and confirm:</value>
+  </data>
+  <data name="LinkText" xml:space="preserve">
+    <value>Change my email</value>
+  </data>
   <data name="CodeIntro" xml:space="preserve">
-    <value>To change your B2C Starter email to this address, enter this code in the browser where you asked to change it:</value>
+    <value>Or enter this code in the browser where you asked to change it:</value>
   </data>
   <data name="Expiry" xml:space="preserve">
-    <value>The code works once, for {0} minutes.</value>
+    <value>The link and the code work once, for {0} minutes.</value>
+    <comment>{0} is how many minutes they work for, such as 15.</comment>
   </data>
   <data name="NotYou" xml:space="preserve">
-    <value>If you didn't ask to change your email, you can ignore this email. Nothing changes unless the code is entered.</value>
+    <value>If you didn't ask to change your email, you can ignore this email. Nothing changes unless the link is confirmed or the code is entered.</value>
   </data>
 </root>

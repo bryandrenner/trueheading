@@ -18,6 +18,10 @@ const CURRENT_EMAIL = 'ada@example.test'
 const CURRENT = '/api/email-change/current'
 const REQUEST = '/api/email-change/email'
 const CODE = '/api/email-change/code'
+const STATUS = '/api/email-change/status'
+
+// How often the code step checks whether the link was opened instead.
+const POLL_INTERVAL_MS = 3000
 
 function signedInAs(email: string) {
   return () => Response.json({ email })
@@ -25,6 +29,7 @@ function signedInAs(email: string) {
 
 describe('the change-email page', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -63,9 +68,9 @@ describe('the change-email page', () => {
     })
     await expect.element(heading).toHaveFocus()
     await expect
-      .element(screen.getByText(/We sent a code to/))
+      .element(screen.getByText(/We sent a link and a code to/))
       .toHaveTextContent(
-        'We sent a code to new@example.test. Enter it here to change your email.',
+        'We sent a link and a code to new@example.test. Open the link, or enter the code here, to change your email.',
       )
     expect(calls.at(-1)).toEqual({
       path: REQUEST,
@@ -172,7 +177,7 @@ describe('the change-email page', () => {
     [
       'emailChangeExpired',
       400,
-      'This code has expired, been used, or been replaced by a newer email. Ask for a new email.',
+      'This link or code has expired, been used, or been replaced by a newer email. Ask for a new email.',
     ],
     [
       'tooManyWrongCodes',
@@ -198,6 +203,102 @@ describe('the change-email page', () => {
       expect(leavePage).not.toHaveBeenCalled()
     },
   )
+
+  // The link, opened in another browser, changed the email, and this tab goes on.
+  it('goes where it was asked to return to, once a check sees the email changed', async () => {
+    let status: Response = Response.json({ status: 'pending' })
+    const calls = stubSignInApi({
+      [CURRENT]: signedInAs(CURRENT_EMAIL),
+      [REQUEST]: noContent,
+      [STATUS]: () => status,
+    })
+    const { leavePage, screen } = await renderRoute(CHANGE_EMAIL_PATH)
+    // Before the code step schedules its first check.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await continueWith(screen, 'new@example.test')
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    status = Response.json({ status: 'changed', returnUrl: RETURN_URL })
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+    await vi.waitFor(() => {
+      expect(leavePage).toHaveBeenCalledWith(RETURN_URL)
+    })
+    expect(calls.filter((call) => call.path === STATUS)).toEqual([
+      { path: STATUS, body: {} },
+      { path: STATUS, body: {} },
+    ])
+  })
+
+  // The link, opened in another tab of this browser, went on to the client's request.
+  it('says the email changed, once a check sees another tab went on', async () => {
+    stubSignInApi({
+      [CURRENT]: signedInAs(CURRENT_EMAIL),
+      [REQUEST]: noContent,
+      [STATUS]: () =>
+        Response.json({
+          status: 'continuedElsewhere',
+          email: 'new@example.test',
+        }),
+    })
+    const { leavePage, screen } = await renderRoute(CHANGE_EMAIL_PATH)
+    // Before the code step schedules its first check.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await continueWith(screen, 'new@example.test')
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+    const heading = screen.getByRole('heading', {
+      name: 'Your email has changed',
+    })
+    await expect.element(heading).toHaveFocus()
+    await expect
+      .element(screen.getByText(/Your email is now/))
+      .toHaveTextContent(
+        'Your email is now new@example.test. You can close this tab.',
+      )
+    expect(leavePage).not.toHaveBeenCalled()
+    // Axe schedules its own work.
+    vi.useRealTimers()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('says so, once a check sees the link proved an address another account has', async () => {
+    stubSignInApi({
+      [CURRENT]: signedInAs(CURRENT_EMAIL),
+      [REQUEST]: noContent,
+      [STATUS]: () => problem(409, 'emailTaken'),
+    })
+    const { screen } = await renderRoute(CHANGE_EMAIL_PATH)
+    // Before the code step schedules its first check.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await continueWith(screen, 'new@example.test')
+
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'Another account has that email, so yours is unchanged. Use a different email.',
+      )
+  })
+
+  it('stops checking once it stops asking for the code', async () => {
+    const calls = stubSignInApi({
+      [CURRENT]: signedInAs(CURRENT_EMAIL),
+      [REQUEST]: noContent,
+      [STATUS]: () => Response.json({ status: 'pending' }),
+    })
+    const { screen } = await renderRoute(CHANGE_EMAIL_PATH)
+    // Before the code step schedules its first check.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await continueWith(screen, 'new@example.test')
+
+    await screen.getByRole('button', { name: 'Use a different email' }).click()
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 2)
+
+    expect(calls.filter((call) => call.path === STATUS)).toEqual([])
+  })
 
   it('sends a new email to the same address when asked', async () => {
     const calls = stubSignInApi({

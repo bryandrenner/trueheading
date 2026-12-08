@@ -1,12 +1,15 @@
 @*
     The email that answers a request to change an identity's email, sent to the new
-    address, with a code that changes it only in the browser that asked.
+    address, with a link that changes it in whichever browser opens it, once its owner
+    confirms, and a code that changes it only in the browser that asked.
 *@
 @inherits EmailTemplate<EmailChangeEmail.Content>
 @inject IStringLocalizer<EmailChangeEmail> Copy
 
 <EmailLayout Template="this">
     <h1>@Copy["Heading"]</h1>
+    <p>@Copy["LinkIntro"]</p>
+    <p><a href="@Model.Link">@Copy["LinkText"]</a></p>
     <p>@Copy["CodeIntro"]</p>
     <p style="font-size: 1.5em; font-weight: bold; letter-spacing: 0.25em;">@Model.Code</p>
     <p>@Copy["Expiry", Model.ExpiresInMinutes]</p>
@@ -14,15 +17,19 @@
 </EmailLayout>
 
 @code {
+    /// <param name="Link">Changes the email in whichever browser opens it, once its owner confirms.</param>
     /// <param name="Code">Changes the email only in the browser that asked for it.</param>
-    /// <param name="ExpiresInMinutes">How long the code works.</param>
-    public sealed record Content(string Code, int ExpiresInMinutes);
+    /// <param name="ExpiresInMinutes">How long the link and the code work.</param>
+    public sealed record Content(Uri Link, string Code, int ExpiresInMinutes);
 
     public override string Subject => Copy["Subject"];
 
     public override string PlainText =>
         $"""
         {Copy["Heading"]}
+
+        {Copy["LinkIntro"]}
+        {Copy["LinkText"]}: {Model.Link}
 
         {Copy["CodeIntro"]}
         {Model.Code}

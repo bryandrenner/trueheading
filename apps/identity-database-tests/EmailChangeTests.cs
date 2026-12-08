@@ -69,17 +69,21 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     }
 
     [Fact]
-    public async Task Request_EmailsASixDigitCode_ToTheNewAddress()
+    public async Task Request_EmailsALinkToTheChangeEmailUi_AndASixDigitCode_ToTheNewAddress()
     {
         using var browser = await SignedInAsync("emailed-old@example.test");
 
         using var response = await RequestAsync(browser, "emailed-new@example.test");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Matches(
-            "^[0-9]{6}$",
-            identity.Emails.LatestEmailChangeCodeTo("emailed-new@example.test")
+        var email = identity.Emails.LatestEmailChangeEmailTo("emailed-new@example.test");
+        Assert.StartsWith(
+            $"{IdentityDatabaseFixture.PublicUrl}/change-email/link#",
+            email.Link.ToString(),
+            StringComparison.Ordinal
         );
+        Assert.Matches("^[0-9]{6}$", email.Code);
+        Assert.Equal(15, email.ExpiresInMinutes);
         // Only the sign-in email.
         Assert.Equal(1, identity.Emails.CountTo("emailed-old@example.test"));
     }

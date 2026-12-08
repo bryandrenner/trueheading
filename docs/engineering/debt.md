@@ -33,6 +33,19 @@ The per-address limit counts the address's emails, then adds one, without a lock
 - **Effect:** a burst of simultaneous requests can send an address a few more emails than its limit, each with a working code. Five wrong codes a sign-in, or an email change, still bound guessing.
 - **Fix, if it matters:** take a PostgreSQL advisory lock on the normalized address for the request's transaction, and back the per-IP limiter with Valkey, as the [technical spec](technical-spec.md#back-end) foresees.
 
+## A mistyped address's owner can take an account with the email change's link
+
+The email change's link changes the email in any browser, once its owner confirms, as the [epic decided](../upcoming-epics.md#decisions). A user who mistypes their new address sends the link to whoever has that address, who can confirm it, and then sign in as the user. The code, which works only in the browser that asked, can't be used that way.
+
+- **Effect:** a typo, rather than an attack, is needed, and the link's page names only the new address, but the user loses their account until support restores it. Telling the old address, with [story 52](../upcoming-stories.md#story-52-tell-the-old-address-of-an-email-change), lets them notice.
+- **Fix:** with [account security](../upcoming-epics.md#epic-11-account-security), ask for MFA, or for the old address's proof, before the link changes the email, or add the undo link to the old address's email.
+
+## A pending email change's link token hash is nullable
+
+`pending_email_changes.link_token_hash` was added as nullable, so that the identity host's previous version, which doesn't set it, could still ask for changes during a rollout. Every change asked for since has one, and a link finds only those, so a change without one works only by its code.
+
+- **Fix:** once every running version sets it, add a migration that deletes the rows without one, which have long expired, and makes the column `NOT NULL`, and make `PendingEmailChange.LinkTokenHash` required.
+
 ## The web client's data protection keys aren't shared
 
 The web client's BFF keeps each session's tokens in a cookie that data protection encrypts, with keys that stay where ASP.NET Core keeps them by default: in the user's profile, on the machine the process runs on, which no other instance shares, and which a new container doesn't keep.

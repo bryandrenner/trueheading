@@ -39,24 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The email
 
-#### Story 51: Change the email with a link
-
-As a user, I want to prove my new email by opening the link in the email, so that I needn't copy a code.
-
-Depends on [story 50](#story-50-change-the-email-with-a-code).
-
-Acceptance:
-
-- The change email has a link too. Its page asks the user to confirm the change to the new address before making it, so that an email scanner can't use the link up.
-- Confirming, in the browser that asked, changes the email, and goes back to account settings, as the code does.
-- Confirming, in another browser, makes the change there, and says so. The tab that asked goes back to account settings once it sees the change made.
-- A link that's been used, has expired, or has been superseded says so.
-
-Notes:
-
-- Its page follows [sign-in-link-page.tsx](../apps/identity-spa/src/pages/sign-in-link-page.tsx), with the token in the URL's fragment.
-- Nothing polls today. The tab that asked can check the change's status every few seconds, through the cookie that binds the browser.
-
 #### Story 52: Tell the old address of an email change
 
 As a user, I want my old address told when my email changes, so that I notice a change that I didn't make.
@@ -133,6 +115,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+### Story 51: Change the email with a link
+
+The email change email has a link too, to the identity SPA's `/change-email/link`, with its token in the fragment, as signing in's is. Its page names the new address, and changes the email once its owner confirms. In the browser that asked, still signed in as the identity, it goes back to the client's request. In another, it only changes the email, and says so, signing no one in. While it waits for the code, the change-email page checks `/api/email-change/status` every 3 seconds, through the browser binding cookie, which now lasts its lifetime. `pending_email_changes.continued_at` lets only one tab go on to the client's request, since a second would fail the BFF's callback: the first check to see the email changed goes on, and the rest say that it changed. Using the change and changing the email now commit together, for the code too, so that a check never sees one without the other.
 
 ### Story 50: Change the email with a code
 

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using B2cStarter.Identity.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -7,9 +8,11 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace B2cStarter.Identity.ChangeEmail;
 
 /// <summary>
-/// What the change-email page calls to change the signed-in identity's email: reading
-/// the current one, asking for an email with a code at the new one, then bringing the
-/// code back. Each needs the identity host's own sign-in, with Identity's cookie.
+/// What the change-email pages call to change the signed-in identity's email: reading
+/// the current one, asking for an email with a link and a code at the new one, then
+/// bringing either back, and checking what's become of the change. Reading, asking, and
+/// the code need the identity host's own sign-in, with Identity's cookie. The link works
+/// in any browser, and the status in the browser that asked, by their secrets.
 /// </summary>
 /// <remarks>
 /// A client asks for the change in an authorization request, which
@@ -25,9 +28,14 @@ internal static partial class EmailChangeEndpoints
     public const string CurrentEmailPath = "/api/email-change/current";
     public const string RequestPath = "/api/email-change/email";
     public const string CodePath = "/api/email-change/code";
+    public const string LinkPath = "/api/email-change/link";
+    public const string LinkEmailPath = "/api/email-change/link/email";
+    public const string StatusPath = "/api/email-change/status";
 
     /// <summary>
-    /// Holds the random value that binds a code to the browser that asked for it.
+    /// Holds the random value that binds a code, and the change's status, to the browser
+    /// that asked for it. It's kept for its lifetime, even once the email changes, so that
+    /// each of the browser's tabs can learn what became of the change.
     /// </summary>
     public const string BrowserBindingCookie = "email_change_browser";
 
@@ -66,6 +74,12 @@ internal static partial class EmailChangeEndpoints
         app.MapGet(CurrentEmailPath, CurrentEmailAsync);
         app.MapPost(RequestPath, RequestEmailAsync).RequireRateLimiting(PerIpPolicy);
         app.MapPost(CodePath, RedeemCodeAsync);
+        app.MapPost(LinkPath, RedeemLinkAsync);
+        app.MapPost(StatusPath, CheckStatusAsync);
+
+        // A POST, though it changes nothing, so that the token travels in a body, rather
+        // than in a URL that logs and traces would record.
+        app.MapPost(LinkEmailPath, NewEmailForLinkAsync);
 
         return app;
     }
@@ -178,11 +192,8 @@ internal static partial class EmailChangeEndpoints
             );
         }
 
-        // Missing in a browser that didn't ask for this code, and once its lifetime is up.
-        if (
-            !context.Request.Cookies.TryGetValue(BrowserBindingCookie, out var browserBinding)
-            || string.IsNullOrEmpty(browserBinding)
-        )
+        var browserBinding = BrowserBinding(context);
+        if (browserBinding is null)
         {
             return ExpiredProblem();
         }
@@ -190,21 +201,11 @@ internal static partial class EmailChangeEndpoints
         switch (await change.RedeemCodeAsync(identity, browserBinding, code, cancellationToken))
         {
             case EmailChangeProofResult.Changed changed:
-                // The change renewed the identity's security stamp, which this browser's
-                // cookie must carry, or its next validation would sign it out.
-                await signIns.RefreshSignInAsync(changed.Identity);
-                DeleteBrowserBinding(context);
-                return TypedResults.Ok(
-                    new Changed(changed.ReturnUrl ?? EmailSignInEndpoints.SignedInPath)
-                );
+                await KeepSignedInAsync(signIns, changed.Identity);
+                return TypedResults.Ok(new Changed(ReturnUrlOrSignedInPage(changed.ReturnUrl)));
 
             case EmailChangeProofResult.Taken:
-                DeleteBrowserBinding(context);
-                return EmailSignInEndpoints.Problem(
-                    StatusCodes.Status409Conflict,
-                    Codes.Taken,
-                    "Another account has that email, so yours is unchanged. Enter a different one."
-                );
+                return TakenProblem();
 
             case EmailChangeProofResult.WrongCode wrongCode:
                 return EmailSignInEndpoints.Problem(
@@ -231,6 +232,145 @@ internal static partial class EmailChangeEndpoints
         }
     }
 
+    private static async Task<
+        Results<Ok<LinkRedeemed>, ValidationProblem, ProblemHttpResult>
+    > RedeemLinkAsync(
+        LinkRequest request,
+        EmailChange change,
+        UserManager<IdentityUser<Guid>> identities,
+        SignInManager<IdentityUser<Guid>> signIns,
+        HttpContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        if (string.IsNullOrEmpty(request.Token))
+        {
+            return MissingTokenProblem();
+        }
+
+        var signedIn = await SignedInIdentityAsync(context, identities);
+        switch (
+            await change.RedeemLinkAsync(
+                request.Token,
+                BrowserBinding(context),
+                signedIn,
+                cancellationToken
+            )
+        )
+        {
+            case EmailChangeProofResult.Changed changed:
+                if (signedIn?.Id == changed.Identity.Id)
+                {
+                    await KeepSignedInAsync(signIns, changed.Identity);
+                }
+
+                return TypedResults.Ok(
+                    new LinkRedeemed(
+                        changed.Identity.Email!,
+                        changed.ContinuesHere ? ReturnUrlOrSignedInPage(changed.ReturnUrl) : null
+                    )
+                );
+
+            case EmailChangeProofResult.Taken:
+                return TakenProblem();
+
+            case EmailChangeProofResult.Expired:
+                return ExpiredProblem();
+
+            default:
+                throw new InvalidOperationException(
+                    "An email change link ended in a way it can't."
+                );
+        }
+    }
+
+    private static async Task<
+        Results<Ok<LinkEmail>, ValidationProblem, ProblemHttpResult>
+    > NewEmailForLinkAsync(
+        LinkRequest request,
+        EmailChange change,
+        CancellationToken cancellationToken
+    )
+    {
+        if (string.IsNullOrEmpty(request.Token))
+        {
+            return MissingTokenProblem();
+        }
+
+        var email = await change.NewEmailForLinkAsync(request.Token, cancellationToken);
+
+        return email is null ? ExpiredProblem() : TypedResults.Ok(new LinkEmail(email));
+    }
+
+    // Takes an empty JSON body, so that another site can't make a browser call it, since
+    // going on to the client's request is decided here.
+    private static async Task<Results<Ok<Status>, ProblemHttpResult>> CheckStatusAsync(
+        StatusRequest request,
+        EmailChange change,
+        UserManager<IdentityUser<Guid>> identities,
+        SignInManager<IdentityUser<Guid>> signIns,
+        HttpContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var browserBinding = BrowserBinding(context);
+        if (browserBinding is null)
+        {
+            return ExpiredProblem();
+        }
+
+        var signedIn = await SignedInIdentityAsync(context, identities);
+        switch (await change.CheckAsync(browserBinding, signedIn, cancellationToken))
+        {
+            case EmailChangeStatus.Pending:
+                return TypedResults.Ok(new Status(Status.Pending));
+
+            case EmailChangeStatus.Changed changed:
+                if (signedIn is not null)
+                {
+                    await KeepSignedInAsync(signIns, changed.Identity);
+                }
+
+                return TypedResults.Ok(
+                    new Status(
+                        Status.Changed,
+                        ReturnUrl: ReturnUrlOrSignedInPage(changed.ReturnUrl)
+                    )
+                );
+
+            case EmailChangeStatus.ContinuedElsewhere continued:
+                return TypedResults.Ok(
+                    new Status(Status.ContinuedElsewhere, Email: continued.Email)
+                );
+
+            case EmailChangeStatus.Taken:
+                return TakenProblem();
+
+            case EmailChangeStatus.Expired:
+                return ExpiredProblem();
+
+            default:
+                throw new InvalidOperationException("An email change's status is one it can't be.");
+        }
+    }
+
+    // Missing in a browser that didn't ask for the change, and once its lifetime is up.
+    private static string? BrowserBinding(HttpContext context) =>
+        context.Request.Cookies.TryGetValue(BrowserBindingCookie, out var browserBinding)
+        && !string.IsNullOrEmpty(browserBinding)
+            ? browserBinding
+            : null;
+
+    // The change renewed the identity's security stamp, which this browser's cookie must
+    // carry, or its next validation would sign it out.
+    private static Task KeepSignedInAsync(
+        SignInManager<IdentityUser<Guid>> signIns,
+        IdentityUser<Guid> identity
+    ) => signIns.RefreshSignInAsync(identity);
+
+    private static string ReturnUrlOrSignedInPage(string? returnUrl) =>
+        returnUrl ?? EmailSignInEndpoints.SignedInPath;
+
     // The identity signed in to the identity host, which, unlike the OIDC endpoints, these
     // don't send to sign in, since the page can't follow a redirect from a script.
     private static async Task<IdentityUser<Guid>?> SignedInIdentityAsync(
@@ -254,11 +394,20 @@ internal static partial class EmailChangeEndpoints
         EmailSignInEndpoints.Problem(
             StatusCodes.Status400BadRequest,
             Codes.Expired,
-            "This code has expired, been used, or been replaced by a newer email. Ask for a new email."
+            "This link or code has expired, been used, or been replaced by a newer email. Ask for a new email."
         );
 
-    private static void DeleteBrowserBinding(HttpContext context) =>
-        context.Response.Cookies.Delete(BrowserBindingCookie, BrowserBindingOptions(context));
+    private static ProblemHttpResult TakenProblem() =>
+        EmailSignInEndpoints.Problem(
+            StatusCodes.Status409Conflict,
+            Codes.Taken,
+            "Another account has that email, so yours is unchanged. Enter a different one."
+        );
+
+    private static ValidationProblem MissingTokenProblem() =>
+        TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { ["token"] = ["Send the token from the link."] }
+        );
 
     // Sent only to these endpoints, and only from this site, and lasting only as long as
     // the code does. `http://localhost` needs it unsecured, and only there.
@@ -291,4 +440,32 @@ internal static partial class EmailChangeEndpoints
 
     /// <param name="ReturnUrl">Where to send the browser next.</param>
     private sealed record Changed(string ReturnUrl);
+
+    private sealed record LinkRequest(string? Token);
+
+    private sealed record LinkEmail(string Email);
+
+    /// <param name="Email">The identity's new email.</param>
+    /// <param name="ReturnUrl">
+    /// Where to send the browser next, or null when the browser that asked goes on.
+    /// </param>
+    private sealed record LinkRedeemed(string Email, string? ReturnUrl);
+
+    // Empty: the browser binding cookie says which change.
+    private sealed record StatusRequest;
+
+    /// <param name="Value">One of the constants, which the change-email page branches on.</param>
+    /// <param name="ReturnUrl">Where to send the browser next, once it's <see cref="Changed"/>.</param>
+    /// <param name="Email">The new email, once it's <see cref="ContinuedElsewhere"/>.</param>
+    private sealed record Status(
+        [property: JsonPropertyName("status")] string Value,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            string? ReturnUrl = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Email = null
+    )
+    {
+        public const string Pending = "pending";
+        public const string Changed = "changed";
+        public const string ContinuedElsewhere = "continuedElsewhere";
+    }
 }

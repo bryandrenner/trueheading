@@ -9,14 +9,23 @@ using Microsoft.Extensions.Options;
 namespace B2cStarter.Identity.ChangeEmail;
 
 /// <summary>
-/// Changes a signed-in identity's email to a new address, once its owner proves it: it
-/// emails a code to the new address, then takes it back, once, within its lifetime, from
-/// the browser that asked, as signing in does.
+/// Changes a signed-in identity's email to a new address, once its owner proves it, as
+/// signing in does: it emails a link and a code to the new address, then takes either
+/// back, once, within its lifetime. The code works only in the browser that asked, and
+/// the link in any browser, once its owner confirms.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Asking does the same work whether or not another identity has the new address, and
 /// never looks one up, so that neither the response nor its time says which. Only once
 /// the address is proven is a taken one refused.
+/// </para>
+/// <para>
+/// Once the email changes, one browser tab goes on to the client's request that asked
+/// for it, which completes only once: the one that entered the code, or opened the link
+/// in the browser that asked, or else the first in that browser to check the change's
+/// status. Any other tab is told that it went on elsewhere.
+/// </para>
 /// </remarks>
 internal sealed partial class EmailChange(
     IdentityStoreDbContext database,
@@ -28,10 +37,13 @@ internal sealed partial class EmailChange(
     ILogger<EmailChange> logger
 )
 {
+    /// <summary>The path of the link's page, in the sign-in UI.</summary>
+    public const string LinkPath = "/change-email/link";
+
     private static readonly TimeSpan EmailLimitWindow = TimeSpan.FromDays(1);
 
     /// <summary>
-    /// Emails a code to <paramref name="email"/>, superseding any change that
+    /// Emails a link and a code to <paramref name="email"/>, superseding any change that
     /// <paramref name="identity"/> asked for before, unless it's the identity's email
     /// already, or the address has been sent too many emails.
     /// </summary>
@@ -57,13 +69,13 @@ internal sealed partial class EmailChange(
             return new EmailChangeRequestResult.TooManyEmails(retryAfter.Value);
         }
 
-        // Only the code and the browser binding are used, until the link arrives.
         var secrets = SignInSecrets.New();
         var pendingChange = new PendingEmailChange
         {
             IdentityId = identity.Id,
             Email = email.Value,
             NormalizedEmail = normalizedEmail,
+            LinkTokenHash = SignInSecrets.HashLinkToken(secrets.LinkToken),
             CodeHash = SignInSecrets.HashCode(secrets.Code, secrets.BrowserBinding),
             BrowserBindingHash = SignInSecrets.HashBrowserBinding(secrets.BrowserBinding),
             ReturnUrl = returnUrl,
@@ -93,6 +105,7 @@ internal sealed partial class EmailChange(
         var sent = await emailSender.SendAsync<EmailChangeEmail, EmailChangeEmail.Content>(
             email.Value,
             new EmailChangeEmail.Content(
+                LinkTo(secrets.LinkToken),
                 secrets.Code,
                 (int)PendingSignInRules.Lifetime.TotalMinutes
             ),
@@ -122,13 +135,7 @@ internal sealed partial class EmailChange(
     )
     {
         var now = timeProvider.GetUtcNow();
-        var bindingHash = SignInSecrets.HashBrowserBinding(browserBinding);
-        var pendingChange = await database
-            .PendingEmailChanges.AsNoTracking()
-            .SingleOrDefaultAsync(
-                change => change.BrowserBindingHash == bindingHash,
-                cancellationToken
-            );
+        var pendingChange = await FindByBrowserBindingAsync(browserBinding, cancellationToken);
 
         // Another identity signed in to this browser since it asked is as good as a
         // browser that never asked.
@@ -156,19 +163,177 @@ internal sealed partial class EmailChange(
             return await RecordWrongCodeAsync(pendingChange, cancellationToken);
         }
 
-        if (!await TryUseAsync(pendingChange.Id, now, cancellationToken))
+        // The tab that entered the code goes on to the client's request.
+        return await ProveAsync(
+            pendingChange,
+            identity,
+            ProofMethod.Code,
+            continuesHere: true,
+            now,
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// The address that a link would change the email to, so that its page can ask its
+    /// owner to confirm, without using the link up.
+    /// </summary>
+    public async Task<string?> NewEmailForLinkAsync(
+        string linkToken,
+        CancellationToken cancellationToken
+    )
+    {
+        var pendingChange = await FindByLinkAsync(linkToken, cancellationToken);
+
+        return
+            pendingChange is not null
+            && PendingEmailChangeRules.IsRedeemable(pendingChange, timeProvider.GetUtcNow())
+            ? pendingChange.Email
+            : null;
+    }
+
+    /// <summary>
+    /// Takes a link back, once, in any browser, and changes the identity's email to the
+    /// address it proves, unless another identity has it.
+    /// </summary>
+    /// <param name="browserBinding">
+    /// The value of this browser's binding cookie, if it has one.
+    /// </param>
+    /// <param name="signedIn">The identity signed in to this browser, if any.</param>
+    /// <returns>
+    /// A change that continues here only in the browser that asked for it, still signed in
+    /// as the identity that asked. Another browser only makes the change, and signs no
+    /// one in.
+    /// </returns>
+    public async Task<EmailChangeProofResult> RedeemLinkAsync(
+        string linkToken,
+        string? browserBinding,
+        IdentityUser<Guid>? signedIn,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = timeProvider.GetUtcNow();
+        var pendingChange = await FindByLinkAsync(linkToken, cancellationToken);
+        if (pendingChange is null || !PendingEmailChangeRules.IsRedeemable(pendingChange, now))
         {
             return new EmailChangeProofResult.Expired();
         }
 
-        if (!await TryChangeEmailAsync(identity, pendingChange.Email))
+        var isSignedInAsIt = signedIn?.Id == pendingChange.IdentityId;
+        var identity = isSignedInAsIt ? signedIn : await FindIdentityAsync(pendingChange);
+        if (identity is null)
+        {
+            return new EmailChangeProofResult.Expired();
+        }
+
+        var isAskingBrowser =
+            browserBinding is not null
+            && SignInSecrets.Matches(
+                pendingChange.BrowserBindingHash,
+                SignInSecrets.HashBrowserBinding(browserBinding)
+            );
+
+        return await ProveAsync(
+            pendingChange,
+            identity,
+            ProofMethod.Link,
+            continuesHere: isAskingBrowser && isSignedInAsIt,
+            now,
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    /// What's become of the change that this browser asked for, which its page checks
+    /// while it waits for the code, in case the link was opened instead. The first check
+    /// to see the email changed, unless a tab of this browser already went on to the
+    /// client's request, goes on to it.
+    /// </summary>
+    /// <param name="browserBinding">The value of this browser's binding cookie.</param>
+    /// <param name="signedIn">The identity signed in to this browser, if any.</param>
+    public async Task<EmailChangeStatus> CheckAsync(
+        string browserBinding,
+        IdentityUser<Guid>? signedIn,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = timeProvider.GetUtcNow();
+        var pendingChange = await FindByBrowserBindingAsync(browserBinding, cancellationToken);
+
+        // Another identity signed in to this browser since it asked is as good as a
+        // browser that never asked.
+        if (
+            pendingChange is null
+            || (signedIn is not null && signedIn.Id != pendingChange.IdentityId)
+        )
+        {
+            return new EmailChangeStatus.Expired();
+        }
+
+        if (pendingChange.UsedAt is null)
+        {
+            return PendingEmailChangeRules.IsRedeemable(pendingChange, now)
+                ? new EmailChangeStatus.Pending()
+                : new EmailChangeStatus.Expired();
+        }
+
+        var identity = signedIn ?? await FindIdentityAsync(pendingChange);
+        if (identity is null)
+        {
+            return new EmailChangeStatus.Expired();
+        }
+
+        // Using the change and changing the email commit together, so a used change whose
+        // address isn't the identity's was refused, since another identity has it.
+        if (identity.NormalizedEmail != pendingChange.NormalizedEmail)
+        {
+            return new EmailChangeStatus.Taken();
+        }
+
+        return await TryContinueAsync(pendingChange.Id, now, cancellationToken)
+            ? new EmailChangeStatus.Changed(identity, pendingChange.ReturnUrl)
+            : new EmailChangeStatus.ContinuedElsewhere(identity.Email!);
+    }
+
+    // Uses the change, and changes the email, in one transaction, so that a status check
+    // never sees a used change whose email hasn't changed yet. A refused address still
+    // uses the change up: EF Core saves the identity within a savepoint, which it rolls
+    // back to, rather than failing the transaction.
+    private async Task<EmailChangeProofResult> ProveAsync(
+        PendingEmailChange pendingChange,
+        IdentityUser<Guid> identity,
+        ProofMethod method,
+        bool continuesHere,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(
+            cancellationToken
+        );
+        if (
+            !await TryUseAsync(
+                pendingChange.Id,
+                now,
+                continuesHere,
+                forCode: method == ProofMethod.Code,
+                cancellationToken
+            )
+        )
+        {
+            return new EmailChangeProofResult.Expired();
+        }
+
+        var changed = await TryChangeEmailAsync(identity, pendingChange.Email);
+        await transaction.CommitAsync(cancellationToken);
+        if (!changed)
         {
             LogEmailTaken(logger, pendingChange.Id, identity.Id);
             return new EmailChangeProofResult.Taken();
         }
 
-        LogEmailChanged(logger, pendingChange.Id, identity.Id);
-        return new EmailChangeProofResult.Changed(identity, pendingChange.ReturnUrl);
+        LogEmailChanged(logger, pendingChange.Id, identity.Id, method);
+        return new EmailChangeProofResult.Changed(identity, continuesHere, pendingChange.ReturnUrl);
     }
 
     // The email is the username too, so both change, with their normalized forms, in one
@@ -236,10 +401,13 @@ internal sealed partial class EmailChange(
     }
 
     // Marks the change used, only if it still can be, so that of two requests at once,
-    // one wins. The code's last wrong attempt may have happened since it was read.
+    // one wins, and continued, if this tab goes on to the client's request. The code's
+    // last wrong attempt may have happened since it was read, which stops only the code.
     private async Task<bool> TryUseAsync(
         Guid id,
         DateTimeOffset now,
+        bool continuesHere,
+        bool forCode,
         CancellationToken cancellationToken
     )
     {
@@ -249,15 +417,78 @@ internal sealed partial class EmailChange(
                 && change.UsedAt == null
                 && change.SupersededAt == null
                 && change.ExpiresAt > now
-                && change.WrongCodes < PendingSignInRules.MaxWrongCodes
+                && (!forCode || change.WrongCodes < PendingSignInRules.MaxWrongCodes)
             )
             .ExecuteUpdateAsync(
-                update => update.SetProperty(change => change.UsedAt, now),
+                update =>
+                {
+                    update.SetProperty(change => change.UsedAt, now);
+                    if (continuesHere)
+                    {
+                        update.SetProperty(change => change.ContinuedAt, now);
+                    }
+                },
                 cancellationToken
             );
 
         return used == 1;
     }
+
+    // Marks a used change continued, only if no tab has gone on to the client's request
+    // yet, so that of two checks at once, one wins.
+    private async Task<bool> TryContinueAsync(
+        Guid id,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var continued = await database
+            .PendingEmailChanges.Where(change =>
+                change.Id == id && change.UsedAt != null && change.ContinuedAt == null
+            )
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(change => change.ContinuedAt, now),
+                cancellationToken
+            );
+
+        return continued == 1;
+    }
+
+    private Task<PendingEmailChange?> FindByLinkAsync(
+        string linkToken,
+        CancellationToken cancellationToken
+    )
+    {
+        var linkHash = SignInSecrets.HashLinkToken(linkToken);
+
+        return database
+            .PendingEmailChanges.AsNoTracking()
+            .SingleOrDefaultAsync(change => change.LinkTokenHash == linkHash, cancellationToken);
+    }
+
+    private Task<PendingEmailChange?> FindByBrowserBindingAsync(
+        string browserBinding,
+        CancellationToken cancellationToken
+    )
+    {
+        var bindingHash = SignInSecrets.HashBrowserBinding(browserBinding);
+
+        return database
+            .PendingEmailChanges.AsNoTracking()
+            .SingleOrDefaultAsync(
+                change => change.BrowserBindingHash == bindingHash,
+                cancellationToken
+            );
+    }
+
+    // Gone only if the identity was deleted since it asked, which deletes the change too.
+    private Task<IdentityUser<Guid>?> FindIdentityAsync(PendingEmailChange pendingChange) =>
+        identities.FindByIdAsync(pendingChange.IdentityId.ToString());
+
+    // In the fragment, which a browser never sends, so that the token stays out of every
+    // request's URL, and so out of logs, traces, and `Referer` headers.
+    private Uri LinkTo(string linkToken) =>
+        new(options.Value.PublicUrl!, $"{LinkPath}#{linkToken}");
 
     // Counts the wrong code only while there are attempts left, so that guesses at once
     // can't take more than the limit.
@@ -315,12 +546,13 @@ internal sealed partial class EmailChange(
     [LoggerMessage(
         EventId = 2204,
         Level = LogLevel.Information,
-        Message = "Pending email change {PendingEmailChangeId} changed the email of identity {IdentityId}."
+        Message = "Pending email change {PendingEmailChangeId} changed the email of identity {IdentityId}, with its {Method}."
     )]
     private static partial void LogEmailChanged(
         ILogger logger,
         Guid pendingEmailChangeId,
-        Guid identityId
+        Guid identityId,
+        ProofMethod method
     );
 
     [LoggerMessage(
@@ -333,6 +565,12 @@ internal sealed partial class EmailChange(
         Guid pendingEmailChangeId,
         Guid identityId
     );
+
+    private enum ProofMethod
+    {
+        Link,
+        Code,
+    }
 }
 
 /// <summary>What becomes of a request for an email change's email.</summary>
@@ -340,7 +578,10 @@ internal abstract record EmailChangeRequestResult
 {
     private EmailChangeRequestResult() { }
 
-    /// <param name="BrowserBinding">For the asking browser's cookie, which a code needs.</param>
+    /// <param name="BrowserBinding">
+    /// For the asking browser's cookie, which a code needs, and which checks the change's
+    /// status.
+    /// </param>
     public sealed record Sent(string BrowserBinding) : EmailChangeRequestResult;
 
     /// <summary>The address is the identity's email already.</summary>
@@ -352,19 +593,23 @@ internal abstract record EmailChangeRequestResult
     public sealed record NotSent(ProblemDetails Problem) : EmailChangeRequestResult;
 }
 
-/// <summary>What becomes of a code that's brought back.</summary>
+/// <summary>What becomes of a link or a code that's brought back.</summary>
 internal abstract record EmailChangeProofResult
 {
     private EmailChangeProofResult() { }
 
     /// <param name="Identity">The identity, with its new email.</param>
+    /// <param name="ContinuesHere">
+    /// Whether this browser goes on to <paramref name="ReturnUrl"/>, rather than leaving
+    /// it to the browser that asked.
+    /// </param>
     /// <param name="ReturnUrl">Where the change was asked to return to, if anywhere.</param>
-    public sealed record Changed(IdentityUser<Guid> Identity, string? ReturnUrl)
+    public sealed record Changed(IdentityUser<Guid> Identity, bool ContinuesHere, string? ReturnUrl)
         : EmailChangeProofResult;
 
     /// <summary>
-    /// The address is proven, but another identity has it, so nothing changed. The code
-    /// is used up all the same.
+    /// The address is proven, but another identity has it, so nothing changed. The link
+    /// and the code are used up all the same.
     /// </summary>
     public sealed record Taken : EmailChangeProofResult;
 
@@ -377,4 +622,38 @@ internal abstract record EmailChangeProofResult
     public sealed record WrongCode(int AttemptsLeft) : EmailChangeProofResult;
 
     public sealed record TooManyWrongCodes : EmailChangeProofResult;
+}
+
+/// <summary>What's become of the change that a browser asked for.</summary>
+internal abstract record EmailChangeStatus
+{
+    private EmailChangeStatus() { }
+
+    /// <summary>Neither the link nor the code has been used yet.</summary>
+    public sealed record Pending : EmailChangeStatus;
+
+    /// <summary>
+    /// The email changed, through the link, in another browser, and this browser goes on
+    /// to the client's request.
+    /// </summary>
+    /// <param name="Identity">The identity, with its new email.</param>
+    /// <param name="ReturnUrl">Where the change was asked to return to, if anywhere.</param>
+    public sealed record Changed(IdentityUser<Guid> Identity, string? ReturnUrl)
+        : EmailChangeStatus;
+
+    /// <summary>
+    /// The email changed, and another tab, of this browser, has gone on to the client's
+    /// request.
+    /// </summary>
+    /// <param name="Email">The identity's new email.</param>
+    public sealed record ContinuedElsewhere(string Email) : EmailChangeStatus;
+
+    /// <summary>The address was proven, but another identity has it.</summary>
+    public sealed record Taken : EmailChangeStatus;
+
+    /// <summary>
+    /// Unknown, superseded by a newer email, past its lifetime unused, or asked for by
+    /// another identity than the one signed in.
+    /// </summary>
+    public sealed record Expired : EmailChangeStatus;
 }

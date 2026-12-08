@@ -33,6 +33,7 @@ public sealed class SignInUiTests(IdentityFactory factory)
     [Theory]
     [InlineData("/sign-in?ReturnUrl=%2Fconnect%2Fauthorize")]
     [InlineData("/change-email?ReturnUrl=%2Fconnect%2Fauthorize")]
+    [InlineData("/change-email/link")]
     public async Task InDevelopment_UiPage_IsForwardedToTheViteDevServer(string path)
     {
         using var host = InDevelopment();

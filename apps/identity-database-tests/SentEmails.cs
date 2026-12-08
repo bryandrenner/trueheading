@@ -30,16 +30,21 @@ public sealed class SentEmails : IEmailSender
     public string LatestLinkTokenTo(string address) =>
         LatestSignInEmailTo(address).Link.Fragment.TrimStart('#');
 
+    /// <summary>The latest email change email to the address, failing if there's none.</summary>
+    public EmailChangeEmail.Content LatestEmailChangeEmailTo(string address) =>
+        _sent
+            .Reverse()
+            .Select(sent => sent.To == address ? sent.Model : null)
+            .OfType<EmailChangeEmail.Content>()
+            .FirstOrDefault()
+        ?? throw new InvalidOperationException($"No email change email was sent to {address}.");
+
     /// <summary>The code in the latest email change email to the address.</summary>
-    public string LatestEmailChangeCodeTo(string address) =>
-        (
-            _sent
-                .Reverse()
-                .Select(sent => sent.To == address ? sent.Model : null)
-                .OfType<EmailChangeEmail.Content>()
-                .FirstOrDefault()
-            ?? throw new InvalidOperationException($"No email change email was sent to {address}.")
-        ).Code;
+    public string LatestEmailChangeCodeTo(string address) => LatestEmailChangeEmailTo(address).Code;
+
+    /// <summary>The token in the latest email change email's link to the address.</summary>
+    public string LatestEmailChangeLinkTokenTo(string address) =>
+        LatestEmailChangeEmailTo(address).Link.Fragment.TrimStart('#');
 
     public int CountTo(string address) => _sent.Count(sent => sent.To == address);
 

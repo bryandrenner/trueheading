@@ -2,9 +2,10 @@ namespace B2cStarter.IdentityStore;
 
 /// <summary>
 /// A signed-in identity's request to change its email to a new address, which an email
-/// to that address answers with a code. Proving the code changes the identity's email.
-/// It holds only hashes of the code, and of the cookie that binds it to the browser that
-/// asked, so that reading this table changes no one's email.
+/// to that address answers with a link and a code. Proving either changes the identity's
+/// email. It holds only hashes of the link's token, of the code, and of the cookie that
+/// binds the code to the browser that asked, so that reading this table changes no one's
+/// email.
 /// </summary>
 /// <remarks>
 /// It's kept apart from <see cref="PendingSignIn"/>, so that the limits on each, and the
@@ -29,6 +30,17 @@ public sealed class PendingEmailChange
     /// that the emails sent to one address are counted, however it's cased.
     /// </summary>
     public required string NormalizedEmail { get; init; }
+
+    /// <summary>
+    /// A SHA-256 hash of the link's token, which works in whichever browser opens it, once
+    /// its owner confirms.
+    /// </summary>
+    /// <remarks>
+    /// Null only for a change asked for before the email had a link, which a later
+    /// migration removes, along with the column's nullability, once no running version
+    /// leaves it out.
+    /// </remarks>
+    public byte[]? LinkTokenHash { get; init; }
 
     /// <summary>
     /// A hash of the code, keyed by the browser's binding, so that the code can be
@@ -56,8 +68,14 @@ public sealed class PendingEmailChange
     public DateTimeOffset? SupersededAt { get; set; }
 
     /// <summary>
-    /// When its code was proven, which it can be only once, whether or not the email
-    /// then changed.
+    /// When its link or its code was proven, which it can be only once, whether or not the
+    /// email then changed.
     /// </summary>
     public DateTimeOffset? UsedAt { get; set; }
+
+    /// <summary>
+    /// When a browser went on to <see cref="ReturnUrl"/> once the email changed, which
+    /// only one may, since a client's authorization request completes only once.
+    /// </summary>
+    public DateTimeOffset? ContinuedAt { get; set; }
 }

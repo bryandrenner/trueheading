@@ -39,6 +39,10 @@ namespace B2cStarter.IdentityStore.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("code_hash");
 
+                    b.Property<DateTimeOffset?>("ContinuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("continued_at");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -52,6 +56,10 @@ namespace B2cStarter.IdentityStore.Migrations
                     b.Property<Guid>("IdentityId")
                         .HasColumnType("uuid")
                         .HasColumnName("identity_id");
+
+                    b.Property<byte[]>("LinkTokenHash")
+                        .HasColumnType("bytea")
+                        .HasColumnName("link_token_hash");
 
                     b.Property<string>("NormalizedEmail")
                         .IsRequired()
@@ -89,6 +97,10 @@ namespace B2cStarter.IdentityStore.Migrations
 
                     b.HasIndex("IdentityId")
                         .HasDatabaseName("ix_pending_email_changes_identity_id");
+
+                    b.HasIndex("LinkTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pending_email_changes_link_token_hash");
 
                     b.HasIndex("NormalizedEmail", "RequestedAt")
                         .HasDatabaseName("ix_pending_email_changes_normalized_email_requested_at");

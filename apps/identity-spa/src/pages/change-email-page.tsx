@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
 import {
+  checkEmailChange,
   redeemEmailChangeCode,
   requestEmailChangeEmail,
 } from '../email-change-api.ts'
@@ -12,11 +13,16 @@ import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
 
+/** How often the code step checks whether the email's link was opened instead. */
+const STATUS_CHECK_INTERVAL_MS = 3000
+
 /**
  * Where the identity host sends a signed-in browser whose client asked to change the
  * email. It names the current email, and asks for the new one, then for the code sent
- * there, which changes it only in this browser. Leaving, whether the email changed or
- * not, goes back to the client's request, which then completes.
+ * there, which changes it only in this browser. While it waits for the code, it checks
+ * whether the email's link was opened instead, in another browser or tab. Leaving,
+ * whether the email changed or not, goes back to the client's request, which then
+ * completes, once, in whichever tab goes on first.
  *
  * @param current The signed-in identity's email, or why it can't be read, such as the
  * identity host's sign-in having ended.
@@ -181,12 +187,63 @@ function CodeStep({
   const [isPending, setPending] = useState(false)
   const [problem, setProblem] = useState<Problem>()
   const [isSentAgain, setSentAgain] = useState(false)
+  const [isLeaving, setLeaving] = useState(false)
+  const [continuedElsewhereAs, setContinuedElsewhereAs] = useState<string>()
+
+  useEffect(() => {
+    if (isLeaving) {
+      return
+    }
+
+    let isStopped = false
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const scheduleCheck = () => {
+      timeout = setTimeout(() => void check(), STATUS_CHECK_INTERVAL_MS)
+    }
+
+    // A check that changes nothing schedules the next. Any other problem, such as the
+    // change having expired, stops them, and the code says so if it's entered.
+    async function check() {
+      const result = await checkEmailChange()
+      if (isStopped) {
+        return
+      }
+      if (!result.ok) {
+        if (result.problem.code === 'emailTaken') {
+          setProblem(result.problem)
+        } else if (result.problem.code === 'networkError') {
+          scheduleCheck()
+        }
+        return
+      }
+
+      switch (result.value.status) {
+        case 'pending':
+          scheduleCheck()
+          return
+        case 'changed':
+          setLeaving(true)
+          leavePage(result.value.returnUrl)
+          return
+        case 'continuedElsewhere':
+          setContinuedElsewhereAs(result.value.email)
+          return
+      }
+    }
+
+    scheduleCheck()
+    return () => {
+      isStopped = true
+      clearTimeout(timeout)
+    }
+  }, [isLeaving, leavePage])
 
   async function submit(form: HTMLFormElement) {
     const code = formValue(form, 'code')
     setPending(true)
     const result = await redeemEmailChangeCode(code)
     if (result.ok) {
+      setLeaving(true)
       leavePage(result.value.returnUrl)
       return
     }
@@ -218,6 +275,10 @@ function CodeStep({
                 }),
         }
 
+  if (continuedElsewhereAs !== undefined) {
+    return <ContinuedElsewhere email={continuedElsewhereAs} />
+  }
+
   return (
     <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
       {/* Focused as it appears, in place of the form that was submitted, so that
@@ -237,7 +298,7 @@ function CodeStep({
           {
             id: 'changeEmail.checkEmail.sentTo',
             defaultMessage:
-              'We sent a code to <strong>{email}</strong>. Enter it here to change your email.',
+              'We sent a link and a code to <strong>{email}</strong>. Open the link, or enter the code here, to change your email.',
           },
           { email, strong: (chunks) => <strong>{chunks}</strong> },
         )}
@@ -292,6 +353,37 @@ function CodeStep({
         </Button>
         <CancelButton returnUrl={returnUrl} onCancel={leavePage} />
       </div>
+    </main>
+  )
+}
+
+// The link, opened in another tab of this browser, changed the email, and that tab went
+// on to the client's request, which completes only once.
+function ContinuedElsewhere({ email }: { email: string }) {
+  const intl = useIntl()
+
+  return (
+    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+      <h1
+        ref={focusOnMount}
+        tabIndex={-1}
+        className="text-2xl font-medium outline-none"
+      >
+        {intl.formatMessage({
+          id: 'changeEmail.changed.heading',
+          defaultMessage: 'Your email has changed',
+        })}
+      </h1>
+      <p>
+        {intl.formatMessage(
+          {
+            id: 'changeEmail.changed.continuedElsewhere',
+            defaultMessage:
+              'Your email is now <strong>{email}</strong>. You can close this tab.',
+          },
+          { email, strong: (chunks) => <strong>{chunks}</strong> },
+        )}
+      </p>
     </main>
   )
 }

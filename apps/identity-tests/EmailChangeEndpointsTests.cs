@@ -43,11 +43,33 @@ public sealed class EmailChangeEndpointsTests(IdentityFactory factory)
         await AssertSignedOutAsync(response);
     }
 
+    // The link works in any browser, and the status in the one that asked, whether or not
+    // it's signed in, so neither asks to sign in. Without the cookie, the status has expired.
+    [Fact]
+    public async Task Status_WithoutTheBrowserBindingCookie_HasExpired()
+    {
+        using var client = factory.CreateClient();
+        using var content = new StringContent("{}", Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync(
+            EmailChangeEndpoints.StatusPath,
+            content,
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("emailChangeExpired", problem.GetProperty("code").GetString());
+    }
+
     // As signing in's endpoints do, so that another site's form can't make a signed-in
-    // browser ask for, or make, a change.
+    // browser ask for, or make, a change, or go on to a client's request.
     [Theory]
     [InlineData(EmailChangeEndpoints.RequestPath)]
     [InlineData(EmailChangeEndpoints.CodePath)]
+    [InlineData(EmailChangeEndpoints.LinkPath)]
+    [InlineData(EmailChangeEndpoints.LinkEmailPath)]
+    [InlineData(EmailChangeEndpoints.StatusPath)]
     public async Task Request_WithABodyThatIsntJson_IsNotHandled(string path)
     {
         using var client = factory.CreateClient();

@@ -27,19 +27,29 @@ export async function readSignInEmail(
   return { link: link ?? '', code: codeIn(text) }
 }
 
+/** What the email change email holds: a link and a code, either of which changes it. */
+export interface EmailChangeEmail {
+  link: string
+  code: string
+}
+
 /**
  * Waits until Mailpit has the email that proves a new address for an email change, then
- * reads its code from its plain text.
+ * reads its link and code from its plain text.
  *
  * @param to The new address, which no other test uses.
  * @param nth Which of the emails to the address to wait for, counting from 1.
  */
-export async function readEmailChangeCode(
+export async function readEmailChangeEmail(
   request: APIRequestContext,
   to: string,
   nth = 1,
-): Promise<string> {
-  return codeIn(await readText(request, to, nth))
+): Promise<EmailChangeEmail> {
+  const text = await readText(request, to, nth)
+
+  const link = /https?:\/\/\S+\/change-email\/link#\S+/.exec(text)?.[0]
+  expect(link, `the email's link, in:\n${text}`).toBeDefined()
+  return { link: link ?? '', code: codeIn(text) }
 }
 
 /**
