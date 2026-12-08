@@ -317,7 +317,9 @@ describe('the ops targets', () => {
   it.each(ROOTS.flatMap((root) => ACTIONS.map((action) => [root, action])))(
     '%s checks access before its %s',
     (root = '', action = '') => {
-      expect(target(root, action).dependsOn).toEqual([check('ops-check')])
+      expect(target(root, action).dependsOn).toEqual([
+        check('check-deploy-env'),
+      ])
     },
   )
 
@@ -325,7 +327,7 @@ describe('the ops targets', () => {
     'infra-bootstrap checks access before its %s',
     (action = '') => {
       expect(target('infra-bootstrap', action).dependsOn).toEqual([
-        check('ops-check'),
+        check('check-deploy-env'),
       ])
     },
   )

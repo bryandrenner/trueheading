@@ -1,9 +1,9 @@
 /**
- * The environment that ops targets act on, and the commands that show and select
- * it. It's the DEPLOY_ENV environment variable, or else that line in the
+ * The deploy environment that commands act on, and the commands that show and
+ * select it. It's the DEPLOY_ENV environment variable, or else that line in the
  * git-ignored .env file, since a command can't change the variables of the shell
  * that ran it. It names a folder in envs/, which holds what the environment needs.
- * See Target environment, in CONTRIBUTING.md.
+ * See Deploy environment, in CONTRIBUTING.md.
  *
  * CI has no .env file, so there it comes only from DEPLOY_ENV.
  *
@@ -12,8 +12,8 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     mise env-show
- *     mise env-switch dev
+ *     mise show-deploy-env
+ *     mise select-deploy-env dev
  *     mise session-up, which selects dev if none is selected
  */
 
@@ -32,11 +32,11 @@ import { hostTerminal, type Terminal } from './workstation.ts'
 /** Where the selection lasts, across shells. Nx also loads this file. */
 export const SELECTION_FILE = '.env'
 
-const USAGE = `Usage: target-environment show
-       target-environment switch <name>
-       target-environment select-default
+const USAGE = `Usage: deploy-environment show
+       deploy-environment select <name>
+       deploy-environment select-default
 
-Shows the target environment, or selects it, in ${SELECTION_FILE}.`
+Shows the deploy environment, or selects it, in ${SELECTION_FILE}.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -49,9 +49,9 @@ const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
 /** Says how to select an environment, for a command that needs one. */
 export const SELECT_ENVIRONMENT =
-  'No target environment is selected. Select dev with: mise session-up. Or select another with: mise env-switch <name>.'
+  'No deploy environment is selected. Select dev with: mise session-up. Or select another with: mise select-deploy-env <name>.'
 
-export type TargetEnvironment =
+export type DeployEnvironment =
   | {
       readonly status: 'selected'
       readonly name: string
@@ -59,20 +59,20 @@ export type TargetEnvironment =
     }
   | { readonly status: 'unavailable'; readonly problem: string }
 
-/** What decides the target environment, which tests can replace. */
-export interface TargetEnvironmentInputs {
+/** What decides the deploy environment, which tests can replace. */
+export interface DeployEnvironmentInputs {
   readonly deployEnv: string | undefined
   readonly isContinuousIntegration: boolean
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
 }
 
-export function resolveTargetEnvironment({
+export function resolveDeployEnvironment({
   deployEnv,
   isContinuousIntegration,
   knownEnvironments: known,
   read,
-}: TargetEnvironmentInputs): TargetEnvironment {
+}: DeployEnvironmentInputs): DeployEnvironment {
   if (deployEnv !== undefined && deployEnv !== '') {
     return selected(deployEnv, true, known)
   }
@@ -88,7 +88,7 @@ export function resolveTargetEnvironment({
 }
 
 /** What selecting an environment touches, which tests can replace. */
-export interface TargetEnvironmentHost extends TargetEnvironmentInputs {
+export interface DeployEnvironmentHost extends DeployEnvironmentInputs {
   readonly shellAwsProfile: string | undefined
   writeSelectionFile(contents: string): void
 }
@@ -96,7 +96,7 @@ export interface TargetEnvironmentHost extends TargetEnvironmentInputs {
 /** Runs a command, and returns the process's exit code. */
 export function main(
   args: readonly string[],
-  loadHost: () => TargetEnvironmentHost = hostOfThisProcess,
+  loadHost: () => DeployEnvironmentHost = hostOfThisProcess,
   terminal: Terminal = hostTerminal,
 ): number {
   const [command, name, ...rest] = args
@@ -110,15 +110,15 @@ export function main(
   if (command === 'select-default' && name === undefined) {
     return selectDefault(loadHost(), terminal)
   }
-  if (command === 'switch' && name !== undefined && rest.length === 0) {
-    return switchTo(name, loadHost(), terminal)
+  if (command === 'select' && name !== undefined && rest.length === 0) {
+    return select(name, loadHost(), terminal)
   }
   terminal.err(USAGE)
   return 2
 }
 
-function show(host: TargetEnvironmentHost, terminal: Terminal): number {
-  const target = resolveTargetEnvironment(host)
+function show(host: DeployEnvironmentHost, terminal: Terminal): number {
+  const target = resolveDeployEnvironment(host)
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
     return 1
@@ -132,10 +132,10 @@ function show(host: TargetEnvironmentHost, terminal: Terminal): number {
 }
 
 function selectDefault(
-  host: TargetEnvironmentHost,
+  host: DeployEnvironmentHost,
   terminal: Terminal,
 ): number {
-  const target = resolveTargetEnvironment(host)
+  const target = resolveDeployEnvironment(host)
   if (target.status === 'selected') {
     return 0
   }
@@ -155,14 +155,14 @@ function selectDefault(
   }
   write(DEFAULT_ENVIRONMENT, host)
   terminal.out(
-    `==> No target environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: mise env-switch <name>`,
+    `==> No deploy environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: mise select-deploy-env <name>`,
   )
   return 0
 }
 
-function switchTo(
+function select(
   name: string,
-  host: TargetEnvironmentHost,
+  host: DeployEnvironmentHost,
   terminal: Terminal,
 ): number {
   const missing = missingEnvironmentProblem(name, host.knownEnvironments)
@@ -172,12 +172,12 @@ function switchTo(
   }
 
   write(name, host)
-  terminal.out(`==> The target environment is now ${name}`)
+  terminal.out(`==> The deploy environment is now ${name}`)
 
   const deployEnv = host.deployEnv ?? ''
   if (deployEnv !== '' && deployEnv !== name) {
     terminal.err(
-      `Warning: The DEPLOY_ENV variable is set, so ops targets in this shell still act on ${deployEnv}.`,
+      `Warning: The DEPLOY_ENV variable is set, so commands in this shell still act on ${deployEnv}.`,
     )
     return 0
   }
@@ -195,7 +195,7 @@ function switchTo(
 }
 
 // Keeps anything else that a contributor has put in the file.
-function write(name: string, host: TargetEnvironmentHost): void {
+function write(name: string, host: DeployEnvironmentHost): void {
   const existing = host.read(SELECTION_FILE) ?? ''
   const line = `DEPLOY_ENV=${name}`
   if (SELECTION_LINE.test(existing)) {
@@ -217,10 +217,10 @@ function selected(
   name: string,
   isFromDeployEnv: boolean,
   known: readonly string[],
-): TargetEnvironment {
+): DeployEnvironment {
   if (!ENVIRONMENT_NAME.test(name)) {
     return unavailable(
-      `The environment's name must be lowercase letters and digits, starting with a letter, such as dev, and not ${JSON.stringify(name)}.`,
+      `The deploy environment's name must be lowercase letters and digits, starting with a letter, such as dev, and not ${JSON.stringify(name)}.`,
     )
   }
   const missing = missingEnvironmentProblem(name, known)
@@ -236,7 +236,7 @@ function unavailable(problem: string): {
   return { status: 'unavailable', problem }
 }
 
-function hostOfThisProcess(): TargetEnvironmentHost {
+function hostOfThisProcess(): DeployEnvironmentHost {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
     isContinuousIntegration: (process.env['CI'] ?? '') !== '',

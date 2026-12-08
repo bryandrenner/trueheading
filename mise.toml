@@ -125,7 +125,7 @@ run = [
     || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
   ''',
   "node tools/commands/src/session-check.ts --quiet",
-  "node tools/commands/src/target-environment.ts select-default",
+  "node tools/commands/src/deploy-environment.ts select-default",
   "node tools/commands/src/aws-session.ts sign-in",
   '[ -n "${usage_quiet:-}" ] || echo "==> The session is up"',
 ]
@@ -209,16 +209,23 @@ run = [
   'nx start app-host ${usage_no_tui:+--no-tui}',
 ]
 
-# --- Target environment ---
+# --- Deploy environment ---
 
-[tasks.env-show]
-description = "Shows the target environment."
-run = "node tools/commands/src/target-environment.ts show"
+[tasks.show-deploy-env]
+description = "Shows the deploy environment."
+run = "node tools/commands/src/deploy-environment.ts show"
 
-[tasks.env-switch]
-description = "Selects the target environment, in .env. It fails if its folder in envs/ doesn't exist, and says how to set AWS_PROFILE, unless your shell has the right one."
+[tasks.select-deploy-env]
+description = "Selects the deploy environment, in .env. It fails if its folder in envs/ doesn't exist, and says how to set AWS_PROFILE, unless your shell has the right one."
 usage = 'arg "<name>" help="The environment, named for its folder in envs/"'
-run = 'node tools/commands/src/target-environment.ts switch "${usage_name?}"'
+run = 'node tools/commands/src/deploy-environment.ts select "${usage_name?}"'
+
+# Broader than the standard's check-deploy-env, which only checks the selection,
+# since what acts on a deploy environment needs all of this before it starts.
+[tasks.check-deploy-env]
+description = "Checks that a deploy environment is selected, that envs/ defines it, and that you can act on it: its files, the AWS CLI and SOPS, and your AWS sign-in. It changes nothing."
+hide = true
+run = "node tools/commands/src/check-deploy-env.ts"
 
 [tasks.env-up]
 description = "Applies the named environment's hourly-charged configurations, each in its turn. OpenTofu asks before changing anything. Then roll out main."
@@ -232,13 +239,13 @@ run = 'node tools/commands/src/environment-up-down.ts down "${usage_name?}"'
 
 # Every argument, --help included, goes to the script unchanged.
 [tasks.tofu]
-description = "Runs any OpenTofu command on a configuration, with the target environment's settings and secrets: mise tofu <configuration> <command>. To plan or apply one with a target, use Nx."
+description = "Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets: mise tofu <configuration> <command>. To plan or apply one with a target, use Nx."
 raw_args = true
 run = "node tools/commands/src/tofu.ts run"
 
 # Every argument, --help included, goes to the script unchanged.
 [tasks.aws]
-description = "Runs any AWS CLI command with AWS_PROFILE set to the target environment's AWS profile."
+description = "Runs any AWS CLI command with AWS_PROFILE set to the deploy environment's AWS profile."
 raw_args = true
 run = "node tools/commands/src/aws-command.ts"
 

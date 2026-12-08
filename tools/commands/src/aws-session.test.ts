@@ -77,7 +77,7 @@ describe('the shell’s AWS_PROFILE, after signing in', () => {
     expect(result.stderr).toBe('')
   })
 
-  it('follows the target environment', () => {
+  it('follows the deploy environment', () => {
     const result = run(['sign-in'], new FakeAws(true), {
       deployEnv: 'staging',
     })
@@ -119,7 +119,7 @@ describe('the shell’s AWS_PROFILE, after signing in', () => {
 })
 
 describe('sign-in', () => {
-  it('signs in to the profile for the target environment', () => {
+  it('signs in to the profile for the deploy environment', () => {
     const aws = new FakeAws()
 
     expect(run(['sign-in'], aws).exitCode).toBe(0)

@@ -72,7 +72,7 @@ function run(
 const COMMAND = ['logs', 'tail', '/ecs/a b', '--since', '1h']
 
 describe('on a workstation', () => {
-  it('runs the command as the target environment’s profile', () => {
+  it('runs the command as the deploy environment’s profile', () => {
     const { host, runs } = hostIn()
 
     expect(run(COMMAND, host).exitCode).toBe(0)

@@ -1,6 +1,6 @@
 # What's safe to check in about the dev environment. These settings apply to every
 # OpenTofu configuration. What only one needs is in that configuration's dev.tfvars.
-# See Target environment, in CONTRIBUTING.md.
+# See Deploy environment, in CONTRIBUTING.md.
 
 # The name of the S3 bucket that holds this environment's OpenTofu state.
 stateBucket: b2c-starter-dev-opentofu-state-227855172567

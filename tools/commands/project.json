@@ -2,6 +2,10 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "commands",
   "targets": {
+    "check-deploy-env": {
+      "command": "node {projectRoot}/src/check-deploy-env.ts --quiet",
+      "cache": false
+    },
     "clean": {},
     "lint": {
       "command": "eslint {projectRoot}",
@@ -11,10 +15,6 @@
           "args": "--max-warnings 0"
         }
       }
-    },
-    "ops-check": {
-      "command": "node {projectRoot}/src/ops-check.ts",
-      "cache": false
     },
     "repo-check": {
       "command": "node {projectRoot}/src/repo-check.ts",

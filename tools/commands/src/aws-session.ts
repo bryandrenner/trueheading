@@ -1,5 +1,5 @@
 /**
- * Signs in to the target environment's AWS profile, or out of AWS, for `mise
+ * Signs in to the deploy environment's AWS profile, or out of AWS, for `mise
  * session-up` and `mise session-down`. A contributor with no workstation-config.yaml
  * for the environment doesn't deploy, so this does nothing for them.
  *
@@ -21,7 +21,7 @@ import {
   reportShellAwsProfile,
   workstationConfigPath,
 } from './environment-files.ts'
-import { resolveTargetEnvironment } from './target-environment.ts'
+import { resolveDeployEnvironment } from './deploy-environment.ts'
 import {
   CommandFailedError,
   hostTerminal,
@@ -30,7 +30,7 @@ import {
 
 const USAGE = `Usage: aws-session sign-in|sign-out
 
-Signs in to the target environment's AWS profile, or out of AWS.`
+Signs in to the deploy environment's AWS profile, or out of AWS.`
 
 /** The AWS CLI, behind an interface that tests can replace. */
 export interface AwsCli {
@@ -65,7 +65,7 @@ export function main(
   }
 
   const inputs = loadInputs()
-  const target = resolveTargetEnvironment({
+  const target = resolveDeployEnvironment({
     ...inputs,
     isContinuousIntegration: false,
   })

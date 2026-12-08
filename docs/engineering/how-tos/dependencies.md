@@ -6,7 +6,7 @@ How to add and upgrade the repository's tools, packages, and pinned images. `mis
 
 If mise can install it, pin it in `[tools]` in [mise.toml](../../../mise.toml), at an exact version, and run `mise lock`. mise installs it before the next task runs, on every workstation. Otherwise, as with Podman:
 
-1. Check for its command in the check that the targets which need it depend on: [session-check.ts](../../../tools/commands/src/session-check.ts) for what containers need, or `LOCAL_TOOLS` in [ops-check.ts](../../../tools/commands/src/ops-check.ts) for what only deploying needs.
+1. Check for its command in the check that the targets which need it depend on: [session-check.ts](../../../tools/commands/src/session-check.ts) for what containers need, or `LOCAL_TOOLS` in [check-deploy-env.ts](../../../tools/commands/src/check-deploy-env.ts) for what only deploying needs.
 2. Add a case to the tests beside it.
 3. Add it to [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup).
 

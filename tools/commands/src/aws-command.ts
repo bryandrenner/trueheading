@@ -1,5 +1,5 @@
 /**
- * Runs any AWS CLI command with AWS_PROFILE set to the target environment's AWS
+ * Runs any AWS CLI command with AWS_PROFILE set to the deploy environment's AWS
  * profile, so that a command you run yourself can't use whichever credentials your
  * shell has, which could be another account's. CI signs in as a role, and has no
  * workstation config, so there it uses the process's credentials.
@@ -25,9 +25,9 @@ import {
   readRepositoryFile,
 } from './environment-files.ts'
 import {
-  resolveTargetEnvironment,
-  type TargetEnvironmentInputs,
-} from './target-environment.ts'
+  resolveDeployEnvironment,
+  type DeployEnvironmentInputs,
+} from './deploy-environment.ts'
 import {
   CommandFailedError,
   hostTerminal,
@@ -36,12 +36,12 @@ import {
 
 const USAGE = `Usage: aws-command <aws-cli-arguments...>
 
-Runs an AWS CLI command as the target environment's AWS profile.`
+Runs an AWS CLI command as the deploy environment's AWS profile.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 /** What this reads from, and runs on, the host, which tests can replace. */
-export interface AwsCommandHost extends TargetEnvironmentInputs {
+export interface AwsCommandHost extends DeployEnvironmentInputs {
   /** Leaves the command on the terminal, and returns its exit code. */
   run(args: readonly string[], awsProfile: string | undefined): number
 }
@@ -60,16 +60,16 @@ export function main(
     terminal.err(USAGE)
     return 2
   }
-  // The AWS CLI would let the flag win over the target environment's profile.
+  // The AWS CLI would let the flag win over the deploy environment's profile.
   if (args.some((arg) => arg === '--profile' || arg.startsWith('--profile='))) {
     terminal.err(
-      'This chooses the profile from the target environment. To use another one, run the AWS CLI directly.',
+      'This chooses the profile from the deploy environment. To use another one, run the AWS CLI directly.',
     )
     return 2
   }
 
   try {
-    return runAsTargetEnvironment(args, loadHost(), terminal)
+    return runAsDeployEnvironment(args, loadHost(), terminal)
   } catch (error) {
     if (error instanceof CommandFailedError) {
       terminal.err(error.message)
@@ -79,12 +79,12 @@ export function main(
   }
 }
 
-function runAsTargetEnvironment(
+function runAsDeployEnvironment(
   args: readonly string[],
   host: AwsCommandHost,
   terminal: Terminal,
 ): number {
-  const target = resolveTargetEnvironment(host)
+  const target = resolveDeployEnvironment(host)
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
     return 1

@@ -46,10 +46,10 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 | `mise catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `mise deps-restore`                                                                                                                                              |
 | `mise deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI` set, `npm ci` and a locked restore                                                                                                    |
 | `mise session-up`                         | Starts the Podman VM (macOS), selects `dev` if no environment is selected, and signs in to its AWS profile if you have a `workstation-config.yaml` and your session has expired. Says how to set `AWS_PROFILE` if your shell doesn't have that profile |
-| `mise env-show`                           | Shows the target environment, and where it comes from                                                                                                                                                                                                  |
-| `mise env-switch dev`                     | Selects the target environment, in `.env`; fails if `envs/dev/` doesn't exist. Says how to set `AWS_PROFILE` if your shell doesn't have that environment's profile                                                                                     |
-| `mise tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the target environment's settings and secrets                                                                                                                                                       |
-| `mise aws sts get-caller-identity`        | Runs any AWS CLI command with `AWS_PROFILE` set to the target environment's AWS profile                                                                                                                                                                |
+| `mise show-deploy-env`                    | Shows the deploy environment, and where it comes from                                                                                                                                                                                                  |
+| `mise select-deploy-env dev`              | Selects the deploy environment, in `.env`; fails if `envs/dev/` doesn't exist. Says how to set `AWS_PROFILE` if your shell doesn't have that environment's profile                                                                                     |
+| `mise tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets                                                                                                                                                       |
+| `mise aws sts get-caller-identity`        | Runs any AWS CLI command with `AWS_PROFILE` set to the deploy environment's AWS profile                                                                                                                                                                |
 | `mise session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                                                                                                                           |
 | `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                                                                                       |
 | `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `mise aws`, `mise tofu`, and Nx don't need it                                                                                                                                                                        |
@@ -251,10 +251,10 @@ Apply configurations in order — bootstrap, cost-alerts, dns, network, platform
 
 ### Any configuration (`dns` as the example)
 
-`infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform` have these targets. They use the target environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
+`infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform` have these targets. They use the deploy environment, and its folder in `envs/`: the state bucket, your AWS profile, and the secrets. `--no-tui` lets you answer the prompt by typing. In the terminal UI, press Enter, then `i`, first.
 
 ```sh
-nx ops-check commands
+mise check-deploy-env
 nx plan infra-dns
 nx apply infra-dns --no-tui
 nx destroy infra-dns --no-tui

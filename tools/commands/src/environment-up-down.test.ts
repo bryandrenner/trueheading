@@ -6,7 +6,7 @@ import { type EnvironmentCommands, main } from './environment-up-down.ts'
 import type { Terminal } from './workstation.ts'
 
 interface CommandsState {
-  opsCheckExitCode?: number
+  checkDeployEnvExitCode?: number
   /** Each configuration that fails, with its exit code. */
   tofuExitCodes?: Readonly<Record<string, number>>
 }
@@ -25,9 +25,9 @@ function commandsIn(state: CommandsState = {}): {
 } {
   const runs: string[] = []
   const commands: EnvironmentCommands = {
-    opsCheck: (environment) => {
-      runs.push(`ops-check ${environment}`)
-      return state.opsCheckExitCode ?? 0
+    checkDeployEnv: (environment) => {
+      runs.push(`check-deploy-env ${environment}`)
+      return state.checkDeployEnvExitCode ?? 0
     },
     tofu: (action, configuration, environment) => {
       runs.push(`${action} ${configuration} ${environment}`)
@@ -58,7 +58,7 @@ describe('bringing an environment up', () => {
     expect(run(['up', 'dev'], commands).exitCode).toBe(0)
 
     expect(runs).toEqual([
-      'ops-check dev',
+      'check-deploy-env dev',
       ...APPLY_ORDER.map((configuration) => `apply ${configuration} dev`),
     ])
   })
@@ -81,7 +81,7 @@ describe('bringing an environment up', () => {
     expect(result.exitCode).toBe(3)
     expect(result.stdout).toBe('')
     expect(runs).toEqual([
-      'ops-check dev',
+      'check-deploy-env dev',
       'apply infra/egress dev',
       'apply infra/platform dev',
     ])
@@ -95,7 +95,7 @@ describe('bringing an environment down', () => {
     expect(run(['down', 'dev'], commands).exitCode).toBe(0)
 
     expect(runs).toEqual([
-      'ops-check dev',
+      'check-deploy-env dev',
       ...APPLY_ORDER.toReversed().map(
         (configuration) => `destroy ${configuration} dev`,
       ),
@@ -119,7 +119,7 @@ describe('bringing an environment down', () => {
     expect(run(['down', 'dev'], commands).exitCode).toBe(1)
 
     expect(runs).toEqual([
-      'ops-check dev',
+      'check-deploy-env dev',
       'destroy apps/public-website/infra dev',
     ])
   })
@@ -135,11 +135,11 @@ describe('main', () => {
   it.each(['up', 'down'])(
     'changes nothing if the check fails, going %s',
     (direction) => {
-      const { commands, runs } = commandsIn({ opsCheckExitCode: 1 })
+      const { commands, runs } = commandsIn({ checkDeployEnvExitCode: 1 })
 
       expect(run([direction, 'dev'], commands).exitCode).toBe(1)
 
-      expect(runs).toEqual(['ops-check dev'])
+      expect(runs).toEqual(['check-deploy-env dev'])
     },
   )
 
@@ -148,7 +148,7 @@ describe('main', () => {
 
     run(['down', 'staging'], commands)
 
-    expect(runs[0]).toBe('ops-check staging')
+    expect(runs[0]).toBe('check-deploy-env staging')
     expect(runs[1]).toBe('destroy apps/public-website/infra staging')
   })
 

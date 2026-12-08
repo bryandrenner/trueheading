@@ -1,5 +1,5 @@
 /**
- * Reports whether this contributor can act on the target environment, changing
+ * Reports whether this contributor can act on the deploy environment, changing
  * nothing. Each problem names its fix. Exits nonzero if it finds a problem.
  *
  * mise installs the tools that only deploying needs with the rest, before any
@@ -11,7 +11,7 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     nx ops-check commands
+ *     mise check-deploy-env
  */
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
@@ -23,7 +23,7 @@ import {
   readRepositoryFile,
   workstationSecretsPath,
 } from './environment-files.ts'
-import { resolveTargetEnvironment } from './target-environment.ts'
+import { resolveDeployEnvironment } from './deploy-environment.ts'
 import {
   CommandFailedError,
   HostWorkstation,
@@ -32,9 +32,9 @@ import {
   type Workstation,
 } from './workstation.ts'
 
-const USAGE = `Usage: ops-check [--quiet]
+const USAGE = `Usage: check-deploy-env [--quiet]
 
-Reports whether you can act on the target environment, without changing anything.
+Reports whether you can act on the deploy environment, without changing anything.
 
   --quiet  print only what's wrong, if anything`
 
@@ -45,17 +45,17 @@ const CI_TOOLS = ['aws'] as const
 const SEE_TOOLS = 'See One-time workstation setup, in CONTRIBUTING.md.'
 
 /** What this check reads besides the workstation, which tests can replace. */
-export interface OpsInputs {
+export interface DeployEnvironmentAccessInputs {
   readonly deployEnv: string | undefined
   readonly knownEnvironments: readonly string[]
   readonly read: ReadFile
 }
 
-/** Checks access to the target environment, and returns the exit code. */
+/** Checks access to the deploy environment, and returns the exit code. */
 export function main(
   args: readonly string[],
   workstation: Workstation = new HostWorkstation(),
-  loadInputs: () => OpsInputs = hostInputs,
+  loadInputs: () => DeployEnvironmentAccessInputs = hostInputs,
   terminal: Terminal = hostTerminal,
 ): number {
   return runCheck(
@@ -68,10 +68,10 @@ export function main(
 /** Yields what it finds about each thing that deploying needs. */
 export function* check(
   workstation: Workstation,
-  inputs: OpsInputs,
+  inputs: DeployEnvironmentAccessInputs,
 ): Generator<Finding> {
   const isContinuousIntegration = workstation.isContinuousIntegration()
-  const target = resolveTargetEnvironment({
+  const target = resolveDeployEnvironment({
     ...inputs,
     isContinuousIntegration,
   })
@@ -79,7 +79,7 @@ export function* check(
     yield problem(target.problem)
     return
   }
-  yield fine(`The target environment is ${target.name}`)
+  yield fine(`The deploy environment is ${target.name}`)
   yield checkLiveConfig(inputs, target.name)
 
   if (isContinuousIntegration) {
@@ -112,14 +112,20 @@ function* checkTools(
   }
 }
 
-function checkLiveConfig(inputs: OpsInputs, environment: string): Finding {
+function checkLiveConfig(
+  inputs: DeployEnvironmentAccessInputs,
+  environment: string,
+): Finding {
   const config = loadLiveConfig(environment, inputs.read)
   return config.status === 'loaded'
     ? fine(`The state bucket is ${config.values.stateBucket}`)
     : problem(config.problem)
 }
 
-function checkSecretsFile(inputs: OpsInputs, environment: string): Finding {
+function checkSecretsFile(
+  inputs: DeployEnvironmentAccessInputs,
+  environment: string,
+): Finding {
   const path = workstationSecretsPath(environment)
   return inputs.read(path) === undefined
     ? problem(`${path} doesn't exist. See Secrets, in CONTRIBUTING.md.`)
@@ -172,7 +178,7 @@ function checkRole(
     : problem(`CI is signed in as ${arn.trim()}, rather than ${role}.`)
 }
 
-function hostInputs(): OpsInputs {
+function hostInputs(): DeployEnvironmentAccessInputs {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
     knownEnvironments: knownEnvironments(),

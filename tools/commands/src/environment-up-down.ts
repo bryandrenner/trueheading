@@ -12,7 +12,7 @@
  *     mise env-up dev
  */
 
-import { main as runOpsCheck } from './ops-check.ts'
+import { main as runCheckDeployEnv } from './check-deploy-env.ts'
 import { main as runTofu } from './tofu.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
@@ -47,7 +47,7 @@ type TofuAction = 'apply' | 'destroy'
 
 /** What this runs, which tests can replace. Each returns its exit code. */
 export interface EnvironmentCommands {
-  opsCheck(environment: string): number
+  checkDeployEnv(environment: string): number
   tofu(action: TofuAction, configuration: string, environment: string): number
 }
 
@@ -74,7 +74,7 @@ export function main(
   }
 
   const { direction, environment } = invocation
-  const checked = commands.opsCheck(environment)
+  const checked = commands.checkDeployEnv(environment)
   if (checked !== 0) {
     return checked
   }
@@ -132,13 +132,13 @@ function runInTurn(
   return 0
 }
 
-// DEPLOY_ENV is how both commands learn the target environment, and it takes
+// DEPLOY_ENV is how both commands learn the deploy environment, and it takes
 // priority over the selection in .env, so this acts on the one that's named.
 function hostCommands(): EnvironmentCommands {
   return {
-    opsCheck: (environment) => {
+    checkDeployEnv: (environment) => {
       process.env['DEPLOY_ENV'] = environment
-      return runOpsCheck(['--quiet'])
+      return runCheckDeployEnv(['--quiet'])
     },
     tofu: (action, configuration, environment) => {
       process.env['DEPLOY_ENV'] = environment

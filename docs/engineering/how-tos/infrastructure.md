@@ -96,7 +96,7 @@ Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](../../../CONTRIBUTING.md#deploy-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
 nx plan infra-dns

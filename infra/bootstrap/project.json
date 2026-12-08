@@ -3,11 +3,11 @@
   "name": "infra-bootstrap",
   "targets": {
     "apply": {
-      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+      "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
     "clean": {},
     "plan": {
-      "dependsOn": [{ "projects": ["commands"], "target": "ops-check" }]
+      "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
     "tflint": {
       "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   main,
-  resolveTargetEnvironment,
-  type TargetEnvironmentHost,
-} from './target-environment.ts'
+  resolveDeployEnvironment,
+  type DeployEnvironmentHost,
+} from './deploy-environment.ts'
 import type { Terminal } from './workstation.ts'
 
 const KNOWN = ['dev', 'staging']
@@ -18,16 +18,16 @@ function inFile(text: string | undefined): () => string | undefined {
   return () => text
 }
 
-describe('resolveTargetEnvironment', () => {
+describe('resolveDeployEnvironment', () => {
   it('reads the selection file', () => {
     expect(
-      resolveTargetEnvironment({ ...local, read: inFile('DEPLOY_ENV=dev\n') }),
+      resolveDeployEnvironment({ ...local, read: inFile('DEPLOY_ENV=dev\n') }),
     ).toEqual({ status: 'selected', name: 'dev', isFromDeployEnv: false })
   })
 
   it('lets the variable override the file', () => {
     expect(
-      resolveTargetEnvironment({
+      resolveDeployEnvironment({
         ...local,
         deployEnv: 'staging',
         read: inFile('DEPLOY_ENV=dev\n'),
@@ -37,7 +37,7 @@ describe('resolveTargetEnvironment', () => {
 
   it('needs no file when the variable is set', () => {
     expect(
-      resolveTargetEnvironment({
+      resolveDeployEnvironment({
         ...local,
         deployEnv: 'dev',
         read: inFile(undefined),
@@ -47,7 +47,7 @@ describe('resolveTargetEnvironment', () => {
 
   it('treats an empty variable as unset', () => {
     expect(
-      resolveTargetEnvironment({
+      resolveDeployEnvironment({
         ...local,
         deployEnv: '',
         read: inFile('DEPLOY_ENV=dev\n'),
@@ -62,7 +62,7 @@ describe('resolveTargetEnvironment', () => {
     ['in single quotes', "DEPLOY_ENV='dev'\n"],
   ])('finds the selection %s', (_case, text) => {
     expect(
-      resolveTargetEnvironment({ ...local, read: inFile(text) }),
+      resolveDeployEnvironment({ ...local, read: inFile(text) }),
     ).toMatchObject({ name: 'dev' })
   })
 
@@ -73,7 +73,7 @@ describe('resolveTargetEnvironment', () => {
     ['an empty value', 'DEPLOY_ENV=\n'],
     ['a similar name', 'NOT_DEPLOY_ENV=dev\n'],
   ])('fails naming the fix, and never defaults, with %s', (_case, text) => {
-    expect(resolveTargetEnvironment({ ...local, read: inFile(text) })).toEqual({
+    expect(resolveDeployEnvironment({ ...local, read: inFile(text) })).toEqual({
       status: 'unavailable',
       problem: expect.stringContaining('mise session-up') as string,
     })
@@ -81,7 +81,7 @@ describe('resolveTargetEnvironment', () => {
 
   it('names a selected folder that does not exist', () => {
     expect(
-      resolveTargetEnvironment({ ...local, read: inFile('DEPLOY_ENV=prod\n') }),
+      resolveDeployEnvironment({ ...local, read: inFile('DEPLOY_ENV=prod\n') }),
     ).toEqual({
       status: 'unavailable',
       problem: "There's no envs/prod folder. These exist: dev, staging.",
@@ -90,7 +90,7 @@ describe('resolveTargetEnvironment', () => {
 
   it('names a folder that the variable names, and does not exist', () => {
     expect(
-      resolveTargetEnvironment({
+      resolveDeployEnvironment({
         ...local,
         deployEnv: 'prod',
         read: inFile('DEPLOY_ENV=dev\n'),
@@ -100,7 +100,7 @@ describe('resolveTargetEnvironment', () => {
 
   it('refuses the example', () => {
     expect(
-      resolveTargetEnvironment({
+      resolveDeployEnvironment({
         ...local,
         deployEnv: 'example',
         read: inFile(undefined),
@@ -115,7 +115,7 @@ describe('resolveTargetEnvironment', () => {
     'refuses the name %s',
     (name) => {
       expect(
-        resolveTargetEnvironment({
+        resolveDeployEnvironment({
           ...local,
           deployEnv: name,
           read: inFile(undefined),
@@ -129,7 +129,7 @@ describe('resolveTargetEnvironment', () => {
 
     it('uses the variable', () => {
       expect(
-        resolveTargetEnvironment({
+        resolveDeployEnvironment({
           ...ci,
           deployEnv: 'dev',
           read: inFile(undefined),
@@ -139,7 +139,7 @@ describe('resolveTargetEnvironment', () => {
 
     it('says that the variable is required, ignoring any file', () => {
       expect(
-        resolveTargetEnvironment({ ...ci, read: inFile('DEPLOY_ENV=dev\n') }),
+        resolveDeployEnvironment({ ...ci, read: inFile('DEPLOY_ENV=dev\n') }),
       ).toEqual({
         status: 'unavailable',
         problem: expect.stringContaining('In CI') as string,
@@ -148,7 +148,7 @@ describe('resolveTargetEnvironment', () => {
 
     it('still needs its folder', () => {
       expect(
-        resolveTargetEnvironment({
+        resolveDeployEnvironment({
           ...ci,
           deployEnv: 'prod',
           read: inFile(undefined),
@@ -160,8 +160,8 @@ describe('resolveTargetEnvironment', () => {
 
 function hostWith(
   file: string | undefined,
-  overrides: Partial<TargetEnvironmentHost> = {},
-): TargetEnvironmentHost & { written: () => string | undefined } {
+  overrides: Partial<DeployEnvironmentHost> = {},
+): DeployEnvironmentHost & { written: () => string | undefined } {
   let written: string | undefined
   return {
     ...local,
@@ -177,7 +177,7 @@ function hostWith(
 
 function run(
   args: readonly string[],
-  host: TargetEnvironmentHost,
+  host: DeployEnvironmentHost,
 ): { exitCode: number; stdout: string; stderr: string } {
   const out: string[] = []
   const err: string[] = []
@@ -219,7 +219,7 @@ describe('select-default', () => {
     const result = run(['select-default'], host)
 
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('No target environment was selected')
+    expect(result.stdout).toContain('No deploy environment was selected')
     expect(result.stdout).toContain('selected dev')
     expect(host.written()).toBe('DEPLOY_ENV=dev\n')
   })
@@ -265,11 +265,11 @@ describe('select-default', () => {
   })
 })
 
-describe('switch', () => {
+describe('select', () => {
   it('replaces only the selection', () => {
     const host = hostWith('A=1\nDEPLOY_ENV=dev\nB=2\n')
 
-    expect(run(['switch', 'staging'], host).exitCode).toBe(0)
+    expect(run(['select', 'staging'], host).exitCode).toBe(0)
 
     expect(host.written()).toBe('A=1\nDEPLOY_ENV=staging\nB=2\n')
   })
@@ -277,7 +277,7 @@ describe('switch', () => {
   it('creates the file', () => {
     const host = hostWith(undefined)
 
-    run(['switch', 'staging'], host)
+    run(['select', 'staging'], host)
 
     expect(host.written()).toBe('DEPLOY_ENV=staging\n')
   })
@@ -285,7 +285,7 @@ describe('switch', () => {
   it('fails when the folder does not exist, writing nothing', () => {
     const host = hostWith('DEPLOY_ENV=dev\n')
 
-    expect(run(['switch', 'prod'], host)).toEqual({
+    expect(run(['select', 'prod'], host)).toEqual({
       exitCode: 1,
       stdout: '',
       stderr: "There's no envs/prod folder. These exist: dev, staging.",
@@ -296,7 +296,7 @@ describe('switch', () => {
   it('refuses the example, writing nothing', () => {
     const host = hostWith(undefined)
 
-    const result = run(['switch', 'example'], host)
+    const result = run(['select', 'example'], host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain("can't be selected")
@@ -305,7 +305,7 @@ describe('switch', () => {
 
   it('warns when the variable still decides the environment', () => {
     const result = run(
-      ['switch', 'dev'],
+      ['select', 'dev'],
       hostWith(undefined, { deployEnv: 'staging' }),
     )
 
@@ -316,8 +316,8 @@ describe('switch', () => {
   describe('the shell’s AWS_PROFILE', () => {
     function withProfile(
       shellAwsProfile: string | undefined,
-      overrides: Partial<TargetEnvironmentHost> = {},
-    ): TargetEnvironmentHost {
+      overrides: Partial<DeployEnvironmentHost> = {},
+    ): DeployEnvironmentHost {
       return hostWith(undefined, {
         shellAwsProfile,
         read: (path) =>
@@ -329,14 +329,14 @@ describe('switch', () => {
     }
 
     it('gets a command to copy when it is unset', () => {
-      const result = run(['switch', 'staging'], withProfile(undefined))
+      const result = run(['select', 'staging'], withProfile(undefined))
 
       expect(result.stdout).toContain('export AWS_PROFILE=acme-staging')
       expect(result.stderr).toBe('')
     })
 
     it('gets a warning when it names the previous environment’s', () => {
-      const result = run(['switch', 'staging'], withProfile('acme-dev'))
+      const result = run(['select', 'staging'], withProfile('acme-dev'))
 
       expect(result.exitCode).toBe(0)
       expect(result.stderr).toContain('AWS_PROFILE is acme-dev')
@@ -344,14 +344,14 @@ describe('switch', () => {
     })
 
     it('gets nothing when it is already right', () => {
-      const result = run(['switch', 'staging'], withProfile('acme-staging'))
+      const result = run(['select', 'staging'], withProfile('acme-staging'))
 
       expect(result.stdout).not.toContain('AWS_PROFILE')
       expect(result.stderr).toBe('')
     })
 
     it('gets nothing without a config, since that contributor doesn’t deploy', () => {
-      const result = run(['switch', 'dev'], withProfile('anything'))
+      const result = run(['select', 'dev'], withProfile('anything'))
 
       expect(result.exitCode).toBe(0)
       expect(result.stdout).not.toContain('AWS_PROFILE')
@@ -360,7 +360,7 @@ describe('switch', () => {
 
     it('gets nothing when DEPLOY_ENV still decides the environment', () => {
       const result = run(
-        ['switch', 'staging'],
+        ['select', 'staging'],
         withProfile(undefined, { deployEnv: 'dev' }),
       )
 
@@ -375,7 +375,7 @@ describe('main', () => {
     [[]],
     [['switch']],
     [['show', 'dev']],
-    [['switch', 'a', 'b']],
+    [['select', 'a', 'b']],
     [['select-default', 'dev']],
     [['nope']],
   ])('refuses %j', (args: string[]) => {

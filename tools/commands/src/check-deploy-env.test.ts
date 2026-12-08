@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { check, main, type OpsInputs } from './ops-check.ts'
+import {
+  check,
+  main,
+  type DeployEnvironmentAccessInputs,
+} from './check-deploy-env.ts'
 import {
   CommandFailedError,
   type Executable,
@@ -39,11 +43,11 @@ class FakeWorkstation implements Workstation {
   }
 
   commandPath(): string | undefined {
-    throw new Error('ops-check never looks for where a command is')
+    throw new Error('check-deploy-env never looks for where a command is')
   }
 
   executablesIn(): readonly Executable[] {
-    throw new Error('ops-check never lists a directory')
+    throw new Error('check-deploy-env never lists a directory')
   }
 
   output(...command: readonly string[]): string {
@@ -78,7 +82,9 @@ function without(
   return (path) => (paths.includes(path) ? undefined : FILES[path])
 }
 
-function inputs(overrides: Partial<OpsInputs> = {}): OpsInputs {
+function inputs(
+  overrides: Partial<DeployEnvironmentAccessInputs> = {},
+): DeployEnvironmentAccessInputs {
   return {
     deployEnv: undefined,
     knownEnvironments: ['dev', 'staging'],
@@ -87,7 +93,10 @@ function inputs(overrides: Partial<OpsInputs> = {}): OpsInputs {
   }
 }
 
-function problems(workstation: Workstation, opsInputs: OpsInputs): string[] {
+function problems(
+  workstation: Workstation,
+  opsInputs: DeployEnvironmentAccessInputs,
+): string[] {
   return [...check(workstation, opsInputs)]
     .filter(({ isProblem }) => isProblem)
     .map(({ message }) => message)
@@ -119,7 +128,7 @@ describe('on a workstation', () => {
     expect(found).toEqual([expect.stringContaining(`${tool} is unavailable`)])
   })
 
-  it('names the secrets file of the target environment', () => {
+  it('names the secrets file of the deploy environment', () => {
     const found = problems(
       new FakeWorkstation(),
       inputs({ deployEnv: 'staging' }),
@@ -259,7 +268,7 @@ describe('in CI', () => {
 describe('main', () => {
   function run(
     workstation: Workstation,
-    opsInputs: OpsInputs,
+    opsInputs: DeployEnvironmentAccessInputs,
     ...args: string[]
   ): { exitCode: number; stdout: string; stderr: string } {
     const out: string[] = []

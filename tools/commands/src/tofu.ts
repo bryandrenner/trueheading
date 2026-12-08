@@ -1,5 +1,5 @@
 /**
- * Runs OpenTofu on one configuration, against the target environment, with what
+ * Runs OpenTofu on one configuration, against the deploy environment, with what
  * that environment's folder in envs/ holds. Its settings reach OpenTofu as
  * variables, along with any `<environment>.tfvars` beside the configuration, for
  * what only that configuration needs.
@@ -29,7 +29,7 @@ import {
   workstationSecretsPath,
 } from './environment-files.ts'
 import { isJsonObject } from './json-schema.ts'
-import { resolveTargetEnvironment } from './target-environment.ts'
+import { resolveDeployEnvironment } from './deploy-environment.ts'
 import {
   CommandFailedError,
   hostTerminal,
@@ -39,7 +39,7 @@ import {
 const USAGE = `Usage: tofu <plan|apply|destroy> <configuration>
        tofu run <configuration> <opentofu-command> [arguments...]
 
-Runs OpenTofu on a configuration, such as infra/dns, against the target environment.
+Runs OpenTofu on a configuration, such as infra/dns, against the deploy environment.
 The first form initializes first. The second runs just what you name.`
 
 const ACTIONS: readonly string[] = ['plan', 'apply', 'destroy']
@@ -143,7 +143,7 @@ function runTofu(
   terminal: Terminal,
 ): number {
   const { configuration } = invocation
-  const target = resolveTargetEnvironment(host)
+  const target = resolveDeployEnvironment(host)
   if (target.status === 'unavailable') {
     terminal.err(target.problem)
     return 1

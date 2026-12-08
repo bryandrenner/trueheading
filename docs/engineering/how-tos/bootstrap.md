@@ -104,7 +104,7 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
-   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Target environment](../../../CONTRIBUTING.md#target-environment) describes.
+   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Deploy environment](../../../CONTRIBUTING.md#deploy-environment) describes.
 
    Its `Account` should be the new account's ID.
 
@@ -183,7 +183,7 @@ gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefi
 
 With [immutable subjects](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims), it includes the owner's and the repository's numeric IDs, such as `repo:octo-org@123/octo-repo@456`, so a repository deleted and recreated with the same name can't assume the role. Without them, it's `repo:<owner>/<name>`. If GitHub's answer has no `sub_claim_prefix`, use that form.
 
-Commit both files. Then select the environment, such as with `mise env-switch dev`, so that the OpenTofu commands below act on it.
+Commit both files. Then select the environment, such as with `mise select-deploy-env dev`, so that the OpenTofu commands below act on it.
 
 ## 7. Create the state bucket
 

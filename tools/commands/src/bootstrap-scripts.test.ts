@@ -14,7 +14,11 @@ const MODULES = readdirSync(SOURCE).filter(
   (name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
 )
 
-const CHECK_SCRIPTS = ['repo-check.ts', 'session-check.ts', 'ops-check.ts']
+const CHECK_SCRIPTS = [
+  'repo-check.ts',
+  'session-check.ts',
+  'check-deploy-env.ts',
+]
 
 describe('the check scripts', () => {
   it.each(CHECK_SCRIPTS)('%s runs directly on Node', (script) => {
