@@ -1,8 +1,25 @@
 {
+  "debug.javascript.defaultRuntimeExecutable": {
+    "pwa-node": "${workspaceFolder}/.vscode/mise-tools/node"
+  },
+  "dotnetAcquisitionExtension.sharedExistingDotnetPath": "${workspaceFolder}/.vscode/mise-tools/dotnet",
   "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // So that extensions for the tools that mise installs use those installs.
+  "mise.configureExtensionsAutomatically": true,
+  // Only the tools that mise.toml pins, not each contributor's global ones.
+  "mise.configureExtensionsIncludeGlobalTools": false,
+  // Points those extensions at links in .vscode/mise-tools/, which git ignores,
+  // rather than at paths that differ between workstations.
+  "mise.configureExtensionsUseSymLinks": true,
   // Prettier formats Astro files through `prettier-plugin-astro`, but the
   // Prettier extension doesn't claim them unless told to.
   "prettier.documentSelectors": ["**/*.astro"],
+  // So that tasks and debug sessions run in a login shell, whose profile puts
+  // mise's shims on the PATH, and so run the tools that mise.toml pins.
+  "terminal.integrated.automationProfile.osx": {
+    "path": "/bin/zsh",
+    "args": ["--login"]
+  },
   "[astro]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
@@ -11,19 +28,5 @@
   },
   "[toml]": {
     "editor.defaultFormatter": "tombi-toml.tombi"
-  },
-  // So that tasks and debug sessions run in a login shell, whose profile puts
-  // mise's shims on the PATH, and so run the tools that mise.toml pins.
-  "terminal.integrated.automationProfile.osx": {
-    "path": "/bin/zsh",
-    "args": ["--login"]
-  },
-  // So that extensions for the tools that mise installs use those installs.
-  "mise.configureExtensionsAutomatically": true,
-  // Only the tools that mise.toml pins, not each contributor's global ones.
-  "mise.configureExtensionsIncludeGlobalTools": false,
-  // Points those extensions at links in .vscode/mise-tools/, which git ignores,
-  // rather than at paths that differ between workstations.
-  "mise.configureExtensionsUseSymLinks": true,
-  "mise.mcpServers": ["mise"]
+  }
 }
