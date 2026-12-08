@@ -13,6 +13,7 @@ import { meQuery } from './me-query.ts'
 import { PRODUCT_NAME } from './product.ts'
 import { useSignedInUser } from './signed-in-user.ts'
 import { UserMenu } from './user-menu.tsx'
+import { useUserReloadedAfterMe } from './user-query.ts'
 import { WebClientFooter } from './web-client-footer.tsx'
 
 // So that following them stays in the SPA, their `to` is checked against the routes, and
@@ -103,10 +104,12 @@ function Navigation() {
 }
 
 // By their display name, once the API has given it, and by their email until then, or
-// if it can't.
+// if it can't. It's on each of a joined user's pages, so it keeps their email, here and in
+// account settings, as the BFF's session has it.
 function UserMenuWithDisplayName() {
   const user = useSignedInUser()
   const me = useQuery(meQuery)
+  useUserReloadedAfterMe()
   return (
     <UserMenu name={me.data?.displayName ?? user.email} withAccountSettings />
   )

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -276,6 +277,68 @@ public sealed class ApiForwarderTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
     }
 
+    // As once the user changed their email in another browser, so that this one shows the
+    // new address too, without signing in again.
+    [Fact]
+    public async Task Call_OnceTheAccessTokenHasExpired_TakesTheEmailFromTheRefreshedIdToken()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        _identityProvider.ChangeEmail("changed@example.test");
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            "changed@example.test",
+            (await UserAsync(client)).GetProperty("email").GetString()
+        );
+    }
+
+    // So that the identity host knows whose session it ends from the current ID token.
+    [Fact]
+    public async Task Call_OnceTheAccessTokenHasExpired_SignsOutWithTheRefreshedIdToken()
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        var first = _identityProvider.IdToken;
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+        var signOutUrl = (await UserAsync(client)).GetProperty("signOutUrl").GetString()!;
+        using var signOut = await client.GetAsync(signOutUrl, CancellationToken);
+
+        Assert.NotEqual(first, _identityProvider.IdToken);
+        Assert.Equal(
+            _identityProvider.IdToken,
+            QueryHelpers.ParseQuery(signOut.Headers.Location!.Query)["id_token_hint"]
+        );
+    }
+
+    // Forged, or for someone else, so the session can't trust who it says is signed in.
+    [Theory]
+    [InlineData(nameof(StandInIdentityProvider.SignsRefreshedIdTokensWithAnotherKey))]
+    [InlineData(nameof(StandInIdentityProvider.IssuesRefreshedIdTokensForAnotherSubject))]
+    public async Task Call_WhenTheRefreshedIdTokenIsntValid_EndsTheSession_AndCarriesNoAccessToken(
+        string flaw
+    )
+    {
+        using var client = CreateClient();
+        await _identityProvider.SignInAsync(client, Email);
+        _identityProvider.SignsRefreshedIdTokensWithAnotherKey =
+            flaw == nameof(StandInIdentityProvider.SignsRefreshedIdTokensWithAnotherKey);
+        _identityProvider.IssuesRefreshedIdTokensForAnotherSubject =
+            flaw == nameof(StandInIdentityProvider.IssuesRefreshedIdTokensForAnotherSubject);
+
+        _clock.Advance(StandInIdentityProvider.AccessTokenLifetime);
+        using var response = await client.GetAsync("/api/internal/me", CancellationToken);
+
+        Assert.Equal("", Assert.Single(_forwardedCalls).Authorization);
+        using var user = await client.GetAsync("/bff/user", CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, user.StatusCode);
+    }
+
     // An outage isn't the user's doing, so the session survives it.
     [Fact]
     public async Task Call_WhenTheIdentityHostCantBeReachedToRefresh_GetsAProblem_AndKeepsTheSession()
@@ -445,6 +508,14 @@ public sealed class ApiForwarderTests : IAsyncLifetime
                 AllowAutoRedirect = false,
             }
         );
+
+    private static async Task<JsonElement> UserAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync("/bff/user", CancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+    }
 
     private static async Task<string> GetTokenAsync(HttpClient client)
     {

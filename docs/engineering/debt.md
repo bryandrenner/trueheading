@@ -35,7 +35,7 @@ The per-address limit counts the address's emails, then adds one, without a lock
 
 ## A mistyped address's owner can take an account with the email change's link
 
-The email change's link changes the email in any browser, once its owner confirms, as the [epic decided](../upcoming-epics.md#decisions). A user who mistypes their new address sends the link to whoever has that address, who can confirm it, and then sign in as the user. The code, which works only in the browser that asked, can't be used that way.
+The email change's link changes the email in any browser, once its owner confirms, as the [epic decided](../upcoming-epics.md#epic-5-account-settings-local). A user who mistypes their new address sends the link to whoever has that address, who can confirm it, and then sign in as the user. The code, which works only in the browser that asked, can't be used that way.
 
 - **Effect:** a typo, rather than an attack, is needed, and the link's page names only the new address, but the user loses their account until support restores it. The email to the old address lets them notice.
 - **Fix:** with [account security](../upcoming-epics.md#epic-11-account-security), ask for MFA, or for the old address's proof, before the link changes the email, or add the undo link to the old address's email.

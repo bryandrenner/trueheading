@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -13,13 +14,16 @@ namespace B2cStarter.WebClient;
 /// Has each call that the BFF forwards to the API act as the signed-in user, by attaching
 /// their access token, from the session's cookie, on the server, so that the browser never
 /// sees it. The access token lasts minutes, so once it's about to expire, this redeems the
-/// refresh token for new ones at the identity host first, and keeps them in the cookie.
+/// refresh token for new ones at the identity host first, and keeps them in the cookie,
+/// with the email from the new ID token, so that a change of email made in another browser
+/// reaches this session within an access token's lifetime.
 /// </summary>
 /// <remarks>
 /// A call from a browser that's signed out carries no access token, and the API decides
 /// whether to answer it. So does a call whose refresh token the identity host refuses, such
 /// as once its identity is deleted, and that ends the session, since it can't call the API
-/// as the user again.
+/// as the user again. So does a new ID token that isn't valid, or names someone else, since
+/// the session can't trust who it says is signed in.
 /// </remarks>
 internal static partial class ApiAccessToken
 {
@@ -34,6 +38,12 @@ internal static partial class ApiAccessToken
     private const string AccessTokenName = "access_token";
     private const string RefreshTokenName = "refresh_token";
     private const string ExpiresAtName = "expires_at";
+    private const string IdTokenName = "id_token";
+
+    // The ID token's claims that the session keeps, as the OpenID Connect handler names
+    // them, with `MapInboundClaims` off.
+    private const string SubjectClaim = "sub";
+    private const string EmailClaim = "email";
 
     // The error with which the token endpoint refuses a refresh token, as RFC 6749 names it.
     private const string InvalidGrant = "invalid_grant";
@@ -61,7 +71,7 @@ internal static partial class ApiAccessToken
         var now = context.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         if (accessToken is null || ExpiresAt(properties) - RefreshMargin <= now)
         {
-            var refreshed = await RefreshAsync(context, properties, now);
+            var refreshed = await RefreshAsync(context, session.Principal, properties, now);
             switch (refreshed)
             {
                 case Refreshed.Failed:
@@ -101,10 +111,12 @@ internal static partial class ApiAccessToken
 
     // Redeems the refresh token at the identity host's token endpoint, as the OpenID
     // Connect handler redeems a code: through its backchannel, as the same confidential
-    // client. On success, it puts the new tokens in `properties`, and starts the session's
-    // idle timeout again, since a call is a use.
+    // client. On success, it puts the new tokens in `properties`, and the new ID token's
+    // email in `principal`, and starts the session's idle timeout again, since a call is a
+    // use.
     private static async Task<Refreshed> RefreshAsync(
         HttpContext context,
+        ClaimsPrincipal principal,
         AuthenticationProperties properties,
         DateTimeOffset now
     )
@@ -124,9 +136,10 @@ internal static partial class ApiAccessToken
             .Get(OpenIdConnectDefaults.AuthenticationScheme);
 
         OpenIdConnectMessage tokens;
+        OpenIdConnectConfiguration configuration;
         try
         {
-            var configuration = await oidc.ConfigurationManager!.GetConfigurationAsync(
+            configuration = await oidc.ConfigurationManager!.GetConfigurationAsync(
                 context.RequestAborted
             );
             using var request = new HttpRequestMessage(HttpMethod.Post, configuration.TokenEndpoint)
@@ -167,6 +180,31 @@ internal static partial class ApiAccessToken
             return Refreshed.Failed;
         }
 
+        // The identity host issues one with every refresh, since the session was granted
+        // `openid`. Without one, the session keeps the claims it has.
+        if (!string.IsNullOrEmpty(tokens.IdToken))
+        {
+            var claims = await ValidateIdTokenAsync(
+                tokens.IdToken,
+                principal,
+                oidc,
+                configuration,
+                logger
+            );
+            if (claims is null)
+            {
+                return Refreshed.Refused;
+            }
+
+            if (StringClaim(claims, EmailClaim) is { } email)
+            {
+                ReplaceEmail(principal, email);
+            }
+
+            // So that signing out names the current ID token.
+            properties.UpdateTokenValue(IdTokenName, tokens.IdToken);
+        }
+
         properties.UpdateTokenValue(AccessTokenName, tokens.AccessToken);
         if (!string.IsNullOrEmpty(tokens.RefreshToken))
         {
@@ -189,6 +227,56 @@ internal static partial class ApiAccessToken
         properties.ExpiresUtc = null;
 
         return Refreshed.Succeeded;
+    }
+
+    // Validates a refresh's ID token as the OpenID Connect handler validates a sign-in's,
+    // with its parameters, and the identity host's discovery, and checks that it names the
+    // session's subject, as OIDC Core's section 12.2 requires. It has no nonce to check,
+    // since no authorization request sent one. Returns its claims, or `null` if it isn't
+    // valid.
+    private static async Task<IDictionary<string, object>?> ValidateIdTokenAsync(
+        string idToken,
+        ClaimsPrincipal principal,
+        OpenIdConnectOptions oidc,
+        OpenIdConnectConfiguration configuration,
+        ILogger logger
+    )
+    {
+        var parameters = oidc.TokenValidationParameters.Clone();
+        parameters.ValidIssuer = configuration.Issuer;
+        parameters.ValidAudience = oidc.ClientId;
+        parameters.IssuerSigningKeys = configuration.SigningKeys;
+
+        var validated = await oidc.TokenHandler.ValidateTokenAsync(idToken, parameters);
+        if (!validated.IsValid)
+        {
+            LogIdTokenInvalid(logger, validated.Exception);
+            return null;
+        }
+
+        var subject = StringClaim(validated.Claims, SubjectClaim);
+        if (subject is null || subject != principal.FindFirstValue(SubjectClaim))
+        {
+            LogIdTokenForAnotherSubject(logger);
+            return null;
+        }
+
+        return validated.Claims;
+    }
+
+    // As the token says it, unmapped, whatever the handler's claim mapping.
+    private static string? StringClaim(IDictionary<string, object> claims, string name) =>
+        claims.TryGetValue(name, out var value) ? value as string : null;
+
+    private static void ReplaceEmail(ClaimsPrincipal principal, string email)
+    {
+        var identity = (ClaimsIdentity)principal.Identity!;
+        foreach (var claim in identity.FindAll(EmailClaim).ToList())
+        {
+            identity.RemoveClaim(claim);
+        }
+
+        identity.AddClaim(new Claim(EmailClaim, email));
     }
 
     [LoggerMessage(
@@ -218,6 +306,20 @@ internal static partial class ApiAccessToken
         Message = "Ended the session, since it has no refresh token."
     )]
     private static partial void LogNoRefreshToken(ILogger logger);
+
+    [LoggerMessage(
+        EventId = 3005,
+        Level = LogLevel.Error,
+        Message = "Ended the session, since the identity host's new ID token isn't valid."
+    )]
+    private static partial void LogIdTokenInvalid(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        EventId = 3006,
+        Level = LogLevel.Error,
+        Message = "Ended the session, since the identity host's new ID token names another subject than the session's."
+    )]
+    private static partial void LogIdTokenForAnotherSubject(ILogger logger);
 
     private enum Refreshed
     {

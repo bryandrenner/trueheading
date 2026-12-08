@@ -10,7 +10,21 @@ import {
   stubApi,
 } from './support/stub-api.ts'
 
+const CHANGED_EMAIL = 'changed@example.test'
+
 const menu = () => page.getByRole('menu')
+
+// The BFF's session has the old email until a call to the API refreshes its tokens, as
+// after a change of email in another browser, and the new one after.
+function userWithEmailChangedAfterFirstLoad() {
+  let loads = 0
+  return () =>
+    Response.json(
+      loads++ === 0
+        ? SIGNED_IN_USER
+        : { ...SIGNED_IN_USER, email: CHANGED_EMAIL },
+    )
+}
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -26,6 +40,15 @@ describe('the user menu', () => {
     await expect.element(menu().getByText(CALLER.displayName)).toBeVisible()
     await expect.element(menu().getByText(SIGNED_IN_USER.email)).toBeVisible()
     await expectNoAccessibilityViolations(menu().element())
+  })
+
+  it('shows the email that the BFF has once the API has been called', async () => {
+    stubApi({}, userWithEmailChangedAfterFirstLoad())
+    const { screen } = await renderRoute('/')
+
+    await screen.getByRole('button', { name: 'Account: Ada' }).click()
+
+    await expect.element(menu().getByText(CHANGED_EMAIL)).toBeVisible()
   })
 
   it('calls the user by their email when the API can’t say their display name', async () => {

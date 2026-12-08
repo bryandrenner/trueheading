@@ -2,7 +2,7 @@
 
 The stories that deliver the [immediate epics](upcoming-epics.md), in the order they should land, all on a workstation, under `mise start`. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
-So far, only the first epic and the last have their stories. Each epic between them gets its stories here once the one before it is nearly done, starting with [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local).
+So far, only the last epic has its stories. The epics before it get theirs here, each once the one before it is nearly done, starting with [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local).
 
 ## How to read this document
 
@@ -33,31 +33,9 @@ Besides its own acceptance scenarios, each story:
 
 The conventions that follow `CONTRIBUTING.md`'s [codebase tour](../CONTRIBUTING.md#codebase-tour) say how to do each.
 
-## Epic 5: Account settings (local)
-
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
-
-### The email
-
-#### Story 53: Show a changed email in every session
-
-As a user signed in on several devices, I want each to show my new email, so that none shows an address I've left.
-
-Depends on [story 50](#story-50-change-the-email-with-a-code).
-
-Acceptance:
-
-- After a change in one browser, account settings in another shows the new address within an access token's lifetime, without signing in again.
-
-Notes:
-
-- `ApiAccessToken.AttachAsync`, in [ApiAccessToken.cs](../apps/web-client/ApiAccessToken.cs), signs the session in again with its first claims. Take `email` from the refreshed ID token, once it's validated, and keep that ID token, so that signing out names the current one.
-- The BFF's tests' `StandInIdentityProvider` sends the first ID token again on a refresh, so it issues a new one.
-- Only an API call refreshes the tokens, so account settings loads the user after one, such as `getMe`.
-
 ## Epic 8: The local demo
 
-The epic's [decisions](upcoming-epics.md#decisions-3) apply to each of its stories.
+The epic's [decisions](upcoming-epics.md#decisions-2) apply to each of its stories.
 
 ### The demo and the recipe
 
@@ -70,7 +48,7 @@ Depends on every story of the epics before it.
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes-2): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
+- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes-1): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
 - `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
 - After a demo, `mise drop-db`, then `mise start`, returns the local system to its demo data.
 
@@ -101,18 +79,4 @@ Notes:
 
 ## Done
 
-### Story 52: Tell the old address of an email change
-
-Once the code or the link changes the email, `EmailChange` sends the old address `EmailChangedNotice`, which says that it changed, to which address, and when, in UTC, and that someone else may be able to use the account, if its owner didn't make the change. It's sent after the change commits, and isn't canceled with the request. If it can't be sent, the change stands, and a warning is logged. A taken address, which changes nothing, tells no one. The identity host's database tests now collect its logs, in `IdentityDatabaseFixture.Logs`.
-
-### Story 51: Change the email with a link
-
-The email change email has a link too, to the identity SPA's `/change-email/link`, with its token in the fragment, as signing in's is. Its page names the new address, and changes the email once its owner confirms. In the browser that asked, still signed in as the identity, it goes back to the client's request. In another, it only changes the email, and says so, signing no one in. While it waits for the code, the change-email page checks `/api/email-change/status` every 3 seconds, through the browser binding cookie, which now lasts its lifetime. `pending_email_changes.continued_at` lets only one tab go on to the client's request, since a second would fail the BFF's callback: the first check to see the email changed goes on, and the rest say that it changed. Using the change and changing the email now commit together, for the code too, so that a check never sees one without the other.
-
-### Story 50: Change the email with a code
-
-**Change**, beside the email in account settings, goes to the BFF's new `/bff/change-email`, which starts an authorization request with `account_action=change_email`, even when signed in. The identity host's `OidcEndpoints` turns it to the identity SPA's `/change-email` page, which names the current address, emails a code to the new one, and on **Cancel**, or once the code proves it, returns to the request without the parameter. `pending_email_changes` holds the change, under the sign-in's rules and limits, counted apart from them. A proven address that another identity has is refused, with `emailTaken`, and nothing changes. The new session's email differs from the old one's, so the BFF returns to `/account?emailChanged=true`, which says that the email is now the new address. The identity SPA's JSON client is shared, in `json-api.ts`.
-
-### Story 49: Change the display name in place
-
-In account settings, the pencil beside the display name, "Edit display name", turns it into a field, with **Save** and **Cancel**, and the unsaved-edits guard. Saving calls the API's new `PUT /internal/me/display-name`, under the `user:write` scope, granted to viewers, which keeps joining's rules, refusing a name by its field with the code `invalid`, answers with the caller, and lets the last save win. The greeting and the user menu use the new name at once. `ui` gains `StandaloneEditIcon`, and `TextField` gains `isLabelHidden`.
+None yet, since Epic 5's stories left Done with it.

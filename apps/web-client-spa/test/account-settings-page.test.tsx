@@ -15,6 +15,7 @@ import {
 } from './support/stub-api.ts'
 
 const PUT_DISPLAY_NAME = 'PUT /api/internal/me/display-name'
+const CHANGED_EMAIL = 'changed@example.test'
 const REFUSAL = 'Enter a name of 1 to 100 characters, on one line.'
 
 // The API answers with the caller, by the name it stored, which it answers with from then
@@ -32,6 +33,18 @@ function savesDisplayName() {
       return me(caller)
     },
   })
+}
+
+// The BFF's session has the old email until a call to the API refreshes its tokens, as
+// after a change of email in another browser, and the new one after.
+function userWithEmailChangedAfterFirstLoad() {
+  let loads = 0
+  return () =>
+    Response.json(
+      loads++ === 0
+        ? SIGNED_IN_USER
+        : { ...SIGNED_IN_USER, email: CHANGED_EMAIL },
+    )
 }
 
 async function startEditing(
@@ -61,6 +74,19 @@ describe('account settings', () => {
     await expect
       .element(screen.getByRole('main').getByText(SIGNED_IN_USER.email))
       .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('show the email that the BFF has once the API has been called', async () => {
+    stubApi({}, userWithEmailChangedAfterFirstLoad())
+    const { screen } = await renderRoute('/account')
+
+    await expect
+      .element(screen.getByRole('main').getByText(CHANGED_EMAIL))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('main').getByText(SIGNED_IN_USER.email))
+      .not.toBeInTheDocument()
     await expectNoAccessibilityViolations(screen.container)
   })
 

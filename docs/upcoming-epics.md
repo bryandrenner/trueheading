@@ -19,60 +19,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
-## Epic 5: Account settings (local)
-
-### Goal
-
-A signed-in user changes their display name and their verified email in account settings, at the locally running web client, and proves the new email with a link or a code, as signing in does, through Mailpit. It's brought forward from [account security](#epic-11-account-security), which keeps MFA, Google sign-in, and the new-device email.
-
-Why now: the vision marks updating a user's details, and changing their verified email, `[mvp]` (see [Web client](product/product-vision.md#web-client)). Account settings already shows both, read-only, and neither needs a cloud service.
-
-[Upcoming stories](upcoming-stories.md#epic-5-account-settings-local) breaks the epic into stories.
-
-### Outcomes
-
-Users:
-
-- Press the pencil beside their display name, change it in place, and save it, and see the greeting and their menu use it at once.
-- Press **Change** beside their email, give a new address on the identity host's page, and prove it with the link or the code from the email sent there. Then return to account settings, which says that their email is now the new address, and shows it.
-- Sign in with the new address afterwards, and no longer with the old one, which gets an email saying that the change was made.
-
-Contributing developers, human or agent:
-
-- Copy an operation that changes the signed-in user's own details.
-- Copy a flow that proves an address for an identity that's already signed in.
-
-### Decisions
-
-- **The display name is edited in place,** behind a pencil icon button, named "Edit display name", which turns it into a text field, with **Save** and **Cancel**, as an item's page edits in place. It keeps joining's rules, through `DisplayName`, and the unsaved-edits guard.
-- **The display name's last save wins.** `users` gets no `version`, and saving takes no `If-Match`, which the story records in the technical spec as an exception to its concurrency convention.
-  - Why: only its user changes it, so a stale tab can replace only their own name, which they see at once.
-- **Changing it needs a scope of its own,** for the user's own details, granted to viewers and up, since it changes the user, not the team's data.
-- **Changing the email is an action at the identity host,** as Keycloak's application-initiated actions are. **Change** goes to a new BFF endpoint, which starts an authorization request that asks the identity host for the change, through a parameter that the OpenID Connect handler's `OnRedirectToIdentityProvider` adds. The identity host turns to its change-email page before it signs the request in, in [OidcEndpoints](../apps/identity/OidcEndpoints.cs), then completes it without the parameter, so that it doesn't ask again. The callback replaces the session with fresh tokens, whose email comes from the identity store. If the identity host's own session has ended, the user proves their current email first.
-  - Why: the identity host owns the email, and stays replaceable by an external identity provider, and the session learns the new email at once. `/bff/sign-in` can't start it, since it returns at once for a browser that's already signed in.
-- **A token refresh updates the session's email,** so that the user's other sessions show the new address within an access token's lifetime. Today, a refresh keeps the cookie's first claims, though the new access token carries the new email.
-- **The new address is proven as a sign-in is:** an email with a link and a 6-digit code, each single-use, for 15 minutes, superseded by a newer email, with at most 5 wrong codes, under the same per-address and per-IP limits. The link's page asks the user to confirm, so that an email scanner can't use it up. Opened in another browser, it makes the change there, and says so, and the tab that asked continues to the web client once it sees the change made.
-- **Pending changes have a table of their own,** `pending_email_changes`, in the identity store, holding the identity's ID and the new address. Sharing `pending_sign_ins` would mix their limits, and each would supersede the other's emails.
-- **An address that another identity has is refused only once it's proven,** so that asking to change to it says nothing about whether it has an account.
-- **The identity store keeps the email as the username too,** so a change updates both, with their normalized forms, and the username's unique index decides a race for an address.
-- **The old address is told** of the change, by email.
-
-### Out of scope
-
-| Left out                                                                     | Arrives with                                                                    |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| MFA, and asking for it to change the email                                   | [Account security](#epic-11-account-security)                                   |
-| An undo link in the email to the old address                                 | [Account security](#epic-11-account-security)                                   |
-| Sending these emails through the outbox, and purging expired pending changes | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
-| Time zone and language                                                       | [Localization](#epic-19-localization)                                           |
-
-### Done when
-
-- A demo user changes their display name, and sees it in the greeting and in their menu.
-- Through Mailpit, a demo user changes their email, with the link, in the same browser, in one case, and with the code in the other, signs out, and signs in with the new address, and the old address has its notice.
-- Changing to another demo user's email is refused, once it's proven.
-- The end-to-end journey covers both changes.
-
 ## Epic 6: Drafts, the trash, and uniqueness (local)
 
 ### Goal
@@ -445,5 +391,16 @@ The web client's signed-in pages feel finished, and `ui` gains the components th
 - On a wide screen, the navigation collapses to a rail of icons, each named in `ui`'s new tooltip, and the browser keeps the choice.
 - Every page in the app shell ends with a footer: the copyright, and links to the terms, the privacy policy, and the product's homepage, from the join status.
 - A form with unsaved edits asks before it's left, in `ui`'s new confirmation dialog, or gets the browser's own prompt on a reload, on closing the tab, or on signing out, through one guard, `UnsavedEditsGuard`, that account settings and subitems reuse. A Playwright journey covers each of the above.
+
+The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### Epic 5: Account settings (local)
+
+A signed-in user changes their display name and their verified email in account settings, at the locally running web client.
+
+- The pencil beside the display name edits it in place, under a scope of its own, `user:write`, and the greeting and the user menu use the new name at once. Its last save wins.
+- **Change**, beside the email, asks the identity host for the change, through an account action on a new authorization request. Its change-email page proves the new address with an emailed link or code, as signing in does, held in `pending_email_changes`, then returns to account settings, which says that the email changed. A proven address that another identity has is refused.
+- The old address is told of the change, by email.
+- A token refresh takes the session's email from the new ID token, so the user's other sessions show the new address within an access token's lifetime. A Playwright journey covers changing the display name, and the email with the code, and with the link, in the browser that asked and in another. The BFF's tests cover the other sessions, since a journey can't wait out a real access token.
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.

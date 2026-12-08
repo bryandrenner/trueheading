@@ -18,8 +18,9 @@ namespace B2cStarter.WebClient.Tests;
 /// <remarks>
 /// It checks what the identity host would, of what the BFF sends it: the client's secret,
 /// the code, its redirect URI, and the PKCE verifier against the challenge, and the latest
-/// refresh token. Each redemption issues new access and refresh tokens, valid for
-/// <see cref="AccessTokenLifetime"/>.
+/// refresh token. Each redemption issues new access, refresh, and ID tokens, the access
+/// token valid for <see cref="AccessTokenLifetime"/>. Each email has a subject of its own,
+/// which stays its identity's when <see cref="ChangeEmail"/> changes it.
 /// </remarks>
 public sealed class StandInIdentityProvider : HttpMessageHandler
 {
@@ -38,7 +39,12 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private readonly RSA _rsa = RSA.Create(2048);
+    private readonly RSA _otherRsa = RSA.Create(2048);
     private readonly Dictionary<string, Grant> _grants = [];
+    private readonly Dictionary<string, string> _subjects = [];
+
+    // Whose tokens the last redemption issued, which a refresh issues again.
+    private Session? _session;
 
     /// <summary>The access token that the last redemption issued.</summary>
     public string? AccessToken { get; private set; }
@@ -48,7 +54,7 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
     /// </summary>
     public string? RefreshToken { get; private set; }
 
-    /// <summary>The ID token that the last redemption of a code issued.</summary>
+    /// <summary>The ID token that the last redemption issued.</summary>
     public string? IdToken { get; private set; }
 
     /// <summary>Each code that the BFF redeemed.</summary>
@@ -65,6 +71,27 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
 
     /// <summary>Whether its token endpoint can't be reached, as in an outage.</summary>
     public bool IsUnreachable { get; set; }
+
+    /// <summary>
+    /// Whether a refresh's ID token is signed with a key that its discovery doesn't
+    /// publish, as a forged one would be.
+    /// </summary>
+    public bool SignsRefreshedIdTokensWithAnotherKey { get; set; }
+
+    /// <summary>Whether a refresh's ID token names another subject than the session's.</summary>
+    public bool IssuesRefreshedIdTokensForAnotherSubject { get; set; }
+
+    /// <summary>
+    /// Changes the signed-in identity's email, as the identity host does once its owner
+    /// proves a new one, perhaps in another browser, so that the next refresh's ID token
+    /// carries it.
+    /// </summary>
+    public void ChangeEmail(string email)
+    {
+        var session = _session ?? throw new InvalidOperationException("No one has signed in yet.");
+        _subjects[email] = session.Subject;
+        _session = session with { Email = email };
+    }
 
     /// <summary>
     /// Answers an authorization request as the identity host does for a browser that's
@@ -179,6 +206,7 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
     protected override void Dispose(bool disposing)
     {
         _rsa.Dispose();
+        _otherRsa.Dispose();
         base.Dispose(disposing);
     }
 
@@ -243,7 +271,8 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         }
 
         RedeemedCodes.Add(code);
-        IdToken = IssueIdToken(grant);
+        _session = new Session(SubjectOf(grant.Email), grant.Email);
+        IdToken = IssueIdToken(_session, grant.Nonce, _rsa);
         return IssueTokens();
     }
 
@@ -260,6 +289,17 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         }
 
         Refreshes++;
+        var session = _session!;
+        IdToken = IssueIdToken(
+            IssuesRefreshedIdTokensForAnotherSubject
+                ? session with
+                {
+                    Subject = Guid.NewGuid().ToString(),
+                }
+                : session,
+            nonce: null,
+            SignsRefreshedIdTokensWithAnotherKey ? _otherRsa : _rsa
+        );
         return IssueTokens();
     }
 
@@ -279,27 +319,46 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         );
     }
 
+    private string SubjectOf(string email)
+    {
+        if (!_subjects.TryGetValue(email, out var subject))
+        {
+            subject = Guid.NewGuid().ToString();
+            _subjects[email] = subject;
+        }
+
+        return subject;
+    }
+
     // Valid from the real time, for an hour, by the handler's defaults, since the BFF's
-    // token validation reads the real clock.
-    private string IssueIdToken(Grant grant) =>
-        new JsonWebTokenHandler().CreateToken(
+    // token validation reads the real clock. A refresh's has no nonce, as OIDC Core's
+    // section 12.2 allows, since no authorization request sent one.
+    private static string IssueIdToken(Session session, string? nonce, RSA key)
+    {
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = session.Subject,
+            ["email"] = session.Email,
+            ["email_verified"] = true,
+        };
+        if (nonce is not null)
+        {
+            claims["nonce"] = nonce;
+        }
+
+        return new JsonWebTokenHandler().CreateToken(
             new SecurityTokenDescriptor
             {
                 Issuer = Issuer,
                 Audience = ClientId,
-                Claims = new Dictionary<string, object>
-                {
-                    ["sub"] = Guid.NewGuid().ToString(),
-                    ["email"] = grant.Email,
-                    ["email_verified"] = true,
-                    ["nonce"] = grant.Nonce,
-                },
+                Claims = claims,
                 SigningCredentials = new SigningCredentials(
-                    new RsaSecurityKey(_rsa) { KeyId = "stand-in" },
+                    new RsaSecurityKey(key) { KeyId = "stand-in" },
                     SecurityAlgorithms.RsaSha256
                 ),
             }
         );
+    }
 
     private static string Challenge(string verifier) =>
         Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
@@ -308,6 +367,8 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
         object body,
         HttpStatusCode status = HttpStatusCode.OK
     ) => new(status) { Content = JsonContent.Create(body) };
+
+    private sealed record Session(string Subject, string Email);
 
     private sealed record Grant(
         string Nonce,

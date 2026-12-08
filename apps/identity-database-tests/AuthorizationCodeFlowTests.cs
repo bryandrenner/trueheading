@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.Identity.ChangeEmail;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace B2cStarter.Identity.Database.Tests;
@@ -77,6 +78,38 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         var tokens = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.False(string.IsNullOrEmpty(tokens.GetProperty("access_token").GetString()));
         Assert.NotEqual(refreshToken, tokens.GetProperty("refresh_token").GetString());
+    }
+
+    // So that a client's other sessions learn of a change of email made in one, as the web
+    // client's BFF does, without signing in again.
+    [Fact]
+    public async Task RefreshToken_AfterTheEmailChanges_GivesAnIdTokenWithTheNewEmail()
+    {
+        using var browser = identity.CreateClient();
+        var identityId = await identity.SignInAsync(browser, "refresh-before@example.test");
+        var refreshToken = await RefreshTokenAsync(browser);
+        using var requested = await browser.PostAsJsonAsync(
+            EmailChangeEndpoints.RequestPath,
+            new { email = "refresh-after@example.test" },
+            CancellationToken
+        );
+        using var changed = await browser.PostAsJsonAsync(
+            EmailChangeEndpoints.CodePath,
+            new { code = identity.Emails.LatestEmailChangeCodeTo("refresh-after@example.test") },
+            CancellationToken
+        );
+        changed.EnsureSuccessStatusCode();
+
+        using var response = await RefreshAsync(browser, refreshToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var claims = Payload(
+            (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
+                .GetProperty("id_token")
+                .GetString()!
+        );
+        Assert.Equal(identityId.ToString(), claims.GetProperty("sub").GetString());
+        Assert.Equal("refresh-after@example.test", claims.GetProperty("email").GetString());
     }
 
     [Fact]

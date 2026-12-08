@@ -1,4 +1,6 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { meQuery } from './me-query.ts'
 
 /** Who's signed in, as the BFF knows from its session, never from a token. */
 export interface User {
@@ -30,3 +32,19 @@ export const userQuery = queryOptions({
     return (await response.json()) as User
   },
 })
+
+/**
+ * Asks the BFF who's signed in again each time the API's `me` loads. Only a call to the
+ * API refreshes the session's tokens, and with them its email, so that a change of email
+ * made in another browser shows here once a call has refreshed them.
+ */
+export function useUserReloadedAfterMe() {
+  const queryClient = useQueryClient()
+  const { dataUpdatedAt } = useQuery(meQuery)
+
+  useEffect(() => {
+    if (dataUpdatedAt > 0) {
+      void queryClient.invalidateQueries({ queryKey: userQuery.queryKey })
+    }
+  }, [dataUpdatedAt, queryClient])
+}
