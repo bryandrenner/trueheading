@@ -49,6 +49,17 @@ export interface Terminal {
  */
 export type Ask = (question: string) => string | undefined
 
+/**
+ * Whether this runs in CI, which the dev-commands standard defines as `CI` equal
+ * to `true`, as CI services set it. Any other value, such as `1`, isn't CI, so
+ * a command that a contributor runs with it still prompts, and changes lockfiles.
+ */
+export function isContinuousIntegration(
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return environment['CI'] === 'true'
+}
+
 export class CommandFailedError extends Error {
   constructor(command: readonly string[]) {
     super(`This command failed: ${command.join(' ')}`)
@@ -62,7 +73,7 @@ export class HostWorkstation implements Workstation {
   }
 
   isContinuousIntegration(): boolean {
-    return (process.env['CI'] ?? '') !== ''
+    return isContinuousIntegration()
   }
 
   // Looks on the PATH, rather than running the command, so that this stays quick

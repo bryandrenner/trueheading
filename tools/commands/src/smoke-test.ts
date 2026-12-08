@@ -31,6 +31,7 @@ import {
 import {
   CommandFailedError,
   hostTerminal,
+  isContinuousIntegration,
   type Terminal,
 } from './workstation.ts'
 
@@ -111,7 +112,7 @@ export function hostOfThisProcess(): SmokeTestHost {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
     deployedUrl: process.env['DEPLOYED_URL'],
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    isContinuousIntegration: isContinuousIntegration(),
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
     runSmokeTests: (projectRoot, url) => {

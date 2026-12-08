@@ -27,7 +27,12 @@ import {
   readRepositoryFile,
   reportShellAwsProfile,
 } from './environment-files.ts'
-import { type Ask, hostTerminal, type Terminal } from './workstation.ts'
+import {
+  type Ask,
+  hostTerminal,
+  isContinuousIntegration,
+  type Terminal,
+} from './workstation.ts'
 
 /** Where the selection lasts, across shells. Nx also loads this file. */
 export const SELECTION_FILE = '.env'
@@ -265,7 +270,7 @@ function unavailable(problem: string): {
 function hostOfThisProcess(): DeployEnvironmentHost {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    isContinuousIntegration: isContinuousIntegration(),
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
     shellAwsProfile: process.env['AWS_PROFILE'],

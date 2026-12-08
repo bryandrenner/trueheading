@@ -28,6 +28,7 @@ import {
   type Ask,
   askOnTerminal,
   CommandFailedError,
+  isContinuousIntegration,
   type Terminal,
 } from './workstation.ts'
 
@@ -126,7 +127,7 @@ export function runDeployCommand(
 export function hostDeployInputs(): DeployInputs {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    isContinuousIntegration: isContinuousIntegration(),
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
     ask: askOnTerminal,

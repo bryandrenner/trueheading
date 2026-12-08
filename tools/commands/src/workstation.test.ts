@@ -19,7 +19,8 @@ describe('HostWorkstation', () => {
 
   it.each([
     ['true', true],
-    ['1', true],
+    ['1', false],
+    ['TRUE', false],
     ['', false],
   ])('treats CI set to "%s" as CI: %s', (value, expected) => {
     vi.stubEnv('CI', value)

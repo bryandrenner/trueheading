@@ -8,7 +8,7 @@ import { WEB_CLIENT_URL } from './src/support/system.ts'
  */
 export default defineConfig({
   testDir: 'src',
-  forbidOnly: process.env['CI'] !== undefined,
+  forbidOnly: process.env['CI'] === 'true',
   // Each journey goes through every host, so a slow one takes longer than a unit test.
   timeout: 60_000,
   reporter: 'list',

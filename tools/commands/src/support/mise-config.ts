@@ -19,7 +19,7 @@ export interface MiseTask {
   readonly run?: string | readonly unknown[]
 }
 
-/** The Nx targets that `mise verify` runs, without and with `CI` set. */
+/** The Nx targets that `mise verify` runs, without and with `CI=true`. */
 export interface VerifyTargets {
   readonly local: readonly string[]
   readonly ci: readonly string[]
@@ -33,7 +33,7 @@ export function readMiseConfig(): MiseConfig {
 
 /**
  * Reads the targets of the `verify` task's two `nx run-many` commands: the
- * first, in the branch where `CI` is set, and the second, in the other.
+ * first, in the branch where `CI` is `true`, and the second, in the other.
  */
 export function readVerifyTargets(): VerifyTargets {
   const run = readMiseConfig().tasks['verify']?.run

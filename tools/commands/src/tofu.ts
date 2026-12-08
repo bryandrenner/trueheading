@@ -10,7 +10,7 @@
  * what the plan shows without asking, as the dev-commands standard's CI variants
  * of provision-infra and destroy-infra do, and `-input=false` makes a missing
  * variable fail rather than wait. CI has no decrypted secrets but its own, so a
- * workstation with CI set fails before it changes anything.
+ * workstation with CI=true fails before it changes anything.
  *
  * Usage, from the repository's root:
  *
@@ -42,6 +42,7 @@ import {
   askOnTerminal,
   CommandFailedError,
   hostTerminal,
+  isContinuousIntegration,
   type Terminal,
 } from './workstation.ts'
 
@@ -314,7 +315,7 @@ function workstationEnvironment(
 function hostOfThisProcess(): TofuHost {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    isContinuousIntegration: isContinuousIntegration(),
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
     ask: askOnTerminal,

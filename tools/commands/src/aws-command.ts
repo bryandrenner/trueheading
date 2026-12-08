@@ -31,6 +31,7 @@ import {
 import {
   CommandFailedError,
   hostTerminal,
+  isContinuousIntegration,
   type Terminal,
 } from './workstation.ts'
 
@@ -110,7 +111,7 @@ function runAsDeployEnvironment(
 export function hostOfThisProcess(): AwsCommandHost {
   return {
     deployEnv: process.env['DEPLOY_ENV'],
-    isContinuousIntegration: (process.env['CI'] ?? '') !== '',
+    isContinuousIntegration: isContinuousIntegration(),
     knownEnvironments: knownEnvironments(),
     read: readRepositoryFile,
     run: (args, awsProfile) => {

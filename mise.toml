@@ -35,8 +35,8 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 
 # The tasks follow, in the order that work happens. Run one with `mise <task>`,
 # and list them with `mise tasks`. Each runs with the repository's root as its
-# working directory, and `CI` is set in CI, where they fail rather than change a
-# lockfile, and `verify` runs everything. Before a task runs, mise installs any
+# working directory, and `CI` equals `true` in CI, where they fail rather than
+# change a lockfile, and `verify` runs everything. Before a task runs, mise installs any
 # tool above that's missing. A test fails if a task's name is one of mise's own
 # commands, which `mise <task>` would run instead. Real logic belongs in a script
 # in tools/commands/, rather than here.
@@ -65,7 +65,7 @@ dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} \
 description = "Installs what the lockfiles record. --quiet prints nothing if it's already installed."
 usage = 'flag "--quiet" help="Print nothing if it is already installed"'
 run = '''
-if [ -n "${CI:-}" ]; then npm_install=ci locked=--locked-mode; else npm_install=install locked=; fi
+if [ "${CI:-}" = true ]; then npm_install=ci locked=--locked-mode; else npm_install=install locked=; fi
 if [ -n "${usage_quiet:-}" ]; then
   npm "$npm_install" --no-audit --no-fund >/dev/null
   dotnet tool restore >/dev/null
@@ -171,7 +171,7 @@ run = [
 description = "Runs every check and every fast test suite. Run it often. With CI=true, it runs everything CI runs, so run that before pushing."
 depends = ["deps-restore --quiet"]
 run = '''
-if [ -n "${CI:-}" ]; then
+if [ "${CI:-}" = true ]; then
   DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t check-syntax validate-links typecheck lint build test story-test component-test database-test smtp-test cross-host-test e2e check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci
 else
   nx run-many -t check-syntax validate-links typecheck lint build test
