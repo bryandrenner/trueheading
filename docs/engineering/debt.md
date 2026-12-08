@@ -191,7 +191,7 @@ CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-
 
 ## Some workstation setup isn't specific to this repository
 
-CONTRIBUTING.md's [workstation prerequisites](../../CONTRIBUTING.md#workstation-prerequisites) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
+[CONTRIBUTING.md](../../CONTRIBUTING.md) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
 
 - **Fix:** when the dev handbook has guides for Podman and for .NET with mise, link to them, and keep here only what's specific to this repository, such as the Podman machine's memory.
 

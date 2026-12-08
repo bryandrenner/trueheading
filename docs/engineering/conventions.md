@@ -10,14 +10,16 @@ How to write code in this repository. Each convention links an example to copy. 
 
 ## Hosts
 
+A host is anything that `mise start` keeps running to serve requests: the API, the identity host, the web client, the public website, and each SPA's dev server. The DB migrator and the DB seeder run once, then exit.
+
 - Register every host in the [AppHost](../../apps/app-host/AppHost.cs) in the same change that adds it, so that `mise start` runs everything.
-- A host has a `start` target, which runs it alone and reloads it on changes, and a `debug` target. Each declares `check-host` and `check-session` in its `dependsOn`. A host that a shell can't debug declares `"debug": {}`, which names its VS Code configuration.
+- A host has a `start` target, which runs it alone and reloads it on changes, and a `debug` target. `start`, and a `debug` that starts the host, declare `check-host` and `check-session` in their `dependsOn`. A host that a shell can't debug declares `"debug": {}`, which names its VS Code configuration, and starts nothing.
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](../../apps/api/Program.cs) does, and binds its settings with `AddValidatedOptions`, so that a missing setting stops it at startup.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. [BannedSymbols.txt](../../BannedSymbols.txt) bans the static clocks.
 
 ## API operations
 
-[BusinessItemEndpoints.cs](../../apps/api/BusinessItems/BusinessItemEndpoints.cs) is the exemplar of an entity's operations.
+[BusinessItemEndpoints.cs](../../apps/api/BusinessItems/BusinessItemEndpoints.cs) is the exemplar of an entity's operations, and [Program.cs](../../apps/api/Program.cs) maps them, with `MapBusinessItems`, in the route group that sets their document and access.
 
 - Map each operation in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`. Return `TypedResults`, so that the documents describe each response. Commit the regenerated documents and clients, as [Change the API's contract](how-tos/local-development.md#change-the-apis-contract) describes.
 - Every operation requires a signed-in caller, unless it calls `AllowAnonymous`.
@@ -56,7 +58,7 @@ How to write code in this repository. Each convention links an example to copy. 
 
 ## Email
 
-- Each email is a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, and reads its copy from a `.resx` file beside it, as [WelcomeEmail.razor](../../libs/email-smtp-tests/Templates/WelcomeEmail.razor) does. See [Send an email](how-tos/local-development.md#send-an-email).
+- Each email is a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, and reads its copy from a `.resx` file beside it. It lives in the host that sends it, as the identity host's [SignInEmail.razor](../../apps/identity/SignIn/SignInEmail.razor) does. See [Send an email](how-tos/local-development.md#send-an-email).
 
 ## Tests
 

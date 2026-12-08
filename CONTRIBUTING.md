@@ -10,7 +10,7 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
 
    mise installs every other tool at the version that [mise.toml](mise.toml) pins, and the .NET SDK at the version in [global.json](global.json). Put nothing that provides the same tools, such as nvm's Node, ahead of mise on your `PATH`.
 
-1. Install [Podman](https://podman.io/docs/installation), which runs the local databases, Mailpit, and the slower checks in containers. On macOS, give its machine at least 4 GiB of memory, since some checks run out of memory in the default 2 GiB without saying why:
+1. Install [Podman](https://podman.io/docs/installation), which runs the local databases, Mailpit, and the slower checks in containers. On macOS, give its machine at least 4 GiB of memory, since some checks run out of memory with less, without saying why:
 
    ```sh
    podman machine init --memory 4096
@@ -24,12 +24,6 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
 
    On Linux, skip the machine, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`. To use Docker Engine instead, put a `podman` symlink to [tools/podman-on-docker.sh](tools/podman-on-docker.sh) on your `PATH`.
 
-1. Point C# Dev Kit at mise's .NET. C# Dev Kit follows mise's `dotnet` shim to the `mise` binary, so it reports that no .NET SDK is installed. Don't use its **Install .NET SDK** button. Instead, add the path that `mise which dotnet` prints to this repository's VS Code profile, then reload the window:
-
-   ```jsonc
-   "dotnet.projectSdkPath": "/Users/<you>/.local/share/mise/dotnet-root/dotnet"
-   ```
-
 1. If you'll deploy, also follow [Get operator access](docs/engineering/how-tos/deploying.md#get-operator-access). You don't need it to run, check, or change the product.
 
 ## Post-clone setup
@@ -42,6 +36,12 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
    ```
 
    This installs the tools and dependencies, creates your local `.env` from [example.env](example.env), and trusts the HTTPS development certificate, which on macOS asks for your password once. It stops at anything that needs you, and says what to do.
+
+1. Point C# Dev Kit at mise's .NET. It follows mise's `dotnet` shim to the `mise` binary, so it reports that no .NET SDK is installed. Don't use its **Install .NET SDK** button. Instead, add the path that `mise which dotnet` prints to this repository's VS Code profile, then reload the window:
+
+   ```jsonc
+   "dotnet.projectSdkPath": "/Users/<you>/.local/share/mise/dotnet-root/dotnet"
+   ```
 
 ## Daily workflow
 
@@ -151,9 +151,10 @@ The deployables:
 
 1. Find the story in [docs/upcoming-stories.md](docs/upcoming-stories.md). Its "Every story" list applies to every change.
 1. Follow the [conventions](docs/engineering/conventions.md), and copy the nearest existing example.
-1. Add tests at the right level. [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) lists the kinds of test, and how to run each.
+1. Add tests at the right level. The [conventions](docs/engineering/conventions.md#tests) list the kinds of test, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run each.
 1. Run `mise verify` as you go, and `CI=true mise verify` before you push.
 1. Commit. The commit hook formats the files you've staged.
+1. Push to `main`. While one developer builds the repository, changes go straight to `main`, without pull requests.
 
 ### Docs
 
@@ -178,7 +179,6 @@ Update the docs when a change alters how to set up, run, check, or deploy, or ch
 - **The browser warns about the HTTPS development certificate, or `mise start` stops at `check-host`.** `mise prep` couldn't trust the certificate. Run `mise prep-host`, or follow Microsoft's [guide to trusting it](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 - **A cached result looks stale.** Run `nx reset`, which clears the Nx cache and stops its daemon.
 - **Something's broken in a way you can't explain.** Run `mise nuke`, then `mise prep`. `mise nuke` lists the ignored files it leaves, such as `.env`, for you to delete if you choose.
-- **`dotnet watch` prints `Failed to read '...staticwebassets.development.json'`.** It's harmless.
 
 ## Guides
 
