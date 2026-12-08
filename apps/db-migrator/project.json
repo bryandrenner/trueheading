@@ -23,7 +23,7 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "restore",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false
     },
@@ -31,7 +31,7 @@
     "scan-image": {
       "dependsOn": [
         "package",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ]
     }
   }

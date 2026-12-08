@@ -3,7 +3,7 @@
  *
  * They move in lockstep, through `nx migrate`, which also runs the migrations
  * that a new version needs. A range would let `npm update`, and so
- * `mise deps-upgrade`, move them without either.
+ * `mise upgrade-deps`, move them without either.
  */
 
 import { readFileSync } from 'node:fs'

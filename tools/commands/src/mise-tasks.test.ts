@@ -1,6 +1,7 @@
 /**
- * Tests that `mise <task>` runs each task in mise.toml, and that each `mise
- * <word>` the repository names is a task or a command of mise's.
+ * Tests that `mise <task>` runs each task in mise.toml, that each `mise <word>`
+ * the repository names is a task or a command of mise's, and that the tasks are
+ * the dev handbook's Dev commands standard's.
  *
  * `mise <task>` is shorthand for `mise run <task>`, and it runs mise's own
  * command, or alias, of that name instead, if there is one. `mise dr`, for one,
@@ -21,11 +22,81 @@ const MENTIONING_FILES = /\.(md|ts|cs|sh|ya?ml|tf|hcl|json|toml)$/
 const PROPOSALS = 'docs/engineering/proposals/'
 
 // `mise <word>`, in backticks, or after a colon, as in "Start it with: mise
-// session-up".
+// prep-session".
 const MENTION = /(?:`|: )(?:CI=true )?mise ([a-z][\w-]*)(?![\w'’])/g
+
+// The Dev commands standard's commands, and whether it intends you to run each
+// yourself, or discourages it, since another command runs it for you. Its test
+// suites, which Nx runs, are left out.
+const STANDARD_COMMANDS: Readonly<Record<string, 'intended' | 'discouraged'>> =
+  {
+    prep: 'intended',
+    'check-workstation': 'discouraged',
+    'prep-deps': 'intended',
+    'fetch-deps': 'discouraged',
+    'check-deps': 'discouraged',
+    'check-lockfiles': 'discouraged',
+    'show-outdated-deps': 'intended',
+    'audit-deps': 'intended',
+    'upgrade-deps': 'intended',
+    'delete-deps': 'discouraged',
+    'init-configs': 'discouraged',
+    'check-configs': 'discouraged',
+    'prep-configs': 'intended',
+    'init-secrets': 'discouraged',
+    'check-secrets': 'discouraged',
+    'prep-secrets': 'intended',
+    'link-host': 'discouraged',
+    'check-host': 'discouraged',
+    'prep-host': 'intended',
+    'start-session': 'discouraged',
+    'check-session': 'discouraged',
+    'prep-session': 'intended',
+    'stop-session': 'intended',
+    'create-db': 'discouraged',
+    'migrate-db': 'discouraged',
+    'seed-db': 'discouraged',
+    'drop-db': 'intended',
+    'prep-db': 'intended',
+    'preview-infra': 'intended',
+    'provision-infra': 'intended',
+    'destroy-infra': 'intended',
+    'select-deploy-env': 'intended',
+    'show-deploy-env': 'intended',
+    'check-deploy-env': 'discouraged',
+    start: 'intended',
+    debug: 'intended',
+    format: 'discouraged',
+    check: 'intended',
+    'check-syntax': 'discouraged',
+    typecheck: 'discouraged',
+    lint: 'discouraged',
+    test: 'intended',
+    'smoke-test': 'intended',
+    verify: 'intended',
+    build: 'intended',
+    package: 'intended',
+    publish: 'intended',
+    deploy: 'intended',
+    clean: 'intended',
+    nuke: 'intended',
+  }
+
+// The repository's own commands, which the standard doesn't name, and which you
+// run yourself.
+const REPOSITORY_COMMANDS: readonly string[] = [
+  'tofu',
+  'aws',
+  'provision-deploy-env',
+  'destroy-deploy-env',
+  'db-seed',
+  'db-reset',
+  'validate-links',
+]
 
 const tasks = taskNames()
 const commands = miseCommands()
+const miseTasks = readMiseConfig().tasks
 
 describe('the mise tasks', () => {
   it('include those the repository relies on', () => {
@@ -42,6 +113,28 @@ describe('the mise tasks', () => {
   it.each(tasks)('%s is not a command of mise’s', (task) => {
     expect(commands).not.toContain(task)
   })
+})
+
+describe('each task', () => {
+  it.each(Object.keys(miseTasks))(
+    '%s is the standard’s, or the repository’s own',
+    (name) => {
+      expect([
+        ...Object.keys(STANDARD_COMMANDS),
+        ...REPOSITORY_COMMANDS,
+      ]).toContain(name)
+    },
+  )
+
+  // `mise tasks` then lists only what you'd run yourself.
+  it.each(Object.keys(miseTasks))(
+    '%s is hidden only if the standard discourages running it',
+    (name) => {
+      const discouraged = STANDARD_COMMANDS[name] === 'discouraged'
+
+      expect(miseTasks[name]?.hide ?? false).toBe(discouraged)
+    },
+  )
 })
 
 describe('each mention of `mise <word>`', () => {

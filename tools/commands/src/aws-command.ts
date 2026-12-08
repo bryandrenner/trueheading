@@ -5,7 +5,7 @@
  * workstation config, so there it uses the process's credentials.
  *
  * It doesn't check that the profile is signed in. The AWS CLI says so if it isn't,
- * and `mise session-up` signs it in.
+ * and `mise prep-session` signs it in.
  *
  * It says what it's acting as on stderr, so that `$(mise aws ...)` captures only
  * what the AWS CLI prints.

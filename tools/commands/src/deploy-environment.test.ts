@@ -66,8 +66,17 @@ describe('resolveDeployEnvironment', () => {
     ).toMatchObject({ name: 'dev' })
   })
 
+  it('fails without a file, naming what creates it, and never defaults', () => {
+    expect(
+      resolveDeployEnvironment({ ...local, read: inFile(undefined) }),
+    ).toEqual({
+      status: 'unavailable',
+      problem:
+        "No deploy environment is selected, since there's no .env. Create it with: mise prep-configs, which selects dev. Or select another with: mise select-deploy-env <name>.",
+    })
+  })
+
   it.each([
-    ['no file', undefined],
     ['an empty file', ''],
     ['other lines only', 'A=1\n'],
     ['an empty value', 'DEPLOY_ENV=\n'],
@@ -75,7 +84,8 @@ describe('resolveDeployEnvironment', () => {
   ])('fails naming the fix, and never defaults, with %s', (_case, text) => {
     expect(resolveDeployEnvironment({ ...local, read: inFile(text) })).toEqual({
       status: 'unavailable',
-      problem: expect.stringContaining('mise session-up') as string,
+      problem:
+        'No deploy environment is selected in .env. Select one with: mise select-deploy-env <name>, such as dev.',
     })
   })
 
@@ -208,60 +218,7 @@ describe('show', () => {
     const result = run(['show'], hostWith(undefined))
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise session-up')
-  })
-})
-
-describe('select-default', () => {
-  it('selects dev, and says so, when none is selected', () => {
-    const host = hostWith(undefined)
-
-    const result = run(['select-default'], host)
-
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('No deploy environment was selected')
-    expect(result.stdout).toContain('selected dev')
-    expect(host.written()).toBe('DEPLOY_ENV=dev\n')
-  })
-
-  it('keeps what else the file holds', () => {
-    const host = hostWith('A=1')
-
-    run(['select-default'], host)
-
-    expect(host.written()).toBe('A=1\nDEPLOY_ENV=dev\n')
-  })
-
-  it.each([
-    ['in the file', hostWith('DEPLOY_ENV=staging\n')],
-    ['in the variable', hostWith(undefined, { deployEnv: 'staging' })],
-  ])('changes and prints nothing when one is selected %s', (_case, host) => {
-    expect(run(['select-default'], host)).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-    expect(host.written()).toBeUndefined()
-  })
-
-  it('fails on a selection whose folder is gone, rather than replacing it', () => {
-    const host = hostWith('DEPLOY_ENV=old\n')
-
-    const result = run(['select-default'], host)
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('envs/old')
-    expect(host.written()).toBeUndefined()
-  })
-
-  it('fails when dev has no folder', () => {
-    const host = hostWith(undefined, { knownEnvironments: ['staging'] })
-
-    const result = run(['select-default'], host)
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('envs/dev')
-    expect(host.written()).toBeUndefined()
+    expect(result.stderr).toContain('mise prep-configs')
   })
 })
 
@@ -376,7 +333,6 @@ describe('main', () => {
     [['switch']],
     [['show', 'dev']],
     [['select', 'a', 'b']],
-    [['select-default', 'dev']],
     [['nope']],
   ])('refuses %j', (args: string[]) => {
     expect(run(args, hostWith(undefined)).exitCode).toBe(2)

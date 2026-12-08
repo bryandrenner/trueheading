@@ -22,8 +22,8 @@
       "command": "vite",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false,
       "continuous": true

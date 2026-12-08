@@ -1,15 +1,16 @@
 /**
  * Signs in to the deploy environment's AWS profile, or out of AWS, for `mise
- * session-up` and `mise session-down`. A contributor with no workstation-config.yaml
- * for the environment doesn't deploy, so this does nothing for them.
+ * start-session` and `mise stop-session`. A contributor with no
+ * workstation-config.yaml for the environment doesn't deploy, so this does nothing
+ * for them.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
  *
  * Usage, from anywhere in the repository, as part of:
  *
- *     mise session-up
- *     mise session-down
+ *     mise prep-session
+ *     mise stop-session
  */
 
 import { spawnSync } from 'node:child_process'
@@ -70,8 +71,8 @@ export function main(
     isContinuousIntegration: false,
   })
   if (target.status === 'unavailable') {
-    // Signing out needs no selection. Signing in does, and `mise session-up` has
-    // already selected one, unless what's selected is wrong, which this says.
+    // Signing out needs no selection. Signing in does, and `mise prep-configs`
+    // has already selected one, unless what's selected is wrong, which this says.
     if (command === 'sign-out') {
       return 0
     }

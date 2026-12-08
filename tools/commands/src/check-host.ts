@@ -1,13 +1,15 @@
 /**
- * Reports whether this checkout is wired up for local work, changing nothing.
- * Each problem names its fix. Exits nonzero if it finds a problem.
+ * Reports whether this checkout is wired up with the workstation for local work,
+ * changing nothing: that the workstation trusts the HTTPS development
+ * certificate. Each problem names its fix. Exits nonzero if it finds a problem.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
  *
  * Usage, from anywhere in the repository:
  *
- *     nx repo-check commands
+ *     mise check-host
+ *     nx check-host commands
  */
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
@@ -19,13 +21,13 @@ import {
   type Workstation,
 } from './workstation.ts'
 
-const USAGE = `Usage: repo-check [--quiet]
+const USAGE = `Usage: check-host [--quiet]
 
 Reports whether this checkout is wired up for local work, without changing anything.
 
   --quiet  print only what's wrong, if anything`
 
-const WIRE = 'mise repo-wire'
+const PREP_HOST = 'mise prep-host'
 
 /** Checks this checkout, and returns the process's exit code. */
 export function main(
@@ -50,7 +52,7 @@ export function* check(
   yield checkCertificate(workstation)
 }
 
-// Off macOS, an untrusted certificate isn't a problem, as with `mise repo-wire`,
+// Off macOS, an untrusted certificate isn't a problem, as with `mise prep-host`,
 // which only warns. Everything still runs, the browser warns about the dashboard,
 // and trust varies by Linux distribution, so that fix may be unable to help. CI
 // doesn't trust it either.
@@ -64,7 +66,7 @@ function checkCertificate(
   }
   return workstation.operatingSystem() === MACOS
     ? problem(
-        `The HTTPS development certificate isn't trusted. Trust it with: ${WIRE}`,
+        `The HTTPS development certificate isn't trusted. Trust it with: ${PREP_HOST}`,
       )
     : fine(
         "The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard",

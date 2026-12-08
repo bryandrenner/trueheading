@@ -32,7 +32,7 @@ This file points to the repository's docs. They're written for every contributor
 
 [CONTRIBUTING.md](CONTRIBUTING.md#common-tasks) says what each command does and when to run it.
 
-- `npm install`
+- `mise prep`
 - `mise verify`
 - `CI=true mise verify`
 

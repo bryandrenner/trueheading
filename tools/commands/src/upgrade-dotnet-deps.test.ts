@@ -5,10 +5,10 @@ import {
   type DotnetPackages,
   main,
   parseOutdatedPackages,
-} from './dotnet-deps-upgrade.ts'
+} from './upgrade-dotnet-deps.ts'
 import { CommandFailedError, type Terminal } from './workstation.ts'
 
-const SCRIPT = fileURLToPath(new URL('dotnet-deps-upgrade.ts', import.meta.url))
+const SCRIPT = fileURLToPath(new URL('upgrade-dotnet-deps.ts', import.meta.url))
 
 const CENTRAL_VERSIONS = `<Project>
   <ItemGroup>

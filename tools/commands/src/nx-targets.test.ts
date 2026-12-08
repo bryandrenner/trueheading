@@ -102,9 +102,22 @@ describe('each host', () => {
     ['web-client-spa', 'start'],
   ])('%s checks everything before its %s', (host, name) => {
     expect(target(host, name).dependsOn).toEqual(
-      expect.arrayContaining(checks('repo-check', 'session-check')),
+      expect.arrayContaining(checks('check-host', 'check-session')),
     )
   })
+})
+
+// They run only before other targets, so they print nothing when they find
+// nothing wrong, as the dev-commands standard has a prerequisite do.
+describe('the check targets', () => {
+  it.each(['check-deploy-env', 'check-host', 'check-session'])(
+    '%s prints only what’s wrong',
+    (name) => {
+      expect(target('commands', name).command).toBe(
+        `node {projectRoot}/src/${name}.ts --quiet`,
+      )
+    },
+  )
 })
 
 describe('building', () => {
@@ -121,7 +134,7 @@ describe('building', () => {
     '%s checks the session before it packages',
     (host) => {
       expect(target(host, 'package').dependsOn).toContainEqual(
-        check('session-check'),
+        check('check-session'),
       )
     },
   )
@@ -199,14 +212,14 @@ describe('testing', () => {
 
   // So that it fails naming the fix, rather than partway through the suite.
   it.each([
-    ['api-database-tests', 'database-test', ['session-check']],
-    ['api-image-tests', 'image-test', ['session-check']],
-    ['email-smtp-tests', 'smtp-test', ['session-check']],
-    ['app-host-tests', 'cross-host-test', ['repo-check', 'session-check']],
-    ['db-migrator-image-tests', 'image-test', ['session-check']],
-    ['public-website', 'image-test', ['session-check']],
-    ['web-client-image-tests', 'image-test', ['session-check']],
-    ['web-client-e2e', 'e2e', ['repo-check', 'session-check']],
+    ['api-database-tests', 'database-test', ['check-session']],
+    ['api-image-tests', 'image-test', ['check-session']],
+    ['email-smtp-tests', 'smtp-test', ['check-session']],
+    ['app-host-tests', 'cross-host-test', ['check-host', 'check-session']],
+    ['db-migrator-image-tests', 'image-test', ['check-session']],
+    ['public-website', 'image-test', ['check-session']],
+    ['web-client-image-tests', 'image-test', ['check-session']],
+    ['web-client-e2e', 'e2e', ['check-host', 'check-session']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
     expect(target(project, name).dependsOn).toEqual(
       expect.arrayContaining(checks(...needed)),
@@ -280,7 +293,7 @@ describe('what needs containers', () => {
 
   it.each(infrastructure)('%s checks the session first', (project) => {
     for (const name of ['tflint', 'tofu-check']) {
-      expect(target(project, name).dependsOn).toEqual([check('session-check')])
+      expect(target(project, name).dependsOn).toEqual([check('check-session')])
     }
   })
 
@@ -288,7 +301,7 @@ describe('what needs containers', () => {
     'the workspace checks the session before %s',
     (name) => {
       expect(target('workspace', name).dependsOn).toEqual([
-        check('session-check'),
+        check('check-session'),
       ])
     },
   )
@@ -298,7 +311,7 @@ describe('what needs containers', () => {
     (project) => {
       expect(target(project, 'scan-image').dependsOn).toEqual([
         'package',
-        check('session-check'),
+        check('check-session'),
       ])
     },
   )

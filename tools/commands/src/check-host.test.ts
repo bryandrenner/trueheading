@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { check, main } from './repo-check.ts'
+import { check, main } from './check-host.ts'
 import { type Terminal } from './workstation.ts'
 
 const CHECK_TRUST = 'dotnet dev-certs https --check --trust'
@@ -58,9 +58,9 @@ describe('the certificate', () => {
     expect(workstation.calls).toEqual([CHECK_TRUST])
   })
 
-  it('on macOS, names mise repo-wire when untrusted', () => {
+  it('on macOS, names mise prep-host when untrusted', () => {
     expect(problems(new FakeWorkstation(false))).toEqual([
-      "The HTTPS development certificate isn't trusted. Trust it with: mise repo-wire",
+      "The HTTPS development certificate isn't trusted. Trust it with: mise prep-host",
     ])
   })
 

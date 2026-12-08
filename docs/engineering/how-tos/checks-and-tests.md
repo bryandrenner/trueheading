@@ -35,14 +35,14 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | `nx test <project>`           | Unit and component tests                                          | —                             |
 | `nx story-test <project>`     | Stories, as tests in a browser, and browser tests                 | —                             |
 | `nx component-test <project>` | A SPA's component tests, in a browser                             | —                             |
-| `nx database-test <project>`  | Tests against a real database                                     | `session-check`               |
-| `nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit                         | `session-check`               |
-| `nx image-test <project>`     | Image tests                                                       | `session-check`               |
+| `nx database-test <project>`  | Tests against a real database                                     | `check-session`               |
+| `nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit                         | `check-session`               |
+| `nx image-test <project>`     | Image tests                                                       | `check-session`               |
 | `nx smoke-test <project>`     | Smoke tests, against the deploy environment, or at `DEPLOYED_URL` | —                             |
-| `nx cross-host-test app-host` | Cross-host tests                                                  | `repo-check`, `session-check` |
-| `nx e2e <project>`            | End-to-end tests, in a browser, through every host                | `repo-check`, `session-check` |
+| `nx cross-host-test app-host` | Cross-host tests                                                  | `check-host`, `check-session` |
+| `nx e2e <project>`            | End-to-end tests, in a browser, through every host                | `check-host`, `check-session` |
 
-These don't restore dependencies, or start anything. If a check fails, it names the fix, such as `mise session-up`. After pulling or switching branches, run `mise catchup` first. The sections below say more about each kind.
+These don't install dependencies, or start anything. If a check fails, it names the fix, such as `mise prep-session`. After pulling or switching branches, run `mise prep` first. The sections below say more about each kind.
 
 ## Run the unit and component tests
 

@@ -8,24 +8,24 @@ Sources: [CONTRIBUTING.md](../../CONTRIBUTING.md), [docs/engineering/how-tos/boo
 
 ## Setup
 
-A workstation needs mise, which installs the tools it pins, Podman, and the rest of [One-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup). mise installs any pinned tool that's missing before a task runs, and `mise session-up` reports on Podman. It's meant to work on Linux too, but only macOS is tested.
+A workstation needs mise, which installs the tools it pins, Podman, and the rest of [One-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup). mise installs any pinned tool that's missing before a task runs, and `mise prep` reports on Podman. It's meant to work on Linux too, but only macOS is tested.
 
 ### Once per workstation
 
-| Command                                                                                   | What it does                                                                                                                                                       |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `brew install mise`                                                                       | Installs mise, which installs every other tool at the version the repository pins                                                                                  |
-| `eval "$(mise activate bash)"`                                                            | Activates mise, in your shell's profile, so the repository's pinned tools, and `node_modules/.bin`, are on the `PATH`                                              |
-| `mise trust` then `mise install`                                                          | Trusts `mise.toml`, then installs Node, the .NET SDK, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI, as `mise.lock` records. Any task installs a missing one too |
-| `mise tasks`                                                                              | Lists the mise tasks. `mise <task> --help` shows a task's options                                                                                                  |
-| `nx repo-check commands`                                                                  | Reports an untrusted HTTPS dev cert on macOS, naming the fix                                                                                                       |
-| `nx session-check commands`                                                               | Reports Podman that's unavailable, a Podman machine that's missing or has too little memory, on macOS, and a container runtime that isn't running, naming the fix  |
-| `mise repo-wire --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                            |
-| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                   |
-| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                             |
-| `mise repo-wire`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                        |
-| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                              |
-| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                               |
+| Command                                                                                   | What it does                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brew install mise`                                                                       | Installs mise, which installs every other tool at the version the repository pins                                                                                                       |
+| `eval "$(mise activate bash)"`                                                            | Activates mise, in your shell's profile, so the repository's pinned tools, and `node_modules/.bin`, are on the `PATH`                                                                   |
+| `mise trust`                                                                              | Trusts `mise.toml`, so its tasks run. The first task you run, such as `mise prep`, installs Node, the .NET SDK, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI, as `mise.lock` records |
+| `mise tasks`                                                                              | Lists the mise tasks you'd run yourself; `--hidden` adds those that other tasks run. `mise <task> --help` shows a task's options                                                        |
+| `mise check-host`                                                                         | Reports an untrusted HTTPS dev cert on macOS, naming the fix                                                                                                                            |
+| `mise check-session`                                                                      | Reports Podman that's unavailable, a Podman machine that's missing or has too little memory, on macOS, and a container runtime that isn't running, naming the fix                       |
+| `mise prep-host --quiet`                                                                  | Prints nothing if the HTTPS dev cert is already trusted                                                                                                                                 |
+| `podman machine init --memory 4096`                                                       | Creates the Podman VM with enough memory (macOS)                                                                                                                                        |
+| `podman machine stop` then `podman machine set --memory 4096` then `podman machine start` | Gives an existing VM more memory; the default 2 GiB makes OpenTofu checks die silently                                                                                                  |
+| `mise prep-host`                                                                          | Creates and trusts the HTTPS dev cert for Aspire and its hosts, unless it's already trusted                                                                                             |
+| `aws configure sso`                                                                       | Creates the `b2c-starter-dev` profile; SSO session name `b2c-starter`                                                                                                                   |
+| `gh auth login` **(likely)**                                                              | Lets `GITHUB_TOKEN=$(gh auth token)` lift TFLint's GitHub rate limit                                                                                                                    |
 
 ### Secrets with SOPS
 
@@ -39,20 +39,20 @@ How you configure SOPS is up to you. See the Secrets section of CONTRIBUTING.md.
 
 ### After cloning, at the start of each day, and after switching commits
 
-| Command                                   | What it does                                                                                                                                                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mise install`                            | Installs any tool whose pin in `mise.toml`, `mise.lock`, or `global.json` changed, as any task does first; mise's activation then selects it at your next prompt                                                                                       |
-| `mise prep`                               | Runs `mise catchup`, `mise repo-wire`, and `mise session-up`, after cloning and at the start of each day                                                                                                                                               |
-| `mise catchup`                            | Brings dependencies up to date, after pulling or switching branches. For now, it runs `mise deps-restore`                                                                                                                                              |
-| `mise deps-restore`                       | Runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI=true`, `npm ci` and a locked restore                                                                                                   |
-| `mise session-up`                         | Starts the Podman VM (macOS), selects `dev` if no environment is selected, and signs in to its AWS profile if you have a `workstation-config.yaml` and your session has expired. Says how to set `AWS_PROFILE` if your shell doesn't have that profile |
-| `mise show-deploy-env`                    | Shows the deploy environment, and where it comes from                                                                                                                                                                                                  |
-| `mise select-deploy-env dev`              | Selects the deploy environment, in `.env`; fails if `envs/dev/` doesn't exist. Says how to set `AWS_PROFILE` if your shell doesn't have that environment's profile                                                                                     |
-| `mise tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets                                                                                                                                                       |
-| `mise aws sts get-caller-identity`        | Runs any AWS CLI command with `AWS_PROFILE` set to the deploy environment's AWS profile                                                                                                                                                                |
-| `mise session-down`                       | Stops the Podman VM (macOS), which ends the containers in it                                                                                                                                                                                           |
-| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                                                                                       |
-| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `mise aws`, `mise tofu`, and Nx don't need it                                                                                                                                                                        |
+| Command                                   | What it does                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise prep`                               | Runs each of the `prep-` commands below in turn, stopping at anything that needs you, and saying what to do. mise first installs any tool whose pin in `mise.toml`, `mise.lock`, or `global.json` changed                                                           |
+| `mise prep-deps`                          | Checks Podman, then runs `npm install`, which installs the Husky commit hook, then restores .NET tools and NuGet packages. With `CI=true`, `npm ci` and a locked restore                                                                                            |
+| `mise prep-configs`                       | Creates `.env` from `example.env` if it's missing, which selects `dev`, then checks it, and your `workstation-config.yaml`, if you have one                                                                                                                         |
+| `mise prep-secrets`                       | If you deploy, creates your `workstation-secrets.enc.yaml` from the example's, encrypted, if it's missing, then checks that you've changed its values, and that you can decrypt `live-obfuscated.enc.yaml`                                                          |
+| `mise prep-session`                       | Starts the Podman VM (macOS), and signs in to the deploy environment's AWS profile if you have a `workstation-config.yaml` and your session has expired, then checks that containers can run. Says how to set `AWS_PROFILE` if your shell doesn't have that profile |
+| `mise show-deploy-env`                    | Shows the deploy environment, and where it comes from                                                                                                                                                                                                               |
+| `mise select-deploy-env dev`              | Selects the deploy environment, in `.env`; fails if `envs/dev/` doesn't exist. Says how to set `AWS_PROFILE` if your shell doesn't have that environment's profile                                                                                                  |
+| `mise tofu infra/dns output`              | Runs any OpenTofu command on a configuration, with the deploy environment's settings and secrets                                                                                                                                                                    |
+| `mise aws sts get-caller-identity`        | Runs any AWS CLI command with `AWS_PROFILE` set to the deploy environment's AWS profile                                                                                                                                                                             |
+| `mise stop-session`                       | Signs out of AWS, and stops the Podman VM (macOS), which ends the containers in it                                                                                                                                                                                  |
+| `aws sso login --sso-session b2c-starter` | Signs in again when your AWS session has expired                                                                                                                                                                                                                    |
+| `export AWS_PROFILE=b2c-starter-dev`      | Points AWS CLI commands at `dev`; `mise aws`, `mise tofu`, and Nx don't need it                                                                                                                                                                                     |
 
 ## Everyday development
 
@@ -183,13 +183,13 @@ The commit hook runs `npx lint-staged`, which formats staged files with Prettier
 
 | Command                                                | What it does                                                                        |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `mise deps-audit`                                      | Reports advisories and outdated npm and NuGet packages; only reports                |
-| `mise deps-upgrade`                                    | Upgrades npm within its ranges and .NET within each major; holds what moves in step |
+| `mise audit-deps`                                      | Reports advisories in npm and NuGet packages; only reports                          |
+| `mise show-outdated-deps`                              | Lists outdated npm and NuGet packages; only reports                                 |
+| `mise upgrade-deps`                                    | Upgrades npm within its ranges and .NET within each major; holds what moves in step |
 | `npm install --save-dev --save-exact prettier@latest`  | Upgrades Prettier; reformat in the same dedicated commit                            |
 | `dotnet tool update --local csharpier`                 | Upgrades CSharpier; reformat in the same dedicated commit                           |
 | `nx migrate latest` then `nx migrate --run-migrations` | Upgrades Nx                                                                         |
 | `npm install-scripts ls`                               | Reviews install scripts that `allowScripts` doesn't cover                           |
-| `npm outdated` **(likely)**                            | Lists npm packages with newer versions                                              |
 | `dotnet list package --outdated` **(likely)**          | Lists NuGet packages with newer versions                                            |
 | `npm ci` **(likely)**                                  | Clean install from the lockfile, as CI does                                         |
 
@@ -369,45 +369,45 @@ Each rollout's task definition revisions outlive `tofu destroy`. Deregister, the
 
 CI is turned off for now, so run `CI=true mise verify` before pushing. When it's on, it runs what `CI=true mise verify` runs, in groups that run at once, on every pull request and every commit to `main`. The **Verify** check passes once every group does; a ruleset can require it before merging. Once it passes on `main`, the deploy workflow rolls the commit out to `dev`.
 
-| Command                                      | What it does                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `git rev-parse HEAD`                         | The full SHA that tags each image                                                                                  |
-| `gh auth token`                              | A token for `GITHUB_TOKEN`, for TFLint's rate limit                                                                |
-| `gh workflow disable <workflow>`             | Pauses a workflow, such as deploys during the account split                                                        |
-| `gh workflow enable ci.yml`                  | Turns CI back on                                                                                                   |
-| `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `mise install` when it changes tool pins, `mise catchup` when it changes dependencies |
-| `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                                                          |
-| `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                                                               |
-| `gh pr checks --watch` **(likely)**          | Watches the current PR's checks                                                                                    |
-| `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                                                               |
-| `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                                                     |
-| `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                                                           |
+| Command                                      | What it does                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `git rev-parse HEAD`                         | The full SHA that tags each image                                                  |
+| `gh auth token`                              | A token for `GITHUB_TOKEN`, for TFLint's rate limit                                |
+| `gh workflow disable <workflow>`             | Pauses a workflow, such as deploys during the account split                        |
+| `gh workflow enable ci.yml`                  | Turns CI back on                                                                   |
+| `git switch -c <branch>` **(likely)**        | Starts a branch; follow with `mise prep` when it changes tool pins or dependencies |
+| `npx lint-staged` **(likely)**               | Runs the commit hook's formatters by hand on staged files                          |
+| `gh pr create --fill` **(likely)**           | Opens a pull request from the branch                                               |
+| `gh pr checks --watch` **(likely)**          | Watches the current PR's checks                                                    |
+| `gh run list --workflow ci.yml` **(likely)** | Lists recent CI runs                                                               |
+| `gh run list --workflow deploy.yml`          | Lists recent rollouts to `dev`                                                     |
+| `gh run view --log-failed` **(likely)**      | Shows the failed steps' logs of a CI run                                           |
 
 ## Troubleshooting
 
 Most failures trace to an expired AWS session, a missing file in `envs/`, a missing secret, or Podman not running or short on memory.
 
-| Symptom                                                                       | Command                                                                                    |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                                  |
-| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `awsProfile` in `envs/dev/workstation-config.yaml` |
-| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun through `mise tofu`                                                     |
-| Decryption or `Unable to use unencrypted method` error                        | Rerun through `mise tofu`, and check `envs/dev/workstation-secrets.enc.yaml`               |
-| An `CI=true mise verify` check dies with no error                             | `podman machine set --memory 4096` (with the machine stopped)                              |
-| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                                         |
-| A cached Nx result looks stale                                                | `nx reset`                                                                                 |
-| Restore fails in CI on a stale lock file                                      | `mise verify` locally, then commit the updated `packages.lock.json` files                  |
-| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`                          |
-| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you                         |
-| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                                      |
-| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                                  |
-| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                                           |
-| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`                               |
-| The deploy workflow says there's no service                                   | `mise provision-deploy-env`                                                                |
-| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                                    |
-| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it                        |
-| Browser warns about the Aspire dashboard                                      | `mise repo-wire`                                                                           |
-| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                                       |
-| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                                      |
+| Symptom                                                                       | Command                                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `AccessDenied` or `ExpiredToken`                                              | `aws sso login --sso-session b2c-starter`                                                   |
+| `account ID not allowed`                                                      | `aws sts get-caller-identity`, then fix `awsProfile` in `envs/dev/workstation-config.yaml`  |
+| OpenTofu prompts for `var.aws_account_id`, `var.environment`, or `var.region` | Ctrl+C, then rerun through `mise tofu`                                                      |
+| Decryption or `Unable to use unencrypted method` error                        | Rerun through `mise tofu`, and check `envs/dev/workstation-secrets.enc.yaml`                |
+| An `CI=true mise verify` check dies with no error                             | `podman machine set --memory 4096` (with the machine stopped)                               |
+| Podman commands can't connect **(likely)**                                    | `podman machine list`, then `podman machine start`                                          |
+| A cached Nx result looks stale                                                | `nx reset`                                                                                  |
+| `mise verify` or a restore in CI fails on a stale lockfile                    | `mise prep-deps`, then commit the updated `package-lock.json` or `packages.lock.json` files |
+| `check-openapi` fails                                                         | Review, then stage and commit, the changes in `apps/api/openapi/`                           |
+| A .NET host refuses to start, asking for `OTEL_SERVICE_NAME`                  | Set it, as in the API's `podman run` above; Aspire sets it for you                          |
+| A plan of `platform` fails with `no matching EC2 VPC found`                   | Apply `network` first                                                                       |
+| A plan of `platform` fails with `reading ACM Certificates: empty result`      | Wait for the certificate, as in DNS and certificate above                                   |
+| The deploy workflow fails with `AccessDenied`                                 | Apply the bootstrap, then run the workflow again                                            |
+| A rollout fails, or the service rolled back                                   | `aws logs tail /ecs/b2c-starter-dev-<deployable> --since 1h`                                |
+| The deploy workflow says there's no service                                   | `mise provision-deploy-env`                                                                 |
+| The public website answers `503`                                              | `gh workflow run deploy.yml --ref main`                                                     |
+| Requests get `429`, `Too many requests`                                       | Wait about 5 minutes; raise `rate_limit_per_ip` if real use hits it                         |
+| Browser warns about the Aspire dashboard                                      | `mise prep-host`                                                                            |
+| Which Node or .NET is active **(likely)**                                     | `node --version` and `dotnet --info`                                                        |
+| A port is already in use **(likely)**                                         | `lsof -i :<port>` to find the process                                                       |
 
 For a scanner's false positive, never disable the scan: add the gitleaks `Fingerprint` to `.gitleaksignore`, or an `[[IgnoredVulns]]` entry with `reason` and `ignoreUntil` to `osv-scanner.toml`. If gitleaks finds a real secret, revoke and replace it first.

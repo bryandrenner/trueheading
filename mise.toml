@@ -33,37 +33,61 @@ gh = "2.104.0"
 # Runs the repository's own Nx, and the other packages' commands, by name.
 _.path = ["{{config_root}}/node_modules/.bin"]
 
-# The tasks follow, in the order that work happens. Run one with `mise <task>`,
-# and list them with `mise tasks`. Each runs with the repository's root as its
-# working directory, and `CI` equals `true` in CI, where they fail rather than
-# change a lockfile, and `verify` runs everything. Before a task runs, mise installs any
-# tool above that's missing. A test fails if a task's name is one of mise's own
-# commands, which `mise <task>` would run instead. Real logic belongs in a script
-# in tools/commands/, rather than here.
+# The tasks follow, in the order that work happens, named as the dev handbook's
+# Dev commands standard names them (see Workstation commands, in
+# docs/engineering/technical-spec.md). Run one with `mise <task>`. `mise tasks`
+# lists those you'd run yourself, and `mise tasks --hidden` adds those that other
+# tasks run, which the standard discourages running directly. Each runs with the
+# repository's root as its working directory. `CI` equals `true` in CI, where
+# they never prompt, and fail rather than change a lockfile, and `verify` runs
+# everything. Before a task runs, mise installs any tool above that's missing. A
+# test fails if a task's name is one of mise's own commands, which `mise <task>`
+# would run instead. Real logic belongs in a script in tools/commands/, rather
+# than here.
 
-# --- Repository ---
+# --- Setup ---
 
-# Failing to trust the certificate is only a warning, since everything still
-# runs, and the browser warns about the dashboard. Trust also varies by Linux
-# distribution, and only macOS is tested. --trust is never quiet, since it says
-# why the workstation is about to ask for a password.
-[tasks.repo-wire]
-description = "Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is."
-usage = 'flag "--quiet" help="Print nothing if it is already trusted"'
-run = '''
-dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} \
-  || dotnet dev-certs https --trust \
-  || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See One-time workstation setup, in CONTRIBUTING.md." >&2
-'''
+# Each object in turn, as the standard orders them, since each relies on those
+# before it. So a missing Podman, or an incompatible Node, stops it before
+# anything asks you to sign in.
+[tasks.prep]
+description = "Gets everything ready to work, each in its turn: the dependencies, the local configs, your secrets, if you deploy, the HTTPS certificate's trust, and the session. Run it after cloning, after switching commits, and at the start of each day. It stops at anything that needs you, saying what to do. --quiet prints only what it changes."
+usage = 'flag "--quiet" help="Print only what it changes"'
+run = [
+  { task = "prep-deps", args = ["--quiet"] },
+  { task = "prep-configs", args = ["--quiet"] },
+  { task = "prep-secrets", args = ["--quiet"] },
+  { task = "prep-host", args = ["--quiet"] },
+  { task = "prep-session", args = ["--quiet"] },
+  '[ -n "${usage_quiet:-}" ] || echo "==> Ready"',
+]
+
+# --- Workstation ---
+
+[tasks.check-workstation]
+description = "Checks that the workstation has what mise doesn't install: Podman, and on macOS, its machine, with enough memory. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-workstation.ts ${usage_quiet:+--quiet}'
 
 # --- Dependencies ---
+
+[tasks.prep-deps]
+description = "Checks the workstation, then installs what the lockfiles record. With CI=true, it fails rather than change a lockfile. --quiet prints nothing if they're already installed."
+usage = 'flag "--quiet" help="Print nothing if they are already installed"'
+run = [
+  'mise run check-workstation ${usage_quiet:+--quiet}',
+  'mise run fetch-deps ${usage_quiet:+--quiet}',
+]
 
 # npm comes first, since it fails early if the active Node is incompatible with
 # package.json's `engines`, because .npmrc sets `engine-strict`. It does so even
 # when the packages are already up to date, and before it changes anything.
-[tasks.deps-restore]
-description = "Installs what the lockfiles record. --quiet prints nothing if it's already installed."
-usage = 'flag "--quiet" help="Print nothing if it is already installed"'
+# Installing npm's packages also installs the commit hook.
+[tasks.fetch-deps]
+description = "Installs what the lockfiles record, and updates a lockfile that no longer matches its project file. With CI=true, it fails instead. --quiet prints nothing if they're already installed."
+hide = true
+usage = 'flag "--quiet" help="Print nothing if they are already installed"'
 run = '''
 if [ "${CI:-}" = true ]; then npm_install=ci locked=--locked-mode; else npm_install=install locked=; fi
 if [ -n "${usage_quiet:-}" ]; then
@@ -77,16 +101,47 @@ else
 fi
 '''
 
-# Every step runs whatever the one before it found, since this only reports.
-# `nx scan-dependencies workspace` is what fails CI on an advisory.
-[tasks.deps-audit]
-description = "Reports security advisories and outdated dependencies, changing nothing."
-depends = ["deps-restore --quiet"]
+[tasks.check-deps]
+description = "Checks that the dependencies are installed, though not that they match the lockfiles. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-deps.ts ${usage_quiet:+--quiet}'
+
+# npm's dry run checks package-lock.json against every package.json, and installs
+# nothing. NuGet has no dry run, so a locked restore checks each
+# packages.lock.json. It fills only obj/ and NuGet's cache, and never changes a
+# lockfile. Each is quick enough for `mise verify`. Each prints its own error
+# first, which may have another cause, such as an incompatible Node.
+[tasks.check-lockfiles]
+description = "Checks that each lockfile matches its project file, changing no lockfile."
+hide = true
+run = '''
+npm ci --dry-run --ignore-scripts --no-audit --no-fund >/dev/null \
+  || { echo "If package-lock.json doesn't match a package.json, update it with: mise prep-deps, then commit it." >&2; exit 1; }
+dotnet restore B2cStarter.slnx --locked-mode --verbosity quiet \
+  || { echo "If a packages.lock.json doesn't match its project, update it with: mise prep-deps, then commit it." >&2; exit 1; }
+'''
+
+# Each step runs whatever the one before it found, since this only reports.
+# `nx scan-dependencies workspace` is what fails CI on an advisory. NuGet lists
+# from the locked restore, rather than its own, which could change a lockfile.
+[tasks.audit-deps]
+description = "Reports the dependencies that have known vulnerabilities, from npm and NuGet, changing nothing."
+depends = ["check-deps --quiet", "check-lockfiles"]
 run = '''
 npm audit || true
+dotnet list B2cStarter.slnx package --vulnerable --include-transitive --no-restore || true
+'''
+
+# Each step runs whatever the one before it found, since this only reports. NuGet
+# lists from the locked restore, rather than its own, which could change a
+# lockfile.
+[tasks.show-outdated-deps]
+description = "Lists the dependencies that have newer versions, from npm and NuGet, changing nothing."
+depends = ["check-deps --quiet", "check-lockfiles"]
+run = '''
 npm outdated || true
-dotnet list B2cStarter.slnx package --vulnerable --include-transitive || true
-dotnet list B2cStarter.slnx package --outdated || true
+dotnet list B2cStarter.slnx package --outdated --no-restore || true
 '''
 
 # Stays within what's allowed: `npm update` follows each range in package.json,
@@ -95,27 +150,105 @@ dotnet list B2cStarter.slnx package --outdated || true
 # version, so a script does that. To move past any of this, such as to a new major
 # version, change the version by hand, as
 # docs/engineering/how-tos/dependencies.md describes.
-[tasks.deps-upgrade]
-description = "Upgrades dependencies to the latest within their allowed ranges, and updates the lockfiles. Review what changed in git."
-depends = ["deps-restore --quiet"]
+[tasks.upgrade-deps]
+description = "Upgrades dependencies to the newest versions within their allowed ranges, and updates the lockfiles. Review what changed in git."
+depends = ["check-deps --quiet"]
 run = [
   "npm update --no-audit --no-fund",
-  "node tools/commands/src/dotnet-deps-upgrade.ts",
+  "node tools/commands/src/upgrade-dotnet-deps.ts",
 ]
+
+# --- Configs ---
+
+[tasks.prep-configs]
+description = "Creates any missing local config file from its example, then checks them all, saying what to fix. --quiet prints only what it changes."
+usage = 'flag "--quiet" help="Print only what it changes"'
+run = [
+  { task = "init-configs" },
+  'mise run check-configs ${usage_quiet:+--quiet}',
+]
+
+# CI has no local files, and sets what it needs as environment variables.
+[tasks.init-configs]
+description = "Creates .env from example.env, if it's missing, which selects the dev deploy environment. With CI=true, it does nothing."
+hide = true
+run = '''
+[ "${CI:-}" != true ] || exit 0
+[ -e .env ] || { cp example.env .env && echo "==> Created .env from example.env, which selects the dev deploy environment"; }
+'''
+
+[tasks.check-configs]
+description = "Checks that .env selects a deploy environment that envs/ defines, and that your workstation-config.yaml for it, if you deploy to it, has your own values. With CI=true, it checks DEPLOY_ENV instead, if it's set. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-configs.ts ${usage_quiet:+--quiet}'
+
+# --- Secrets ---
+
+[tasks.prep-secrets]
+description = "If you deploy to the deploy environment, creates your secrets file for it, encrypted, if it's missing, then checks your secrets, saying what to fill in. --quiet prints only what it changes."
+usage = 'flag "--quiet" help="Print only what it changes"'
+run = [
+  { task = "init-secrets" },
+  'mise run check-secrets ${usage_quiet:+--quiet}',
+]
+
+[tasks.init-secrets]
+description = "If you deploy to the deploy environment, creates your secrets file for it from the example's, encrypted, if it's missing. With CI=true, it does nothing."
+hide = true
+run = "node tools/commands/src/init-secrets.ts"
+
+[tasks.check-secrets]
+description = "If you deploy to the deploy environment, checks that your secrets file for it decrypts, with your own values, and that its live-obfuscated.enc.yaml decrypts too. With CI=true, it checks nothing. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-secrets.ts ${usage_quiet:+--quiet}'
+
+# --- Host ---
+
+[tasks.prep-host]
+description = "Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is."
+usage = 'flag "--quiet" help="Print nothing if it is already trusted"'
+run = 'dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} || mise run link-host'
+
+# Failing to trust the certificate is only a warning, since everything still
+# runs, and the browser warns about the dashboard. Trust also varies by Linux
+# distribution, and only macOS is tested. It's never quiet, since it says why the
+# workstation is about to ask for a password.
+[tasks.link-host]
+description = "Trusts the HTTPS development certificate, which on macOS asks for your password."
+hide = true
+run = '''
+dotnet dev-certs https --trust \
+  || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See One-time workstation setup, in CONTRIBUTING.md." >&2
+'''
+
+[tasks.check-host]
+description = "Checks that the workstation trusts the HTTPS development certificate, which only matters on macOS. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-host.ts ${usage_quiet:+--quiet}'
 
 # --- Session ---
 
-# The steps run in this order, since signing in needs a selected environment.
+# In CI, the pipeline provides the session, so this only checks it.
+[tasks.prep-session]
+description = "Starts the Podman machine, on macOS, and signs in to AWS, if you deploy, unless they're already up, then checks that containers can run. With CI=true, it only checks. --quiet prints only what it changes."
+usage = 'flag "--quiet" help="Print only what it changes"'
+run = [
+  '[ "${CI:-}" = true ] || mise run start-session',
+  'mise run check-session ${usage_quiet:+--quiet}',
+]
+
 # Starting Podman: on Linux, Podman runs containers without a virtual machine,
 # and Docker Engine, through a `podman` symlink, has none either. Without a
-# machine, it starts nothing, and the session check that follows says how to
-# create one, as it says if Podman is missing, or its machine has too little
-# memory. Selecting the environment is never quiet when it selects one, since
-# that decides what ops targets act on. Signing in is only for a contributor
-# with a workstation-config.yaml for the environment.
-[tasks.session-up]
-description = "Starts Podman, and checks that it can run the repository's containers, selects the dev environment if none is selected, and signs in to AWS if you deploy, unless they're already done. It says how to set AWS_PROFILE, unless your shell has the right one. --quiet otherwise prints only what it changes."
-usage = 'flag "--quiet" help="Print only what it changes"'
+# machine, it starts nothing, and `mise check-session` says how to create one.
+# Signing in is only for a contributor with a workstation-config.yaml for the
+# deploy environment, and says how to set AWS_PROFILE, unless your shell has the
+# right one.
+[tasks.start-session]
+description = "Starts the Podman machine, on macOS, and signs in to the deploy environment's AWS profile, if you deploy to it, unless they're already up."
+hide = true
 run = [
   '''
   [ "$(uname)" != Darwin ] \
@@ -124,14 +257,17 @@ run = [
     || [ "$(podman machine inspect --format '{% raw %}{{.State}}{% endraw %}')" = running ] \
     || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
   ''',
-  "node tools/commands/src/session-check.ts --quiet",
-  "node tools/commands/src/deploy-environment.ts select-default",
   "node tools/commands/src/aws-session.ts sign-in",
-  '[ -n "${usage_quiet:-}" ] || echo "==> The session is up"',
 ]
 
+[tasks.check-session]
+description = "Checks that the container runtime is running, and that Podman can run the repository's containers. It changes nothing. --quiet prints only what's wrong."
+hide = true
+usage = 'flag "--quiet" help="Print only what is wrong"'
+run = 'node tools/commands/src/check-session.ts ${usage_quiet:+--quiet}'
+
 # Failing to sign out doesn't stop this from stopping the Podman machine.
-[tasks.session-down]
+[tasks.stop-session]
 description = "Signs out of AWS, and stops the Podman machine, which ends the containers in it."
 run = '''
 node tools/commands/src/aws-session.ts sign-out || true
@@ -140,24 +276,6 @@ node tools/commands/src/aws-session.ts sign-out || true
   || [ "$(podman machine inspect --format '{% raw %}{{.State}}{% endraw %}')" != running ] \
   || podman machine stop
 '''
-
-# --- Entry points ---
-
-[tasks.catchup]
-description = "Brings dependencies up to date, after pulling or switching branches. --quiet prints nothing if they are."
-usage = 'flag "--quiet" help="Print nothing if they are up to date"'
-depends = ['deps-restore {% if usage.quiet %}--quiet{% endif %}']
-
-# In this order, so that an incompatible runtime stops it before anything asks
-# the contributor to sign in.
-[tasks.prep]
-description = "Catches up, wires the repository, and starts the session. Run it after cloning, and at the start of each day."
-run = [
-  { task = "catchup", args = ["--quiet"] },
-  { task = "repo-wire", args = ["--quiet"] },
-  { task = "session-up", args = ["--quiet"] },
-  "echo '==> Ready'",
-]
 
 # --- Workflows ---
 
@@ -169,7 +287,7 @@ run = [
 # test keeps the CI branch's targets the same as the CI workflow's.
 [tasks.verify]
 description = "Runs every check and every fast test suite. Run it often. With CI=true, it runs everything CI runs, so run that before pushing."
-depends = ["deps-restore --quiet"]
+depends = ["check-deps --quiet", "check-lockfiles"]
 run = '''
 if [ "${CI:-}" = true ]; then
   DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t check-syntax validate-links typecheck lint build test story-test component-test database-test smtp-test cross-host-test e2e check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci
@@ -180,7 +298,7 @@ fi
 
 [tasks.validate-links]
 description = "Fails on any link in the repository's Markdown to a file or heading in the repository that doesn't exist."
-depends = ["deps-restore --quiet"]
+depends = ["check-deps --quiet"]
 run = "nx validate-links workspace"
 
 # --- Dev loop ---
@@ -190,12 +308,12 @@ run = "nx validate-links workspace"
 [tasks.start]
 description = "Starts every app and service, through the AppHost, reloading them when files change. --no-tui skips Nx's terminal UI, so that keys go straight to it."
 usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
-depends = ["deps-restore --quiet"]
+depends = ["check-deps --quiet"]
 run = 'nx start app-host ${usage_no_tui:+--no-tui}'
 
 [tasks.db-seed]
 description = "Runs the DB seeder again, while `mise start` runs, which reapplies the demo data, such as the demo users."
-depends = ["deps-restore --quiet"]
+depends = ["check-deps --quiet"]
 run = "node tools/commands/src/local-database.ts seed"
 
 # Starting the AppHost creates the databases, migrates them, and seeds them, so a
@@ -203,7 +321,7 @@ run = "node tools/commands/src/local-database.ts seed"
 [tasks.db-reset]
 description = "Deletes the local databases, once `mise start` has stopped, then starts everything, which creates, migrates, and seeds them. --no-tui skips Nx's terminal UI."
 usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
-depends = ["deps-restore --quiet"]
+depends = ["check-deps --quiet"]
 run = [
   "node tools/commands/src/local-database.ts reset",
   'nx start app-host ${usage_no_tui:+--no-tui}',

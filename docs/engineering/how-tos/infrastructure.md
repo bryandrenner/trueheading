@@ -96,7 +96,7 @@ Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](../../../CONTRIBUTING.md#deploy-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](../../../CONTRIBUTING.md#deploy-environment) folder in `envs/` has your `workstation-config.yaml`, then run `mise prep`, which selects `dev` if none is selected, creates and checks your secrets, and signs you in. Then, using `dns` as the example:
 
 ```sh
 nx preview-infra infra-dns
@@ -478,7 +478,7 @@ The database goes on costing about $15 a month while `dev` is down, and AWS won'
 `mise destroy-deploy-env` does this in one command, for the selected deploy environment, destroying each deployable's configuration, then `platform`, then `egress`. It asks you to confirm the deploy environment once, up front, then OpenTofu still shows each plan, and asks before destroying anything:
 
 ```sh
-mise session-up
+mise prep
 mise destroy-deploy-env
 ```
 

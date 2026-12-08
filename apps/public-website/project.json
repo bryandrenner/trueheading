@@ -24,8 +24,8 @@
         "env": { "NODE_OPTIONS": "--inspect" }
       },
       "dependsOn": [
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "continuous": true
     },
@@ -35,7 +35,7 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "package",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false
     },
@@ -44,7 +44,7 @@
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "build",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false
     },
@@ -52,7 +52,7 @@
     "scan-image": {
       "dependsOn": [
         "package",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ]
     },
     "smoke-test": {
@@ -63,8 +63,8 @@
       "command": "astro dev --ignore-lock",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false,
       "continuous": true

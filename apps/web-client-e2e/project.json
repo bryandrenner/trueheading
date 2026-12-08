@@ -11,8 +11,8 @@
         { "projects": ["app-host"], "target": "build" },
         { "projects": ["app-host"], "target": "dev-cert" },
         { "projects": ["ui"], "target": "browsers" },
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false,
       "parallelism": false

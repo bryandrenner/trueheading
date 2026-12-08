@@ -26,7 +26,7 @@ This repository's dev setup is tuned for macOS and Visual Studio Code. It's mean
 
 1. **Set up mise,** as the handbook's [mise workstation setup guide](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/mise/workstation-setup.md) describes, including the shims for non-interactive shells, which VS Code's tasks and debug sessions use.
 
-   [mise](https://mise.jdx.dev/) installs the repository's other tools, at the exact versions in [mise.toml](mise.toml), and the .NET SDK at the version in [global.json](global.json). [mise.lock](mise.lock) records each one's download and checksum, so every workstation, CI, and cloud session runs the same ones. They include Node, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI. Before a task runs, mise installs any pinned tool that's missing. Run a task with `mise <task>`, such as `mise prep`. `mise tasks` lists them, and `mise <task> --help` shows a task's options.
+   [mise](https://mise.jdx.dev/) installs the repository's other tools, at the exact versions in [mise.toml](mise.toml), and the .NET SDK at the version in [global.json](global.json). [mise.lock](mise.lock) records each one's download and checksum, so every workstation, CI, and cloud session runs the same ones. They include Node, OpenTofu, the AWS CLI, SOPS, and the GitHub CLI. Before a task runs, mise installs any pinned tool that's missing. Run a task with `mise <task>`, such as `mise prep`. `mise tasks` lists those you'd run yourself, `mise tasks --hidden` adds those that other tasks run for you, and `mise <task> --help` shows a task's options.
 
    Put nothing that has the same tools, such as a Node from nvm, or an OpenTofu from Homebrew, ahead of mise on the `PATH`: mise's tasks run its own, but `nx`, and the other commands you run yourself, run the first they find. Activation also puts the repository's `node_modules/.bin` on the `PATH`, so that `nx` runs the repository's own Nx.
 
@@ -50,13 +50,13 @@ This repository's dev setup is tuned for macOS and Visual Studio Code. It's mean
 
    On macOS, `sudo podman-mac-helper install` instead sets up the socket that Testcontainers looks for by default. On Linux, skip the virtual machine, run `systemctl --user enable --now podman.socket`, and use `unix://$XDG_RUNTIME_DIR/podman/podman.sock`.
 
-   `mise session-up`, which `mise prep` runs, checks that Podman is installed, and, on macOS, that its machine exists and has enough memory, naming the fix if not. So does each Nx target that needs containers.
+   `mise prep-deps`, which `mise prep` runs first, checks that Podman is installed, and, on macOS, that its machine exists and has enough memory, naming the fix if not. So does each Nx target that needs containers.
 
    If you use Docker Engine instead, put a `podman` symlink to [tools/podman-on-docker.sh](tools/podman-on-docker.sh) on your `PATH`. It passes each command to Docker, and translates the few Podman options that the repository uses and Docker lacks. If `SSL_CERT_FILE` names a CA bundle, such as one that trusts a proxy that intercepts TLS, it gives containers that bundle too. A shell alias isn't enough, since Nx runs commands in a non-interactive shell.
 
 4. **Trust the HTTPS development certificate.**
 
-   The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. `mise prep` creates and trusts it, through `mise repo-wire`, which on macOS asks for your password the first time, to add the certificate to your login keychain. If it can't trust the certificate, it prints a warning, and on macOS, `mise start` then stops at `repo-check`, which names `mise repo-wire`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
+   The Aspire dashboard, and the hosts it starts, serve HTTPS on `localhost` with the .NET development certificate. `mise prep` creates and trusts it, through `mise prep-host`, which on macOS asks for your password the first time, to add the certificate to your login keychain. If it can't trust the certificate, it prints a warning, and on macOS, `mise start` then stops at `check-host`, which names `mise prep-host`. See Microsoft's [guide to trusting the certificate](https://learn.microsoft.com/aspnet/core/security/enforcing-ssl#trust-the-aspnet-core-https-development-certificate).
 
 5. **Point C# Dev Kit at mise's .NET.**
 
@@ -75,7 +75,7 @@ This repository's dev setup is tuned for macOS and Visual Studio Code. It's mean
 2. **If you'll deploy, follow the handbook's [SOPS post-clone steps](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/sops/post-clone-steps.md).** Then:
 
    1. Have an operator who already deploys add your public key to each environment's `live-obfuscated.enc.yaml`, as [Secrets](#secrets) describes.
-   2. For each environment you'll work on, such as `dev`, copy `workstation-config.yaml` and `workstation-secrets.enc.yaml` from [envs/example/](envs/example) into its folder, change their values, and encrypt the secrets, as [Deploy environment](#deploy-environment) describes.
+   2. For each environment you'll work on, such as `dev`, copy `workstation-config.yaml` from [envs/example/](envs/example) into its folder, and change its values. `mise prep` then creates your secrets for it, as [Deploy environment](#deploy-environment) describes.
 
 3. **Get the repository ready,** as at the [start of each day](#at-the-start-of-each-day).
 
@@ -85,9 +85,15 @@ This repository's dev setup is tuned for macOS and Visual Studio Code. It's mean
 mise prep
 ```
 
-This runs `mise catchup`, `mise repo-wire`, and `mise session-up`, each of which checks the workstation first, and stops if it finds a problem. `mise catchup` comes first so that an incompatible Node stops it before anything asks you to sign in. It's safe to rerun, and skips what's already done.
+This gets each thing ready in turn, checking it after, and stops at anything that needs you, saying what to do. It's safe to rerun, and skips what's already done. To print only what it changes, add `--quiet`. Each step is a command of its own, which you can run alone:
 
-`mise session-up` starts the Podman machine (macOS only), and selects the `dev` [deploy environment](#deploy-environment) if none is selected, which it says loudly, even with `--quiet`. If you've set up that environment's `workstation-config.yaml`, and your session has expired, it also signs you in to its AWS profile, which opens your browser, and says how to set `AWS_PROFILE`, unless your shell already has that profile. Otherwise, to print nothing when everything is already up, add `--quiet`.
+| Command             | Gets ready                                                                                                                                                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise prep-deps`    | The npm, .NET tool, and NuGet dependencies, and the commit hook, once it's checked that Podman is ready. It runs first, so that a missing Podman, or an incompatible Node, stops `mise prep` before anything asks you to sign in.                                                |
+| `mise prep-configs` | Your local config: `.env`, which it creates from [example.env](example.env) if it's missing, selecting the `dev` [deploy environment](#deploy-environment), and the selected environment's `workstation-config.yaml`, if you have one                                            |
+| `mise prep-secrets` | The selected environment's `workstation-secrets.enc.yaml`, if you deploy to it, as [Secrets](#secrets) describes                                                                                                                                                                 |
+| `mise prep-host`    | The HTTPS development certificate's trust                                                                                                                                                                                                                                        |
+| `mise prep-session` | The Podman machine (macOS only), which it starts, and, if you deploy to the selected environment, and your session has expired, its AWS profile, which it signs you in to, opening your browser, and saying how to set `AWS_PROFILE`, unless your shell already has that profile |
 
 To run AWS CLI commands yourself, use `mise aws`, which runs them from the repository's root, with `AWS_PROFILE` set to the deploy environment's AWS profile. Or set `AWS_PROFILE`, and run the AWS CLI directly:
 
@@ -99,10 +105,10 @@ export AWS_PROFILE=b2c-starter-dev
 ### After switching to a different commit
 
 ```sh
-mise catchup
+mise prep
 ```
 
-This installs any tool whose pin changed, then restores the npm, .NET tool, and NuGet dependencies, and installs the commit hook. To print nothing when everything is already installed, add `--quiet`.
+As at the [start of each day](#at-the-start-of-each-day). mise first installs any tool whose pin changed, then `mise prep-deps` restores the npm, .NET tool, and NuGet dependencies, and installs the commit hook.
 
 npm stops first, before installing anything, if the active Node is incompatible with `engines` in [package.json](package.json). It installs what the lockfiles record, and changes a lockfile only when a project file no longer matches it, so commit any change that shows up in `git diff`. CI fails on a stale lockfile.
 
@@ -111,7 +117,7 @@ npm stops first, before installing anything, if the active Node is incompatible 
 [Claude Code on the web](https://code.claude.com/docs/en/claude-code-on-the-web) runs each session in a cloud VM whose image has Node 22, and none of the repository's other tools. Two scripts close the gap:
 
 - [tools/cloud-setup.sh](tools/cloud-setup.sh) installs mise, at the version that CI's [setup action](.github/actions/setup/action.yml) pins, checking it against its release's checksums, then has mise install what [mise.lock](mise.lock) records, as on a workstation. It points `podman` at the image's Docker Engine, through [tools/podman-on-docker.sh](tools/podman-on-docker.sh), installs TFLint's AWS ruleset, at the version that [infra/.tflint.hcl](infra/.tflint.hcl) pins, from its release's files, checked against the release's checksums, and warms the npm, NuGet, and browser caches.
-- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if mise hasn't installed a pinned tool, such as after a pin moves, if the setup's `podman` link is missing or stale, or if TFLint's AWS ruleset isn't installed at the pinned version. Then it gives the session's commands mise's environment, through the file that Claude Code reads before each, so that they run the pinned tools, and `TFLINT_PLUGIN_CACHE`, which has the `tflint` target use the ruleset that the setup installed, starts Docker, and runs `mise catchup --quiet`. Outside a cloud session, it does nothing.
+- [tools/cloud-session-start.sh](tools/cloud-session-start.sh) runs at the start of each session, through the `SessionStart` hook in `.claude/settings.json`. It reruns the setup if mise hasn't installed a pinned tool, such as after a pin moves, if the setup's `podman` link is missing or stale, or if TFLint's AWS ruleset isn't installed at the pinned version. Then it gives the session's commands mise's environment, through the file that Claude Code reads before each, so that they run the pinned tools, and `TFLINT_PLUGIN_CACHE`, which has the `tflint` target use the ruleset that the setup installed, starts Docker, and runs `mise prep --quiet`. Outside a cloud session, it does nothing.
 
 To set up a cloud environment for this repository, edit it from the environment menu in a session's title bar:
 
@@ -142,7 +148,7 @@ Two checks in `CI=true mise verify` would fail in a cloud session for reasons ou
 mise start
 ```
 
-This restores dependencies, checks that the workstation, the checkout, and the session are ready, then builds and starts the Aspire AppHost, which starts PostgreSQL and Mailpit in containers, runs the DB migrator to completion, then the DB seeder, which seeds the [demo users](#common-tasks), and only then starts the hosts that use the database. It starts every host, listed in [Deployables](#deployables), and reloads them when files change. The API starts once the identity host reports healthy, and the web client once the API does. If the DB migrator or the DB seeder fails, neither the API nor the identity host starts, and the dashboard shows its output. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. If a check fails, it names the fix, such as `mise session-up` when the Podman machine is stopped.
+This checks that the dependencies, the checkout, and the session are ready, then builds and starts the Aspire AppHost, which starts PostgreSQL and Mailpit in containers, runs the DB migrator to completion, then the DB seeder, which seeds the [demo users](#common-tasks), and only then starts the hosts that use the database. It starts every host, listed in [Deployables](#deployables), and reloads them when files change. The API starts once the identity host reports healthy, and the web client once the API does. If the DB migrator or the DB seeder fails, neither the API nor the identity host starts, and the dashboard shows its output. It prints the Aspire dashboard's URL, including a login token. The dashboard shows each host's logs, traces, and metrics, and links to each host's URL. Press Ctrl+C to stop everything. If a check fails, it names the fix, such as `mise prep-session` when the Podman machine is stopped.
 
 Nx and Aspire have separate jobs here. `mise start` runs `nx start app-host`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Every host has its own `start` target, to run alone, so don't run `nx run-many -t start`, which would start each host a second time, beside the AppHost's.
 
@@ -190,7 +196,7 @@ These checks run fast and are suitable to run frequently during development.
 mise verify
 ```
 
-This restores dependencies, then checks that every file parses, and that every Markdown link to a local file or heading resolves, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true mise verify` can still fail on one.
+This checks that the dependencies are installed, and that the lockfiles match the project files, so a stale `package-lock.json` or `packages.lock.json` fails it, then checks that every file parses, and that every Markdown link to a local file or heading resolves, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true mise verify` can still fail on one.
 
 **Run all checks:**
 
@@ -200,7 +206,7 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true mise verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `mise repo-wire` once. It reinstalls npm packages with `npm ci`, since `CI` is `true`. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, the end-to-end tests, which sign in through every host in a browser, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) and [Images and rollouts](docs/engineering/how-tos/images-and-rollouts.md)). It restores NuGet packages in locked mode, so a stale `packages.lock.json` fails it too.
+This runs everything CI runs, the same way, and needs Podman running, and `mise prep-host` once. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, the end-to-end tests, which sign in through every host in a browser, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) and [Images and rollouts](docs/engineering/how-tos/images-and-rollouts.md)).
 
 Format-checking is omitted, because formatting runs automatically on commit.
 
@@ -227,35 +233,36 @@ To print each task's warnings, which Nx otherwise hides when a task passes, add 
 **Audit and upgrade dependencies:**
 
 ```sh
-mise deps-audit
-mise deps-upgrade
+mise audit-deps
+mise show-outdated-deps
+mise upgrade-deps
 ```
 
-`mise deps-audit` reports security advisories and outdated packages, from npm and NuGet, and changes nothing. It only reports, so it exits zero whatever it finds. The `scan-dependencies` target is what fails CI on an advisory.
+`mise audit-deps` reports security advisories, and `mise show-outdated-deps` reports outdated packages, from npm and NuGet. Each changes nothing, and only reports, so it exits zero whatever it finds. The `scan-dependencies` target is what fails CI on an advisory.
 
-`mise deps-upgrade` upgrades to the latest versions allowed, and updates the lockfiles, so review what changed in git and run `mise verify`. To move past what's allowed, such as to a new major version, change the version by hand, as [Dependencies](docs/engineering/how-tos/dependencies.md) describes.
+`mise upgrade-deps` upgrades to the latest versions allowed, and updates the lockfiles, so review what changed in git and run `mise verify`. To move past what's allowed, such as to a new major version, change the version by hand, as [Dependencies](docs/engineering/how-tos/dependencies.md) describes.
 
 - **npm's packages** move within the ranges in each `package.json`, such as `^10.0.1`. A package pinned to one exact version doesn't move, such as Prettier, or Nx and its plugins.
-- **.NET's packages** move to the newest version in their major version, which matches `^`. A version in [Directory.Packages.props](Directory.Packages.props) is a minimum that NuGet resolves to itself, so it behaves as a pin until this changes it. .NET has no command for this, so [a script](tools/commands/src/dotnet-deps-upgrade.ts) does it.
+- **.NET's packages** move to the newest version in their major version, which matches `^`. A version in [Directory.Packages.props](Directory.Packages.props) is a minimum that NuGet resolves to itself, so it behaves as a pin until this changes it. .NET has no command for this, so [a script](tools/commands/src/upgrade-dotnet-deps.ts) does it.
 - **Some .NET packages are held**, and the command says so when one has a newer version. Aspire's move with the Aspire SDK, and ASP.NET Core's move with the API's base image, as [Upgrade .NET or Aspire](docs/engineering/how-tos/dependencies.md#upgrade-net-or-aspire) describes.
 - **CSharpier** doesn't move, since it's pinned exactly in [dotnet-tools.json](dotnet-tools.json), for the same reason as Prettier.
 
 **Check that the checkout and the session are ready:**
 
 ```sh
-nx repo-check commands
-nx session-check commands
+mise check-host
+mise check-session
 ```
 
-Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `repo-check` reports an untrusted HTTPS development certificate, though only on macOS, as off macOS `mise repo-wire` may be unable to fix that, and everything still runs. `session-check` reports a container runtime that isn't running.
+The commands that need them, such as `mise start`, run them first, so you rarely need to. Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `check-host` reports an untrusted HTTPS development certificate, though only on macOS, as off macOS `mise prep-host` may be unable to fix that, and everything still runs. `check-session` reports a missing Podman, a Podman machine that's missing or has too little memory, and a container runtime that isn't running.
 
 **Stop the session:**
 
 ```sh
-mise session-down
+mise stop-session
 ```
 
-This stops the Podman machine, which ends the containers in it. It's safe to rerun, and does nothing on Linux, where Podman has no machine. It doesn't sign you out of AWS.
+This signs you out of AWS, if you deploy, and stops the Podman machine, which ends the containers in it. It's safe to rerun. On Linux, where Podman has no machine, it only signs you out.
 
 **Delete build output and clear caches:**
 
@@ -263,7 +270,7 @@ This stops the Podman machine, which ends the containers in it. It's safe to rer
 mise clean
 ```
 
-This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, the files in `envs/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `mise deps-restore` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
+This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, the files in `envs/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `mise prep-deps` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
 
 **Clear the Nx cache alone:**
 
@@ -374,12 +381,12 @@ Conventions:
 - A .NET deployable's tests against a real database go in a sibling project named for it with a `-database-tests` suffix, such as `apps/api-database-tests/`, whose project name ends in `.Database.Tests`. Its test target is named `database-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true mise verify`, but not `mise verify`, which starts no container.
 - A .NET library's tests against a real SMTP server go in a sibling project named for it with an `-smtp-tests` suffix, such as `libs/email-smtp-tests/`, whose project name ends in `.Smtp.Tests`. Its test target is named `smtp-test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true mise verify`, but not `mise verify`, as the database tests do.
 - A .NET deployable's image tests go in a sibling project named for it with an `-image-tests` suffix, such as `apps/api-image-tests/`, whose project name ends in `.Image.Tests`. Its test target is named `image-test`, rather than `test`, by its own `@nx/dotnet` plugin entry in [nx.json](nx.json), so it runs in `CI=true mise verify`, but not `mise verify`. Its `project.json` makes it depend on the deployable's `package` target.
-- A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `repo-check` and `session-check` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
+- A host has a `start` target, to start alone and reload on changes, and a `debug` target. A `start` target, and a `debug` target that starts the host, declares `check-host` and `check-session` in its own `dependsOn`, and a test enforces that. A host that a shell can't debug declares `"debug": {}`, which takes the default in [nx.json](nx.json), to name its VS Code configuration, and has no checks, since it starts nothing.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](nx.json), so `mise clean` reaches it, and a test enforces that. To clean a new kind of generated file, add it to that default.
 - A suite in its own project has the real target. The project it tests gets a target of the same name, with the `nx:noop` executor, that depends on it, as [apps/api/project.json](apps/api/project.json) does, so that a project is always tested by its own name. The delegating target declares no checks, since it runs nothing, and the suite's target declares them.
-- A mise task stays inline, in [mise.toml](mise.toml), until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [session-check.ts](tools/commands/src/session-check.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
+- A mise task stays inline, in [mise.toml](mise.toml), until it needs real control flow, and then calls a TypeScript script in [tools/commands/src/](tools/commands/src), which Node runs directly, stripping its types. So a script uses only syntax that Node can erase, such as no enums or parameter properties, which `typecheck` enforces, and names the `.ts` file in a relative import. A script that may run before packages are installed, such as [check-deps.ts](tools/commands/src/check-deps.ts), imports only Node's built-in modules and its siblings, which [a test](tools/commands/src/bootstrap-scripts.test.ts) enforces. Its tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - Most tasks that others depend on accept `--quiet`, which prints only warnings and problems, through a `usage` spec, so that `--help` describes it and a mistyped flag fails. A task's prerequisites are in its `depends`, with `--quiet`. mise runs those at once, so where order matters, such as in `prep`, a task runs its steps through a `run` list instead.
-- A task's name is hyphenated rather than nested, such as `deps-restore`, and `mise.toml` lists the tasks in the order that work happens. A name can't be one of mise's own commands or their aliases, such as `doctor` or `dr`, since `mise <task>` would run that instead, which [a test](tools/commands/src/mise-tasks.test.ts) enforces.
+- A task's name is the one that the dev handbook's [Dev commands standard](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/topics/dev-commands.md) gives it, a verb, then what it acts on, hyphenated, such as `prep-deps`, and `mise.toml` lists the tasks in the order that work happens. A task that the standard discourages running directly, such as `check-deps`, which other tasks run, has `hide = true`, so that `mise tasks` leaves it out, though it still runs. A task that the standard doesn't name is one of the repository's own, such as `tofu`. A name can't be one of mise's own commands or their aliases, such as `doctor` or `dr`, since `mise <task>` would run that instead, which [a test](tools/commands/src/mise-tasks.test.ts) enforces.
 - A UI component has a story, in a `.stories.tsx` file beside it, which is also its test, and an accessibility violation fails it. The story tests run at a desktop's viewport. A test that isn't a story, in `libs/ui/test/`, ends in `.test.tsx`, and runs in a browser too.
 - A test that checks a deployed environment ends in `.smoke.test.ts`, which puts it in the `smoke` Vitest project, run by the `smoke-test` target after each rollout.
 - Every host is registered in the AppHost, in the same change that adds it, so `mise start` runs everything.
@@ -397,13 +404,13 @@ Conventions:
 Commands that act on deployed infrastructure act on the deploy environment. Each needs one selected, and fails without one, naming the fix:
 
 ```sh
-mise session-up
+mise prep-configs
 mise show-deploy-env
 mise select-deploy-env prod
 export DEPLOY_ENV=prod
 ```
 
-`mise session-up` selects `dev` if none is selected, and says so. `mise select-deploy-env` selects another, fails if `envs/<name>/` doesn't exist, and says how to set `AWS_PROFILE`, unless your shell already has that environment's profile. Each writes `DEPLOY_ENV` to `.env`, which git ignores, since a command can't change the variables of the shell that ran it, so the selection lasts until you change it. A `DEPLOY_ENV` that you export takes priority over that file, for that shell. In CI, the variable is the only source, and it never defaults.
+`mise prep-configs`, which `mise prep` runs, creates `.env` from [example.env](example.env), if it's missing, which selects `dev`, and says so. `mise select-deploy-env` selects another, fails if `envs/<name>/` doesn't exist, and says how to set `AWS_PROFILE`, unless your shell already has that environment's profile. The selection is `DEPLOY_ENV`, in `.env`, which git ignores, since a command can't change the variables of the shell that ran it, so it lasts until you change it. A `DEPLOY_ENV` that you export takes priority over that file, for that shell. In CI, the variable is the only source, and it never defaults.
 
 Each environment has a folder in [envs/](envs), and these commands load what they need from it:
 
@@ -414,11 +421,11 @@ Each environment has a folder in [envs/](envs), and these commands load what the
 | `live-config.yaml`             | Settings that aren't secret, such as the state bucket's name                                | No        | Yes        |
 | `live-obfuscated.enc.yaml`     | What isn't secret, but shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
 
-[envs/example/](envs/example) shows each file, with made-up values. It can't be selected. To work on an environment that already has a folder, copy the example's `workstation-config.yaml` and `workstation-secrets.enc.yaml` into that folder, change their values, and encrypt the secrets, as [Secrets](#secrets) describes. To add an environment, copy all four, and check in the two `live-` files.
+[envs/example/](envs/example) shows each file, with made-up values. It can't be selected. To work on an environment that already has a folder, select it, copy the example's `workstation-config.yaml` into that folder, change its values, and run `mise prep`. `mise prep-configs` fails on a value that's still the example's, and `mise prep-secrets` creates your `workstation-secrets.enc.yaml`, as [Secrets](#secrets) describes. To add an environment, copy all four, and check in the two `live-` files.
 
 The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. `live-config.yaml` holds what every OpenTofu configuration shares, such as the account ID and the region. What only one needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](infra/network/dev.tfvars).
 
-To check that you can reach the deploy environment, run `mise check-deploy-env`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. It doesn't look at your shell's `AWS_PROFILE`, since the repository's own commands find the profile themselves. The `preview-infra`, `provision-infra`, and `destroy-infra` targets, `mise provision-deploy-env`, and `mise destroy-deploy-env` run it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `mise session-up` and `mise session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
+To check that you can reach the deploy environment, run `mise check-deploy-env`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. It doesn't look at your shell's `AWS_PROFILE`, since the repository's own commands find the profile themselves. The `preview-infra`, `provision-infra`, and `destroy-infra` targets, `mise provision-deploy-env`, and `mise destroy-deploy-env` run it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `mise prep-secrets` does nothing, and `mise prep-session` and `mise stop-session` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
 
 To change the shared infrastructure, see [Applying a configuration](docs/engineering/how-tos/infrastructure.md#applying-a-configuration). To run any other OpenTofu command on a configuration, with those same settings and secrets, use `mise tofu`, such as `mise tofu infra/dns output name_servers`.
 
@@ -440,11 +447,11 @@ sops exec-env envs/dev/workstation-secrets.enc.yaml '<command>'
 
 Commands read secrets only from environment variables, so anything that sets them works as well.
 
-To encrypt a new copy, or change an encrypted file:
+`mise prep-secrets`, which `mise prep` runs, creates your `workstation-secrets.enc.yaml` for the selected environment, if you deploy to it, by encrypting a copy of the example's. Then it checks that you can decrypt it, that you've changed each of the example's values, and that you can decrypt `live-obfuscated.enc.yaml`, naming the fix for each. To change an encrypted file, or encrypt a new one:
 
 ```sh
-sops encrypt --in-place envs/dev/workstation-secrets.enc.yaml
 sops edit envs/dev/workstation-secrets.enc.yaml
+sops encrypt --in-place envs/dev/workstation-secrets.enc.yaml
 ```
 
 The docs for each command that needs a secret name its variable, and say where its value comes from. Keep a copy of any secret you can't regenerate, such as a passphrase, in your password manager, since your `workstation-` files live only on your workstation.
@@ -453,7 +460,7 @@ If you still have a `secrets/` folder, from before these folders existed, nothin
 
 ## Continuous integration
 
-The [CI workflow](.github/workflows/ci.yml) is turned off for now, so nothing runs the checks for you: run `CI=true mise verify` before you push. To turn it back on, run `gh workflow enable ci.yml`. When it's on, it runs what `CI=true mise verify` runs, on every pull request, and on every commit to `main`. It splits the Nx targets into groups, such as the static checks, the browser tests, and the images, and runs each group at once, on a runner of its own, after `mise repo-wire` and `mise deps-restore`. A test in [nx-targets.test.ts](tools/commands/src/nx-targets.test.ts) fails if the workflow's targets and the recipe's differ, so when you add a target to `mise verify`, add it to a group in the workflow too. The **Verify** check passes once every group does, and it's the check to require, so that its name stays the same when the groups change.
+The [CI workflow](.github/workflows/ci.yml) is turned off for now, so nothing runs the checks for you: run `CI=true mise verify` before you push. To turn it back on, run `gh workflow enable ci.yml`. When it's on, it runs what `CI=true mise verify` runs, on every pull request, and on every commit to `main`. It splits the Nx targets into groups, such as the static checks, the browser tests, and the images, and runs each group at once, on a runner of its own, after `mise prep`. A test in [nx-targets.test.ts](tools/commands/src/nx-targets.test.ts) fails if the workflow's targets and the recipe's differ, so when you add a target to `mise verify`, add it to a group in the workflow too. The **Verify** check passes once every group does, and it's the check to require, so that its name stays the same when the groups change.
 
 The checkout includes every commit, since the secret scan covers the whole history.
 

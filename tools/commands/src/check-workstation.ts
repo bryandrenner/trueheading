@@ -1,10 +1,9 @@
 /**
- * Reports whether the session is up for work that needs containers, changing
- * nothing: that Podman is installed, that its virtual machine exists and has
- * enough memory, on macOS, and that the container runtime is running. mise
+ * Reports whether the workstation has what mise doesn't install, changing
+ * nothing: Podman, and on macOS, its virtual machine, with enough memory. mise
  * installs every other tool, before any task runs, but not Podman, which needs a
- * virtual machine on macOS, and a system service on Linux. Exits nonzero if it
- * finds a problem.
+ * virtual machine on macOS, and a system service on Linux. Each problem names its
+ * fix. Exits nonzero if it finds a problem.
  *
  * Only macOS is tested, through use.
  *
@@ -13,7 +12,7 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     nx session-check commands
+ *     mise check-workstation
  */
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
@@ -26,9 +25,10 @@ import {
   type Workstation,
 } from './workstation.ts'
 
-const USAGE = `Usage: session-check [--quiet]
+const USAGE = `Usage: check-workstation [--quiet]
 
-Reports whether the session is up for work that needs containers, without changing anything.
+Reports whether the workstation has the tools that mise doesn't install, without
+changing anything.
 
   --quiet  print only what's wrong, if anything`
 
@@ -36,62 +36,67 @@ Reports whether the session is up for work that needs containers, without changi
 // of memory in the virtual machine's default 2 GiB.
 const PODMAN_MACHINE_MEMORY_MIB = 4096
 
-/** What this asks of the workstation. */
-export type SessionWorkstation = Pick<
+/** What checking Podman asks of the workstation. */
+export type PodmanWorkstation = Pick<
   Workstation,
   'operatingSystem' | 'hasCommand' | 'output' | 'succeeds'
 >
 
-/** Checks the session, and returns the process's exit code. */
+/** Checks the workstation, and returns the process's exit code. */
 export function main(
   args: readonly string[],
-  workstation: SessionWorkstation = new HostWorkstation(),
+  workstation: PodmanWorkstation = new HostWorkstation(),
   terminal: Terminal = hostTerminal,
 ): number {
   return runCheck(
-    { usage: USAGE, findings: () => check(workstation) },
+    { usage: USAGE, findings: () => checkPodman(workstation) },
     args,
     terminal,
   )
 }
 
-/** Yields what it finds about each thing that a session needs up. */
-export function* check(workstation: SessionWorkstation): Generator<Finding> {
+/**
+ * Yields what it finds about Podman, and returns whether it's set up to run
+ * containers, once its runtime is running.
+ */
+export function* checkPodman(
+  workstation: PodmanWorkstation,
+): Generator<Finding, boolean> {
   if (!workstation.hasCommand('podman')) {
     yield problem(
       'podman is unavailable. Install it as One-time workstation setup, in CONTRIBUTING.md, describes.',
     )
-    return
+    return false
   }
 
   // On Linux, Podman runs containers without a virtual machine.
-  if (workstation.operatingSystem() === MACOS) {
-    if (!isPodman(workstation)) {
-      yield fine(
-        "podman is another runtime, so there's no Podman machine to check",
-      )
-    } else if (!workstation.succeeds('podman', 'machine', 'inspect')) {
-      yield problem(
-        `There's no Podman machine. Create one with: podman machine init --memory ${String(PODMAN_MACHINE_MEMORY_MIB)}`,
-      )
-      // Without a machine, the runtime can't be running, and starting it can't help.
-      return
-    } else {
-      yield checkMachineMemory(workstation)
-    }
+  if (workstation.operatingSystem() !== MACOS) {
+    return true
   }
-
-  yield checkContainerRuntime(workstation)
+  if (!isPodman(workstation)) {
+    yield fine(
+      "podman is another runtime, so there's no Podman machine to check",
+    )
+    return true
+  }
+  if (!workstation.succeeds('podman', 'machine', 'inspect')) {
+    yield problem(
+      `There's no Podman machine. Create one with: podman machine init --memory ${String(PODMAN_MACHINE_MEMORY_MIB)}`,
+    )
+    return false
+  }
+  yield checkMachineMemory(workstation)
+  return true
 }
 
 // Docker Engine, through a `podman` symlink, has no machine to check.
-function isPodman(workstation: SessionWorkstation): boolean {
+function isPodman(workstation: PodmanWorkstation): boolean {
   return workstation.output('podman', '--version').startsWith('podman')
 }
 
 // It reads the machine's configuration, which works while the machine is
 // stopped.
-function checkMachineMemory(workstation: SessionWorkstation): Finding {
+function checkMachineMemory(workstation: PodmanWorkstation): Finding {
   const [machine] = JSON.parse(
     workstation.output('podman', 'machine', 'inspect'),
   ) as readonly PodmanMachine[]
@@ -119,16 +124,6 @@ function howToAddMemory(machineState: string): string {
   return machineState === 'stopped'
     ? `Give it more with: ${setMemory}`
     : `Give it more with this, which ends the containers in it: podman machine stop && ${setMemory} && podman machine start`
-}
-
-// `podman info` has to reach the runtime, so it fails while a Podman machine is
-// stopped. So does `docker info`, through a `podman` symlink.
-function checkContainerRuntime(workstation: SessionWorkstation): Finding {
-  return workstation.succeeds('podman', 'info')
-    ? fine('The container runtime is running')
-    : problem(
-        "The container runtime isn't running. Start it with: mise session-up",
-      )
 }
 
 if (import.meta.main) {

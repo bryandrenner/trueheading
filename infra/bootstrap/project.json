@@ -10,10 +10,10 @@
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
     "tflint": {
-      "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
+      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
     },
     "tofu-check": {
-      "dependsOn": [{ "projects": ["commands"], "target": "session-check" }]
+      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
     }
   }
 }

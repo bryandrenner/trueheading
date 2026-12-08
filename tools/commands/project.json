@@ -6,6 +6,14 @@
       "command": "node {projectRoot}/src/check-deploy-env.ts --quiet",
       "cache": false
     },
+    "check-host": {
+      "command": "node {projectRoot}/src/check-host.ts --quiet",
+      "cache": false
+    },
+    "check-session": {
+      "command": "node {projectRoot}/src/check-session.ts --quiet",
+      "cache": false
+    },
     "clean": {},
     "lint": {
       "command": "eslint {projectRoot}",
@@ -15,14 +23,6 @@
           "args": "--max-warnings 0"
         }
       }
-    },
-    "repo-check": {
-      "command": "node {projectRoot}/src/repo-check.ts",
-      "cache": false
-    },
-    "session-check": {
-      "command": "node {projectRoot}/src/session-check.ts",
-      "cache": false
     },
     "test": {
       "command": "vitest run",

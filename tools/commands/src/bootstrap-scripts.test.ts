@@ -15,8 +15,12 @@ const MODULES = readdirSync(SOURCE).filter(
 )
 
 const CHECK_SCRIPTS = [
-  'repo-check.ts',
-  'session-check.ts',
+  'check-workstation.ts',
+  'check-deps.ts',
+  'check-configs.ts',
+  'check-secrets.ts',
+  'check-host.ts',
+  'check-session.ts',
   'check-deploy-env.ts',
 ]
 

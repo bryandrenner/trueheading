@@ -128,7 +128,7 @@ function checkSecretsFile(
 ): Finding {
   const path = workstationSecretsPath(environment)
   return inputs.read(path) === undefined
-    ? problem(`${path} doesn't exist. See Secrets, in CONTRIBUTING.md.`)
+    ? problem(`${path} doesn't exist. Create it with: mise prep-secrets`)
     : fine(`${path} exists`)
 }
 
@@ -145,7 +145,7 @@ function checkSignedIn(
   )
     ? fine(`The AWS profile ${awsProfile} is signed in`)
     : problem(
-        `The AWS profile ${awsProfile} isn't signed in. Sign in with: mise session-up`,
+        `The AWS profile ${awsProfile} isn't signed in. Sign in with: mise prep-session`,
       )
 }
 

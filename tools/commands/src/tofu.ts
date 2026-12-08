@@ -32,11 +32,11 @@ import {
   readRepositoryFile,
   workstationSecretsPath,
 } from './environment-files.ts'
-import { isJsonObject } from './json-schema.ts'
 import {
   confirmDeployEnvironment,
   resolveDeployEnvironment,
 } from './deploy-environment.ts'
+import { hostSops } from './sops.ts'
 import {
   type Ask,
   askOnTerminal,
@@ -339,31 +339,11 @@ function hostOfThisProcess(): TofuHost {
 // Each key is an environment variable, for what OpenTofu runs. Decrypting here,
 // rather than through `sops exec-env`, avoids nesting a shell for each file.
 function decryptWithSops(path: string): Record<string, string> {
-  const command = ['sops', 'decrypt', '--output-type', 'json', path]
-  const [file, ...args] = command
-  const result = spawnSync(file ?? '', args, {
-    cwd: REPOSITORY_ROOT,
-    encoding: 'utf8',
-    stdio: ['inherit', 'pipe', 'inherit'],
-  })
-  if (result.error !== undefined || result.status !== 0) {
-    throw new CommandFailedError(command)
+  const decrypted = hostSops.decrypt(path)
+  if (decrypted === undefined) {
+    throw new CommandFailedError(['sops', 'decrypt', path])
   }
-
-  // Names only the command, since a parser's error can quote what it read.
-  let decrypted: unknown
-  try {
-    decrypted = JSON.parse(result.stdout)
-  } catch {
-    throw new CommandFailedError(command)
-  }
-  if (
-    !isJsonObject(decrypted) ||
-    !Object.values(decrypted).every((value) => typeof value === 'string')
-  ) {
-    throw new CommandFailedError(command)
-  }
-  return decrypted as Record<string, string>
+  return { ...decrypted }
 }
 
 if (import.meta.main) {

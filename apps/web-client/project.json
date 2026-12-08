@@ -21,14 +21,14 @@
       "dependsOn": [
         "restore",
         { "projects": ["web-client-spa"], "target": "build" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false
     },
     "scan-image": {
       "dependsOn": [
         "package",
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ]
     },
     "start": {
@@ -39,8 +39,8 @@
       },
       "dependsOn": [
         "restore",
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false,
       "continuous": true

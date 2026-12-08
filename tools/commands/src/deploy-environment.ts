@@ -5,7 +5,8 @@
  * that ran it. It names a folder in envs/, which holds what the environment needs.
  * See Deploy environment, in CONTRIBUTING.md.
  *
- * CI has no .env file, so there it comes only from DEPLOY_ENV.
+ * `mise prep-configs` creates .env from the checked-in example.env, which selects
+ * dev. CI has no .env file, so there it comes only from DEPLOY_ENV.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -14,7 +15,6 @@
  *
  *     mise show-deploy-env
  *     mise select-deploy-env dev
- *     mise session-up, which selects dev if none is selected
  */
 
 import { writeFileSync } from 'node:fs'
@@ -39,22 +39,20 @@ export const SELECTION_FILE = '.env'
 
 const USAGE = `Usage: deploy-environment show
        deploy-environment select <name>
-       deploy-environment select-default
 
 Shows the deploy environment, or selects it, in ${SELECTION_FILE}.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
-
-const DEFAULT_ENVIRONMENT = 'dev'
 
 const SELECTION_LINE = /^(?:export\s+)?DEPLOY_ENV=(.*)$/m
 
 // Also keeps the name safe to put in a path.
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
-/** Says how to select an environment, for a command that needs one. */
-export const SELECT_ENVIRONMENT =
-  'No deploy environment is selected. Select dev with: mise session-up. Or select another with: mise select-deploy-env <name>.'
+// Say how to select an environment, for a command that needs one. A fresh clone
+// has no .env, which `mise prep-configs` creates.
+const NO_SELECTION_FILE = `No deploy environment is selected, since there's no ${SELECTION_FILE}. Create it with: mise prep-configs, which selects dev. Or select another with: mise select-deploy-env <name>.`
+const NO_SELECTION_IN_FILE = `No deploy environment is selected in ${SELECTION_FILE}. Select one with: mise select-deploy-env <name>, such as dev.`
 
 export type DeployEnvironment =
   | {
@@ -86,9 +84,13 @@ export function resolveDeployEnvironment({
       'In CI, DEPLOY_ENV must name the environment, such as dev.',
     )
   }
-  const inFile = selectionIn(read(SELECTION_FILE) ?? '')
+  const file = read(SELECTION_FILE)
+  if (file === undefined) {
+    return unavailable(NO_SELECTION_FILE)
+  }
+  const inFile = selectionIn(file)
   return inFile === undefined
-    ? unavailable(SELECT_ENVIRONMENT)
+    ? unavailable(NO_SELECTION_IN_FILE)
     : selected(inFile, false, known)
 }
 
@@ -138,9 +140,6 @@ export function main(
   if (command === 'show' && name === undefined) {
     return show(loadHost(), terminal)
   }
-  if (command === 'select-default' && name === undefined) {
-    return selectDefault(loadHost(), terminal)
-  }
   if (command === 'select' && name !== undefined && rest.length === 0) {
     return select(name, loadHost(), terminal)
   }
@@ -158,35 +157,6 @@ function show(host: DeployEnvironmentHost, terminal: Terminal): number {
     target.isFromDeployEnv
       ? `${target.name} (from the DEPLOY_ENV variable)`
       : `${target.name} (from ${SELECTION_FILE})`,
-  )
-  return 0
-}
-
-function selectDefault(
-  host: DeployEnvironmentHost,
-  terminal: Terminal,
-): number {
-  const target = resolveDeployEnvironment(host)
-  if (target.status === 'selected') {
-    return 0
-  }
-  // Anything but "none is selected" is a mistake to fix, rather than to replace.
-  if (target.problem !== SELECT_ENVIRONMENT) {
-    terminal.err(target.problem)
-    return 1
-  }
-
-  const missing = missingEnvironmentProblem(
-    DEFAULT_ENVIRONMENT,
-    host.knownEnvironments,
-  )
-  if (missing !== undefined) {
-    terminal.err(missing)
-    return 1
-  }
-  write(DEFAULT_ENVIRONMENT, host)
-  terminal.out(
-    `==> No deploy environment was selected, so selected ${DEFAULT_ENVIRONMENT}. To select another: mise select-deploy-env <name>`,
   )
   return 0
 }

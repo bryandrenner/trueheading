@@ -10,7 +10,7 @@
  *
  * Usage, from anywhere in the repository, as part of:
  *
- *     mise deps-upgrade
+ *     mise upgrade-deps
  */
 
 import { execFileSync } from 'node:child_process'
@@ -23,7 +23,7 @@ import {
   type Terminal,
 } from './workstation.ts'
 
-const USAGE = `Usage: dotnet-deps-upgrade
+const USAGE = `Usage: upgrade-dotnet-deps
 
 Upgrades each .NET package to the newest version in its major version, and updates the lockfiles.`
 

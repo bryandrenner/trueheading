@@ -7,7 +7,7 @@
       "dependsOn": [
         "build",
         { "projects": ["identity"], "target": "package" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-session" }
       ]
     }
   }

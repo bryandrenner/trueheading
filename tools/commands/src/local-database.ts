@@ -169,7 +169,7 @@ function reset(host: LocalDatabaseHost, terminal: Terminal): number {
   ])
   if (using.status !== 0) {
     terminal.err(
-      `Podman couldn’t list the containers:\n${using.stderr}Run \`mise session-up\`, then try again.`,
+      `Podman couldn’t list the containers:\n${using.stderr}Run \`mise prep-session\`, then try again.`,
     )
     return 1
   }

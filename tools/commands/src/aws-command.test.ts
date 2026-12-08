@@ -121,7 +121,7 @@ describe('on a workstation', () => {
     const result = run(COMMAND, host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise session-up')
+    expect(result.stderr).toContain('mise prep-configs')
     expect(runs).toEqual([])
   })
 

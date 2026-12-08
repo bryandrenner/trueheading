@@ -253,7 +253,7 @@ What each setting is for:
 ## 8. Apply the deploy role
 
 ```sh
-mise session-up
+mise prep
 nx provision-infra infra-bootstrap --no-tui
 ```
 
@@ -278,7 +278,7 @@ It reports `No changes`, and exits with `0`. Exit code `2` means the plan has ch
 After a change to [infra/bootstrap/](../../../infra/bootstrap) lands on `main`, an operator applies it. So merge a change to the deploy role's permissions on its own, before what needs it:
 
 ```sh
-mise session-up
+mise prep
 nx preview-infra infra-bootstrap
 nx provision-infra infra-bootstrap --no-tui
 ```

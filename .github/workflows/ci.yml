@@ -68,14 +68,13 @@ jobs:
       - name: Record network changes
         run: ip -ts monitor link address route > "$RUNNER_TEMP/network-changes.log" 2>&1 &
 
-      # As on a workstation. On Linux, it trusts the HTTPS development certificate
-      # for .NET, so that the BFF can reach the identity host's `https` endpoint.
-      # It only warns that OpenSSL doesn't trust it, which needs root.
-      - name: Wire the repository
-        run: mise repo-wire
-
-      - name: Install dependencies
-        run: mise deps-restore
+      # As on a workstation, though with `CI` as `true`, so it installs npm's
+      # packages with `npm ci`, and only checks the session. On Linux, it trusts
+      # the HTTPS development certificate for .NET, so that the BFF can reach the
+      # identity host's `https` endpoint. It only warns that OpenSSL doesn't
+      # trust it, which needs root.
+      - name: Get ready
+        run: mise prep
 
       - name: Run ${{ matrix.targets }}
         run: nx run-many -t ${{ matrix.targets }} -c ci

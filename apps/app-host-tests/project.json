@@ -7,8 +7,8 @@
       "dependsOn": [
         "build",
         { "projects": ["app-host"], "target": "dev-cert" },
-        { "projects": ["commands"], "target": "repo-check" },
-        { "projects": ["commands"], "target": "session-check" }
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
       ]
     }
   }

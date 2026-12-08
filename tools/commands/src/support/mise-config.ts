@@ -16,6 +16,7 @@ export interface MiseConfig {
 /** The parts of a task that the tests read. */
 export interface MiseTask {
   readonly alias?: string | readonly string[]
+  readonly hide?: boolean
   readonly run?: string | readonly unknown[]
 }
 

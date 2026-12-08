@@ -207,7 +207,7 @@ describe('reset', () => {
     const result = run(['reset'], fake.host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise session-up')
+    expect(result.stderr).toContain('mise prep-session')
   })
 })
 

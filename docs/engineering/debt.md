@@ -42,7 +42,7 @@ The web client's BFF keeps each session's tokens in a cookie that data protectio
 
 ## `mise tasks` doesn't list the tasks by stage
 
-mise has no field that groups tasks, as just's `[group]` did, and `mise tasks` lists them in alphabetical order, not the order of `mise.toml`. Shared prefixes, such as `deps-` and `env-`, keep most stages together, but `catchup`, `prep`, `verify`, and `start` scatter.
+mise has no field that groups tasks, as just's `[group]` did, and `mise tasks` lists them in alphabetical order, not the order of `mise.toml`. The standard's names start with their verb, such as `prep-deps` and `prep-session`, so they group by verb, not by stage.
 
 - **Effect:** a newcomer reading `mise tasks` doesn't see the order that work happens in. [CONTRIBUTING.md](../../CONTRIBUTING.md) and `mise.toml` still show it.
 - **Fix, if mise adds one:** group the tasks by stage. Tags don't help, since `mise tasks` doesn't group by them.
@@ -53,6 +53,27 @@ When a task exits nonzero, mise prints `[<task>] ERROR task failed` after the ta
 
 - **Effect:** one redundant line at the end of each failure's output.
 - **Fix, if mise adds a setting for it:** turn the line off in `mise.toml`.
+
+## `check-deploy-env` checks more than the standard's
+
+The dev handbook's Dev commands standard has `check-deploy-env` check only that a deploy environment is selected, and that the repository defines it. This repository's also checks the environment's files, the AWS CLI and SOPS, and the AWS sign-in, since every command that acts on a deploy environment needs them all, and runs only this check first.
+
+- **Effect:** it fails where the standard's would pass, such as when you're signed out, and it repeats some of what `check-configs` and `check-secrets` check, through the same functions.
+- **Fix, if it confuses:** have the commands that act on a deploy environment run `check-configs`, `check-secrets`, and a check of the sign-in, and narrow `check-deploy-env` to the standard's.
+
+## `tofu-check` runs OpenTofu's tests
+
+The standard's `check` is static analysis, and its tests are `test` targets. `tofu-check` runs `tofu test` too, after `tofu validate`, in the same container.
+
+- **Effect:** `CI=true mise verify` runs the OpenTofu tests as a check, and there's no way to run them alone, by the standard's names.
+- **Fix, if they grow slow:** move `tofu test` into a `test` target of each configuration, with its own container.
+
+## The docs run some packages' commands through `npx`
+
+`node_modules/.bin` is on the `PATH`, so the docs run Nx as `nx`, but they still run Vitest, Astro, and a few others through `npx`, such as `npx vitest run`.
+
+- **Effect:** two ways to run a package's command. `npx` also downloads a package that isn't installed, rather than failing.
+- **Fix:** drop `npx` from them, outside `.vscode/`, whose tasks run through mise's shims, which don't put `node_modules/.bin` on the `PATH`.
 
 ## Nothing checks which install of a tool the `PATH` finds
 

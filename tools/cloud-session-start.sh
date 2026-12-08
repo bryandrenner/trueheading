@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Readies a Claude Code cloud session: reprovisions the VM if a pinned version
 # has moved since its snapshot, gives the session's commands mise's environment,
-# starts Docker, which a snapshot doesn't keep running, and restores dependencies
-# into the fresh checkout. The SessionStart hook in .claude/settings.json runs it.
-# Elsewhere it does nothing. See Cloud agent sessions, in CONTRIBUTING.md.
+# starts Docker, which a snapshot doesn't keep running, and readies the fresh
+# checkout with `mise prep`, as on a workstation. The SessionStart hook in
+# .claude/settings.json runs it. Elsewhere it does nothing. See Cloud agent
+# sessions, in CONTRIBUTING.md.
 
 set -euo pipefail
 
@@ -31,7 +32,7 @@ main() {
 
   use_mise_environment
   start_docker
-  mise catchup --quiet
+  mise prep --quiet
 }
 
 # Whether mise has installed every pinned tool, the setup's `podman` link is the

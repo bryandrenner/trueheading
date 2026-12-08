@@ -628,7 +628,7 @@ describe('the deploy environment', () => {
     })
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('No deploy environment is selected.')
+    expect(result.stderr).toContain('mise prep-configs')
     expect(result.awsProfiles).toEqual([])
     expect(calls).toEqual([])
   })

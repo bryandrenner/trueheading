@@ -113,7 +113,7 @@ describe('on a workstation', () => {
     const found = problems(workstation, inputs({ read: without('.env') }))
 
     expect(found).toHaveLength(1)
-    expect(found[0]).toContain('mise session-up')
+    expect(found[0]).toContain('mise prep-configs')
     expect(workstation.calls).toEqual([])
   })
 
@@ -170,11 +170,11 @@ describe('on a workstation', () => {
     ).toEqual([expect.stringContaining('envs/dev/live-config.yaml')])
   })
 
-  it('checks the profile, and names session-up if it has expired', () => {
+  it('checks the profile, and names prep-session if it has expired', () => {
     const workstation = new FakeWorkstation({ signedIn: false })
 
     expect(problems(workstation, inputs())).toEqual([
-      "The AWS profile acme-dev isn't signed in. Sign in with: mise session-up",
+      "The AWS profile acme-dev isn't signed in. Sign in with: mise prep-session",
     ])
     expect(workstation.calls).toEqual([
       'aws sts get-caller-identity --profile acme-dev',
@@ -297,6 +297,6 @@ describe('main', () => {
     const result = run(new FakeWorkstation({ signedIn: false }), inputs())
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise session-up')
+    expect(result.stderr).toContain('mise prep-session')
   })
 })
