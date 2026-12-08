@@ -1,6 +1,6 @@
 # Reskinning the GUIs
 
-How to change the look of the web client, the identity SPA, and the public website together, such as for a rebrand. All three take their look from the `ui` library, so a reskin is a change to a few files there, not to the apps or the components.
+How to change the look of the web client, the identity SPA, and the public website together, such as for a rebrand. All three take their look from the `ui` library, so a reskin changes a few files there, rather than the apps or the components.
 
 ## What a skin is
 
@@ -24,15 +24,17 @@ The components are [shadcn/ui](https://ui.shadcn.com/docs/theming)'s, which styl
 
 ## Rename the product
 
-The web client takes the product's name from [product.ts](../../../apps/web-client-spa/src/product.ts): its header, its page title, its landing page, its join step, and its footer's link to the homepage. `product.ts` also names the copyright's holder, after "©" in the footer, so change it with the name. The other places still name it themselves:
+The web client takes the product's name, and the copyright's holder, from [product.ts](../../../apps/web-client-spa/src/product.ts). Everything else names the product itself, so search the repository for it. It appears in:
 
-- the identity SPA's sign-in page, in [apps/identity-spa/src/](../../../apps/identity-spa/src);
-- the public website, in [page.astro](../../../apps/public-website/src/layouts/page.astro)'s `productName`;
-- the sign-in email's sender, in the `Email__SenderName` setting.
+- the identity SPA's pages and `index.html`
+- the public website's layout and pages
+- the identity host's email copy, in its `.resx` files, and the sender's name, `Email__SenderName`, in the AppHost and the identity host's launch profile
+- the API's OpenAPI documents' titles, in [ApiDocuments.cs](../../../apps/api/ApiDocuments.cs)
+- the tests and stories that check for it
 
 ## The app shell
 
-The web client's signed-in pages are framed by [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, and the navigation, as a sidebar on a wide screen, which the user can collapse to a rail of icons, each named by a tooltip, or a sheet on a narrow one, and a footer below each page, which sits at the bottom of the window when the page is short. It's `ui`'s, so a skin restyles it through the tokens like any component. Its layout, such as the sidebar's and the rail's widths, is in its own classes, like a component's shape. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
+The web client's signed-in pages are framed by `ui`'s [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, the navigation, and a footer. A skin restyles it through the tokens, like any component. Its layout, such as the sidebar's width, is in its own classes. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
 
 ## What a skin can't change
 
