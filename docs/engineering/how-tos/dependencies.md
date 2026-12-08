@@ -56,7 +56,7 @@ nx migrate --run-migrations
 
 See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Nx and its plugins move together, only this way, since a new version may need its migrations. So `package.json` pins them all to one exact version, and [a test](../../../tools/commands/src/nx-version-pins.test.ts) fails on a range, or on versions that differ.
 
-`package.json` also overrides `eslint-plugin-jsx-a11y`'s peer dependency on ESLint, whose latest release declares support only up to ESLint 9. Once a release declares support for the ESLint in use, remove the entry. It overrides `openapi-typescript`'s peer dependency on TypeScript too, whose latest release declares support only up to TypeScript 5. Once a release declares support for the TypeScript in use, remove that entry.
+`package.json` also overrides `eslint-plugin-jsx-a11y`'s peer dependency on ESLint, whose latest release declares support only up to ESLint 9. Once a release declares support for the ESLint in use, remove the entry. It overrides `openapi-typescript`'s peer dependency on TypeScript too, whose latest release declares support only up to TypeScript 5. Once a release declares support for the TypeScript in use, remove that entry. It overrides the `minimatch` of `nx` and `@nx/devkit` as well, which pin 11.0.8, so that they get the fix for [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w). Once Nx depends on 11.0.10 or later, remove those entries.
 
 Nx's install script is denied in `package.json`'s `allowScripts`. It only updates the Nx Cloud client, which this repository doesn't use.
 

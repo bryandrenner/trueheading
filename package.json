@@ -48,11 +48,17 @@
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "^14.0.3"
     },
+    "@nx/devkit": {
+      "minimatch": "^11.0.10"
+    },
     "@types/eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     },
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
+    },
+    "nx": {
+      "minimatch": "^11.0.10"
     },
     "openapi-typescript": {
       "typescript": "$typescript"
