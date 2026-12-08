@@ -37,6 +37,13 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
 
    This installs the tools and dependencies, creates your local `.env` from [example.env](example.env), and trusts the HTTPS development certificate, which on macOS asks for your password once. It stops at anything that needs you, and says what to do.
 
+   > [!NOTE]
+   > If installing .NET fails with `Permission denied` on a folder such as `/usr/local/share/dotnet/.mise-dotnet-shared`, your shell's `DOTNET_ROOT` names a .NET that was installed another way, and mise installs into that folder unless told otherwise. Point mise at its own folder, then run `mise prep` again:
+   >
+   > ```sh
+   > mise settings set dotnet.dotnet_root ~/.local/share/mise/dotnet-root
+   > ```
+
 1. Point C# Dev Kit at mise's .NET. It follows mise's `dotnet` shim to the `mise` binary, so it reports that no .NET SDK is installed. Don't use its **Install .NET SDK** button. Instead, add the path that `mise which dotnet` prints to this repository's VS Code profile, then reload the window:
 
    ```jsonc
