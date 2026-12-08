@@ -88,13 +88,6 @@ The standard's `check` is static analysis, and its tests are `test` targets. `to
 - **Effect:** `CI=true mise verify` runs the OpenTofu tests as a check, and there's no way to run them alone, by the standard's names.
 - **Fix, if they grow slow:** move `tofu test` into a `test` target of each configuration, with its own container.
 
-## The docs run some packages' commands through `npx`
-
-`node_modules/.bin` is on the `PATH`, so the docs run Nx as `nx`, but they still run Vitest, Astro, and a few others through `npx`, such as `npx vitest run`.
-
-- **Effect:** two ways to run a package's command. `npx` also downloads a package that isn't installed, rather than failing.
-- **Fix:** drop `npx` from them, outside `.vscode/`, whose tasks run through mise's shims, which don't put `node_modules/.bin` on the `PATH`.
-
 ## Nothing checks which install of a tool the `PATH` finds
 
 mise installs every pinned tool before a task runs, and a task runs mise's own. But an Nx target run directly, such as `nx test api`, runs whatever the `PATH` finds first, which is mise's only where mise is activated, and nothing else that has the same tools comes ahead of it, such as a Node from nvm.
@@ -144,11 +137,11 @@ The web client's user menu saves a choice of light, dark, or the OS's scheme in 
 - **Effect:** a user who chose dark sees the sign-in page in light, if their OS prefers light, and chooses again on each device.
 - **Fix, with the other user preferences that the localization and notifications epics bring:** save it with the user, through the API, and have each GUI read it, falling back to the browser's saved choice before sign-in.
 
-## The product's name is in four places
+## The product's name is in many places
 
-The web client takes it from [product.ts](../../apps/web-client-spa/src/product.ts), but the identity SPA, the public website, and the sign-in email's sender name it themselves, as [reskinning](how-tos/reskinning.md#rename-the-product) lists.
+The web client takes it from [product.ts](../../apps/web-client-spa/src/product.ts), but the identity SPA, the public website, the identity host's emails, the AppHost, and the API's OpenAPI documents name it themselves, as [reskinning](how-tos/reskinning.md#rename-the-product) lists.
 
-- **Fix, when a product renames it:** move the constant into a library that every GUI uses, such as `ui`, and have the email's sender default to it.
+- **Fix, when a product renames it:** move the constant into a library that every GUI uses, such as `ui`, and have the emails and their sender default to it.
 
 ## The web client's component tests check contrast only in light
 
