@@ -219,6 +219,96 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
         Assert.Equal(HttpStatusCode.OK, tokens.StatusCode);
     }
 
+    // As an application-initiated action: the change-email page comes first, then the
+    // request completes, as if it hadn't asked, so that the page needn't ask again.
+    [Fact]
+    public async Task Authorization_AskingToChangeTheEmail_GoesToItsPage_ThenBackWithoutAsking()
+    {
+        using var browser = identity.CreateClient();
+        await identity.SignInAsync(browser, "action@example.test");
+        var pkce = Pkce.New();
+
+        using var response = await browser.GetAsync(
+            ChangeEmailUri(AuthorizationUri(pkce, IdentityDatabaseFixture.RedirectUri)),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith(
+            "/change-email?",
+            response.Headers.Location!.OriginalString,
+            StringComparison.Ordinal
+        );
+        var returnUrl = ChangeEmailReturnUrl(response);
+        Assert.StartsWith("/connect/authorize?", returnUrl, StringComparison.Ordinal);
+        Assert.Contains($"code_challenge={pkce.Challenge}", returnUrl, StringComparison.Ordinal);
+        Assert.DoesNotContain("account_action", returnUrl, StringComparison.Ordinal);
+        using var back = await browser.GetAsync(returnUrl, CancellationToken);
+        Assert.Equal("the-state", RedirectParameters(back)["state"]);
+    }
+
+    // So that the user proves their current email before they change it.
+    [Fact]
+    public async Task Authorization_AskingToChangeTheEmail_WhenSignedOut_SignsInFirst()
+    {
+        using var browser = identity.CreateClient();
+
+        using var response = await browser.GetAsync(
+            ChangeEmailUri(AuthorizationUri(Pkce.New(), IdentityDatabaseFixture.RedirectUri)),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var signIn = response.Headers.Location!;
+        Assert.Equal("/sign-in", signIn.AbsolutePath);
+        var returnUrl = QueryHelpers.ParseQuery(signIn.Query)["ReturnUrl"].ToString();
+        Assert.Contains("account_action=change_email", returnUrl, StringComparison.Ordinal);
+    }
+
+    // The whole of what a user does, changing their email where the client's request sent
+    // them, then going back to it, for tokens that carry the new email.
+    [Fact]
+    public async Task Authorization_AfterTheEmailChanges_GivesTokensWithTheNewEmail()
+    {
+        using var browser = identity.CreateClient();
+        var identityId = await identity.SignInAsync(browser, "before@example.test");
+        var pkce = Pkce.New();
+        using var page = await browser.GetAsync(
+            ChangeEmailUri(AuthorizationUri(pkce, IdentityDatabaseFixture.RedirectUri)),
+            CancellationToken
+        );
+        var returnUrl = ChangeEmailReturnUrl(page);
+
+        using var requested = await browser.PostAsJsonAsync(
+            "/api/email-change/email",
+            new { email = "after@example.test", returnUrl },
+            CancellationToken
+        );
+        using var changed = await browser.PostAsJsonAsync(
+            "/api/email-change/code",
+            new { code = identity.Emails.LatestEmailChangeCodeTo("after@example.test") },
+            CancellationToken
+        );
+        var next = (await changed.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
+            .GetProperty("returnUrl")
+            .GetString();
+        using var authorized = await browser.GetAsync(next, CancellationToken);
+        using var tokens = await RedeemAsync(
+            browser,
+            RedirectParameters(authorized)["code"].ToString(),
+            pkce.Verifier
+        );
+
+        Assert.Equal(returnUrl, next);
+        var claims = Payload(
+            (await tokens.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
+                .GetProperty("id_token")
+                .GetString()!
+        );
+        Assert.Equal(identityId.ToString(), claims.GetProperty("sub").GetString());
+        Assert.Equal("after@example.test", claims.GetProperty("email").GetString());
+    }
+
     [Fact]
     public async Task SignOut_WithTheIdentitysIdToken_SignsTheBrowserOut_AndGoesBackToTheClient()
     {
@@ -355,6 +445,21 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
 
         return parameters["code"].ToString();
     }
+
+    // The page's address is relative, unlike sign-in's, which the cookie handler makes
+    // absolute.
+    private static string ChangeEmailReturnUrl(HttpResponseMessage response) =>
+        QueryHelpers
+            .ParseQuery(
+                new Uri(
+                    new Uri(IdentityDatabaseFixture.PublicUrl),
+                    response.Headers.Location!
+                ).Query
+            )["ReturnUrl"]
+            .ToString();
+
+    private static string ChangeEmailUri(string authorizationUri) =>
+        QueryHelpers.AddQueryString(authorizationUri, "account_action", "change_email");
 
     private static HttpRequestMessage AuthorizationRequest(
         Pkce? pkce,

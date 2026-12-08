@@ -8,7 +8,7 @@ namespace B2cStarter.IdentityStore;
 
 /// <summary>
 /// The identity host's database: ASP.NET Core Identity's identities, the pending
-/// sign-ins that prove an email, OpenIddict's clients, authorizations, and tokens, and
+/// sign-ins and email changes that prove an email, OpenIddict's clients, authorizations, and tokens, and
 /// the identity host's data protection keys.
 /// A change to its model needs a migration, which the DB migrator applies before
 /// each start and rollout (see "Add a database migration", in
@@ -32,6 +32,9 @@ public sealed class IdentityStoreDbContext(DbContextOptions<IdentityStoreDbConte
 
     /// <summary>Requests to sign in with an email, until the worker purges them.</summary>
     public DbSet<PendingSignIn> PendingSignIns => Set<PendingSignIn>();
+
+    /// <summary>Requests to change an identity's email, until the worker purges them.</summary>
+    public DbSet<PendingEmailChange> PendingEmailChanges => Set<PendingEmailChange>();
 
     /// <summary>
     /// Identity's schema, as of .NET 10. Fixed here, rather than read from the host's
@@ -86,6 +89,35 @@ public sealed class IdentityStoreDbContext(DbContextOptions<IdentityStoreDbConte
             pendingSignIn.Property(signIn => signIn.Email).HasMaxLength(256);
             pendingSignIn.Property(signIn => signIn.NormalizedEmail).HasMaxLength(256);
             pendingSignIn.Property(signIn => signIn.ReturnUrl).HasMaxLength(4096);
+        });
+
+        builder.Entity<PendingEmailChange>(pendingEmailChange =>
+        {
+            pendingEmailChange.ToTable("pending_email_changes");
+
+            // A change goes when its identity does.
+            pendingEmailChange
+                .HasOne<IdentityUser<Guid>>()
+                .WithMany()
+                .HasForeignKey(change => change.IdentityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // How a browser entering a code finds its change.
+            pendingEmailChange.HasIndex(change => change.BrowserBindingHash).IsUnique();
+
+            // For superseding an identity's earlier requests.
+            pendingEmailChange.HasIndex(change => change.IdentityId);
+
+            // For counting what's been sent to an address.
+            pendingEmailChange.HasIndex(change => new
+            {
+                change.NormalizedEmail,
+                change.RequestedAt,
+            });
+
+            pendingEmailChange.Property(change => change.Email).HasMaxLength(256);
+            pendingEmailChange.Property(change => change.NormalizedEmail).HasMaxLength(256);
+            pendingEmailChange.Property(change => change.ReturnUrl).HasMaxLength(4096);
         });
     }
 }

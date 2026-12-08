@@ -30,16 +30,15 @@ public sealed class SignInUiTests(IdentityFactory factory)
         await _viteDevServer.StartAsync(CancellationToken);
     }
 
-    [Fact]
-    public async Task InDevelopment_SignIn_IsForwardedToTheViteDevServer()
+    [Theory]
+    [InlineData("/sign-in?ReturnUrl=%2Fconnect%2Fauthorize")]
+    [InlineData("/change-email?ReturnUrl=%2Fconnect%2Fauthorize")]
+    public async Task InDevelopment_UiPage_IsForwardedToTheViteDevServer(string path)
     {
         using var host = InDevelopment();
         using var client = host.CreateClient();
 
-        using var response = await client.GetAsync(
-            "/sign-in?ReturnUrl=%2Fconnect%2Fauthorize",
-            CancellationToken
-        );
+        using var response = await client.GetAsync(path, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(

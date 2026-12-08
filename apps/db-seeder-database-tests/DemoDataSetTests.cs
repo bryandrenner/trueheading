@@ -168,6 +168,39 @@ public sealed class DemoDataSetTests : IAsyncLifetime
         Assert.Equal(["a-newer-version", join.TermsVersion], terms.Order().Reverse());
     }
 
+    // A demo user may change their email, and seeding again restores the demo.
+    [Fact]
+    public async Task SeedingAgain_AfterADemoUsersEmailChanged_PutsItBack()
+    {
+        await _database.SeedAsync();
+        var demoUser = DemoDataSet.Users[0];
+        var normalizer = new UpperInvariantLookupNormalizer();
+        await using (var identity = _database.NewIdentityContext())
+        {
+            var changed = await identity.Users.SingleAsync(
+                i => i.Id == demoUser.IdentityId,
+                CancellationToken
+            );
+            changed.Email = changed.UserName = "changed@example.test";
+            changed.NormalizedEmail = changed.NormalizedUserName = normalizer.NormalizeEmail(
+                "changed@example.test"
+            );
+            await identity.SaveChangesAsync(CancellationToken);
+        }
+
+        await _database.SeedAsync();
+
+        await using var reseeded = _database.NewIdentityContext();
+        var restored = await reseeded.Users.SingleAsync(
+            i => i.Id == demoUser.IdentityId,
+            CancellationToken
+        );
+        Assert.Equal(demoUser.Email, restored.Email);
+        Assert.Equal(demoUser.Email, restored.UserName);
+        Assert.Equal(normalizer.NormalizeEmail(demoUser.Email), restored.NormalizedEmail);
+        Assert.Equal(normalizer.NormalizeName(demoUser.Email), restored.NormalizedUserName);
+    }
+
     [Fact]
     public async Task Seeding_WhenSomeoneElseHasADemoUsersEmail_FailsNamingTheFix()
     {

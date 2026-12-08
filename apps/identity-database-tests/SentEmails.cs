@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using B2cStarter.Email;
+using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.SignIn;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,17 @@ public sealed class SentEmails : IEmailSender
     /// <summary>The token in the latest sign-in email's link to the address.</summary>
     public string LatestLinkTokenTo(string address) =>
         LatestSignInEmailTo(address).Link.Fragment.TrimStart('#');
+
+    /// <summary>The code in the latest email change email to the address.</summary>
+    public string LatestEmailChangeCodeTo(string address) =>
+        (
+            _sent
+                .Reverse()
+                .Select(sent => sent.To == address ? sent.Model : null)
+                .OfType<EmailChangeEmail.Content>()
+                .FirstOrDefault()
+            ?? throw new InvalidOperationException($"No email change email was sent to {address}.")
+        ).Code;
 
     public int CountTo(string address) => _sent.Count(sent => sent.To == address);
 

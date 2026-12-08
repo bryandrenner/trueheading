@@ -20,16 +20,26 @@ export async function readSignInEmail(
   to: string,
   nth = 1,
 ): Promise<SignInEmail> {
-  const id = await waitForMessage(request, to, nth)
-  const response = await request.get(`${MAILPIT_URL}/api/v1/message/${id}`)
-  expect(response.ok()).toBe(true)
-  const { Text: text } = (await response.json()) as { Text: string }
+  const text = await readText(request, to, nth)
 
   const link = /https?:\/\/\S+\/sign-in\/link#\S+/.exec(text)?.[0]
-  const code = /^(\d{6})\s*$/m.exec(text)?.[1]
   expect(link, `the email's link, in:\n${text}`).toBeDefined()
-  expect(code, `the email's code, in:\n${text}`).toBeDefined()
-  return { link: link ?? '', code: code ?? '' }
+  return { link: link ?? '', code: codeIn(text) }
+}
+
+/**
+ * Waits until Mailpit has the email that proves a new address for an email change, then
+ * reads its code from its plain text.
+ *
+ * @param to The new address, which no other test uses.
+ * @param nth Which of the emails to the address to wait for, counting from 1.
+ */
+export async function readEmailChangeCode(
+  request: APIRequestContext,
+  to: string,
+  nth = 1,
+): Promise<string> {
+  return codeIn(await readText(request, to, nth))
 }
 
 /**
@@ -41,6 +51,26 @@ export async function countEmails(
   to: string,
 ): Promise<number> {
   return (await findMessages(request, to)).length
+}
+
+// The plain text of the newest email to the address, once there are `nth` of them.
+async function readText(
+  request: APIRequestContext,
+  to: string,
+  nth: number,
+): Promise<string> {
+  const id = await waitForMessage(request, to, nth)
+  const response = await request.get(`${MAILPIT_URL}/api/v1/message/${id}`)
+  expect(response.ok()).toBe(true)
+  const { Text: text } = (await response.json()) as { Text: string }
+  return text
+}
+
+// The 6-digit code, on a line of its own.
+function codeIn(text: string): string {
+  const code = /^(\d{6})\s*$/m.exec(text)?.[1]
+  expect(code, `the email's code, in:\n${text}`).toBeDefined()
+  return code ?? ''
 }
 
 // The ID of the newest email to the address, once there are `count` of them.

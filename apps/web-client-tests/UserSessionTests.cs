@@ -350,6 +350,113 @@ public sealed class UserSessionTests : IAsyncLifetime
         );
     }
 
+    [Fact]
+    public async Task ChangeEmail_WhenSignedIn_AsksTheIdentityHostForTheChange()
+    {
+        using var browser = CreateBrowser();
+        await SignInAsync(browser);
+
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser);
+
+        Assert.Equal(
+            StandInIdentityProvider.Authority + StandInIdentityProvider.AuthorizationPath,
+            request.GetLeftPart(UriPartial.Path)
+        );
+        var parameters = QueryHelpers.ParseQuery(request.Query);
+        Assert.Equal("change_email", parameters["account_action"]);
+        Assert.Equal("S256", parameters["code_challenge_method"]);
+    }
+
+    // So that the SPA shows the new email at once, and says it changed.
+    [Fact]
+    public async Task ChangeEmail_ThatChangesTheEmail_StartsANewSessionWithIt_AndSaysSo()
+    {
+        using var browser = CreateBrowser();
+        await SignInAsync(browser);
+        var before = await UserAsync(browser);
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser);
+
+        var landing = await _identityProvider.FinishSignInAsync(
+            browser,
+            request,
+            "changed@example.test"
+        );
+
+        Assert.Equal("/account?emailChanged=true", landing);
+        var after = await UserAsync(browser);
+        Assert.Equal("changed@example.test", after.GetProperty("email").GetString());
+        Assert.NotEqual(
+            before.GetProperty("signOutUrl").GetString(),
+            after.GetProperty("signOutUrl").GetString()
+        );
+    }
+
+    // A change that was cancelled at the identity host completes all the same, with the
+    // same email.
+    [Fact]
+    public async Task ChangeEmail_ThatsCancelled_ReturnsWithoutSayingItChanged()
+    {
+        using var browser = CreateBrowser();
+        await SignInAsync(browser);
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser, "/account");
+
+        var landing = await FinishSignInAsync(browser, request);
+
+        Assert.Equal("/account", landing);
+        Assert.Equal(Email, (await UserAsync(browser)).GetProperty("email").GetString());
+    }
+
+    [Theory]
+    [InlineData("https://elsewhere.example.test/")]
+    [InlineData("//elsewhere.example.test/")]
+    public async Task ChangeEmail_AskingToReturnToAnotherSite_ReturnsToAccountSettings(
+        string returnUrl
+    )
+    {
+        using var browser = CreateBrowser();
+        await SignInAsync(browser);
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser, returnUrl);
+
+        var landing = await FinishSignInAsync(browser, request);
+
+        Assert.Equal("/account", landing);
+    }
+
+    // There's no email to change, so it's a sign-in.
+    [Fact]
+    public async Task ChangeEmail_WhenSignedOut_SignsIn()
+    {
+        using var browser = CreateBrowser();
+
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser);
+
+        Assert.False(QueryHelpers.ParseQuery(request.Query).ContainsKey("account_action"));
+        Assert.Equal("/account", await FinishSignInAsync(browser, request));
+    }
+
+    [Fact]
+    public async Task ChangeEmail_StartedAgainAfterItsCallbackFailed_StillAsksForTheChange()
+    {
+        using var browser = CreateBrowser();
+        await SignInAsync(browser);
+        var request = await StandInIdentityProvider.StartChangeEmailAsync(browser);
+        using var otherBrowser = CreateBrowser();
+
+        using var failure = await otherBrowser.GetAsync(
+            StandInIdentityProvider.CallbackUri(
+                request,
+                _identityProvider.Authorize(request, Email)
+            ),
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.Redirect, failure.StatusCode);
+        Assert.Equal(
+            "change_email",
+            QueryHelpers.ParseQuery(failure.Headers.Location!.Query)["account_action"]
+        );
+    }
+
     public async ValueTask DisposeAsync()
     {
         // Which also disposes the factory made from it.

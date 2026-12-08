@@ -6,7 +6,8 @@ import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
-import { type Problem, redeemCode, requestSignInEmail } from '../sign-in-api.ts'
+import type { Problem } from '../json-api.ts'
+import { redeemCode, requestSignInEmail } from '../sign-in-api.ts'
 
 /**
  * Where the identity host sends a signed-out visitor: one form for signing up and

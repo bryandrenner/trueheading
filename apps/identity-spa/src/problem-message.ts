@@ -1,8 +1,8 @@
 import type { IntlShape } from 'react-intl'
-import type { Problem } from './sign-in-api.ts'
+import type { Problem } from './json-api.ts'
 
 /**
- * What to tell the visitor about a problem, by its `code`, rather than its English
+ * What to tell the visitor, or the user changing their email, about a problem, by its `code`, rather than its English
  * `title`, so that the message can be translated.
  */
 export function problemMessage(intl: IntlShape, problem: Problem): string {
@@ -16,8 +16,7 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
     case 'tooManyRequests':
       return intl.formatMessage({
         id: 'errors.tooManyRequests',
-        defaultMessage:
-          'Too many sign-in emails were asked for. Try again later.',
+        defaultMessage: 'Too many emails were asked for. Try again later.',
       })
     case 'emailNotSent':
       return intl.formatMessage({
@@ -45,6 +44,35 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
         id: 'errors.tooManyWrongCodes',
         defaultMessage:
           'Too many wrong codes were entered. Ask for a new email.',
+      })
+    case 'signedOut':
+      return intl.formatMessage({
+        id: 'errors.signedOut',
+        defaultMessage:
+          'Your sign-in has ended. Continue to sign in again, then change your email.',
+      })
+    case 'currentEmail':
+      return intl.formatMessage({
+        id: 'errors.currentEmail',
+        defaultMessage: 'That’s your email already. Enter a different one.',
+      })
+    case 'tooManyEmailChangeEmails':
+      return intl.formatMessage({
+        id: 'errors.tooManyEmailChangeEmails',
+        defaultMessage:
+          'This address has been sent too many emails to change to it. Try again later.',
+      })
+    case 'emailChangeExpired':
+      return intl.formatMessage({
+        id: 'errors.emailChangeExpired',
+        defaultMessage:
+          'This code has expired, been used, or been replaced by a newer email. Ask for a new email.',
+      })
+    case 'emailTaken':
+      return intl.formatMessage({
+        id: 'errors.emailTaken',
+        defaultMessage:
+          'Another account has that email, so yours is unchanged. Use a different email.',
       })
     case 'networkError':
       return intl.formatMessage({

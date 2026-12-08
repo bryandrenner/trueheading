@@ -9,10 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ChangeEmailRouteImport } from './routes/change-email'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignedInRouteImport } from './routes/signed-in'
 import { Route as SignInLinkRouteImport } from './routes/sign-in_.link'
 
+const ChangeEmailRoute = ChangeEmailRouteImport.update({
+  id: '/change-email',
+  path: '/change-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -30,30 +36,35 @@ const SignInLinkRoute = SignInLinkRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/change-email': typeof ChangeEmailRoute
   '/sign-in': typeof SignInRoute
   '/signed-in': typeof SignedInRoute
   '/sign-in/link': typeof SignInLinkRoute
 }
 export interface FileRoutesByTo {
+  '/change-email': typeof ChangeEmailRoute
   '/sign-in': typeof SignInRoute
   '/signed-in': typeof SignedInRoute
   '/sign-in/link': typeof SignInLinkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/change-email': typeof ChangeEmailRoute
   '/sign-in': typeof SignInRoute
   '/signed-in': typeof SignedInRoute
   '/sign-in_/link': typeof SignInLinkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/sign-in' | '/signed-in' | '/sign-in/link'
+  fullPaths: '/change-email' | '/sign-in' | '/signed-in' | '/sign-in/link'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/signed-in' | '/sign-in/link'
-  id: '__root__' | '/sign-in' | '/signed-in' | '/sign-in_/link'
+  to: '/change-email' | '/sign-in' | '/signed-in' | '/sign-in/link'
+  id:
+    '__root__' | '/change-email' | '/sign-in' | '/signed-in' | '/sign-in_/link'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  ChangeEmailRoute: typeof ChangeEmailRoute
   SignInRoute: typeof SignInRoute
   SignedInRoute: typeof SignedInRoute
   SignInLinkRoute: typeof SignInLinkRoute
@@ -61,6 +72,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/change-email': {
+      id: '/change-email'
+      path: '/change-email'
+      fullPath: '/change-email'
+      preLoaderRoute: typeof ChangeEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -86,6 +104,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  ChangeEmailRoute: ChangeEmailRoute,
   SignInRoute: SignInRoute,
   SignedInRoute: SignedInRoute,
   SignInLinkRoute: SignInLinkRoute,

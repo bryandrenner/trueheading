@@ -88,6 +88,37 @@ describe('account settings', () => {
       .toBeVisible()
   })
 
+  it('send the browser to change the email at the identity host', async () => {
+    stubApi()
+    const { leavePage, screen } = await renderRoute('/account')
+
+    await screen.getByRole('button', { name: 'Change email' }).click()
+
+    expect(leavePage).toHaveBeenCalledWith(
+      '/bff/change-email?returnUrl=%2Faccount',
+    )
+  })
+
+  it('say that the email changed, once it has', async () => {
+    stubApi()
+    const { screen } = await renderRoute('/account?emailChanged=true')
+
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent(`Your email is now ${SIGNED_IN_USER.email}.`)
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('say nothing about the email, unless it changed', async () => {
+    stubApi()
+    const { screen } = await renderRoute('/account')
+
+    await expect
+      .element(screen.getByRole('main').getByText(CALLER.displayName))
+      .toBeVisible()
+    expect(screen.getByText(/Your email is now/).query()).toBeNull()
+  })
+
   describe('editing the display name in place', () => {
     it('open a field that holds the name, with Save and Cancel', async () => {
       stubApi()

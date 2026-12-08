@@ -39,29 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The email
 
-#### Story 50: Change the email with a code
-
-As a user, I want to change my email to a new address, once I've proven it's mine, so that I sign in, and hear from the product, at the address I use now.
-
-Acceptance:
-
-- **Change**, beside the email in account settings, goes to the identity host's change-email page, which names the current address, and asks for the new one. **Cancel** there goes back to account settings, unchanged.
-- The new address gets an email with a 6-digit code. Entering it changes the email, and goes back to account settings, which says that the email is now the new address, and shows it.
-- The code is single-use, for 15 minutes, superseded by a newer email, with at most 5 wrong codes, under the same per-address and per-IP limits as signing in.
-- An address that another identity has is refused only once it's proven, and nothing changes, so that asking for it says nothing about whether it has an account. The current address is refused at once.
-- The user then signs in with the new address. The old address no longer reaches them: proving it starts joining, as any new address does.
-- If the identity host's own session has ended, the user proves their current email first.
-
-Notes:
-
-- The BFF's new endpoint, such as `/bff/change-email`, is for a signed-in browser. It challenges with an item in its `AuthenticationProperties`, which a new `OnRedirectToIdentityProvider`, in [UserSession.cs](../apps/web-client/UserSession.cs), turns into a parameter of the authorization request. The callback's `StartSession` gives the session a new `session_id`, so the SPA loads the user again, for a sign-out URL that names it.
-- In [OidcEndpoints](../apps/identity/OidcEndpoints.cs)' `AuthorizeAsync`, before it signs the identity in, the parameter turns the browser to the identity SPA's change-email page, whose return URL is the same request without the parameter. The tokens it then issues already carry the store's email.
-- `pending_email_changes`, in a new migration, follows [PendingSignIn](../libs/identity-store/PendingSignIn.cs) and its configuration in `IdentityStoreDbContext`, with the identity's ID. Its endpoints follow [EmailSignInEndpoints](../apps/identity/SignIn/EmailSignInEndpoints.cs): JSON only, a cookie that binds the browser, a per-IP rate limiter policy, and secrets from `SignInSecrets`. Its email is a Razor template with a `.resx`, as `SignInEmail` is.
-- Changing the email and the username, and their normalized forms, through `UserManager`, renews the identity's security stamp, so refresh the identity host's own sign-in, or it ends at the next validation.
-- The [debt](engineering/debt.md#a-sign-in-request-holds-a-transaction-while-it-sends-the-email) of a sign-in request that holds a transaction while it sends its email applies to a change too, if it's built the same way. Extend that entry.
-- Reseeding puts a demo identity's email back, and refuses to run if another identity has the demo address by then, which `mise drop-db`, then `mise start`, fixes.
-- The end-to-end support's [mailpit.ts](../apps/web-client-e2e/src/support/mailpit.ts) reads only sign-in emails, so it reads a change email too.
-
 #### Story 51: Change the email with a link
 
 As a user, I want to prove my new email by opening the link in the email, so that I needn't copy a code.
@@ -156,6 +133,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+### Story 50: Change the email with a code
+
+**Change**, beside the email in account settings, goes to the BFF's new `/bff/change-email`, which starts an authorization request with `account_action=change_email`, even when signed in. The identity host's `OidcEndpoints` turns it to the identity SPA's `/change-email` page, which names the current address, emails a code to the new one, and on **Cancel**, or once the code proves it, returns to the request without the parameter. `pending_email_changes` holds the change, under the sign-in's rules and limits, counted apart from them. A proven address that another identity has is refused, with `emailTaken`, and nothing changes. The new session's email differs from the old one's, so the BFF returns to `/account?emailChanged=true`, which says that the email is now the new address. The identity SPA's JSON client is shared, in `json-api.ts`.
 
 ### Story 49: Change the display name in place
 

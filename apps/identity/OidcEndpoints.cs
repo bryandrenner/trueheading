@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using B2cStarter.Identity.ChangeEmail;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Primitives;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -16,6 +18,16 @@ namespace B2cStarter.Identity;
 /// </summary>
 internal static partial class OidcEndpoints
 {
+    /// <summary>
+    /// An authorization request's parameter that asks for an action on the signed-in
+    /// identity's account before it completes, as Keycloak's application-initiated
+    /// actions do.
+    /// </summary>
+    public const string AccountActionParameter = "account_action";
+
+    /// <summary>Asks to change the identity's email, at the change-email page.</summary>
+    public const string ChangeEmailAction = "change_email";
+
     private static readonly string[] OidcPathPrefixes = ["/connect", "/.well-known"];
 
     public static WebApplication MapOidcEndpoints(this WebApplication app)
@@ -52,26 +64,33 @@ internal static partial class OidcEndpoints
     {
         var request = OpenIddictRequest(context);
 
+        // Back to this same request once signed in, or once its action is done, whether
+        // it came as a query or a form.
+        var parameters = context.Request.HasFormContentType
+            ? context.Request.Form.ToList()
+            : context.Request.Query.ToList();
+
         var signedIn = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
         var identity = signedIn.Succeeded
             ? await identities.GetUserAsync(signedIn.Principal)
             : null;
         if (identity is null)
         {
-            // Back to this same request once signed in, whether it came as a query or
-            // a form.
-            var parameters = context.Request.HasFormContentType
-                ? context.Request.Form.ToList()
-                : context.Request.Query.ToList();
+            // Keeping the action, so that its page follows signing in.
             return Results.Challenge(
-                new AuthenticationProperties
-                {
-                    RedirectUri =
-                        context.Request.PathBase
-                        + context.Request.Path
-                        + QueryString.Create(parameters),
-                },
+                new AuthenticationProperties { RedirectUri = RequestUrl(context, parameters) },
                 [IdentityConstants.ApplicationScheme]
+            );
+        }
+
+        // Without the action, so that its page sends the browser back to complete the
+        // request, whether it did the action or was cancelled, rather than to itself.
+        if (parameters.Any(IsChangeEmailAction))
+        {
+            var withoutAction = parameters.Where(parameter => !IsChangeEmailAction(parameter));
+            return Results.Redirect(
+                EmailChangeEndpoints.PagePath
+                    + QueryString.Create("ReturnUrl", RequestUrl(context, withoutAction))
             );
         }
 
@@ -156,6 +175,14 @@ internal static partial class OidcEndpoints
             [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
         );
     }
+
+    private static string RequestUrl(
+        HttpContext context,
+        IEnumerable<KeyValuePair<string, StringValues>> parameters
+    ) => context.Request.PathBase + context.Request.Path + QueryString.Create(parameters);
+
+    private static bool IsChangeEmailAction(KeyValuePair<string, StringValues> parameter) =>
+        parameter.Key == AccountActionParameter && parameter.Value == ChangeEmailAction;
 
     private static OpenIddictRequest OpenIddictRequest(HttpContext context) =>
         context.GetOpenIddictServerRequest()

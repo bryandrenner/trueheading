@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import {
   chooseFromUserMenu,
+  enterCode,
   expectLandingView,
   navigateTo,
   signUp,
 } from './support/journeys.ts'
+import { readEmailChangeCode, readSignInEmail } from './support/mailpit.ts'
+import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
  * A user changes their details in account settings, which they reach from the user menu.
@@ -41,5 +45,49 @@ test.describe('account settings', () => {
     // The API stored it.
     await page.reload()
     await expectLandingView(page, 'Mary Winston Jackson')
+  })
+
+  test('changes the email with a code', async ({ page, request }) => {
+    const oldEmail = await signUp(page, request, 'Dorothy Vaughan')
+    const newEmail = `changed-${randomUUID()}@example.test`
+    await chooseFromUserMenu(page, 'Dorothy Vaughan', 'Account settings')
+
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: 'Change email' })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: 'Change your email' }),
+    ).toBeVisible()
+    await expect(page.getByText(oldEmail)).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await page.getByRole('textbox', { name: 'New email' }).fill(newEmail)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(
+      page.getByRole('heading', { name: 'Check your new email' }),
+    ).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await page
+      .getByRole('textbox', { name: 'Code' })
+      .fill(await readEmailChangeCode(request, newEmail))
+    await page.getByRole('button', { name: 'Change email' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/account?emailChanged=true`)
+    const settings = page.getByRole('main')
+    await expect(
+      settings.getByText(`Your email is now ${newEmail}.`),
+    ).toBeVisible()
+    await expect(
+      settings.getByRole('definition').getByText(newEmail, { exact: true }),
+    ).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    // The new address signs in as the same user.
+    await chooseFromUserMenu(page, 'Dorothy Vaughan', 'Sign out')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByRole('textbox', { name: 'Email' }).fill(newEmail)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await enterCode(page, (await readSignInEmail(request, newEmail, 2)).code)
+    await expectLandingView(page, 'Dorothy Vaughan')
   })
 })

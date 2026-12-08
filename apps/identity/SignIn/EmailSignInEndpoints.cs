@@ -290,7 +290,8 @@ internal static partial class EmailSignInEndpoints
             new Dictionary<string, string[]> { ["token"] = ["Send the token from the link."] }
         );
 
-    private static ProblemHttpResult Problem(
+    /// <summary>A problem with a <c>code</c> that the UI branches on.</summary>
+    public static ProblemHttpResult Problem(
         int status,
         string code,
         string title,
@@ -325,14 +326,20 @@ internal static partial class EmailSignInEndpoints
                 || !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
         };
 
-    private static void SetRetryAfter(HttpResponse response, TimeSpan retryAfter) =>
+    public static void SetRetryAfter(HttpResponse response, TimeSpan retryAfter) =>
         response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(
             CultureInfo.InvariantCulture
         );
 
-    // Each instance counts its own. Behind a load balancer, the client's IP comes from
-    // forwarded headers, which the live epic sets up.
-    private static RateLimitPartition<string> PerIpPartition(HttpContext context) =>
+    /// <summary>
+    /// Limits a client's IP to <see cref="EmailSignInOptions.RequestsPerIpPerHour"/>, in
+    /// each policy that uses it.
+    /// </summary>
+    /// <remarks>
+    /// Each instance counts its own. Behind a load balancer, the client's IP comes from
+    /// forwarded headers, which the live epic sets up.
+    /// </remarks>
+    public static RateLimitPartition<string> PerIpPartition(HttpContext context) =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions

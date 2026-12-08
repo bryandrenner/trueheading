@@ -1,6 +1,6 @@
 import { useIntl } from 'react-intl'
 import { problemMessage } from './problem-message.ts'
-import type { Problem } from './sign-in-api.ts'
+import type { Problem } from './json-api.ts'
 
 /**
  * Tells the visitor about a problem that isn't any one field's, as an alert, which

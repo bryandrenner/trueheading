@@ -25,8 +25,8 @@ export function problem(
 }
 
 /**
- * Stands in for the identity host's sign-in endpoints, each answering as `responses`
- * says, by its path, such as `/api/sign-in/email`. Restore it with
+ * Stands in for the identity host's JSON endpoints, for signing in and changing the
+ * email, each answering as `responses` says, by its path, such as `/api/sign-in/email`. Restore it with
  * `vi.restoreAllMocks`.
  *
  * @returns Each call's path and JSON body, in order.

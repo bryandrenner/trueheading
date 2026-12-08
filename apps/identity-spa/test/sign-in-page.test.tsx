@@ -96,7 +96,7 @@ describe('the sign-in page', () => {
     [
       'tooManyRequests',
       429,
-      'Too many sign-in emails were asked for. Try again later.',
+      'Too many emails were asked for. Try again later.',
     ],
     [
       'emailNotSent',

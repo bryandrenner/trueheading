@@ -114,6 +114,24 @@ public sealed class StandInIdentityProvider : HttpMessageHandler
     }
 
     /// <summary>
+    /// Sends the browser to the BFF to change the email, and returns the authorization
+    /// request that the BFF sent it to the identity host with.
+    /// </summary>
+    public static async Task<Uri> StartChangeEmailAsync(
+        HttpClient browser,
+        string returnUrl = "/account"
+    )
+    {
+        using var response = await browser.GetAsync(
+            QueryHelpers.AddQueryString("/bff/change-email", "returnUrl", returnUrl),
+            CancellationToken
+        );
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        return response.Headers.Location!;
+    }
+
+    /// <summary>
     /// Answers the authorization request, sends the browser back to the BFF with the code,
     /// and returns where the BFF sent it then.
     /// </summary>

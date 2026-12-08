@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -34,6 +35,22 @@ internal static partial class UserSession
     public const string SignOutPath = "/bff/sign-out";
 
     public const string UserPath = "/bff/user";
+
+    /// <summary>
+    /// Where the SPA sends a signed-in browser to change the user's email, at the identity
+    /// host, with the local URL to come back to in <c>returnUrl</c>. Coming back, it says
+    /// whether the email changed, in <see cref="EmailChangedParameter"/>.
+    /// </summary>
+    public const string ChangeEmailPath = "/bff/change-email";
+
+    /// <summary>
+    /// The parameter, set to <c>true</c>, that the return URL of a change of email gets
+    /// when the email changed, rather than the change being cancelled.
+    /// </summary>
+    public const string EmailChangedParameter = "emailChanged";
+
+    /// <summary>The SPA's account settings, where a change of email returns by default.</summary>
+    public const string AccountPath = "/account";
 
     /// <summary>The SPA's page for a browser that has signed out.</summary>
     public const string SignedOutPath = "/signed-out";
@@ -67,6 +84,15 @@ internal static partial class UserSession
 
     // Marks a sign-in that started again after a failure, so that it isn't retried twice.
     private const string RetriedItem = "retried";
+
+    // Marks a sign-in that asks the identity host to change the email, holding the email
+    // it changes from, so that the new session can tell whether it changed.
+    private const string ChangeEmailItem = "changeEmailFrom";
+
+    // The authorization request's parameter that asks for the change, which the identity
+    // host's `OidcEndpoints` reads.
+    private const string AccountActionParameter = "account_action";
+    private const string ChangeEmailAction = "change_email";
 
     public static void AddUserSession(this WebApplicationBuilder builder)
     {
@@ -130,6 +156,7 @@ internal static partial class UserSession
                 options.TokenValidationParameters.NameClaimType = EmailClaim;
 
                 options.SignedOutRedirectUri = SignedOutPath;
+                options.Events.OnRedirectToIdentityProvider = AskForAnyAccountAction;
                 options.Events.OnTicketReceived = StartSession;
                 options.Events.OnRemoteFailure = RetryOnceAsync;
             });
@@ -149,6 +176,7 @@ internal static partial class UserSession
     {
         app.MapGet(SignInPath, SignIn);
         app.MapGet(SignOutPath, SignOut);
+        app.MapGet(ChangeEmailPath, ChangeEmail);
         app.MapGet(UserPath, GetUser);
     }
 
@@ -172,6 +200,30 @@ internal static partial class UserSession
 
         return TypedResults.Challenge(
             new AuthenticationProperties { RedirectUri = redirectUri },
+            [OpenIdConnectDefaults.AuthenticationScheme]
+        );
+    }
+
+    // An authorization request, even when signed in, unlike `SignIn`, which the identity
+    // host turns to its change-email page before it completes. Completing it replaces the
+    // session, with tokens that carry the email the identity host has by then. A browser
+    // that isn't signed in has no email to change, so it signs in.
+    private static IResult ChangeEmail(HttpContext context, string? returnUrl)
+    {
+        var redirectUri = returnUrl is not null && IsLocalUrl(returnUrl) ? returnUrl : AccountPath;
+        var email = context.User.FindFirstValue(EmailClaim);
+        if (context.User.Identity?.IsAuthenticated != true || email is null)
+        {
+            return SignIn(context, redirectUri);
+        }
+
+        return TypedResults.Challenge(
+            new AuthenticationProperties(
+                new Dictionary<string, string?> { [ChangeEmailItem] = email }
+            )
+            {
+                RedirectUri = redirectUri,
+            },
             [OpenIdConnectDefaults.AuthenticationScheme]
         );
     }
@@ -226,7 +278,18 @@ internal static partial class UserSession
         );
     }
 
-    // The cookie lasts until the browser's closed unless it's persistent.
+    private static Task AskForAnyAccountAction(RedirectContext context)
+    {
+        if (context.Properties.Items.ContainsKey(ChangeEmailItem))
+        {
+            context.ProtocolMessage.SetParameter(AccountActionParameter, ChangeEmailAction);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // The cookie lasts until the browser's closed unless it's persistent. A change of
+    // email that was cancelled comes back with the same email, and says nothing.
     private static Task StartSession(TicketReceivedContext context)
     {
         context.Properties!.IsPersistent = true;
@@ -234,6 +297,19 @@ internal static partial class UserSession
         identity.AddClaim(
             new Claim(SessionIdClaim, Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)))
         );
+
+        if (
+            context.Properties.Items.TryGetValue(ChangeEmailItem, out var previousEmail)
+            && identity.FindFirst(EmailClaim)?.Value != previousEmail
+            && context.ReturnUri is not null
+        )
+        {
+            context.ReturnUri = QueryHelpers.AddQueryString(
+                context.ReturnUri,
+                EmailChangedParameter,
+                "true"
+            );
+        }
 
         return Task.CompletedTask;
     }
@@ -272,12 +348,17 @@ internal static partial class UserSession
         else
         {
             LogSignInRetried(logger, context.Failure?.Message);
+            var items = new Dictionary<string, string?> { [RetriedItem] = "" };
+
+            // So that a change of email that started again still asks for the change.
+            if (properties?.Items.TryGetValue(ChangeEmailItem, out var previousEmail) == true)
+            {
+                items[ChangeEmailItem] = previousEmail;
+            }
+
             await context.HttpContext.ChallengeAsync(
                 OpenIdConnectDefaults.AuthenticationScheme,
-                new AuthenticationProperties(new Dictionary<string, string?> { [RetriedItem] = "" })
-                {
-                    RedirectUri = returnUrl,
-                }
+                new AuthenticationProperties(items) { RedirectUri = returnUrl }
             );
         }
 

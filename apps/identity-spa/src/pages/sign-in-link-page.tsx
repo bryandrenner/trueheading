@@ -5,7 +5,8 @@ import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
-import { type Problem, redeemLink, type Result } from '../sign-in-api.ts'
+import type { Problem, Result } from '../json-api.ts'
+import { redeemLink } from '../sign-in-api.ts'
 
 // So that following it stays in the SPA, and its `to` is checked against the routes.
 const RouterLinkButton = createLink(LinkButton)

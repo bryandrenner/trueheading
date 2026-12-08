@@ -1,4 +1,5 @@
 using B2cStarter.Identity;
+using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.SignIn;
 using B2cStarter.ServiceDefaults;
 using B2cStarter.SpaHosting;
@@ -9,6 +10,7 @@ builder.AddIdentityStore();
 builder.AddOidcServer();
 builder.AddOidcClientRegistration();
 builder.AddEmailSignIn();
+builder.AddEmailChange();
 builder.AddSpaHosting();
 
 var app = builder.Build();
@@ -24,6 +26,7 @@ app.UseRateLimiter();
 
 app.MapOidcEndpoints();
 app.MapEmailSignIn();
+app.MapEmailChange();
 
 // The sign-in UI, at every path that the identity host doesn't serve itself, such as
 // `/sign-in`.
