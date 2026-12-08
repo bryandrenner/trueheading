@@ -91,7 +91,6 @@ const REPOSITORY_COMMANDS: readonly string[] = [
   'destroy-deploy-env',
   'db-seed',
   'db-reset',
-  'validate-links',
 ]
 
 const tasks = taskNames()
@@ -135,6 +134,25 @@ describe('each task', () => {
       expect(miseTasks[name]?.hide ?? false).toBe(discouraged)
     },
   )
+})
+
+// So that `verify` is `check` and `test` together, locally and in CI.
+describe('the verification tasks', () => {
+  it.each([
+    ['check', ['check_targets', 'ci_check_targets']],
+    ['test', ['test_targets', 'ci_test_targets']],
+    [
+      'verify',
+      ['check_targets', 'ci_check_targets', 'test_targets', 'ci_test_targets'],
+    ],
+  ])('%s runs the targets in %j', (name, lists) => {
+    const run = miseTasks[name]?.run
+
+    expect(typeof run).toBe('string')
+    for (const list of lists) {
+      expect(run).toContain(`{{vars.${list}}}`)
+    }
+  })
 })
 
 describe('each mention of `mise <word>`', () => {

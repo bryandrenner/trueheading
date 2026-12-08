@@ -21,7 +21,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    // `nx e2e` builds the AppHost first, and so every host it runs.
+    // `nx e2e-test` builds the AppHost first, and so every host it runs.
     command: 'dotnet run --no-build --project ../app-host',
     // The web client waits for every host that it needs, so once it's healthy, so are
     // they. At its `http` endpoint, since the certificate may not be trusted.

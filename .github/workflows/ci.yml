@@ -42,7 +42,7 @@ jobs:
           - name: Cross-host tests
             targets: cross-host-test
           - name: End-to-end tests
-            targets: e2e
+            targets: e2e-test
           - name: Images
             targets: image-test scan-image
           - name: Infrastructure checks

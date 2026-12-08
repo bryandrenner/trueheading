@@ -196,7 +196,7 @@ These checks run fast and are suitable to run frequently during development.
 mise verify
 ```
 
-This checks that the dependencies are installed, and that the lockfiles match the project files, so a stale `package-lock.json` or `packages.lock.json` fails it, then checks that every file parses, and that every Markdown link to a local file or heading resolves, and runs type-checking, linting, and building for every project, and every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true mise verify` can still fail on one.
+This checks that the dependencies are installed, and that the lockfiles match the project files, so a stale `package-lock.json` or `packages.lock.json` fails it. Then it runs what `mise check` and `mise test` run, which you can also run alone. `mise check` checks that every file parses, and that every Markdown link to a local file or heading resolves, and runs type-checking, linting, and building for every project. `mise test` runs every fast test suite: the unit tests, and the .NET component tests, which host a deployable in memory. They run together in Nx's terminal UI, where you can select a task to read its output. Press `q` to close the UI when they finish. Compiler and analyzer warnings stay warnings, so `CI=true mise verify` can still fail on one.
 
 **Run all checks:**
 
@@ -206,18 +206,21 @@ These checks are more thorough, run more slowly, and are suitable to run before 
 CI=true mise verify
 ```
 
-This runs everything CI runs, the same way, and needs Podman running, and `mise prep-host` once. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, the end-to-end tests, which sign in through every host in a browser, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) and [Images and rollouts](docs/engineering/how-tos/images-and-rollouts.md)).
+This runs everything CI runs, the same way, and needs Podman running, and `mise prep-host` once. `CI=true mise check` and `CI=true mise test` each run their part of it. This includes the syntax and link checks, type-checking, linting and building that fail on any warning, the unit and component tests, with the .NET tests' coverage, the stories and the web client's component tests, which run in a browser, the database tests, which start PostgreSQL, the email library's SMTP tests, which start Mailpit, the cross-host tests, which start the AppHost, the end-to-end tests, which sign in through every host in a browser, checking that the API's OpenAPI documents and its generated client are committed, building each deployable's image and testing it, and the security scans (see [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) and [Images and rollouts](docs/engineering/how-tos/images-and-rollouts.md)).
 
-Format-checking is omitted, because formatting runs automatically on commit.
+Format-checking is omitted, because your editor, and the commit hook, format what you change. To format every file, such as after upgrading a formatter, run `mise format`.
 
 **Check without testing:**
 
 ```sh
+mise check
 nx check-syntax workspace
-mise validate-links
+nx validate-links workspace
 nx run-many -t typecheck build
 nx run-many -t lint build
 ```
+
+`mise check` runs every one of these:
 
 | Nx targets        | Reports                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------- |
@@ -226,9 +229,9 @@ nx run-many -t lint build
 | `typecheck build` | Type errors, in TypeScript, Astro, and C#                                                         |
 | `lint build`      | ESLint's rules and .NET's analyzers, which run only in a build                                    |
 
-`validate-links` covers every `.md` and `.markdown` file that `.gitignore` doesn't exclude, including in hidden folders. It reads the `origin` remote to recognize GitHub URLs to this repository, and checks those as local files, so it fails in a checkout with no `origin`. It doesn't check external URLs, or file paths in plain text or code comments. If it fails in `mise verify`, run `mise validate-links` to print each broken link.
+`validate-links` covers every `.md` and `.markdown` file that `.gitignore` doesn't exclude, including in hidden folders. It reads the `origin` remote to recognize GitHub URLs to this repository, and checks those as local files, so it fails in a checkout with no `origin`. It doesn't check external URLs, or file paths in plain text or code comments. If it fails in `mise verify`, run `nx validate-links workspace` to print each broken link.
 
-To print each task's warnings, which Nx otherwise hides when a task passes, add `--output-style=static`. A build of the API regenerates its OpenAPI documents (see [Change the API's contract](docs/engineering/how-tos/local-development.md#change-the-apis-contract)). The checks that need Podman, such as `tflint`, are in `CI=true mise verify`.
+To print each task's warnings, which Nx otherwise hides when a task passes, add `--output-style=static`. A build of the API regenerates its OpenAPI documents (see [Change the API's contract](docs/engineering/how-tos/local-development.md#change-the-apis-contract)). The checks that need Podman, such as `tflint`, are in `CI=true mise check`.
 
 **Audit and upgrade dependencies:**
 

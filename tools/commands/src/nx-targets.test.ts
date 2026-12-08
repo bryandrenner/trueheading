@@ -202,7 +202,7 @@ describe('testing', () => {
     ['spa-hosting', 'test', 'spa-hosting-tests'],
     ['web-client', 'test', 'web-client-tests'],
     ['web-client', 'image-test', 'web-client-image-tests'],
-    ['web-client', 'e2e', 'web-client-e2e'],
+    ['web-client', 'e2e-test', 'web-client-e2e'],
   ])('%s has a %s that delegates to %s', (project, name, suite) => {
     expect(target(project, name)).toEqual({
       executor: 'nx:noop',
@@ -219,7 +219,7 @@ describe('testing', () => {
     ['db-migrator-image-tests', 'image-test', ['check-session']],
     ['public-website', 'image-test', ['check-session']],
     ['web-client-image-tests', 'image-test', ['check-session']],
-    ['web-client-e2e', 'e2e', ['check-host', 'check-session']],
+    ['web-client-e2e', 'e2e-test', ['check-host', 'check-session']],
   ])('%s runs the checks that its %s needs', (project, name, needed) => {
     expect(target(project, name).dependsOn).toEqual(
       expect.arrayContaining(checks(...needed)),
@@ -245,7 +245,7 @@ describe('testing', () => {
   // Each starts the AppHost, and needs its HTTPS development certificate.
   it.each([
     ['app-host-tests', 'cross-host-test'],
-    ['web-client-e2e', 'e2e'],
+    ['web-client-e2e', 'e2e-test'],
   ])('%s creates the certificate before its %s', (project, name) => {
     expect(target(project, name).dependsOn).toContainEqual({
       projects: ['app-host'],
@@ -255,7 +255,7 @@ describe('testing', () => {
 
   // So that it runs the AppHost that it tests, and its browser is there.
   it('builds the AppHost, and installs the browser, before the end-to-end tests', () => {
-    expect(target('web-client-e2e', 'e2e').dependsOn).toEqual(
+    expect(target('web-client-e2e', 'e2e-test').dependsOn).toEqual(
       expect.arrayContaining([
         { projects: ['app-host'], target: 'build' },
         { projects: ['ui'], target: 'browsers' },
@@ -267,13 +267,16 @@ describe('testing', () => {
   // including the cross-host tests', so nothing may run beside it.
   it('runs the end-to-end tests alone', () => {
     expect(
-      (target('web-client-e2e', 'e2e') as Target & { parallelism?: boolean })
-        .parallelism,
+      (
+        target('web-client-e2e', 'e2e-test') as Target & {
+          parallelism?: boolean
+        }
+      ).parallelism,
     ).toBe(false)
   })
 
   it.each([
-    ['end-to-end', 'e2e'],
+    ['end-to-end', 'e2e-test'],
     ['browser', 'component-test'],
     ['SMTP', 'smtp-test'],
   ])('runs the %s tests only with everything else', (_kind, name) => {

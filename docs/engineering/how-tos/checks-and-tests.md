@@ -1,6 +1,6 @@
 # Checks and tests
 
-How to run each check and test suite on its own, and how to handle what a scanner finds. `mise verify` and `CI=true mise verify` run them all, as [Common tasks](../../../CONTRIBUTING.md#common-tasks) describes.
+How to run each check and test suite on its own, and how to handle what a scanner finds. `mise check` runs the checks, `mise test` the test suites, and `mise verify` both, each adding the slow ones with `CI=true`, as [Common tasks](../../../CONTRIBUTING.md#common-tasks) describes.
 
 ## Type-check
 
@@ -40,7 +40,7 @@ Each kind of test is an Nx target, which you run by naming the project under tes
 | `nx image-test <project>`     | Image tests                                                       | `check-session`               |
 | `nx smoke-test <project>`     | Smoke tests, against the deploy environment, or at `DEPLOYED_URL` | —                             |
 | `nx cross-host-test app-host` | Cross-host tests                                                  | `check-host`, `check-session` |
-| `nx e2e <project>`            | End-to-end tests, in a browser, through every host                | `check-host`, `check-session` |
+| `nx e2e-test <project>`       | End-to-end tests, in a browser, through every host                | `check-host`, `check-session` |
 
 These don't install dependencies, or start anything. If a check fails, it names the fix, such as `mise prep-session`. After pulling or switching branches, run `mise prep` first. The sections below say more about each kind.
 
@@ -122,7 +122,7 @@ Starting the AppHost another way, such as with `mise start`, or the end-to-end t
 ## Run the end-to-end tests
 
 ```sh
-nx e2e web-client
+nx e2e-test web-client
 ```
 
 This is performed as a part of `CI=true mise verify`, but not `mise verify`, since it runs every host, and a browser. Its [Playwright](https://playwright.dev/docs/intro) tests, in [apps/web-client-e2e/](../../../apps/web-client-e2e), follow a visitor's journey through the hosts, as [sign-in.test.ts](../../../apps/web-client-e2e/src/sign-in.test.ts) does, from the homepage, through signing in at the identity host, and joining, to the web client's landing view, reading the email from Mailpit's API. They check each page they visit with axe, through `expectNoAccessibilityViolations`. Each signs in as an email that no other test uses, so that it needn't start from an empty database.

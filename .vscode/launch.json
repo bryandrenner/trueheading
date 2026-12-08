@@ -346,7 +346,7 @@
     },
     {
       // Uses the system that `mise start` is running, or else builds and starts the
-      // AppHost, as `nx e2e web-client` does. To debug the test at the cursor, use
+      // AppHost, as `nx e2e-test web-client` does. To debug the test at the cursor, use
       // the Playwright extension's gutter icons instead.
       "name": "web-client-e2e: end-to-end tests",
       "type": "node",

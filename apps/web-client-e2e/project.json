@@ -4,7 +4,7 @@
   "implicitDependencies": ["app-host"],
   "targets": {
     "clean": {},
-    "e2e": {
+    "e2e-test": {
       "command": "playwright test",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [

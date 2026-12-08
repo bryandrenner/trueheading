@@ -10,6 +10,7 @@ import { parse } from 'smol-toml'
 export interface MiseConfig {
   readonly min_version: string
   readonly tools: Readonly<Record<string, string>>
+  readonly vars: Readonly<Record<string, string>>
   readonly tasks: Readonly<Record<string, MiseTask>>
 }
 
@@ -33,29 +34,34 @@ export function readMiseConfig(): MiseConfig {
 }
 
 /**
- * Reads the targets of the `verify` task's two `nx run-many` commands: the
- * first, in the branch where `CI` is `true`, and the second, in the other.
+ * Reads the Nx targets that `check`, `test`, and `verify` share, from
+ * mise.toml's `[vars]`: the fast ones, and with them, those that only `CI=true`
+ * adds.
  */
 export function readVerifyTargets(): VerifyTargets {
-  const run = readMiseConfig().tasks['verify']?.run
-  if (typeof run !== 'string') {
-    throw new Error("mise.toml's verify task has no run script")
+  const vars = readMiseConfig().vars
+  const local = [
+    ...listed(vars, 'check_targets'),
+    ...listed(vars, 'test_targets'),
+  ]
+  return {
+    local,
+    ci: [
+      ...local,
+      ...listed(vars, 'ci_check_targets'),
+      ...listed(vars, 'ci_test_targets'),
+    ],
   }
-
-  const [ci, local, ...others] = [...run.matchAll(/run-many -t ([^\n]+)/g)].map(
-    (match) => targetsOf(match[1] ?? ''),
-  )
-  if (ci === undefined || local === undefined || others.length > 0) {
-    throw new Error(
-      "mise.toml's verify task doesn't have exactly two `nx run-many -t` commands",
-    )
-  }
-  return { local, ci }
 }
 
-// The words of a `run-many -t` command's rest, up to its first option.
-function targetsOf(rest: string): readonly string[] {
-  const words = rest.trim().split(/\s+/)
-  const firstOption = words.findIndex((word) => word.startsWith('-'))
-  return firstOption === -1 ? words : words.slice(0, firstOption)
+// The space-separated targets in one of mise.toml's `[vars]`.
+function listed(
+  vars: Readonly<Record<string, string>>,
+  name: string,
+): readonly string[] {
+  const value = vars[name]
+  if (value === undefined) {
+    throw new Error(`mise.toml's [vars] has no ${name}`)
+  }
+  return value.trim().split(/\s+/)
 }

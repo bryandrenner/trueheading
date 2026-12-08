@@ -33,6 +33,16 @@ gh = "2.104.0"
 # Runs the repository's own Nx, and the other packages' commands, by name.
 _.path = ["{{config_root}}/node_modules/.bin"]
 
+[vars]
+# The Nx targets that `check`, `test`, and `verify` run, so that each runs the
+# same ones. Each runs the fast ones, and with CI=true, adds those that are slow,
+# or need containers or a browser. A test keeps the CI workflow's targets the
+# same as these.
+check_targets = "check-syntax validate-links typecheck lint build"
+ci_check_targets = "check-openapi check-generated scan-image tofu-check tflint scan-secrets scan-dependencies"
+test_targets = "test"
+ci_test_targets = "story-test component-test database-test smtp-test cross-host-test e2e-test image-test"
+
 # The tasks follow, in the order that work happens, named as the dev handbook's
 # Dev commands standard names them (see Workstation commands, in
 # docs/engineering/technical-spec.md). Run one with `mise <task>`. `mise tasks`
@@ -277,30 +287,6 @@ node tools/commands/src/aws-session.ts sign-out || true
   || podman machine stop
 '''
 
-# --- Workflows ---
-
-# In CI, warnings are errors, and it adds what's slow, or needs containers. It
-# also logs the browser's console, each request that fails, and when Vite
-# pre-bundles dependencies, which reloads the page if it's partway through a run,
-# in the output of the browser tests. Nx shows that output only for a task that
-# fails, and a test file whose page never starts has no other way to say why. A
-# test keeps the CI branch's targets the same as the CI workflow's.
-[tasks.verify]
-description = "Runs every check and every fast test suite. Run it often. With CI=true, it runs everything CI runs, so run that before pushing."
-depends = ["check-deps --quiet", "check-lockfiles"]
-run = '''
-if [ "${CI:-}" = true ]; then
-  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t check-syntax validate-links typecheck lint build test story-test component-test database-test smtp-test cross-host-test e2e check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci
-else
-  nx run-many -t check-syntax validate-links typecheck lint build test
-fi
-'''
-
-[tasks.validate-links]
-description = "Fails on any link in the repository's Markdown to a file or heading in the repository that doesn't exist."
-depends = ["check-deps --quiet"]
-run = "nx validate-links workspace"
-
 # --- Dev loop ---
 
 # Names the AppHost, rather than running every project's `start`, since it starts
@@ -326,6 +312,62 @@ run = [
   "node tools/commands/src/local-database.ts reset",
   'nx start app-host ${usage_no_tui:+--no-tui}',
 ]
+
+# The same files that `nx check-syntax workspace` parses, through the
+# formatters that the commit hook runs on what a commit changes. OpenTofu's are
+# named by folder, since `-recursive` over `apps` would descend into each
+# project's `node_modules`.
+[tasks.format]
+description = "Formats every file that a formatter covers, through Prettier, CSharpier, and OpenTofu. Your editor, and the commit hook, already format what you change."
+hide = true
+depends = ["check-deps --quiet"]
+run = [
+  "prettier --write . --log-level=warn",
+  "dotnet csharpier format .",
+  "tofu fmt -recursive infra apps/*/infra",
+]
+
+# --- Verification ---
+
+# In CI, warnings are errors, through `-c ci`. The test suites in a browser also
+# log the browser's console, each request that fails, and when Vite pre-bundles
+# dependencies, which reloads the page if it's partway through a run. Nx shows
+# that output only for a task that fails, and a test file whose page never
+# starts has no other way to say why.
+[tasks.check]
+description = "Checks that every file parses, that every Markdown link resolves, and type-checks, lints, and builds every project. With CI=true, it fails on any warning, and adds the checks that are slow, or need containers, such as the security scans."
+depends = ["check-deps --quiet"]
+run = '''
+if [ "${CI:-}" = true ]; then
+  nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} -c ci
+else
+  nx run-many -t {{vars.check_targets}}
+fi
+'''
+
+[tasks.test]
+description = "Runs every fast test suite: the unit tests, and the .NET component tests. With CI=true, it adds the suites that are slow, or need containers or a browser."
+depends = ["check-deps --quiet"]
+run = '''
+if [ "${CI:-}" = true ]; then
+  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.test_targets}} {{vars.ci_test_targets}} -c ci
+else
+  nx run-many -t {{vars.test_targets}}
+fi
+'''
+
+# As `check` and `test` together, through one `nx run-many`, so that Nx runs
+# their targets at once.
+[tasks.verify]
+description = "Runs `check` and `test`, and checks that the lockfiles match the project files. Run it often. With CI=true, it runs everything CI runs, so run that before pushing."
+depends = ["check-deps --quiet", "check-lockfiles"]
+run = '''
+if [ "${CI:-}" = true ]; then
+  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} {{vars.test_targets}} {{vars.ci_test_targets}} -c ci
+else
+  nx run-many -t {{vars.check_targets}} {{vars.test_targets}}
+fi
+'''
 
 # --- Deploy environment ---
 
