@@ -39,21 +39,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The email
 
-#### Story 52: Tell the old address of an email change
-
-As a user, I want my old address told when my email changes, so that I notice a change that I didn't make.
-
-Depends on [story 50](#story-50-change-the-email-with-a-code).
-
-Acceptance:
-
-- Once the email changes, the old address gets an email saying that it changed, to which address, and when.
-- If that email can't be sent, the change stands, and a warning is logged.
-
-Notes:
-
-- Its undo link waits for [account security](upcoming-epics.md#epic-11-account-security), and sending it through the outbox for [events, audit, and background work](upcoming-epics.md#epic-12-events-audit-and-background-work).
-
 #### Story 53: Show a changed email in every session
 
 As a user signed in on several devices, I want each to show my new email, so that none shows an address I've left.
@@ -115,6 +100,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+### Story 52: Tell the old address of an email change
+
+Once the code or the link changes the email, `EmailChange` sends the old address `EmailChangedNotice`, which says that it changed, to which address, and when, in UTC, and that someone else may be able to use the account, if its owner didn't make the change. It's sent after the change commits, and isn't canceled with the request. If it can't be sent, the change stands, and a warning is logged. A taken address, which changes nothing, tells no one. The identity host's database tests now collect its logs, in `IdentityDatabaseFixture.Logs`.
 
 ### Story 51: Change the email with a link
 

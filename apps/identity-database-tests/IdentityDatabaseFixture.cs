@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using OpenIddict.EntityFrameworkCore.Models;
 using Testcontainers.PostgreSql;
@@ -18,8 +20,9 @@ namespace B2cStarter.Identity.Database.Tests;
 /// <summary>
 /// Runs PostgreSQL in a container, migrated as the DB migrator would, and hosts the
 /// identity host in memory against it, with one OIDC client registered, once for a test
-/// class. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, and it
-/// reads the time from <see cref="Clock"/>, which a test can advance.
+/// class. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, its logs
+/// to <see cref="Logs"/> too, and it reads the time from <see cref="Clock"/>, which a test
+/// can advance.
 /// </summary>
 /// <example>
 /// <code>
@@ -62,6 +65,9 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 #pragma warning disable RS0030 // Only to start the fake clock where the real one is.
     public FakeTimeProvider Clock { get; } = new(TimeProvider.System.GetUtcNow());
 #pragma warning restore RS0030
+
+    /// <summary>What the identity host has logged, through any of its instances.</summary>
+    public FakeLogCollector Logs { get; } = new();
 
     private WebApplicationFactory<Program> Identity =>
         _identity ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
@@ -119,6 +125,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
             {
                 services.AddSingleton<IEmailSender>(Emails);
                 services.AddSingleton<TimeProvider>(Clock);
+                services.AddLogging(logging => logging.AddProvider(new FakeLoggerProvider(Logs)));
             });
         });
 

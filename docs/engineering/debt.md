@@ -37,8 +37,15 @@ The per-address limit counts the address's emails, then adds one, without a lock
 
 The email change's link changes the email in any browser, once its owner confirms, as the [epic decided](../upcoming-epics.md#decisions). A user who mistypes their new address sends the link to whoever has that address, who can confirm it, and then sign in as the user. The code, which works only in the browser that asked, can't be used that way.
 
-- **Effect:** a typo, rather than an attack, is needed, and the link's page names only the new address, but the user loses their account until support restores it. Telling the old address, with [story 52](../upcoming-stories.md#story-52-tell-the-old-address-of-an-email-change), lets them notice.
+- **Effect:** a typo, rather than an attack, is needed, and the link's page names only the new address, but the user loses their account until support restores it. The email to the old address lets them notice.
 - **Fix:** with [account security](../upcoming-epics.md#epic-11-account-security), ask for MFA, or for the old address's proof, before the link changes the email, or add the undo link to the old address's email.
+
+## The old address's notice can be lost
+
+`EmailChange` sends the notice to the old address from the request, once the change has committed. If the SMTP server refuses it, or doesn't answer in time, it's never sent again, and only a warning says so. If the identity host stops between the commit and the send, nothing says so.
+
+- **Effect:** the old address's owner may not notice a change that they didn't make.
+- **Fix:** with [events, audit, and background work](../upcoming-epics.md#epic-12-events-audit-and-background-work), write the notice to the outbox in the change's transaction, for the worker to send, and retry.
 
 ## A pending email change's link token hash is nullable
 

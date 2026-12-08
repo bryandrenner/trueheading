@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Subject" xml:space="preserve">
+    <value>Your B2C Starter email was changed</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Your email was changed</value>
+  </data>
+  <data name="Changed" xml:space="preserve">
+    <value>Your B2C Starter email was changed from this address to {0} on {1:d MMMM yyyy} at {1:HH:mm} UTC.</value>
+    <comment>{0} is the new email address. {1} is when it changed, in UTC, written as its day, month, and year, then its hour and minute.</comment>
+  </data>
+  <data name="NotYou" xml:space="preserve">
+    <value>If you made this change, there's nothing more to do. If you didn't, someone else may be able to use your B2C Starter account.</value>
+  </data>
+</root>

@@ -122,6 +122,26 @@ public sealed class EmailChangeLinkTests(IdentityDatabaseFixture identity)
         await AssertProblemAsync(current, "signedOut", HttpStatusCode.Unauthorized);
     }
 
+    // Whichever browser opens it, as the code does.
+    [Fact]
+    public async Task Link_InAnotherBrowser_TellsTheOldAddress()
+    {
+        using var asking = await SignedInAsync("link-told-old@example.test");
+        await RequestAsync(asking, "link-told-new@example.test");
+
+        using var response = await RedeemLinkAsync(
+            identity.CreateClient(),
+            LinkTokenTo("link-told-new@example.test")
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var notice = Assert.Single(
+            identity.Emails.EmailChangedNoticesTo("link-told-old@example.test")
+        );
+        Assert.Equal("link-told-new@example.test", notice.NewEmail);
+        Assert.Equal(identity.Clock.GetUtcNow(), notice.ChangedAt);
+    }
+
     // Another browser signed in as the same identity keeps its sign-in, as the asking one
     // does, but carries on no request.
     [Fact]

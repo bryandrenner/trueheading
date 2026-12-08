@@ -8,7 +8,11 @@ import {
   navigateTo,
   signUp,
 } from './support/journeys.ts'
-import { readEmailChangeEmail, readSignInEmail } from './support/mailpit.ts'
+import {
+  readEmailChangedNotice,
+  readEmailChangeEmail,
+  readSignInEmail,
+} from './support/mailpit.ts'
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
@@ -58,6 +62,11 @@ test.describe('account settings', () => {
     await page.getByRole('button', { name: 'Change email' }).click()
 
     await expectEmailChanged(page, newEmail)
+
+    // The old address is told, so that its owner notices a change they didn't make.
+    expect(await readEmailChangedNotice(request, oldEmail)).toContain(
+      `changed from this address to ${newEmail} on `,
+    )
 
     // The new address signs in as the same user.
     await chooseFromUserMenu(page, 'Dorothy Vaughan', 'Sign out')

@@ -46,6 +46,14 @@ public sealed class SentEmails : IEmailSender
     public string LatestEmailChangeLinkTokenTo(string address) =>
         LatestEmailChangeEmailTo(address).Link.Fragment.TrimStart('#');
 
+    /// <summary>The notices to the address that its identity's email changed.</summary>
+    public IReadOnlyList<EmailChangedNotice.Content> EmailChangedNoticesTo(string address) =>
+        [
+            .. _sent
+                .Select(sent => sent.To == address ? sent.Model : null)
+                .OfType<EmailChangedNotice.Content>(),
+        ];
+
     public int CountTo(string address) => _sent.Count(sent => sent.To == address);
 
     /// <summary>Makes the next send fail, as when the SMTP server refuses an email.</summary>

@@ -1,0 +1,33 @@
+@*
+    The email that tells an identity's old address that its email changed, to which
+    address, and when, so that its owner notices a change that they didn't make. It has no
+    link, since the old address no longer signs in.
+*@
+@inherits EmailTemplate<EmailChangedNotice.Content>
+@inject IStringLocalizer<EmailChangedNotice> Copy
+
+<EmailLayout Template="this">
+    <h1>@Copy["Heading"]</h1>
+    <p>@Changed</p>
+    <p>@Copy["NotYou"]</p>
+</EmailLayout>
+
+@code {
+    /// <param name="NewEmail">The address that the email changed to.</param>
+    /// <param name="ChangedAt">When it changed.</param>
+    public sealed record Content(string NewEmail, DateTimeOffset ChangedAt);
+
+    public override string Subject => Copy["Subject"];
+
+    public override string PlainText =>
+        $"""
+        {Copy["Heading"]}
+
+        {Changed}
+
+        {Copy["NotYou"]}
+        """;
+
+    // In UTC, until the user's time zone arrives with localization.
+    private string Changed => Copy["Changed", Model.NewEmail, Model.ChangedAt.ToUniversalTime()];
+}

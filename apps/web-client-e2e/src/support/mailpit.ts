@@ -53,6 +53,25 @@ export async function readEmailChangeEmail(
 }
 
 /**
+ * Waits until Mailpit has the notice, to an old address, that its email changed, then
+ * returns its plain text. It's found by its subject too, since the address had other
+ * emails, such as to sign up.
+ *
+ * @param to The old address, which no other test uses.
+ */
+export async function readEmailChangedNotice(
+  request: APIRequestContext,
+  to: string,
+): Promise<string> {
+  return readText(
+    request,
+    to,
+    1,
+    'subject:"Your B2C Starter email was changed"',
+  )
+}
+
+/**
  * How many emails Mailpit has to the address, so that a test that signs in as an
  * address that others may use too, such as a demo user's, can wait for one more.
  */
@@ -63,13 +82,15 @@ export async function countEmails(
   return (await findMessages(request, to)).length
 }
 
-// The plain text of the newest email to the address, once there are `nth` of them.
+// The plain text of the newest email to the address, and matching the further search
+// terms, if any, once there are `nth` of them.
 async function readText(
   request: APIRequestContext,
   to: string,
   nth: number,
+  terms = '',
 ): Promise<string> {
-  const id = await waitForMessage(request, to, nth)
+  const id = await waitForMessage(request, to, nth, terms)
   const response = await request.get(`${MAILPIT_URL}/api/v1/message/${id}`)
   expect(response.ok()).toBe(true)
   const { Text: text } = (await response.json()) as { Text: string }
@@ -83,15 +104,17 @@ function codeIn(text: string): string {
   return code ?? ''
 }
 
-// The ID of the newest email to the address, once there are `count` of them.
+// The ID of the newest email to the address, and matching the further search terms, once
+// there are `count` of them.
 async function waitForMessage(
   request: APIRequestContext,
   to: string,
   count: number,
+  terms: string,
 ): Promise<string> {
   let id = ''
   await expect(async () => {
-    const found = await findMessages(request, to)
+    const found = await findMessages(request, to, terms)
     expect(
       found.length,
       `Mailpit has ${String(found.length)} emails to ${to}`,
@@ -101,13 +124,15 @@ async function waitForMessage(
   return id
 }
 
-// The IDs of the emails to the address, newest first.
+// The IDs of the emails to the address, and matching the further search terms, newest
+// first.
 async function findMessages(
   request: APIRequestContext,
   to: string,
+  terms = '',
 ): Promise<string[]> {
   const response = await request.get(`${MAILPIT_URL}/api/v1/search`, {
-    params: { query: `to:"${to}"` },
+    params: { query: `to:"${to}" ${terms}`.trim() },
   })
   expect(response.ok()).toBe(true)
   const { messages } = (await response.json()) as { messages: { ID: string }[] }

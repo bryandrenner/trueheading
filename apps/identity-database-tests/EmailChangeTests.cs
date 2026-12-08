@@ -5,6 +5,7 @@ using System.Text.Json;
 using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.SignIn;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace B2cStarter.Identity.Database.Tests;
 
@@ -156,6 +157,46 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         Assert.Equal("CHANGED@EXAMPLE.TEST", changed.NormalizedUserName);
         Assert.True(changed.EmailConfirmed);
         Assert.Null(await identity.IdentityIdAsync("changing@example.test"));
+    }
+
+    // So that its owner notices a change they didn't make.
+    [Fact]
+    public async Task Code_TellsTheOldAddress_WhichAddressAndWhen()
+    {
+        using var browser = await SignedInAsync("told-old@example.test");
+
+        await ChangeAsync(browser, "told-new@example.test");
+
+        var notice = Assert.Single(identity.Emails.EmailChangedNoticesTo("told-old@example.test"));
+        Assert.Equal("told-new@example.test", notice.NewEmail);
+        Assert.Equal(identity.Clock.GetUtcNow(), notice.ChangedAt);
+        Assert.Empty(identity.Emails.EmailChangedNoticesTo("told-new@example.test"));
+    }
+
+    [Fact]
+    public async Task Code_WhenTheOldAddressIsntTold_StillChangesTheEmail()
+    {
+        using var browser = identity.CreateClient();
+        var identityId = await identity.SignInAsync(browser, "untold-old@example.test");
+        await RequestAsync(browser, "untold-new@example.test");
+        var code = identity.Emails.LatestEmailChangeCodeTo("untold-new@example.test");
+        identity.Emails.RefuseNext();
+
+        using var response = await RedeemCodeAsync(browser, code);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(identityId, await identity.IdentityIdAsync("untold-new@example.test"));
+        Assert.Empty(identity.Emails.EmailChangedNoticesTo("untold-old@example.test"));
+        Assert.Contains(
+            identity.Logs.GetSnapshot(),
+            record =>
+                record.Level == LogLevel.Warning
+                && record.Message.Contains(
+                    "Couldn't tell the old address",
+                    StringComparison.Ordinal
+                )
+                && record.Message.Contains(identityId.ToString(), StringComparison.Ordinal)
+        );
     }
 
     // Changing the email renews the security stamp, which the browser's cookie is
@@ -329,6 +370,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         await AssertProblemAsync(again, "emailChangeExpired");
         Assert.Equal(own, await identity.IdentityIdAsync("taken-own@example.test"));
         Assert.Equal(other, await identity.IdentityIdAsync("taken-other@example.test"));
+        Assert.Empty(identity.Emails.EmailChangedNoticesTo("taken-own@example.test"));
     }
 
     // The email that wasn't sent changes nothing, so the last one that was still works.

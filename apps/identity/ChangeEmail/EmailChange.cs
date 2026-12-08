@@ -12,7 +12,8 @@ namespace B2cStarter.Identity.ChangeEmail;
 /// Changes a signed-in identity's email to a new address, once its owner proves it, as
 /// signing in does: it emails a link and a code to the new address, then takes either
 /// back, once, within its lifetime. The code works only in the browser that asked, and
-/// the link in any browser, once its owner confirms.
+/// the link in any browser, once its owner confirms. Once the email changes, the old
+/// address is told.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -298,7 +299,8 @@ internal sealed partial class EmailChange(
     // Uses the change, and changes the email, in one transaction, so that a status check
     // never sees a used change whose email hasn't changed yet. A refused address still
     // uses the change up: EF Core saves the identity within a savepoint, which it rolls
-    // back to, rather than failing the transaction.
+    // back to, rather than failing the transaction. Once it's committed, the old address
+    // is told.
     private async Task<EmailChangeProofResult> ProveAsync(
         PendingEmailChange pendingChange,
         IdentityUser<Guid> identity,
@@ -324,6 +326,7 @@ internal sealed partial class EmailChange(
             return new EmailChangeProofResult.Expired();
         }
 
+        var oldEmail = identity.Email!;
         var changed = await TryChangeEmailAsync(identity, pendingChange.Email);
         await transaction.CommitAsync(cancellationToken);
         if (!changed)
@@ -333,6 +336,7 @@ internal sealed partial class EmailChange(
         }
 
         LogEmailChanged(logger, pendingChange.Id, identity.Id, method);
+        await TellOldEmailAsync(oldEmail, pendingChange, now);
         return new EmailChangeProofResult.Changed(identity, continuesHere, pendingChange.ReturnUrl);
     }
 
@@ -370,6 +374,30 @@ internal sealed partial class EmailChange(
         // was refused.
         await database.Entry(identity).ReloadAsync();
         return false;
+    }
+
+    // Tells the old address that the email changed, so that its owner notices a change
+    // they didn't make. The change stands whether or not it's sent. It isn't canceled with
+    // the request, since the change has committed, and a browser that leaves shouldn't
+    // cost the notice; `Email__Timeout` bounds the wait.
+    private async Task TellOldEmailAsync(
+        string oldEmail,
+        PendingEmailChange pendingChange,
+        DateTimeOffset changedAt
+    )
+    {
+        var sent = await emailSender.SendAsync<EmailChangedNotice, EmailChangedNotice.Content>(
+            oldEmail,
+            new EmailChangedNotice.Content(pendingChange.Email, changedAt),
+            CancellationToken.None
+        );
+        if (sent is EmailSendResult.NotSent)
+        {
+            LogOldEmailNotTold(logger, pendingChange.Id, pendingChange.IdentityId);
+            return;
+        }
+
+        LogOldEmailTold(logger, pendingChange.Id);
     }
 
     private static bool IsDuplicate(string code) =>
@@ -561,6 +589,24 @@ internal sealed partial class EmailChange(
         Message = "Pending email change {PendingEmailChangeId} proved an address that another identity has, so identity {IdentityId}'s email is unchanged."
     )]
     private static partial void LogEmailTaken(
+        ILogger logger,
+        Guid pendingEmailChangeId,
+        Guid identityId
+    );
+
+    [LoggerMessage(
+        EventId = 2206,
+        Level = LogLevel.Information,
+        Message = "Told the old address of pending email change {PendingEmailChangeId}'s change."
+    )]
+    private static partial void LogOldEmailTold(ILogger logger, Guid pendingEmailChangeId);
+
+    [LoggerMessage(
+        EventId = 2207,
+        Level = LogLevel.Warning,
+        Message = "Couldn't tell the old address of identity {IdentityId} that pending email change {PendingEmailChangeId} changed its email, though the change stands."
+    )]
+    private static partial void LogOldEmailNotTold(
         ILogger logger,
         Guid pendingEmailChangeId,
         Guid identityId
