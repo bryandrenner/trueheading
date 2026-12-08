@@ -8,8 +8,17 @@
  * runs `mise doctor`.
  */
 
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, execSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readMiseConfig } from './support/mise-config.ts'
@@ -139,6 +148,46 @@ describe('each task', () => {
       expect(miseTasks[name]?.hide ?? false).toBe(hidden)
     },
   )
+})
+
+describe('delete-deps', () => {
+  const DELETED = [
+    'node_modules/nx/index.js',
+    'apps/web-client-spa/node_modules/.vite/cache',
+    'infra/dns/.terraform/providers/provider',
+    'apps/api/infra/.terraform/terraform.tfstate',
+  ]
+  // What a contributor can't make again, and what isn't a dependency.
+  const KEPT = [
+    '.env',
+    '.local/notes.md',
+    'envs/dev/workstation-secrets.enc.yaml',
+    'infra/dns/terraform.tfstate',
+    'infra/dns/.terraform.lock.hcl',
+    'apps/api/obj/project.assets.json',
+    'src/index.ts',
+  ]
+
+  it('deletes only the dependencies, through its real command', () => {
+    const run = miseTasks['delete-deps']?.run
+    if (typeof run !== 'string') {
+      throw new Error("mise.toml's delete-deps task has no run script")
+    }
+    const root = mkdtempSync(join(tmpdir(), 'delete-deps-'))
+    try {
+      for (const path of [...DELETED, ...KEPT]) {
+        mkdirSync(dirname(join(root, path)), { recursive: true })
+        writeFileSync(join(root, path), '')
+      }
+
+      execSync(run, { cwd: root })
+
+      expect(DELETED.filter((path) => existsSync(join(root, path)))).toEqual([])
+      expect(KEPT.filter((path) => !existsSync(join(root, path)))).toEqual([])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
 
 // So that `verify` is `check` and `test` together, locally and in CI.

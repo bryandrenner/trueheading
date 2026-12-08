@@ -421,3 +421,16 @@ run = [
   'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx run-many -t clean --output-style=static',
   'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx reset',
 ]
+
+# Every node_modules and .terraform folder in the checkout, wherever it is, and
+# nothing else, such as OpenTofu's state, or the lockfile, beside `.terraform`.
+# NuGet keeps .NET's packages outside the checkout, so they stay. Pruning stops
+# `find` from looking inside a folder that it deletes, or inside .git.
+[tasks.delete-deps]
+description = "Deletes the fetched dependencies: every node_modules and .terraform folder in the checkout. It never deletes OpenTofu's state."
+hide = true
+run = 'find . -path ./.git -prune -o \( -name node_modules -o -name .terraform \) -type d -prune -exec rm -rf {} +'
+
+[tasks.nuke]
+description = "Deletes everything that `mise clean` does, and every dependency, once you confirm, then lists what Git still ignores, such as your local configs and secrets, which it never deletes. With CI=true, it doesn't ask."
+run = "node tools/commands/src/nuke.ts"

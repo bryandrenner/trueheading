@@ -1,6 +1,7 @@
 /**
  * Tests what lets these scripts run on a fresh clone: `mise prep` and the check
- * targets run before anything is installed, on Node alone.
+ * targets run before anything is installed, and `mise nuke` once it's all
+ * deleted, on Node alone.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -14,7 +15,7 @@ const MODULES = readdirSync(SOURCE).filter(
   (name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
 )
 
-const CHECK_SCRIPTS = [
+const SCRIPTS_WITHOUT_PACKAGES = [
   'check-workstation.ts',
   'check-deps.ts',
   'check-configs.ts',
@@ -22,10 +23,11 @@ const CHECK_SCRIPTS = [
   'check-host.ts',
   'check-session.ts',
   'check-deploy-env.ts',
+  'nuke.ts',
 ]
 
-describe('the check scripts', () => {
-  it.each(CHECK_SCRIPTS)('%s runs directly on Node', (script) => {
+describe('the scripts that run without packages', () => {
+  it.each(SCRIPTS_WITHOUT_PACKAGES)('%s runs directly on Node', (script) => {
     const path = fileURLToPath(new URL(script, SOURCE))
 
     const usage = execFileSync(process.execPath, [path, '--help'], {
@@ -37,8 +39,8 @@ describe('the check scripts', () => {
 })
 
 describe('the modules', () => {
-  it('include the check scripts', () => {
-    expect(MODULES).toEqual(expect.arrayContaining(CHECK_SCRIPTS))
+  it('include the scripts that run without packages', () => {
+    expect(MODULES).toEqual(expect.arrayContaining(SCRIPTS_WITHOUT_PACKAGES))
   })
 
   it.each(MODULES)('%s imports only built-ins and its siblings', (module) => {

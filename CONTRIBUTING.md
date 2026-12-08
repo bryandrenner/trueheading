@@ -276,6 +276,15 @@ mise clean
 
 This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx cache and stops its daemon. It never deletes installed packages, the files in `envs/`, your notes in `.local/`, or OpenTofu's state or `.terraform/` folders. If Nx isn't installed, it fails, so run `mise prep-deps` first. It deletes each project's `obj/`, so the next command that builds restores .NET's packages again.
 
+**Start over from a fresh clone:**
+
+```sh
+mise nuke
+mise prep
+```
+
+Once you type `nuke` to confirm, `mise nuke` does what `mise clean` does, then deletes every dependency in the checkout, which is every `node_modules` and `.terraform` folder, and the links in `.vscode/mise-tools/`, which mise's VS Code extension makes again. It never deletes OpenTofu's state. Then it lists what Git still ignores, such as `.env`, your `workstation-` files in `envs/`, and your notes in `.local/`, which it leaves, since some can't be made again, for you to delete by hand if you choose. If Nx isn't installed, it skips `mise clean`, and says so. With `CI=true`, it doesn't ask. `mise prep` then installs everything again.
+
 **Clear the Nx cache alone:**
 
 ```sh
