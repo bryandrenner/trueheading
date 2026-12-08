@@ -36,7 +36,7 @@ describe('podman', () => {
     const workstation = new FakePodmanWorkstation({ hasPodman: false })
 
     expect(problemsOn(workstation)).toEqual([
-      'podman is unavailable. Install it as One-time workstation setup, in CONTRIBUTING.md, describes.',
+      'podman is unavailable. Install it as Workstation prerequisites, in CONTRIBUTING.md, describes.',
     ])
     expect(workstation.calls).toEqual([])
   })

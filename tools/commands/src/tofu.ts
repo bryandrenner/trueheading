@@ -300,7 +300,7 @@ function workstationEnvironment(
   ]
   const missing = encryptedFiles.find((path) => host.read(path) === undefined)
   if (missing !== undefined) {
-    return `${missing} doesn't exist. See Secrets, in CONTRIBUTING.md.`
+    return `${missing} doesn't exist. See Secrets, in docs/engineering/how-tos/deploying.md.`
   }
 
   return {

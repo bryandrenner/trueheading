@@ -2,8 +2,8 @@
 # image, register task definitions, run the DB migrator's one-off task, and roll
 # out the environment's services.
 # Each statement is scoped to the environment's own resources, by the names
-# that each deployable's configuration gives them, since nothing else limits
-# the role (see docs/engineering/proposals/account-split-plan.md).
+# that each deployable's configuration gives them, since the account may hold
+# more than this environment, and nothing else limits the role.
 
 data "aws_iam_policy_document" "deploy" {
   statement {

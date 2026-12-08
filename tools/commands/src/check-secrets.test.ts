@@ -95,7 +95,7 @@ describe('a deployer’s secrets', () => {
     const inputs = inputsIn({ undecryptable: [SECRETS] })
 
     expect(problems(inputs)).toEqual([
-      `${SECRETS} can't be decrypted with your keys, or isn't encrypted. See Secrets, in CONTRIBUTING.md.`,
+      `${SECRETS} can't be decrypted with your keys, or isn't encrypted. See Secrets, in docs/engineering/how-tos/deploying.md.`,
     ])
   })
 
@@ -140,7 +140,7 @@ describe('a deployer’s secrets', () => {
     const inputs = inputsIn({ undecryptable: [LIVE_OBFUSCATED] })
 
     expect(problems(inputs)).toEqual([
-      `${LIVE_OBFUSCATED} can't be decrypted with your keys. Have an operator who deploys add your public key, as Secrets, in CONTRIBUTING.md, describes.`,
+      `${LIVE_OBFUSCATED} can't be decrypted with your keys. Have an operator who deploys add your public key, as Secrets, in docs/engineering/how-tos/deploying.md, describes.`,
     ])
   })
 

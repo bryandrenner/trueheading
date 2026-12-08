@@ -184,7 +184,7 @@ React Aria puts a shown tooltip in a container at the end of the body, which axe
 
 ## The workstation setup assumes Zsh
 
-The dev handbook's guides, which [CONTRIBUTING.md](../../CONTRIBUTING.md#one-time-workstation-setup) links to for setting up mise and SOPS, assume macOS and Zsh, and VS Code's tasks and debug sessions run in a Zsh login shell, through `terminal.integrated.automationProfile.osx` in [.vscode/settings.json](../../.vscode/settings.json). The repository's own commands don't depend on the shell.
+The dev handbook's guides, which [CONTRIBUTING.md](../../CONTRIBUTING.md#workstation-prerequisites) links to for setting up mise and SOPS, assume macOS and Zsh, and VS Code's tasks and debug sessions run in a Zsh login shell, through `terminal.integrated.automationProfile.osx` in [.vscode/settings.json](../../.vscode/settings.json). The repository's own commands don't depend on the shell.
 
 - **Effect:** a contributor who uses Bash, or Linux, adapts the handbook's steps themselves, and on Linux, VS Code's tasks and debug sessions find mise's tools only if VS Code was started from a shell where mise is activated.
 - **Fix, if a contributor needs it:** add Bash and Linux variants to the handbook's guides, and an `automationProfile.linux` beside the macOS one.
@@ -198,6 +198,13 @@ CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-
 
 ## Some workstation setup isn't specific to this repository
 
-CONTRIBUTING.md's [one-time workstation setup](../../CONTRIBUTING.md#one-time-workstation-setup) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
+CONTRIBUTING.md's [workstation prerequisites](../../CONTRIBUTING.md#workstation-prerequisites) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
 
 - **Fix:** when the dev handbook has guides for Podman and for .NET with mise, link to them, and keep here only what's specific to this repository, such as the Podman machine's memory.
+
+## `dev`'s AWS settings point at the management account
+
+`dev` was bootstrapped in the AWS organization's management account, then torn down, so nothing of it is left there. [envs/dev/live-config.yaml](../../envs/dev/live-config.yaml) still names that account and its state bucket, and the `b2c-starter-dev` AWS CLI profile may still use an `AdministratorAccess` assignment on that account, in IAM Identity Center.
+
+- **Effect:** nothing acts on the account while `dev` is torn down, but an `AdministratorAccess` assignment on the management account grants far more than this repository needs.
+- **Fix:** remove that assignment, if it's still there. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`. When `dev` moves to Hetzner, in [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live), remove or replace `envs/dev/`'s AWS settings.

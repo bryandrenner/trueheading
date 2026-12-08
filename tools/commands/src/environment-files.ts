@@ -1,6 +1,6 @@
 /**
  * The files that configure each deployment environment, in its folder in envs/.
- * See Deploy environment, and Secrets, in CONTRIBUTING.md.
+ * See Deploy environments, and Secrets, in docs/engineering/how-tos/deploying.md.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules. That's why it has its own YAML reader, for the little of YAML

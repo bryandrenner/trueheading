@@ -1,5 +1,5 @@
 # Copy this file to envs/<environment>/, and change its values. Git ignores your
-# copy. See Deploy environment, in CONTRIBUTING.md.
+# copy. See Deploy environments, in docs/engineering/how-tos/deploying.md.
 
 # The AWS CLI profile for this environment.
 awsProfile: example-profile

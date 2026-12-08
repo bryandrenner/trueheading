@@ -2,8 +2,9 @@
  * Runs HEAD's image of the DB migrator as a one-off task in the deploy
  * environment, waits until it stops, and fails unless it exited with zero. The
  * `migrate-database` Nx target runs it, after publishing the image, and the deploy
- * workflow runs that before deploying anything else. So a failed migration leaves the previous versions
- * serving. See docs/engineering/how-tos/images-and-rollouts.md.
+ * workflow runs that before deploying anything else. So a failed migration
+ * leaves the previous versions serving. See Publish and roll out by hand, in
+ * docs/engineering/how-tos/deploying.md.
  *
  * OpenTofu owns the task definition's shape (see apps/db-migrator/infra). This
  * registers a copy of the family's latest revision, with only the image changed,

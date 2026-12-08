@@ -48,9 +48,9 @@ On your workstation, install:
 - [The AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), version 2.
 - [OpenTofu](https://opentofu.org/docs/intro/install/). See `required_version` in [versions.tf](../../../infra/bootstrap/versions.tf).
 - [The GitHub CLI](https://cli.github.com/).
-- [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends.
+- [SOPS](https://getsops.io/docs/), configured with a key of your choice, if you keep secrets the way [CONTRIBUTING.md](deploying.md#secrets) recommends.
 
-mise installs each of these, at the version that [mise.toml](../../../mise.toml) pins, as [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup) describes.
+mise installs each of these, at the version that [mise.toml](../../../mise.toml) pins, as [One-time workstation setup](../../../CONTRIBUTING.md#workstation-prerequisites) describes.
 
 You'll also need administrator access to the AWS account that manages your organization, or that will.
 
@@ -104,7 +104,7 @@ IAM Identity Center signs you in to the environment's account with short-lived c
    aws sts get-caller-identity --profile b2c-starter-dev
    ```
 
-   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Deploy environment](../../../CONTRIBUTING.md#deploy-environment) describes.
+   To use this profile through the repository's commands, name it in the environment's `workstation-config.yaml`, as [Deploy environment](deploying.md#deploy-environments) describes.
 
    Its `Account` should be the new account's ID.
 
@@ -148,7 +148,7 @@ GitHub Actions workflows sign in to AWS through the account's OIDC provider for 
 
 ## 5. Create the state passphrase
 
-OpenTofu encrypts the state of each of the environment's configurations with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. OpenTofu doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](../../../CONTRIBUTING.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
+OpenTofu encrypts the state of each of the environment's configurations with one passphrase, which it reads from the `TF_VAR_state_passphrase` environment variable. OpenTofu doesn't care where the variable comes from. The steps below keep it the way [CONTRIBUTING.md](deploying.md#secrets) recommends, in the environment's SOPS-encrypted secrets file.
 
 > [!CAUTION]
 > Losing the passphrase loses the state. Keep a copy in your password manager, since that file is git-ignored, and lives only on your workstation. Every operator of the environment needs the same passphrase.

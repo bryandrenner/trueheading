@@ -230,7 +230,7 @@ description = "Trusts the HTTPS development certificate, which on macOS asks for
 hide = true
 run = '''
 dotnet dev-certs https --trust \
-  || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See One-time workstation setup, in CONTRIBUTING.md." >&2
+  || echo "Warning: The HTTPS development certificate isn't trusted, so the browser warns about the Aspire dashboard. See Troubleshooting, in CONTRIBUTING.md." >&2
 '''
 
 [tasks.check-host]

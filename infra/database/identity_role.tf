@@ -21,7 +21,7 @@ resource "aws_secretsmanager_secret" "identity_role" {
   name        = "${local.name_prefix}-identity-database-role"
 
   # Deletes it at once, so that applying this again can reuse the name, and nothing
-  # stays behind in the account (see docs/engineering/proposals/account-split-plan.md).
+  # stays behind in the account once the environment is destroyed.
   recovery_window_in_days = 0
 }
 

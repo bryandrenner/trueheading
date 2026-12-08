@@ -3,7 +3,7 @@
  * deployable's registry in the deploy environment's account, tagged with HEAD's
  * full SHA. Tags are immutable, so if the registry already has the tag, it pushes
  * nothing. The `publish` Nx target runs it, after testing and scanning the image.
- * See docs/engineering/how-tos/images-and-rollouts.md.
+ * See Publish and roll out by hand, in docs/engineering/how-tos/deploying.md.
  *
  * It changes nothing that runs in the deploy environment, so it doesn't ask to
  * confirm the environment. deploy-runner.ts says which environment and AWS

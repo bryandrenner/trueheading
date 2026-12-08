@@ -3,8 +3,8 @@
 # has moved since its snapshot, gives the session's commands mise's environment,
 # starts Docker, which a snapshot doesn't keep running, and readies the fresh
 # checkout with `mise prep`, as on a workstation. The SessionStart hook in
-# .claude/settings.json runs it. Elsewhere it does nothing. See Cloud agent
-# sessions, in CONTRIBUTING.md.
+# .claude/settings.json runs it. Elsewhere it does nothing. See
+# docs/engineering/how-tos/cloud-sessions.md.
 
 set -euo pipefail
 

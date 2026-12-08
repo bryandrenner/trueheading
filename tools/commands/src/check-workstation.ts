@@ -64,7 +64,7 @@ export function* checkPodman(
 ): Generator<Finding, boolean> {
   if (!workstation.hasCommand('podman')) {
     yield problem(
-      'podman is unavailable. Install it as One-time workstation setup, in CONTRIBUTING.md, describes.',
+      'podman is unavailable. Install it as Workstation prerequisites, in CONTRIBUTING.md, describes.',
     )
     return false
   }

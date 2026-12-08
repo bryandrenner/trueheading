@@ -4,7 +4,7 @@
 #
 # Your copy is checked in, so hold nothing here that would hurt if it were
 # decrypted. This example isn't encrypted, since it holds only made-up values.
-# See Secrets, in CONTRIBUTING.md.
+# See Secrets, in docs/engineering/how-tos/deploying.md.
 
 # Each key is an environment variable.
 TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'

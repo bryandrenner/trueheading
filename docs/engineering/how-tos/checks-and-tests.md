@@ -1,153 +1,86 @@
 # Checks and tests
 
-How to run each check and test suite on its own, and how to handle what a scanner finds. `mise check` runs the checks, `mise test` the test suites, and `mise verify` both, each adding the slow ones with `CI=true`, as [Common tasks](../../../CONTRIBUTING.md#common-tasks) describes.
+How to run one check or test suite, check an image, and handle what a scanner finds. [Conventions](../conventions.md#tests) says where each kind of test lives.
 
-## Type-check
-
-```sh
-nx typecheck workspace
-```
-
-This is performed as a part of `mise verify` and `CI=true mise verify`.
-
-## Lint
+## Run one check or suite
 
 ```sh
-nx lint workspace
+nx <target> <project>
+nx run-many -t <target>
 ```
 
-This is performed as a part of `mise verify`.
+Name the project under test, rather than its test project: `nx test api` runs `api-tests`. `nx run-many` exits zero if no project has the target, so check that a mistyped name ran what you meant. These install and start nothing. If a prerequisite isn't ready, such as Podman, the target names the fix.
 
-Strict:
+The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` runs, and which only `CI=true mise verify` runs.
 
-```sh
-nx lint workspace --configuration ci
-```
+| Target                                                                             | Checks                                                                                                                                      | Needs              |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `check-syntax workspace`                                                           | That every file parses, through Prettier, `tofu fmt`, CSharpier, and Bash. Formatting aside.                                                |                    |
+| `validate-links workspace`                                                         | That every Markdown link to a file or heading in the repository resolves. It skips external URLs.                                           | An `origin` remote |
+| `typecheck`, `build`                                                               | Types in TypeScript, Astro, and C#, and .NET's analyzers                                                                                    |                    |
+| `lint workspace`                                                                   | ESLint's rules                                                                                                                              |                    |
+| `test`                                                                             | Unit and component tests                                                                                                                    |                    |
+| `story-test ui`                                                                    | Each UI story, as a test                                                                                                                    | A browser          |
+| `component-test <spa>`                                                             | A SPA's component tests                                                                                                                     | A browser          |
+| `database-test <project>`                                                          | Tests against PostgreSQL                                                                                                                    | Podman             |
+| `smtp-test email`                                                                  | Tests against Mailpit                                                                                                                       | Podman             |
+| `image-test <deployable>`                                                          | Tests of a deployable's image                                                                                                               | Podman             |
+| `cross-host-test app-host`                                                         | Tests across hosts, through the AppHost                                                                                                     | Podman             |
+| `e2e-test web-client`                                                              | End-to-end tests, in a browser, through every host                                                                                          | Podman, a browser  |
+| `check-openapi api`, `check-generated api-client`                                  | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract). |                    |
+| `tofu-check`, `tflint`                                                             | The OpenTofu configurations                                                                                                                 | Podman             |
+| `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies                                                                                                        | Podman             |
 
-This is performed as a part of `CI=true mise verify`.
+`ui`'s `browsers` target installs the browser, through Playwright, the first time a target needs it.
 
-## Run a kind of test
+With `-c ci`, as `CI=true mise verify` runs them, warnings fail, and the .NET tests write their coverage, as a Cobertura report in each test project's `TestResults/` folder. Coverage is reported, not enforced. To print the warnings that Nx hides when a task passes, add `--output-style=static`.
 
-Each kind of test is an Nx target, which you run by naming the project under test, whichever project holds its tests, so `nx test api` runs `api-tests`. `nx run-many -t <target>` runs every suite of that kind. It exits zero if no project has that target, so check that a mistyped name ran what you meant.
+## Debug a test
 
-| Command                       | Runs                                                              | Checks first                  |
-| ----------------------------- | ----------------------------------------------------------------- | ----------------------------- |
-| `nx test <project>`           | Unit and component tests                                          | —                             |
-| `nx story-test <project>`     | Stories, as tests in a browser, and browser tests                 | —                             |
-| `nx component-test <project>` | A SPA's component tests, in a browser                             | —                             |
-| `nx database-test <project>`  | Tests against a real database                                     | `check-session`               |
-| `nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit                         | `check-session`               |
-| `nx image-test <project>`     | Image tests                                                       | `check-session`               |
-| `nx smoke-test <project>`     | Smoke tests, against the deploy environment, or at `DEPLOYED_URL` | —                             |
-| `nx cross-host-test app-host` | Cross-host tests                                                  | `check-host`, `check-session` |
-| `nx e2e-test <project>`       | End-to-end tests, in a browser, through every host                | `check-host`, `check-session` |
+In VS Code's **Run and Debug** view, each suite has a configuration named for its project and kind, such as **api: database tests**, and some have another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest, Playwright, or C# Dev Kit extension.
 
-These don't install dependencies, or start anything. If a check fails, it names the fix, such as `mise prep-session`. After pulling or switching branches, run `mise prep` first. The sections below say more about each kind.
-
-## Run the unit and component tests
-
-```sh
-nx run-many -t test
-nx test public-website
-nx test api
-nx test database
-nx test identity
-nx test email
-```
-
-These are performed as a part of `mise verify` and `CI=true mise verify`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
-
-With `-c ci`, as in `CI=true mise verify`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
-
-```sh
-nx test api -c ci
-```
-
-## Run the tests of the mise tasks' scripts
-
-```sh
-nx test commands
-```
-
-These are performed as a part of `mise verify` and `CI=true mise verify`. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
-
-## Run the SPAs' tests
-
-```sh
-nx test web-client-spa
-nx component-test web-client-spa
-nx component-test identity-spa
-```
-
-`test` is performed as a part of `mise verify` and `CI=true mise verify`. `component-test` is performed only as a part of `CI=true mise verify`, since it runs in a real browser, which `ui`'s `browsers` target installs. In VS Code, the **web-client-spa: tests**, **web-client-spa: component tests**, and **web-client-spa: tests in current file** configurations debug them, and the matching **identity-spa** ones debug the sign-in UI's. The sign-in UI has no unit tests yet, so it has no `test` target. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
-
-In each SPA, a test, such as [react-compiler.test.tsx](../../../apps/web-client-spa/test/react-compiler.test.tsx), fails if React Compiler stops compiling the pages. `eslint-plugin-react-hooks` reports code that the compiler can't compile.
-
-## Run the API's database tests
-
-```sh
-nx database-test api
-```
-
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, since each test starts PostgreSQL in a container, through Testcontainers. It's never cached. If it can't find a Docker endpoint, see [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup). In VS Code, the **api: database tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
-
-## Run the identity host's database tests
-
-```sh
-nx database-test identity
-```
-
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, as the API's are. Each test class starts PostgreSQL in a container, migrates it, and hosts the identity host against it, with a test client registered. A test signs a browser in as a visitor does, with `IdentityDatabaseFixture.SignInAsync`, which enters the code from the email that the fixture kept, rather than sent. The fixture's `Clock` stands in for the host's, so that a test can advance it past a link's lifetime. In VS Code, the **identity: database tests** configuration debugs it.
-
-## Run the email library's SMTP tests
-
-```sh
-nx smtp-test email
-```
-
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, since each test class starts Mailpit in a container, through Testcontainers. Each sends an email as a host would, through `AddEmail`, then reads it back through [Mailpit's API](https://mailpit.axllent.org/docs/api-v1/), with [MailpitFixture](../../../libs/email-smtp-tests/MailpitFixture.cs). In VS Code, the **email: SMTP tests** configuration debugs it. What a caller gets when the server refuses an email, or doesn't answer, is tested without a container, in `nx test email`, against a stand-in server.
-
-## Run the cross-host tests
+## Run the cross-host and end-to-end tests
 
 ```sh
 nx cross-host-test app-host
-```
-
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
-
-The AppHost's `dev-cert` target, which it runs first, creates the HTTPS development certificate if it's missing, without trusting it. Kestrel needs the certificate for each host's `https` endpoint.
-
-Starting the AppHost another way, such as with `mise start`, or the end-to-end tests, stops every other instance of it, including those of cross-host tests that are running, which then fail. The Aspire CLI, through which `dotnet run` starts the AppHost, does this. So start `mise start` before the cross-host tests, rather than while they run. `CI=true mise verify` runs the end-to-end tests alone, for the same reason.
-
-## Run the end-to-end tests
-
-```sh
 nx e2e-test web-client
 ```
 
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, since it runs every host, and a browser. Its [Playwright](https://playwright.dev/docs/intro) tests, in [apps/web-client-e2e/](../../../apps/web-client-e2e), follow a visitor's journey through the hosts, as [sign-in.test.ts](../../../apps/web-client-e2e/src/sign-in.test.ts) does, from the homepage, through signing in at the identity host, and joining, to the web client's landing view, reading the email from Mailpit's API. They check each page they visit with axe, through `expectNoAccessibilityViolations`. Each signs in as an email that no other test uses, so that it needn't start from an empty database.
+Each starts the AppHost, which stops any other AppHost that's running, including another suite's. So start `mise start` before these, rather than while they run. The end-to-end tests use the system that `mise start` runs, if it answers, so they run fastest beside it.
 
-They use the system that `mise start` is running, if the web client answers, and otherwise start the AppHost themselves, as `mise start` does, with the same database volume, and stop it once they're done. So they run fastest beside `mise start`. They find each host at the port that the AppHost fixes for it, in [system.ts](../../../apps/web-client-e2e/src/support/system.ts): the homepage at `http://localhost:4321`, the web client at `https://localhost:7200`, and Mailpit at `http://localhost:8025`. They don't wait for the HTTPS development certificate to be trusted, since it isn't on Linux.
+A failed end-to-end test leaves a trace in `apps/web-client-e2e/test-results/`, which `playwright show-trace <path>` opens, and the page as the test saw it, in `error-context.md`.
 
-A failed test leaves a trace in `apps/web-client-e2e/test-results/`, which `npx playwright show-trace <path>` opens, and the page as axe or the assertion saw it, in `error-context.md`. In VS Code, the **web-client-e2e: end-to-end tests** and **web-client-e2e: end-to-end tests in current file** configurations debug them. To run or debug the test at the cursor, use the gutter icons from the Playwright extension.
+## Diagnose a browser test failure
 
-They run in the browser that `ui`'s `browsers` target installs for the `playwright` package, so `@playwright/test` moves with it, at the same version, which [a test](../../../tools/commands/src/playwright-version-pins.test.ts) checks.
+When a browser test fails, such as with "The iframe … did not become ready", its output shows:
 
-## Check formatting
+- the browser's console, on lines with `INFO:CONSOLE`
+- each request that failed, on lines starting with `[PW Error]`
+- when Vite pre-bundled dependencies, which reloads the page partway through a run, on lines with `vite:deps`
 
-```sh
-npx prettier --check .
-```
+`CI=true` turns these on. To see them for one target, set the same variables, such as `DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx story-test ui`. A failed request with `net::ERR_NETWORK_CHANGED` means that Chromium saw the machine's network change. In CI, a group's "Show network changes" step lists each change to the runner's network, with its time.
 
-Formatting is performed automatically on commit.
-
-## Format C# and MSBuild files
+## Check a deployable's image
 
 ```sh
-dotnet csharpier format .
+nx package api
+nx image-test api
+nx scan-image api
 ```
 
-CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files automatically on commit, as Prettier does the rest.
+Each deployable but the DB seeder has these targets.
+
+- `package` builds the image, tagged with the full SHA of `HEAD`. It includes uncommitted changes, though the tag doesn't say so.
+- `image-test` runs the image, and tests it, such as that it runs as a non-root user.
+- `scan-image` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over the packages in the image.
+
+To run an image yourself, and browse to `http://localhost:8080`:
+
+```sh
+podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)
+```
+
+A .NET host's image refuses to start without each setting it requires, and names the one that's missing. Each base image is pinned by tag and digest, in the public website's `Containerfile`, and in `ContainerBaseImage`, in each .NET deployable's project file.
 
 ## Scan for secrets and vulnerable dependencies
 
@@ -156,21 +89,17 @@ nx scan-secrets workspace
 nx scan-dependencies workspace
 ```
 
-These are performed as a part of `CI=true mise verify`, and need Podman running.
+- `scan-secrets` runs [gitleaks](https://github.com/gitleaks/gitleaks) over every commit, so it catches a secret that was committed, then deleted. It doesn't scan uncommitted changes.
+- `scan-dependencies` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile.
 
-- `scan-secrets` runs [gitleaks](https://github.com/gitleaks/gitleaks) over every commit in the local repository, so it catches a secret that was committed and later deleted. It doesn't scan uncommitted changes.
-- `scan-dependencies` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile that git doesn't ignore.
-
-Neither is cached, because what they check isn't only in the working tree: the git history, and the advisory database, which changes daily.
-
-Each scanner's image is pinned by digest in [project.json](../../../project.json), and OSV-Scanner's again in the `scan-image` target's defaults, in [nx.json](../../../nx.json). To upgrade one, update its tag and digest together, everywhere.
+Neither is cached, since the history and the advisory database change outside the working tree. Each scanner's image is pinned by digest in [project.json](../../../project.json), and OSV-Scanner's again in the `scan-image` target's defaults, in [nx.json](../../../nx.json), so update them together.
 
 ## Handle a scanner's false positive
 
-Never disable a scan. Instead, add an allowlist entry that states why the finding is safe to ignore, and have it reviewed like any other change.
+Never disable a scan. Instead, add an allowlist entry that says why the finding is safe to ignore, and have it reviewed like any other change.
 
-- For gitleaks, add the finding's `Fingerprint`, from the scan's output, to `.gitleaksignore`, with a comment above it giving the reason. See [gitleaks' docs on `.gitleaksignore`](https://github.com/gitleaks/gitleaks#gitleaksignore).
-- For OSV-Scanner, add an `[[IgnoredVulns]]` entry to [osv-scanner.toml](../../../osv-scanner.toml), with a `reason`, and an `ignoreUntil` date so it's reviewed again. See [OSV-Scanner's configuration docs](https://google.github.io/osv-scanner/configuration/).
+- For gitleaks, add the finding's `Fingerprint` to `.gitleaksignore`, with a comment above it giving the reason. See [gitleaks' docs](https://github.com/gitleaks/gitleaks#gitleaksignore).
+- For OSV-Scanner, add an `[[IgnoredVulns]]` entry to [osv-scanner.toml](../../../osv-scanner.toml), with a `reason`, and an `ignoreUntil` date, so that it's reviewed again. See [OSV-Scanner's docs](https://google.github.io/osv-scanner/configuration/).
 
 > [!CAUTION]
-> If gitleaks finds a real secret, revoke and replace the secret first. Deleting it from the repository, or even rewriting history, doesn't undo the leak.
+> If gitleaks finds a real secret, revoke and replace it first. Deleting it from the repository, or even rewriting history, doesn't undo the leak.

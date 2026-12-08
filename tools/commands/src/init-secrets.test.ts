@@ -92,7 +92,7 @@ describe('a deployer without a secrets file', () => {
       `encrypt ${SECRETS}`,
       `remove ${SECRETS}`,
     ])
-    expect(result.stderr).toContain('Set up SOPS as Secrets')
+    expect(result.stderr).toContain('Set up SOPS as Get operator access')
     expect(result.stderr).toContain('mise prep-secrets')
   })
 })

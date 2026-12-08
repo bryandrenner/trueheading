@@ -1,12 +1,13 @@
 # What's safe to check in about the dev environment. These settings apply to every
 # OpenTofu configuration. What only one needs is in that configuration's dev.tfvars.
-# See Deploy environment, in CONTRIBUTING.md.
+# See Deploy environments, in docs/engineering/how-tos/deploying.md.
 
 # The name of the S3 bucket that holds this environment's OpenTofu state.
 stateBucket: b2c-starter-dev-opentofu-state-227855172567
 
-# Temporarily the organization's management account, until dev can have its own.
-# See docs/engineering/proposals/account-split-plan.md.
+# The organization's management account, where dev ran until it was torn down.
+# See "dev's AWS settings point at the management account", in
+# docs/engineering/debt.md.
 awsAccountId: '227855172567'
 
 region: us-east-1

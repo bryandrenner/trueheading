@@ -42,7 +42,7 @@ const LOCAL_TOOLS = ['aws', 'sops'] as const
 
 const CI_TOOLS = ['aws'] as const
 
-const SEE_TOOLS = 'See One-time workstation setup, in CONTRIBUTING.md.'
+const SEE_TOOLS = 'See Workstation prerequisites, in CONTRIBUTING.md.'
 
 /** What this check reads besides the workstation, which tests can replace. */
 export interface DeployEnvironmentAccessInputs {

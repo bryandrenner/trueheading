@@ -46,7 +46,7 @@ node_modules/
 *.tfplan
 *_override.tf
 
-# Each operator's own files for an environment (see CONTRIBUTING.md)
+# Each operator's own files for an environment (see docs/engineering/how-tos/deploying.md)
 /envs/*/workstation-*
 !/envs/example/workstation-*
 

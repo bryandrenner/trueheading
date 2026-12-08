@@ -1,7 +1,7 @@
 /**
  * SOPS, which encrypts and decrypts the deploy environments' secrets files (see
- * Secrets, in CONTRIBUTING.md), behind an interface that tests can replace. Each
- * path is from the repository's root.
+ * Secrets, in docs/engineering/how-tos/deploying.md), behind an interface that
+ * tests can replace. Each path is from the repository's root.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.

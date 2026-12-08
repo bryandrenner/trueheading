@@ -91,7 +91,7 @@ function create(path: string, host: InitSecretsHost, terminal: Terminal) {
   if (!host.sops.encryptInPlace(path)) {
     host.remove(path)
     terminal.err(
-      `SOPS couldn't encrypt a copy of the example's secrets as ${path}, so it isn't created. Set up SOPS as Secrets, in CONTRIBUTING.md, describes, then run: mise prep-secrets`,
+      `SOPS couldn't encrypt a copy of the example's secrets as ${path}, so it isn't created. Set up SOPS as Get operator access, in docs/engineering/how-tos/deploying.md, describes, then run: mise prep-secrets`,
     )
     return 1
   }

@@ -47,7 +47,7 @@ to it, without changing anything.
 
   --quiet  print only what's wrong, if anything`
 
-const SEE_SECRETS = 'See Secrets, in CONTRIBUTING.md.'
+const SEE_SECRETS = 'See Secrets, in docs/engineering/how-tos/deploying.md.'
 
 /** What this reads, which tests can replace. */
 export interface CheckSecretsInputs extends DeployEnvironmentInputs {
@@ -153,7 +153,7 @@ function checkLiveObfuscated(
   }
   return inputs.sops.decrypt(path) === undefined
     ? problem(
-        `${path} can't be decrypted with your keys. Have an operator who deploys add your public key, as Secrets, in CONTRIBUTING.md, describes.`,
+        `${path} can't be decrypted with your keys. Have an operator who deploys add your public key, as Secrets, in docs/engineering/how-tos/deploying.md, describes.`,
       )
     : fine(`${path} decrypts`)
 }

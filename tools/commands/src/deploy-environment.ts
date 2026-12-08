@@ -3,7 +3,7 @@
  * select it. It's the DEPLOY_ENV environment variable, or else that line in the
  * git-ignored .env file, since a command can't change the variables of the shell
  * that ran it. It names a folder in envs/, which holds what the environment needs.
- * See Deploy environment, in CONTRIBUTING.md.
+ * See Deploy environments, in docs/engineering/how-tos/deploying.md.
  *
  * `mise prep-configs` creates .env from the checked-in example.env, which selects
  * dev. CI has no .env file, so there it comes only from DEPLOY_ENV.

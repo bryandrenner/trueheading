@@ -96,7 +96,7 @@ Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json
 
 ## Applying a configuration
 
-Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](../../../CONTRIBUTING.md#deploy-environment) folder in `envs/` has your `workstation-config.yaml`, then run `mise prep`, which selects `dev` if none is selected, creates and checks your secrets, and signs you in. Then, using `dns` as the example:
+Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [deploy environment's](deploying.md#deploy-environments) folder in `envs/` has your `workstation-config.yaml`, then run `mise prep`, which selects `dev` if none is selected, creates and checks your secrets, and signs you in. Then, using `dns` as the example:
 
 ```sh
 nx preview-infra infra-dns
@@ -200,7 +200,7 @@ Set it up after the [bootstrap](bootstrap.md), and before the configurations aft
 
 ### 1. Add the alert addresses to the environment's obfuscated file
 
-They aren't secret, but they shouldn't be readable at a glance. In the environment's `live-obfuscated.enc.yaml` (see [Secrets](../../../CONTRIBUTING.md#secrets)), add `TF_VAR_alert_emails`, as a list in OpenTofu's syntax, with up to 10 addresses:
+They aren't secret, but they shouldn't be readable at a glance. In the environment's `live-obfuscated.enc.yaml` (see [Secrets](deploying.md#secrets)), add `TF_VAR_alert_emails`, as a list in OpenTofu's syntax, with up to 10 addresses:
 
 ```sh
 sops edit envs/dev/live-obfuscated.enc.yaml
@@ -228,7 +228,7 @@ The budget's alerts need no confirmation.
 
 ### 4. Turn on the `Project` cost allocation tag
 
-The budget counts only resources tagged `Project` `b2c-starter`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and recorded in the [account split plan's footprint log](../proposals/account-split-plan.md#footprint-log). Until it's on, the budget counts nothing, and never alerts.
+The budget counts only resources tagged `Project` `b2c-starter`, which needs `Project` turned on as a cost allocation tag. It's a billing setting for the whole organization, so it's done by hand, and no configuration owns it. Until it's on, the budget counts nothing, and never alerts.
 
 A tag can only be turned on once it appears in billing data, up to 24 hours after a resource with it is first charged. Check:
 
@@ -268,7 +268,7 @@ The API connects as its own role, `b2c_starter_api`, rather than the master user
 
 The DB migrator is a one-off task, with no service. Before each rollout, the deploy workflow runs it, and goes on only if it exits with zero. It applies the migrations, then creates the API's role, or brings it up to date. ECS reads the master credentials from their secret when each task starts, so a rotated password needs no change anywhere.
 
-Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](../../../CONTRIBUTING.md#continuous-integration) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
+Each deployable's configuration owns its service, and its task definition's shape, such as its CPU, memory, ports, and logging. The [deploy workflow](deploying.md#ci-and-deploy-workflows) owns which image runs: each rollout registers a revision of the task definition with only the image changed. So a change to a task definition's shape reaches its service with the next rollout after the configuration is applied. Each task's output goes to a CloudWatch log group named for its service, such as `/ecs/b2c-starter-dev-public-website`, for 7 days.
 
 Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its certificate issued.
 
@@ -541,7 +541,7 @@ So `dev`'s fixed cost is about $115 a month, or about $3.80 a day. About $101 of
   aws logs tail /ecs/b2c-starter-dev-public-website --since 1h
   ```
 
-- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [Build, test, and scan a deployable's image](images-and-rollouts.md#build-test-and-scan-a-deployables-image)).
+- **The API's rollout fails, with events saying its tasks failed the load balancer's health checks:** the API started, but `/health` didn't answer `200`, such as because a dependency it checks is unreachable. Its log group shows which check failed. The image can't run a shell, so there's no `ecs execute-command` into it; reproduce it locally with the image instead (see [Build, test, and scan a deployable's image](checks-and-tests.md#check-a-deployables-image)).
 - **The API's tasks stop at once, with `Set OTEL_SERVICE_NAME` or `Set ConnectionStrings__database`** in their log group: its task definition lost the variable, or hasn't gained it, which [apps/api/infra/service.tf](../../../apps/api/infra/service.tf) sets. Apply that configuration, then roll out again.
 - **The DB migrator stops at once, with `Set ApiDatabaseRole__Username` or `Set ApiDatabaseRole__Password`** in its log group: its task definition hasn't gained the secret, which [apps/db-migrator/infra/task.tf](../../../apps/db-migrator/infra/task.tf) injects. Apply `database`, then that configuration, then roll out again.
 - **The API's log group shows `password authentication failed for user "b2c_starter_api"`:** the role's password differs from the one that the tasks read, such as after raising `api_role_password_version`, or restoring the database. Roll out `main`, which runs the DB migrator, then starts new tasks.

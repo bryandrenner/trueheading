@@ -12,25 +12,26 @@ This file points to the repository's docs. They're written for every contributor
 
 ## Read for the task at hand
 
-| Document                                                                                           | Read it when you're                                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/product/product-vision.md](docs/product/product-vision.md)                                   | deciding what a feature should do, and for whom                                                                                                                       |
-| [docs/engineering/engineering-principles.md](docs/engineering/engineering-principles.md)           | designing, implementing, or reviewing a change, or weighing a trade-off                                                                                               |
-| [docs/engineering/technical-spec.md](docs/engineering/technical-spec.md)                           | choosing a tool or library, or following a convention, such as names, hostnames, identifiers, or errors                                                               |
-| [docs/upcoming-epics.md](docs/upcoming-epics.md)                                                   | working out what's being built now and next, and why                                                                                                                  |
-| [docs/upcoming-stories.md](docs/upcoming-stories.md)                                               | implementing a story. Its "Every story" section applies to each one.                                                                                                  |
-| [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md)                     | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account                                                              |
-| [docs/engineering/command-cheatsheet.md](docs/engineering/command-cheatsheet.md)                   | doing a quick lookup of a CLI command                                                                                                                                 |
-| [docs/engineering/how-tos/checks-and-tests.md](docs/engineering/how-tos/checks-and-tests.md)       | running one check or test suite on its own, or handling a scanner's finding                                                                                           |
-| [docs/engineering/how-tos/local-development.md](docs/engineering/how-tos/local-development.md)     | working on one deployable or library, running a host without the AppHost, sending email, changing the API's contract, or adding a database migration                  |
-| [docs/engineering/how-tos/images-and-rollouts.md](docs/engineering/how-tos/images-and-rollouts.md) | building, testing, scanning, publishing, or deploying a deployable's image by hand                                                                                    |
-| [docs/engineering/how-tos/dependencies.md](docs/engineering/how-tos/dependencies.md)               | adding or upgrading a tool, package, or pinned image                                                                                                                  |
-| [docs/engineering/how-tos/reskinning.md](docs/engineering/how-tos/reskinning.md)                   | changing the GUIs' look, such as colours, fonts, the favicon, or icons                                                                                                |
-| [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md)           | adding to, changing, checking, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
+| Document                                                                                       | Read it when you're                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/engineering/conventions.md](docs/engineering/conventions.md)                             | writing or reviewing code: projects, hosts, API operations, the database, SPAs, email, tests, or mise tasks                                                           |
+| [docs/product/product-vision.md](docs/product/product-vision.md)                               | deciding what a feature should do, and for whom                                                                                                                       |
+| [docs/engineering/engineering-principles.md](docs/engineering/engineering-principles.md)       | designing, implementing, or reviewing a change, or weighing a trade-off                                                                                               |
+| [docs/engineering/technical-spec.md](docs/engineering/technical-spec.md)                       | choosing a tool or library, or following a decision at a one-way door, such as names, hostnames, identifiers, or errors                                               |
+| [docs/upcoming-epics.md](docs/upcoming-epics.md)                                               | working out what's being built now and next, and why                                                                                                                  |
+| [docs/upcoming-stories.md](docs/upcoming-stories.md)                                           | implementing a story. Its "Every story" section applies to each one.                                                                                                  |
+| [docs/engineering/how-tos/local-development.md](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending email, changing the API's contract, or adding a database migration                  |
+| [docs/engineering/how-tos/checks-and-tests.md](docs/engineering/how-tos/checks-and-tests.md)   | running one check or test suite on its own, checking a deployable's image, or handling a scanner's finding                                                            |
+| [docs/engineering/how-tos/dependencies.md](docs/engineering/how-tos/dependencies.md)           | adding or upgrading a tool, package, or pinned image                                                                                                                  |
+| [docs/engineering/how-tos/reskinning.md](docs/engineering/how-tos/reskinning.md)               | changing the GUIs' look, such as colours, fonts, the favicon, or icons                                                                                                |
+| [docs/engineering/how-tos/cloud-sessions.md](docs/engineering/how-tos/cloud-sessions.md)       | changing how a Claude Code on the web session is set up                                                                                                               |
+| [docs/engineering/how-tos/deploying.md](docs/engineering/how-tos/deploying.md)                 | working on deploy environments, secrets, the CI or deploy workflows, or publishing and rolling out by hand                                                            |
+| [docs/engineering/how-tos/infrastructure.md](docs/engineering/how-tos/infrastructure.md)       | adding to, changing, checking, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
+| [docs/engineering/how-tos/bootstrap.md](docs/engineering/how-tos/bootstrap.md)                 | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account                                                              |
 
 ## Commands
 
-[CONTRIBUTING.md](CONTRIBUTING.md#common-tasks) says what each command does and when to run it.
+[CONTRIBUTING.md](CONTRIBUTING.md#common-commands) says what each command does and when to run it.
 
 - `mise prep`
 - `mise verify`
@@ -38,5 +39,4 @@ This file points to the repository's docs. They're written for every contributor
 
 ## Keeping the docs current
 
-- When a change affects setup, commands, or how to work in the repository, update `CONTRIBUTING.md`, not this file. Update this file only to point to a new document.
-- When a change alters a decision recorded in the technical spec, update the spec.
+Follow [Docs](CONTRIBUTING.md#docs), in CONTRIBUTING.md. Update this file only to point to a new document.

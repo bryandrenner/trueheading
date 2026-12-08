@@ -32,8 +32,7 @@ resource "aws_db_instance" "main" {
 
   # `mise destroy-deploy-env` leaves this configuration up, so its data survives a teardown.
   # Destroying it takes a deliberate command, such as to move the environment to
-  # its own account, and leaves nothing behind in the account (see
-  # docs/engineering/proposals/account-split-plan.md). An environment with real
+  # another account, and leaves nothing behind in the account. An environment with real
   # users' data needs the opposite, which launch readiness decides (see
   # docs/upcoming-epics.md).
   delete_automated_backups = true

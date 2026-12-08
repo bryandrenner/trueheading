@@ -3,8 +3,8 @@
 # repository's toolchain, at the versions the repository pins, and warms its
 # package caches. The cloud environment's setup script runs it as root, from the
 # directory above the checkout, and the VM is snapshotted afterward.
-# cloud-session-start.sh runs it again if a pin has moved since. See Cloud agent
-# sessions, in CONTRIBUTING.md.
+# cloud-session-start.sh runs it again if a pin has moved since. See
+# docs/engineering/how-tos/cloud-sessions.md.
 #
 # Usage:
 #

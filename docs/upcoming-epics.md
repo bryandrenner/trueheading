@@ -54,7 +54,7 @@ Contributing developers, human or agent:
 - **Addresses:** a finished item is at `/business-items/{canonicalId}`, a draft at `/business-items/~/drafts/{id}`, and a trashed item at `/business-items/~/trash/{id}`, by its database ID. Finishing a draft, or turning a finished item back into one, moves its page to its new address. The web client finds a draft or a trashed item by its ID, through `getBusinessItem`, rather than looking its canonical ID up in the list, then in the trash. The API's paths don't change, since they already name an item by its ID.
 - **A draft's canonical ID is optional, and can change,** while a finished item's can't. A draft's page no longer needs it, so the vision's rule that a draft skips what's required covers it too. `updateBusinessItem` takes `canonicalId` for an item that's a draft before the update, so that finishing a draft can set it.
 - **An item is restored as it was, or as a draft.** `restoreBusinessItem` refuses a finished item whose canonical ID or rank a finished item outside the trash now has, with a `409` problem, such as `restoreConflict`, naming each field, and restores it as a draft when asked to, such as with `asDraft`. The same item comes back, with its ID and its history, and, once they exist, its subitems. A trashed draft always comes back as it was. WordPress, since 5.6, restores every trashed post as a draft.
-- **`takenInTrash` retires,** since the trash holds nothing that another item can take, and with it the race that the debt list recorded. This reverses `CONTRIBUTING.md`'s convention that an entity in the trash keeps its unique values, and the comment on the indexes in [ProductDbContext](../libs/database/ProductDbContext.cs), which its stories update.
+- **`takenInTrash` retires,** since the trash holds nothing that another item can take, and with it the race that the debt list recorded. This reverses the [convention](engineering/conventions.md#api-operations) that an entity in the trash keeps its unique values, and the comment on the indexes in [ProductDbContext](../libs/database/ProductDbContext.cs), which its stories update.
 - **Drafts get their own list,** which sorts and pages as the trash does, and the list of business items loses its draft filter.
 - **The demo data** gains a draft that shares a finished item's canonical ID, and a trashed item whose rank a finished item now has, so that a demo can restore it as a draft.
 
@@ -198,7 +198,7 @@ The walking skeleton's remaining work. Nothing before it depends on it, and the 
 - **Flag breaking changes to the public API.** On each pull request, oasdiff compares the `public` document with the base branch's, and fails the check, naming the break. A deliberate break is accepted through a documented, visible override, such as a pull request label. The `internal` document isn't checked, since its producer and consumers deploy together. The comparison is an Nx target, so it runs locally too.
 - **Keep dependencies current.**
   - Renovate covers npm, NuGet, container images, OpenTofu providers, GitHub Actions (updating their pinned SHAs), and, once it arrives, the `disposable-email-domains` list. Images include the scanners', pinned by tag and digest in the root `project.json`, and OpenTofu's and TFLint's, pinned the same way in `nx.json`, which need a custom manager.
-  - Updates are grouped per ecosystem, majors arrive in dedicated pull requests, and Prettier updates arrive alone, since each needs the reformat described in `CONTRIBUTING.md`. The [version constraints](engineering/technical-spec.md#version-policy) hold. CI validates Renovate's configuration.
+  - Updates are grouped per ecosystem, majors arrive in dedicated pull requests, and Prettier updates arrive alone, since each needs the reformat that [Dependencies](engineering/how-tos/dependencies.md#upgrade-a-formatter) describes. The [version constraints](engineering/technical-spec.md#version-policy) hold. CI validates Renovate's configuration.
 - **Catch visual regressions** with Vitest browser-mode screenshots of the UI that the local epics built (see [Testing](engineering/technical-spec.md#testing)).
 - `[question]` **Renaming after duplicating.** How a product org replaces the names (namespaces, image prefixes, the base domain) after duplicating the repository: documented steps, or a script. Not blocking.
 
@@ -298,7 +298,7 @@ Behavioral product analytics, only with consent (see [Business analytics](produc
 
 `prod` runs on AWS, in its own account, from the bootstrap and OpenTofu configurations that the walking skeleton built, and is promoted to by reusing the images that `dev` already ran. It's the first environment the public can reach, so it brings abuse protection.
 
-- **Bootstrap `prod`'s account** by following [bootstrap.md](engineering/how-tos/bootstrap.md), with `envs/prod/` and each configuration's `prod.tfvars`, on its own base domain. Then remove the [account split plan](engineering/proposals/account-split-plan.md), and the notes that link to it.
+- **Bootstrap `prod`'s account** by following [bootstrap.md](engineering/how-tos/bootstrap.md), with `envs/prod/` and each configuration's `prod.tfvars`, on its own base domain.
 - **Promote, never rebuild.** The AWS deploy workflow becomes `prod`'s. It copies the images of the commit it promotes into ECR, unchanged, then migrates the database, and rolls out.
 - **Serve the web client and the identity host** at `app.` and `auth.`, through the ALB. Each host's infrastructure goes in its own configuration, beside its code (see [Adding a deployable](engineering/how-tos/infrastructure.md#adding-a-deployable)). With four deployables, consider extracting what they repeat into a module. Each runs as two tasks, and every host's task definition sets `initProcessEnabled`.
 - **Narrow the API's reach.** The web client calls the API through the internal load balancer. Narrow that load balancer's ingress from the whole VPC to the web client's security group, with the rule in the web client's configuration, so that it goes when the web client does.
@@ -355,7 +355,7 @@ A thin slice through every layer of the stack, with no product features, so that
 - `mise verify` and `CI=true mise verify` run every check through Nx, the same way locally and in CI, including scans for leaked secrets and vulnerable dependencies. Each test level but end to end has a working example to copy.
 - The [bootstrap](engineering/how-tos/bootstrap.md), the OpenTofu configurations, and the deploy workflow stand up an environment on AWS, serve its placeholder homepage, and migrate and roll out the API from `main`. They're kept for [`prod`](#epic-21-production-on-aws).
 
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#epic-10-walking-skeleton-fast-follow).
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built. Its remaining work is in the [fast-follow](#epic-10-walking-skeleton-fast-follow).
 
 ### Epic 2: Sign-up, sign-in, and tenancy (local)
 
@@ -367,7 +367,7 @@ A person signs up at the locally running web client with an emailed link or code
 - Each product operation names a resource-shaped scope, which the one policy check decides, and each team-owned table has a named query filter and a row-level security policy.
 - The DB seeder seeds three demo users. `mise seed-db` reapplies the demo data, and `mise drop-db`, then `mise start`, rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
 
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
 
 ### Epic 3: The BusinessItem exemplar (local)
 
@@ -379,7 +379,7 @@ A signed-in user manages BusinessItems in their personal team at the locally run
 - Deleting moves an item to the trash, with **Undo**, and the trash restores it.
 - Each demo user's team has 30 items, including drafts, and two in the trash. A Playwright journey covers each of the above.
 
-Its demo, and its recipe for adding an entity, moved to [the local demo](#epic-8-the-local-demo), so that they cover the epics before it. The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+Its demo, and its recipe for adding an entity, moved to [the local demo](#epic-8-the-local-demo), so that they cover the epics before it. The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
 
 ### Epic 4: Web client polish (local)
 
@@ -392,7 +392,7 @@ The web client's signed-in pages feel finished, and `ui` gains the components th
 - Every page in the app shell ends with a footer: the copyright, and links to the terms, the privacy policy, and the product's homepage, from the join status.
 - A form with unsaved edits asks before it's left, in `ui`'s new confirmation dialog, or gets the browser's own prompt on a reload, on closing the tab, or on signing out, through one guard, `UnsavedEditsGuard`, that account settings and subitems reuse. A Playwright journey covers each of the above.
 
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
 
 ### Epic 5: Account settings (local)
 
@@ -403,4 +403,4 @@ A signed-in user changes their display name and their verified email in account 
 - The old address is told of the change, by email.
 - A token refresh takes the session's email from the new ID token, so the user's other sessions show the new address within an access token's lifetime. A Playwright journey covers changing the display name, and the email with the code, and with the link, in the browser that asked and in another. The BFF's tests cover the other sessions, since a journey can't wait out a real access token.
 
-The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
