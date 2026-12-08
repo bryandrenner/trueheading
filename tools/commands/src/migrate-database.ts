@@ -14,7 +14,7 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     npx nx migrate-database db-migrator --environment=dev
+ *     nx migrate-database db-migrator --environment=dev
  */
 
 import { isDeepStrictEqual } from 'node:util'

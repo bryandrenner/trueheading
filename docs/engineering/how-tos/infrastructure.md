@@ -81,9 +81,9 @@ If its deployable were deleted, would the resource still be needed? If not, it b
 ## Checking the configurations
 
 ```sh
-npx nx run-many -t tofu-check tflint --projects 'infra-*'
-npx nx tofu-check infra-dns
-npx nx tflint infra-dns
+nx run-many -t tofu-check tflint --projects 'infra-*'
+nx tofu-check infra-dns
+nx tflint infra-dns
 ```
 
 These are performed as a part of `CI=true mise verify`, and need Podman running.
@@ -99,8 +99,8 @@ Both targets are defined once, in `targetDefaults` in [nx.json](../../../nx.json
 Apply a configuration the first time, and again after a change to it lands on `main`. First, check that the [target environment's](../../../CONTRIBUTING.md#target-environment) folder in `envs/` has your `workstation-` files, then run `mise session-up`, which selects `dev` if none is selected, and signs you in. Then, using `dns` as the example:
 
 ```sh
-npx nx plan infra-dns
-npx nx apply infra-dns --no-tui
+nx plan infra-dns
+nx apply infra-dns --no-tui
 ```
 
 Review the plan, then answer `yes`. Anything else cancels it. `dns`, `cost-alerts`, `network`, `database`, `egress`, and `platform` each have `plan`, `apply`, and `destroy` targets, on the projects `infra-dns`, `infra-cost-alerts`, `infra-network`, `infra-database`, `infra-egress`, and `infra-platform`. `bootstrap` has only `plan` and `apply`, on `infra-bootstrap`, since destroying the deploy role cuts CI off from AWS. Each checks that you can reach the environment first, naming the fix if not, then initializes OpenTofu, and passes the settings in the environment's `live-config.yaml`, any `.tfvars` file beside the configuration, and the secrets. Nothing approves a change for you.
@@ -184,7 +184,7 @@ Its status becomes `ISSUED`. Until then, it's `PENDING_VALIDATION`. The configur
 ### 5. Confirm that a second apply changes nothing
 
 ```sh
-npx nx plan infra-dns
+nx plan infra-dns
 ```
 
 It reports `No changes`.
@@ -215,7 +215,7 @@ TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
 Apply `cost-alerts`, as in [Applying a configuration](#applying-a-configuration):
 
 ```sh
-npx nx apply infra-cost-alerts --no-tui
+nx apply infra-cost-alerts --no-tui
 ```
 
 If it asks for `var.alert_emails`, that file is missing `TF_VAR_alert_emails` (see [step 1](#1-add-the-alert-addresses-to-the-environments-obfuscated-file)).
@@ -274,17 +274,17 @@ Both need the [DNS](#setting-up-dns-for-the-first-time) set up first, with its c
 
 ### 1. Apply the network, then the database
 
-Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `npx nx apply infra-network --no-tui`.
+Apply `network`, as in [Applying a configuration](#applying-a-configuration), with `nx apply infra-network --no-tui`.
 
-Then apply `database`, with `npx nx apply infra-database --no-tui`. It looks up the VPC and its subnets by name, so it fails to plan until `network` is applied. Creating the instance usually takes 5 to 15 minutes.
+Then apply `database`, with `nx apply infra-database --no-tui`. It looks up the VPC and its subnets by name, so it fails to plan until `network` is applied. Creating the instance usually takes 5 to 15 minutes.
 
 These two stay up when `dev` is [torn down](#tearing-down), so you apply them only the first time, and again after a change to them lands on `main`.
 
 ### 2. Apply egress, the platform, then each deployable's configuration
 
-Apply `egress`, with `npx nx apply infra-egress --no-tui`. It looks up the public subnets and the private route table by name, so it fails to plan until `network` is applied. It takes a few minutes, mostly for the NAT gateway.
+Apply `egress`, with `nx apply infra-egress --no-tui`. It looks up the public subnets and the private route table by name, so it fails to plan until `network` is applied. It takes a few minutes, mostly for the NAT gateway.
 
-Apply `platform` the same way, with `npx nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
+Apply `platform` the same way, with `nx apply infra-platform --no-tui`. It looks up the VPC and its subnets by name, and the zone and the issued certificate by the base domain. So it fails to plan until `dns` and `network` are applied, and the certificate is issued.
 
 Then apply each deployable's configuration with `tofu`, as [Applying a configuration](#applying-a-configuration) shows, for `apps/db-migrator/infra`, `apps/api/infra`, and `apps/public-website/infra`. Each looks up the network by name, the public website and the API also look up the cluster, the public website also looks up the load balancer, the API also looks up the database, its security group, and the API role's secret, and the DB migrator looks up the same three, and the identity role's secret. So each fails to plan until what it looks up is applied.
 
@@ -466,7 +466,7 @@ Apply `platform` again, without `-var`, as in [Applying a configuration](#applyi
 
 ## Tearing down
 
-Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `npx nx destroy <project> --no-tui`, such as `npx nx destroy infra-platform --no-tui`, or `mise tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
+Destroy configurations in the reverse of the order in [The configurations](#the-configurations), each with `nx destroy <project> --no-tui`, such as `nx destroy infra-platform --no-tui`, or `mise tofu <configuration> destroy` where there's no target. OpenTofu shows what it would destroy, and asks first.
 
 To cut `dev`'s cost while no one's using it, destroy each deployable's configuration, `platform`, and `egress`, and keep the rest: `dns`, so the delegation and the certificate survive, `cost-alerts`, so the reminders do too, and `database`, so its data survives, with the `network` it sits in. Destroying a deployable's configuration deletes its ECR repository with its images, which the deploy workflow rebuilds from their commits. After bringing them back, roll out `main` again, as in [step 3 of standing them up](#3-roll-out-the-deployables).
 

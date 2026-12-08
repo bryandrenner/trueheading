@@ -16,7 +16,7 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     npx nx roll-out public-website --environment=dev
+ *     nx roll-out public-website --environment=dev
  */
 
 import { isDeepStrictEqual } from 'node:util'

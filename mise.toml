@@ -172,16 +172,16 @@ description = "Runs every check and every fast test suite. Run it often. With CI
 depends = ["deps-restore --quiet"]
 run = '''
 if [ -n "${CI:-}" ]; then
-  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 npx nx run-many -t check-syntax validate-links typecheck lint build test story-test component-test database-test smtp-test cross-host-test e2e check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci
+  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t check-syntax validate-links typecheck lint build test story-test component-test database-test smtp-test cross-host-test e2e check-openapi check-generated image-test scan-image tofu-check tflint scan-secrets scan-dependencies -c ci
 else
-  npx nx run-many -t check-syntax validate-links typecheck lint build test
+  nx run-many -t check-syntax validate-links typecheck lint build test
 fi
 '''
 
 [tasks.validate-links]
 description = "Fails on any link in the repository's Markdown to a file or heading in the repository that doesn't exist."
 depends = ["deps-restore --quiet"]
-run = "npx nx validate-links workspace"
+run = "nx validate-links workspace"
 
 # --- Dev loop ---
 
@@ -191,7 +191,7 @@ run = "npx nx validate-links workspace"
 description = "Starts every app and service, through the AppHost, reloading them when files change. --no-tui skips Nx's terminal UI, so that keys go straight to it."
 usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
 depends = ["deps-restore --quiet"]
-run = 'npx nx start app-host ${usage_no_tui:+--no-tui}'
+run = 'nx start app-host ${usage_no_tui:+--no-tui}'
 
 [tasks.db-seed]
 description = "Runs the DB seeder again, while `mise start` runs, which reapplies the demo data, such as the demo users."
@@ -206,7 +206,7 @@ usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
 depends = ["deps-restore --quiet"]
 run = [
   "node tools/commands/src/local-database.ts reset",
-  'npx nx start app-host ${usage_no_tui:+--no-tui}',
+  'nx start app-host ${usage_no_tui:+--no-tui}',
 ]
 
 # --- Target environment ---
@@ -247,11 +247,10 @@ run = "node tools/commands/src/aws-command.ts"
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
 # inherit that from a process that Nx started, so setting it here keeps this from
 # deleting another checkout's output. It has no prerequisites, so that a failing
-# restore, which this could fix, can't stop it. --no-install makes it fail if Nx
-# isn't installed, rather than have npx download Nx.
+# restore, which this could fix, can't stop it.
 [tasks.clean]
 description = "Deletes build output, through each project's `clean` Nx target, and clears caches."
 run = [
-  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" npx --no-install nx run-many -t clean --output-style=static',
-  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" npx --no-install nx reset',
+  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx run-many -t clean --output-style=static',
+  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx reset',
 ]

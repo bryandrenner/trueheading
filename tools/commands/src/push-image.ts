@@ -9,7 +9,7 @@
  *
  * Usage, from anywhere in the repository:
  *
- *     npx nx push-image public-website --environment=dev
+ *     nx push-image public-website --environment=dev
  */
 
 import { spawnSync } from 'node:child_process'
@@ -93,7 +93,7 @@ function pushImage(
   const architecture = host.imageArchitecture(localImage)
   if (architecture === undefined) {
     terminal.err(
-      `Podman has no image ${localImage}. Build it with: npx nx package ${deployable}`,
+      `Podman has no image ${localImage}. Build it with: nx package ${deployable}`,
     )
     return 1
   }

@@ -50,8 +50,8 @@ Workstations, CI, and images all use the exact version in [mise.toml](../../../m
 ## Upgrade Nx
 
 ```sh
-npx nx migrate latest
-npx nx migrate --run-migrations
+nx migrate latest
+nx migrate --run-migrations
 ```
 
 See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies). Nx and its plugins move together, only this way, since a new version may need its migrations. So `package.json` pins them all to one exact version, and [a test](../../../tools/commands/src/nx-version-pins.test.ts) fails on a range, or on versions that differ.

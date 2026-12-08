@@ -146,13 +146,13 @@ This restores dependencies, checks that the workstation, the checkout, and the s
 
 Nx and Aspire have separate jobs here. `mise start` runs `nx start app-host`, so Nx builds what's needed first, and Aspire then starts and supervises the hosts. Every host has its own `start` target, to run alone, so don't run `nx run-many -t start`, which would start each host a second time, beside the AppHost's.
 
-When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `mise start --no-tui` or `npx nx start api --no-tui`.
+When a command runs more than one Nx task, it uses Nx's terminal UI, which stays open after the tasks finish, so that you can read their output, until you press `q`. The UI holds your keys, such as Ctrl+R to restart in `dotnet watch`. To send them to a task, select it, press Enter to show its output, then press `i`. Ctrl+C then goes to the task too, so stopping everything takes a second Ctrl+C. To skip the UI, so that your keys go straight to the host, pass `--no-tui`, as in `mise start --no-tui` or `nx start api --no-tui`.
 
 `dotnet watch` may print `Failed to read '...staticwebassets.development.json'`. It doesn't affect hot reload, and nothing in this repository sets that path.
 
-To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging. `npx nx debug app-host` says the same, since a shell can't attach a .NET debugger without another tool.
+To debug instead, run the **app-host** configuration in VS Code's **Run and Debug** view, with F5. Ctrl+F5 runs it without debugging. `nx debug app-host` says the same, since a shell can't attach a .NET debugger without another tool.
 
-Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `npx nx report` shows where the cache is.
+Both check commands run through [Nx](https://nx.dev/docs), the same way locally and in CI. A check whose inputs haven't changed replays its result from the local Nx cache. `nx report` shows where the cache is.
 
 **Sign in as a demo user:**
 
@@ -207,10 +207,10 @@ Format-checking is omitted, because formatting runs automatically on commit.
 **Check without testing:**
 
 ```sh
-npx nx check-syntax workspace
+nx check-syntax workspace
 mise validate-links
-npx nx run-many -t typecheck build
-npx nx run-many -t lint build
+nx run-many -t typecheck build
+nx run-many -t lint build
 ```
 
 | Nx targets        | Reports                                                                                           |
@@ -243,8 +243,8 @@ mise deps-upgrade
 **Check that the checkout and the session are ready:**
 
 ```sh
-npx nx repo-check commands
-npx nx session-check commands
+nx repo-check commands
+nx session-check commands
 ```
 
 Each changes nothing, and each problem it reports names its fix, with a nonzero exit code. `repo-check` reports an untrusted HTTPS development certificate, though only on macOS, as off macOS `mise repo-wire` may be unable to fix that, and everything still runs. `session-check` reports a container runtime that isn't running.
@@ -268,7 +268,7 @@ This runs each project's `clean` Nx target, then `nx reset`, which clears the Nx
 **Clear the Nx cache alone:**
 
 ```sh
-npx nx reset
+nx reset
 ```
 
 This also stops the Nx daemon. Use it when a cached result looks stale.
@@ -418,7 +418,7 @@ Each environment has a folder in [envs/](envs), and these commands load what the
 
 The unencrypted files use only a small part of YAML, `key: value` lines and comments, since the scripts that read them run before packages are installed. Anything else fails, naming its line. `live-config.yaml` holds what every OpenTofu configuration shares, such as the account ID and the region. What only one needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](infra/network/dev.tfvars).
 
-To check that you can reach the target environment, run `npx nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. It doesn't look at your shell's `AWS_PROFILE`, since the repository's own commands find the profile themselves. The `plan`, `apply`, and `destroy` targets, `mise env-up`, and `mise env-down` run it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `mise session-up` and `mise session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
+To check that you can reach the target environment, run `nx ops-check commands`. It reports a folder that doesn't exist, no selection, a missing AWS CLI or SOPS, a missing or invalid file, and an expired sign-in, naming the fix for each. It doesn't look at your shell's `AWS_PROFILE`, since the repository's own commands find the profile themselves. The `plan`, `apply`, and `destroy` targets, `mise env-up`, and `mise env-down` run it first. Having a `workstation-config.yaml` is also what marks you as someone who deploys: without one, `mise session-up` and `mise session-down` leave AWS alone. In CI, it needs `DEPLOY_ENV`, the `live-config.yaml`, and the AWS CLI, and checks that the session is that environment's deploy role.
 
 To change the shared infrastructure, see [Applying a configuration](docs/engineering/how-tos/infrastructure.md#applying-a-configuration). To run any other OpenTofu command on a configuration, with those same settings and secrets, use `mise tofu`, such as `mise tofu infra/dns output name_servers`.
 
@@ -449,7 +449,7 @@ sops edit envs/dev/workstation-secrets.enc.yaml
 
 The docs for each command that needs a secret name its variable, and say where its value comes from. Keep a copy of any secret you can't regenerate, such as a passphrase, in your password manager, since your `workstation-` files live only on your workstation.
 
-If you still have a `secrets/` folder, from before these folders existed, nothing reads it any more, so delete it once `npx nx plan infra-dns` works. Git goes on ignoring it until then.
+If you still have a `secrets/` folder, from before these folders existed, nothing reads it any more, so delete it once `nx plan infra-dns` works. Git goes on ignoring it until then.
 
 ## Continuous integration
 
@@ -457,7 +457,7 @@ The [CI workflow](.github/workflows/ci.yml) is turned off for now, so nothing ru
 
 The checkout includes every commit, since the secret scan covers the whole history.
 
-When a browser test fails, such as with "The iframe … did not become ready", the failed task's output includes the browser's console, on lines with `INFO:CONSOLE`, each request that failed, on lines starting with `[PW Error]`, and when Vite pre-bundled dependencies, which reloads the page if it's partway through a run, on lines with `vite:deps`. CI and `CI=true mise verify` turn these on, by setting `DEBUG=pw:browser,vite:deps` and `VITEST_PW_DEBUG=1`. To see them locally, set the same variables for one target, such as `DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 npx nx story-test ui`. If a failed request says `net::ERR_NETWORK_CHANGED`, Chromium saw the machine's network change and dropped its open requests. When a group fails in CI, its "Show network changes" step lists each change to the runner's network interfaces, addresses, and routes, with the time it happened, to compare with the time of the failed request.
+When a browser test fails, such as with "The iframe … did not become ready", the failed task's output includes the browser's console, on lines with `INFO:CONSOLE`, each request that failed, on lines starting with `[PW Error]`, and when Vite pre-bundled dependencies, which reloads the page if it's partway through a run, on lines with `vite:deps`. CI and `CI=true mise verify` turn these on, by setting `DEBUG=pw:browser,vite:deps` and `VITEST_PW_DEBUG=1`. To see them locally, set the same variables for one target, such as `DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx story-test ui`. If a failed request says `net::ERR_NETWORK_CHANGED`, Chromium saw the machine's network change and dropped its open requests. When a group fails in CI, its "Show network changes" step lists each change to the runner's network interfaces, addresses, and routes, with the time it happened, to compare with the time of the failed request.
 
 The [deploy workflow](.github/workflows/deploy.yml), which deploys to AWS, is turned off until `prod` runs there (see [Instances](#instances)). When it's on, it runs when CI passes for a commit on `main`, so it needs CI on too. It builds, tests, scans, and pushes each deployable's image, runs the DB migrator as a one-off task, rolls out the other deployables to `dev`, and smoke-tests the public website. Rollouts run one at a time, in the order the commits landed. If the DB migrator fails, the workflow stops there, so no service changes, and the previous versions keep serving. If a rollout's tasks keep failing, ECS rolls the service back to the previous version, which keeps serving, and the workflow fails. To roll out `main` again, such as after `mise env-up dev`, run the workflow by hand: `gh workflow run deploy.yml --ref main`. Rolling out a commit that's already running changes nothing.
 

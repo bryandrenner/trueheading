@@ -288,7 +288,7 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
         if (exists.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"Podman has no image {image}. Build it with `npx nx package db-migrator`, and check that Podman is running."
+                $"Podman has no image {image}. Build it with `nx package db-migrator`, and check that Podman is running."
             );
         }
 

@@ -254,7 +254,7 @@ What each setting is for:
 
 ```sh
 mise session-up
-npx nx apply infra-bootstrap --no-tui
+nx apply infra-bootstrap --no-tui
 ```
 
 Review the plan, then answer `yes`. It creates the deploy role, and keeps its state in the bucket, as `bootstrap.tfstate`.
@@ -279,8 +279,8 @@ After a change to [infra/bootstrap/](../../../infra/bootstrap) lands on `main`, 
 
 ```sh
 mise session-up
-npx nx plan infra-bootstrap
-npx nx apply infra-bootstrap --no-tui
+nx plan infra-bootstrap
+nx apply infra-bootstrap --no-tui
 ```
 
 ## Troubleshooting

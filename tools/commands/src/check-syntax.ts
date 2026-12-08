@@ -7,7 +7,7 @@
  *
  * Usage, from the repository's root, through Nx:
  *
- *     npx nx check-syntax workspace
+ *     nx check-syntax workspace
  */
 
 import { execFileSync, spawnSync } from 'node:child_process'

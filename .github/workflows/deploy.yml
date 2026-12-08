@@ -63,7 +63,7 @@ jobs:
       # as a one-off task, and fails if the task does, which ends this job. So a
       # failed migration leaves the previous versions serving.
       - name: Migrate the database
-        run: npx nx migrate-database db-migrator --environment=dev
+        run: nx migrate-database db-migrator --environment=dev
 
       # Each builds, tests, scans, and pushes the image, then rolls it out,
       # and waits until the service is stable.
@@ -72,12 +72,12 @@ jobs:
       # VPC. Its rollout completes only once its tasks pass the internal load
       # balancer's health check, on `/health`.
       - name: Roll out the API
-        run: npx nx roll-out api --environment=dev
+        run: nx roll-out api --environment=dev
 
       - name: Roll out the public website
-        run: npx nx roll-out public-website --environment=dev
+        run: nx roll-out public-website --environment=dev
 
       - name: Smoke-test the public website
-        run: npx nx smoke-test public-website
+        run: nx smoke-test public-website
         env:
           DEPLOYED_URL: https://b2cstarter.drenner.tech

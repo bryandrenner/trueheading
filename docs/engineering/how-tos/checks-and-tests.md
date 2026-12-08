@@ -5,7 +5,7 @@ How to run each check and test suite on its own, and how to handle what a scanne
 ## Type-check
 
 ```sh
-npx nx typecheck workspace
+nx typecheck workspace
 ```
 
 This is performed as a part of `mise verify` and `CI=true mise verify`.
@@ -13,7 +13,7 @@ This is performed as a part of `mise verify` and `CI=true mise verify`.
 ## Lint
 
 ```sh
-npx nx lint workspace
+nx lint workspace
 ```
 
 This is performed as a part of `mise verify`.
@@ -21,38 +21,38 @@ This is performed as a part of `mise verify`.
 Strict:
 
 ```sh
-npx nx lint workspace --configuration ci
+nx lint workspace --configuration ci
 ```
 
 This is performed as a part of `CI=true mise verify`.
 
 ## Run a kind of test
 
-Each kind of test is an Nx target, which you run by naming the project under test, whichever project holds its tests, so `npx nx test api` runs `api-tests`. `npx nx run-many -t <target>` runs every suite of that kind. It exits zero if no project has that target, so check that a mistyped name ran what you meant.
+Each kind of test is an Nx target, which you run by naming the project under test, whichever project holds its tests, so `nx test api` runs `api-tests`. `nx run-many -t <target>` runs every suite of that kind. It exits zero if no project has that target, so check that a mistyped name ran what you meant.
 
-| Command                           | Runs                                               | Checks first                  |
-| --------------------------------- | -------------------------------------------------- | ----------------------------- |
-| `npx nx test <project>`           | Unit and component tests                           | —                             |
-| `npx nx story-test <project>`     | Stories, as tests in a browser, and browser tests  | —                             |
-| `npx nx component-test <project>` | A SPA's component tests, in a browser              | —                             |
-| `npx nx database-test <project>`  | Tests against a real database                      | `session-check`               |
-| `npx nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit          | `session-check`               |
-| `npx nx image-test <project>`     | Image tests                                        | `session-check`               |
-| `npx nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                     | —                             |
-| `npx nx cross-host-test app-host` | Cross-host tests                                   | `repo-check`, `session-check` |
-| `npx nx e2e <project>`            | End-to-end tests, in a browser, through every host | `repo-check`, `session-check` |
+| Command                       | Runs                                               | Checks first                  |
+| ----------------------------- | -------------------------------------------------- | ----------------------------- |
+| `nx test <project>`           | Unit and component tests                           | —                             |
+| `nx story-test <project>`     | Stories, as tests in a browser, and browser tests  | —                             |
+| `nx component-test <project>` | A SPA's component tests, in a browser              | —                             |
+| `nx database-test <project>`  | Tests against a real database                      | `session-check`               |
+| `nx smtp-test <project>`      | Tests against a real SMTP server, Mailpit          | `session-check`               |
+| `nx image-test <project>`     | Image tests                                        | `session-check`               |
+| `nx smoke-test <project>`     | Smoke tests, at `DEPLOYED_URL`                     | —                             |
+| `nx cross-host-test app-host` | Cross-host tests                                   | `repo-check`, `session-check` |
+| `nx e2e <project>`            | End-to-end tests, in a browser, through every host | `repo-check`, `session-check` |
 
 These don't restore dependencies, or start anything. If a check fails, it names the fix, such as `mise session-up`. After pulling or switching branches, run `mise catchup` first. The sections below say more about each kind.
 
 ## Run the unit and component tests
 
 ```sh
-npx nx run-many -t test
-npx nx test public-website
-npx nx test api
-npx nx test database
-npx nx test identity
-npx nx test email
+nx run-many -t test
+nx test public-website
+nx test api
+nx test database
+nx test identity
+nx test email
 ```
 
 These are performed as a part of `mise verify` and `CI=true mise verify`. In VS Code, the **Run and Debug** view has a configuration to debug each project's tests, and, for the public website, another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest extension, or from C# Dev Kit for .NET. C# Dev Kit's **Testing** view also runs or debugs a .NET test file.
@@ -60,13 +60,13 @@ These are performed as a part of `mise verify` and `CI=true mise verify`. In VS 
 With `-c ci`, as in `CI=true mise verify`, a .NET test project also writes its coverage, through [coverlet](https://github.com/coverlet-coverage/coverlet), as a Cobertura report in its `TestResults/` folder. Coverage is reported, not enforced.
 
 ```sh
-npx nx test api -c ci
+nx test api -c ci
 ```
 
 ## Run the tests of the mise tasks' scripts
 
 ```sh
-npx nx test commands
+nx test commands
 ```
 
 These are performed as a part of `mise verify` and `CI=true mise verify`. The tests replace the workstation with a fake, so they install nothing. In VS Code, the **commands: tests** configuration debugs them. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
@@ -74,9 +74,9 @@ These are performed as a part of `mise verify` and `CI=true mise verify`. The te
 ## Run the SPAs' tests
 
 ```sh
-npx nx test web-client-spa
-npx nx component-test web-client-spa
-npx nx component-test identity-spa
+nx test web-client-spa
+nx component-test web-client-spa
+nx component-test identity-spa
 ```
 
 `test` is performed as a part of `mise verify` and `CI=true mise verify`. `component-test` is performed only as a part of `CI=true mise verify`, since it runs in a real browser, which `ui`'s `browsers` target installs. In VS Code, the **web-client-spa: tests**, **web-client-spa: component tests**, and **web-client-spa: tests in current file** configurations debug them, and the matching **identity-spa** ones debug the sign-in UI's. The sign-in UI has no unit tests yet, so it has no `test` target. To run or debug the test at the cursor, use the gutter icons from the Vitest extension.
@@ -86,7 +86,7 @@ In each SPA, a test, such as [react-compiler.test.tsx](../../../apps/web-client-
 ## Run the API's database tests
 
 ```sh
-npx nx database-test api
+nx database-test api
 ```
 
 This is performed as a part of `CI=true mise verify`, but not `mise verify`, since each test starts PostgreSQL in a container, through Testcontainers. It's never cached. If it can't find a Docker endpoint, see [One-time workstation setup](../../../CONTRIBUTING.md#one-time-workstation-setup). In VS Code, the **api: database tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
@@ -94,7 +94,7 @@ This is performed as a part of `CI=true mise verify`, but not `mise verify`, sin
 ## Run the identity host's database tests
 
 ```sh
-npx nx database-test identity
+nx database-test identity
 ```
 
 This is performed as a part of `CI=true mise verify`, but not `mise verify`, as the API's are. Each test class starts PostgreSQL in a container, migrates it, and hosts the identity host against it, with a test client registered. A test signs a browser in as a visitor does, with `IdentityDatabaseFixture.SignInAsync`, which enters the code from the email that the fixture kept, rather than sent. The fixture's `Clock` stands in for the host's, so that a test can advance it past a link's lifetime. In VS Code, the **identity: database tests** configuration debugs it.
@@ -102,15 +102,15 @@ This is performed as a part of `CI=true mise verify`, but not `mise verify`, as 
 ## Run the email library's SMTP tests
 
 ```sh
-npx nx smtp-test email
+nx smtp-test email
 ```
 
-This is performed as a part of `CI=true mise verify`, but not `mise verify`, since each test class starts Mailpit in a container, through Testcontainers. Each sends an email as a host would, through `AddEmail`, then reads it back through [Mailpit's API](https://mailpit.axllent.org/docs/api-v1/), with [MailpitFixture](../../../libs/email-smtp-tests/MailpitFixture.cs). In VS Code, the **email: SMTP tests** configuration debugs it. What a caller gets when the server refuses an email, or doesn't answer, is tested without a container, in `npx nx test email`, against a stand-in server.
+This is performed as a part of `CI=true mise verify`, but not `mise verify`, since each test class starts Mailpit in a container, through Testcontainers. Each sends an email as a host would, through `AddEmail`, then reads it back through [Mailpit's API](https://mailpit.axllent.org/docs/api-v1/), with [MailpitFixture](../../../libs/email-smtp-tests/MailpitFixture.cs). In VS Code, the **email: SMTP tests** configuration debugs it. What a caller gets when the server refuses an email, or doesn't answer, is tested without a container, in `nx test email`, against a stand-in server.
 
 ## Run the cross-host tests
 
 ```sh
-npx nx cross-host-test app-host
+nx cross-host-test app-host
 ```
 
 This is performed as a part of `CI=true mise verify`, but not `mise verify`, since it starts the AppHost, and every host it runs, which takes several seconds. It's never cached, since a host it starts, such as the public website, may have changed without changing the test project's inputs. In VS Code, the **app-host: cross-host tests** configuration debugs it. To run or debug the test at the cursor, use C# Dev Kit's gutter icons.
@@ -122,7 +122,7 @@ Starting the AppHost another way, such as with `mise start`, or the end-to-end t
 ## Run the end-to-end tests
 
 ```sh
-npx nx e2e web-client
+nx e2e web-client
 ```
 
 This is performed as a part of `CI=true mise verify`, but not `mise verify`, since it runs every host, and a browser. Its [Playwright](https://playwright.dev/docs/intro) tests, in [apps/web-client-e2e/](../../../apps/web-client-e2e), follow a visitor's journey through the hosts, as [sign-in.test.ts](../../../apps/web-client-e2e/src/sign-in.test.ts) does, from the homepage, through signing in at the identity host, and joining, to the web client's landing view, reading the email from Mailpit's API. They check each page they visit with axe, through `expectNoAccessibilityViolations`. Each signs in as an email that no other test uses, so that it needn't start from an empty database.
@@ -152,8 +152,8 @@ CSharpier formats `.cs`, `.csproj`, `.props`, `.targets`, and `.slnx` files auto
 ## Scan for secrets and vulnerable dependencies
 
 ```sh
-npx nx scan-secrets workspace
-npx nx scan-dependencies workspace
+nx scan-secrets workspace
+nx scan-dependencies workspace
 ```
 
 These are performed as a part of `CI=true mise verify`, and need Podman running.

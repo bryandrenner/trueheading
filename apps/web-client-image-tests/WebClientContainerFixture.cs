@@ -118,7 +118,7 @@ public sealed class WebClientContainerFixture : IAsyncLifetime
         if (exists.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"Podman has no image {image}. Build it with `npx nx package web-client`, and check that Podman is running."
+                $"Podman has no image {image}. Build it with `nx package web-client`, and check that Podman is running."
             );
         }
 

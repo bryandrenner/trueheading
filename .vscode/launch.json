@@ -36,7 +36,7 @@
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
-      // use C# Dev Kit's gutter icons, after `npx nx package api`.
+      // use C# Dev Kit's gutter icons, after `nx package api`.
       "name": "api: image tests",
       "type": "dotnet",
       "request": "launch",
@@ -44,7 +44,7 @@
       "projectPath": "${workspaceFolder}/apps/api-image-tests/B2cStarter.Api.Image.Tests.csproj"
     },
     {
-      // Starts the AppHost, and every host it runs, as `npx nx cross-host-test
+      // Starts the AppHost, and every host it runs, as `nx cross-host-test
       // app-host` does. To debug a host's own code, attach to its
       // process, too.
       "name": "app-host: cross-host tests",
@@ -71,7 +71,7 @@
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
-      // use C# Dev Kit's gutter icons, after `npx nx package db-migrator`.
+      // use C# Dev Kit's gutter icons, after `nx package db-migrator`.
       "name": "db-migrator: image tests",
       "type": "dotnet",
       "request": "launch",
@@ -127,7 +127,7 @@
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
-      // use C# Dev Kit's gutter icons, after `npx nx package identity`.
+      // use C# Dev Kit's gutter icons, after `nx package identity`.
       "name": "identity: image tests",
       "type": "dotnet",
       "request": "launch",
@@ -154,7 +154,7 @@
       "webRoot": "${workspaceFolder}/apps/identity-spa"
     },
     {
-      // In a headless browser, which `npx nx browsers ui` installs. To debug the
+      // In a headless browser, which `nx browsers ui` installs. To debug the
       // test at the cursor, use the Vitest extension's gutter icons instead.
       "name": "identity-spa: component tests",
       "type": "node",
@@ -224,7 +224,7 @@
       "cwd": "${workspaceFolder}/libs/ui"
     },
     {
-      // Each story, as a test, in a headless browser, which `npx nx browsers ui`
+      // Each story, as a test, in a headless browser, which `nx browsers ui`
       // installs. To debug the test at the cursor, use the Vitest extension's
       // gutter icons instead.
       "name": "ui: story tests",
@@ -259,7 +259,7 @@
       "cwd": "${workspaceFolder}"
     },
     {
-      // Attaches to the dev server that `npx nx debug public-website` started.
+      // Attaches to the dev server that `nx debug public-website` started.
       "name": "public-website: attach",
       "type": "node",
       "request": "attach",
@@ -307,7 +307,7 @@
     {
       // Runs the test file open in the editor. To debug the test at the
       // cursor, use the Vitest extension's gutter icons instead. An image
-      // test needs the image built first, by `npx nx package public-website`.
+      // test needs the image built first, by `nx package public-website`.
       "name": "public-website: tests in current file",
       "type": "node",
       "request": "launch",
@@ -337,7 +337,7 @@
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
-      // use C# Dev Kit's gutter icons, after `npx nx package web-client`.
+      // use C# Dev Kit's gutter icons, after `nx package web-client`.
       "name": "web-client: image tests",
       "type": "dotnet",
       "request": "launch",
@@ -346,7 +346,7 @@
     },
     {
       // Uses the system that `mise start` is running, or else builds and starts the
-      // AppHost, as `npx nx e2e web-client` does. To debug the test at the cursor, use
+      // AppHost, as `nx e2e web-client` does. To debug the test at the cursor, use
       // the Playwright extension's gutter icons instead.
       "name": "web-client-e2e: end-to-end tests",
       "type": "node",
@@ -399,7 +399,7 @@
       "console": "integratedTerminal"
     },
     {
-      // In a headless browser, which `npx nx browsers ui` installs. To debug the
+      // In a headless browser, which `nx browsers ui` installs. To debug the
       // test at the cursor, use the Vitest extension's gutter icons instead.
       "name": "web-client-spa: component tests",
       "type": "node",

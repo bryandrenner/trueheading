@@ -1,7 +1,9 @@
 {
   "version": "2.0.0",
   // VS Code waits for a pre-launch task to exit, and Nx's terminal UI stays open
-  // until you quit it, so these skip the UI.
+  // until you quit it, so these skip the UI. They run Nx through npx, unlike the
+  // docs, since VS Code runs tasks through mise's shims, which don't put
+  // node_modules/.bin on the PATH, as mise.toml's [env] does in a shell.
   "tasks": [
     {
       "label": "api: package",

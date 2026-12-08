@@ -163,7 +163,7 @@ public sealed class IdentityContainerFixture : IAsyncLifetime
         if (exists.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"Podman has no image {image}. Build it with `npx nx package identity`, and check that Podman is running."
+                $"Podman has no image {image}. Build it with `nx package identity`, and check that Podman is running."
             );
         }
 

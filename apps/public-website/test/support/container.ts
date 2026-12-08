@@ -91,7 +91,7 @@ async function assertImageExists(image: string): Promise<void> {
     await podman('image', 'exists', image)
   } catch (error) {
     throw new Error(
-      `Podman has no image ${image}. Build it with \`npx nx package <project>\`, and check that Podman is running.`,
+      `Podman has no image ${image}. Build it with \`nx package <project>\`, and check that Podman is running.`,
       { cause: error },
     )
   }

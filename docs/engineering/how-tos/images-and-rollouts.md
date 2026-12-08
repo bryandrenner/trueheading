@@ -5,25 +5,25 @@ How to build, test, scan, push, and roll out a deployable's image by hand. The d
 ## Build, test, and scan a deployable's image
 
 ```sh
-npx nx package public-website
-npx nx image-test public-website
-npx nx scan-image public-website
+nx package public-website
+nx image-test public-website
+nx scan-image public-website
 
-npx nx package api
-npx nx image-test api
-npx nx scan-image api
+nx package api
+nx image-test api
+nx scan-image api
 
-npx nx package db-migrator
-npx nx image-test db-migrator
-npx nx scan-image db-migrator
+nx package db-migrator
+nx image-test db-migrator
+nx scan-image db-migrator
 
-npx nx package web-client
-npx nx image-test web-client
-npx nx scan-image web-client
+nx package web-client
+nx image-test web-client
+nx scan-image web-client
 
-npx nx package identity
-npx nx image-test identity
-npx nx scan-image identity
+nx package identity
+nx image-test identity
+nx scan-image identity
 ```
 
 These are performed as a part of `CI=true mise verify`, and need Podman running.
@@ -48,14 +48,14 @@ The chiseled image has no ICU, so the DB migrator and the web client's BFF run i
 ## Push and roll out a deployable
 
 ```sh
-npx nx push-image public-website --environment=dev
-npx nx roll-out public-website --environment=dev
-npx nx smoke-test public-website
+nx push-image public-website --environment=dev
+nx roll-out public-website --environment=dev
+nx smoke-test public-website
 
-npx nx push-image api --environment=dev
-npx nx roll-out api --environment=dev
+nx push-image api --environment=dev
+nx roll-out api --environment=dev
 
-npx nx migrate-database db-migrator --environment=dev
+nx migrate-database db-migrator --environment=dev
 ```
 
 The deploy workflow runs these, so you needn't, except to troubleshoot it. The first two need Podman running. They use the AWS profile in the environment's `workstation-config.yaml`, whatever `AWS_PROFILE` your shell has, and fail without one. In CI, they use the deploy role.
@@ -63,6 +63,6 @@ The deploy workflow runs these, so you needn't, except to troubleshoot it. The f
 - `push-image` builds, tests, and scans the image, then pushes it to the deployable's registry, tagged with `HEAD`'s full SHA. It refuses to push uncommitted changes, or an image built for an architecture other than the services' `amd64`, such as on an Apple silicon Mac. If the tag is already pushed, it pushes nothing.
 - `roll-out` pushes the image, then registers a revision of the deployable's task definition with only its image changed, points the deployable's service at it, and waits until the service is stable, which is once its new tasks pass their load balancer's health check. The API's checks `/health`, which covers the database. It fails if the rollout does, showing the service's latest events. If the service already runs that image, it changes nothing.
 - `migrate-database` pushes the DB migrator's image, registers a revision of its task definition with only its image changed, runs it as a one-off task, in the private subnets, and waits until it stops. It fails unless the task exits with zero, naming where its output is. It stops a task that's still running after 15 minutes. Running it again for the same commit runs the task again, which applies nothing.
-- `smoke-test` requests the homepage at `DEPLOYED_URL`, such as `DEPLOYED_URL=https://b2cstarter.drenner.tech npx nx smoke-test public-website`, and checks that it's served. In VS Code, the **public-website: smoke tests** configuration debugs it against `dev`. The API has no smoke test, since nothing outside the VPC can reach it, so its rollout's health check is its only check.
+- `smoke-test` requests the homepage at `DEPLOYED_URL`, such as `DEPLOYED_URL=https://b2cstarter.drenner.tech nx smoke-test public-website`, and checks that it's served. In VS Code, the **public-website: smoke tests** configuration debugs it against `dev`. The API has no smoke test, since nothing outside the VPC can reach it, so its rollout's health check is its only check.
 
 OpenTofu owns each task definition's shape, such as its CPU, memory, ports, and logging, in the deployable's `infra/` folder, such as [apps/public-website/infra](../../../apps/public-website/infra). A change to it reaches the service with the next rollout after that configuration is applied.

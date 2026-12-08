@@ -78,7 +78,7 @@ jobs:
         run: mise deps-restore
 
       - name: Run ${{ matrix.targets }}
-        run: npx nx run-many -t ${{ matrix.targets }} -c ci
+        run: nx run-many -t ${{ matrix.targets }} -c ci
         env:
           # As `CI=true mise verify` does. The browser tests' output, which Nx
           # shows only for a task that fails, then includes the browser's

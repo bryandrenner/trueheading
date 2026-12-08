@@ -580,6 +580,6 @@ describe('the CI workflow', () => {
   })
 
   it('runs each group of targets with the ci configuration', () => {
-    expect(workflow).toContain('npx nx run-many -t ${{ matrix.targets }} -c ci')
+    expect(workflow).toContain('nx run-many -t ${{ matrix.targets }} -c ci')
   })
 })

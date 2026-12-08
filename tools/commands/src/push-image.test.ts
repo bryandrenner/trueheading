@@ -155,7 +155,7 @@ describe('what stops a push', () => {
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain(
-      `Podman has no image ${LOCAL_IMAGE}. Build it with: npx nx package api`,
+      `Podman has no image ${LOCAL_IMAGE}. Build it with: nx package api`,
     )
     expect(pushed(calls)).toEqual([])
   })
