@@ -221,7 +221,7 @@ public sealed class DemoDataSet : IDataSet
         if (other)
         {
             throw new InvalidOperationException(
-                $"{user.Email} already has an identity that isn't the demo user's. Run `mise db-reset` to start over."
+                $"{user.Email} already has an identity that isn't the demo user's. To start over, stop `mise start`, run `mise drop-db`, then run `mise start` again."
             );
         }
 

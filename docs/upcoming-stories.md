@@ -59,7 +59,7 @@ Notes:
 - `pending_email_changes`, in a new migration, follows [PendingSignIn](../libs/identity-store/PendingSignIn.cs) and its configuration in `IdentityStoreDbContext`, with the identity's ID. Its endpoints follow [EmailSignInEndpoints](../apps/identity/SignIn/EmailSignInEndpoints.cs): JSON only, a cookie that binds the browser, a per-IP rate limiter policy, and secrets from `SignInSecrets`. Its email is a Razor template with a `.resx`, as `SignInEmail` is.
 - Changing the email and the username, and their normalized forms, through `UserManager`, renews the identity's security stamp, so refresh the identity host's own sign-in, or it ends at the next validation.
 - The [debt](engineering/debt.md#a-sign-in-request-holds-a-transaction-while-it-sends-the-email) of a sign-in request that holds a transaction while it sends its email applies to a change too, if it's built the same way. Extend that entry.
-- Reseeding puts a demo identity's email back, and refuses to run if another identity has the demo address by then, which `mise db-reset` fixes.
+- Reseeding puts a demo identity's email back, and refuses to run if another identity has the demo address by then, which `mise drop-db`, then `mise start`, fixes.
 - The end-to-end support's [mailpit.ts](../apps/web-client-e2e/src/support/mailpit.ts) reads only sign-in emails, so it reads a change email too.
 
 #### Story 51: Change the email with a link
@@ -128,7 +128,7 @@ Acceptance:
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
 - They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes-2): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
 - `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
-- After a demo, `mise db-reset` returns the local system to its demo data.
+- After a demo, `mise drop-db`, then `mise start`, returns the local system to its demo data.
 
 Notes:
 

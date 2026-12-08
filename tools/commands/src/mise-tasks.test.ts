@@ -89,9 +89,12 @@ const REPOSITORY_COMMANDS: readonly string[] = [
   'aws',
   'provision-deploy-env',
   'destroy-deploy-env',
-  'db-seed',
-  'db-reset',
 ]
+
+// The standard's commands that it discourages running yourself, but that you
+// run yourself here. `seed-db`'s is `prep-db`, which this repository doesn't
+// have, since `mise start` creates, migrates, and seeds the databases.
+const VISIBLE_THOUGH_DISCOURAGED: readonly string[] = ['seed-db']
 
 const tasks = taskNames()
 const commands = miseCommands()
@@ -129,9 +132,11 @@ describe('each task', () => {
   it.each(Object.keys(miseTasks))(
     '%s is hidden only if the standard discourages running it',
     (name) => {
-      const discouraged = STANDARD_COMMANDS[name] === 'discouraged'
+      const hidden =
+        STANDARD_COMMANDS[name] === 'discouraged' &&
+        !VISIBLE_THOUGH_DISCOURAGED.includes(name)
 
-      expect(miseTasks[name]?.hide ?? false).toBe(discouraged)
+      expect(miseTasks[name]?.hide ?? false).toBe(hidden)
     },
   )
 })

@@ -189,7 +189,7 @@ Why last: the demo and the recipe cover what each epic before them changes, so e
 
 Contributing developers, human or agent:
 
-- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise db-reset`.
+- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise drop-db`, then `mise start`.
 - Sign in as a demo user who already has business items, including drafts and trashed items, and subitems.
 - Follow a recipe to add a business entity, or a child of one, including its demo data and its tests at each level.
 
@@ -419,7 +419,7 @@ A person signs up at the locally running web client with an emailed link or code
 - The BFF keeps the session in an HttpOnly cookie, which lasts until 14 days pass without use, and calls the API with the user's short-lived access token, refreshing it as it expires.
 - On first sign-in, the join step records a display name, an attestation of the minimum age, and acceptance of the current terms and privacy policy, and the API creates the user, their personal team, and their owner membership in one transaction.
 - Each product operation names a resource-shaped scope, which the one policy check decides, and each team-owned table has a named query filter and a row-level security policy.
-- The DB seeder seeds three demo users. `mise db-seed` reapplies the demo data, and `mise db-reset` rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
+- The DB seeder seeds three demo users. `mise seed-db` reapplies the demo data, and `mise drop-db`, then `mise start`, rebuilds the local database. A Playwright journey covers signing up, joining, and signing in.
 
 The [codebase tour](../CONTRIBUTING.md#codebase-tour) and the [technical spec](engineering/technical-spec.md) describe what it built.
 

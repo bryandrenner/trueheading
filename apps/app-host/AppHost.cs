@@ -72,7 +72,7 @@ var migrator = builder
 // Seeds the demo users, and whatever else the `demo` data set holds, once the databases
 // are migrated, and before the hosts that use them start, so that a demo user can sign in
 // at once. It's the master user, as the DB migrator is, so that row-level security lets it
-// seed every team. It runs once per start, and `mise db-seed` runs it again. See "Sign in
+// seed every team. It runs once per start, and `mise seed-db` runs it again. See "Sign in
 // as a demo user", in CONTRIBUTING.md.
 var seeder = builder
     .AddProject<Projects.B2cStarter_DbSeeder>("db-seeder")

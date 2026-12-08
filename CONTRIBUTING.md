@@ -175,18 +175,19 @@ Open the web client from the Aspire dashboard, and continue with a demo user's e
 **Reapply the demo data:**
 
 ```sh
-mise db-seed
+mise seed-db
 ```
 
-While `mise start` runs, this runs the DB seeder again, through the Aspire CLI, and waits until it's done, such as after you've changed a demo user's records, or [a data set](apps/db-seeder/DataSets/IDataSet.cs). Each seeded record has a fixed key, and is upserted, so it puts back what's changed, and adds what's missing, but writes nothing that's already up to date, and leaves every other record alone. It fails if another identity has a demo user's email, such as one created by signing in with it before it was seeded, and names `mise db-reset` as the fix.
+While `mise start` runs, this runs the DB seeder again, through the Aspire CLI, and waits until it's done, such as after you've changed a demo user's records, or [a data set](apps/db-seeder/DataSets/IDataSet.cs). Each seeded record has a fixed key, and is upserted, so it puts back what's changed, and adds what's missing, but writes nothing that's already up to date, and leaves every other record alone. It fails if another identity has a demo user's email, such as one created by signing in with it before it was seeded, and names `mise drop-db` as the fix.
 
 **Rebuild the local databases:**
 
 ```sh
-mise db-reset
+mise drop-db
+mise start
 ```
 
-This deletes the volume that holds the local databases, then starts everything, as `mise start` does, which creates, migrates, and seeds them, so you lose everything but the demo data. Stop `mise start` first, with Ctrl+C, or it refuses, since the databases are in use. It accepts `--no-tui`, as `mise start` does. Run it too if the DB migrator fails with `password authentication failed`, which means that the AppHost's generated password, in its [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), no longer matches the one that the volume was created with. The cross-host tests don't touch this volume: each run gets an empty database of its own.
+`mise drop-db` deletes the volume that holds the local databases, then `mise start` creates, migrates, and seeds them again, so you lose everything but the demo data. Stop `mise start` first, with Ctrl+C, or `mise drop-db` refuses, since the databases are in use. Rebuild them too if the DB migrator fails with `password authentication failed`, which means that the AppHost's generated password, in its [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), no longer matches the one that the volume was created with. The cross-host tests don't touch this volume: each run gets an empty database of its own.
 
 **Run quick checks:**
 

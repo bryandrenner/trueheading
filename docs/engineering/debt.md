@@ -98,7 +98,7 @@ ASP.NET Core throws for a request that it can't bind, such as `?limit=many`, or 
 
 ## Reapplying the demo data sets an edited item back to its first version
 
-The DB seeder's `UpsertAsync` sets every value of a demo BusinessItem, including its `version`, so a demo item that someone edited goes back to version 1 as `mise start`, or `mise db-seed`, reapplies the data. A client that still holds the item's first version, such as a form left open, can then save over it without a conflict.
+The DB seeder's `UpsertAsync` sets every value of a demo BusinessItem, including its `version`, so a demo item that someone edited goes back to version 1 as `mise start`, or `mise seed-db`, reapplies the data. A client that still holds the item's first version, such as a form left open, can then save over it without a conflict.
 
 - **Effect:** only locally, on demo items, where reapplying the data discards edits anyway.
 - **Fix, if it confuses a demo:** increment the stored version, rather than setting it, when the seeder changes an item.

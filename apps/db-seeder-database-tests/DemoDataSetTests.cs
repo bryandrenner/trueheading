@@ -194,7 +194,7 @@ public sealed class DemoDataSetTests : IAsyncLifetime
         );
 
         Assert.Contains(demoUser.Email, failure.Message, StringComparison.Ordinal);
-        Assert.Contains("mise db-reset", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("mise drop-db", failure.Message, StringComparison.Ordinal);
         await using var product = _database.NewProductContext();
         Assert.False(await product.Users.AnyAsync(CancellationToken));
     }

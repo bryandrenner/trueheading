@@ -287,6 +287,21 @@ node tools/commands/src/aws-session.ts sign-out || true
   || podman machine stop
 '''
 
+# --- Database ---
+
+# Starting the AppHost, with `mise start`, creates the databases, migrates them,
+# and seeds them, so there's no prep-db, create-db, or migrate-db. That's also
+# why `seed-db` is visible, though the standard discourages running it.
+[tasks.seed-db]
+description = "Runs the DB seeder again, while `mise start` runs, which reapplies the demo data, such as the demo users."
+depends = ["check-deps --quiet"]
+run = "node tools/commands/src/local-database.ts seed"
+
+[tasks.drop-db]
+description = "Deletes the local databases, once `mise start` has stopped. The next `mise start` creates, migrates, and seeds them."
+depends = ["check-deps --quiet"]
+run = "node tools/commands/src/local-database.ts drop"
+
 # --- Dev loop ---
 
 # Names the AppHost, rather than running every project's `start`, since it starts
@@ -296,22 +311,6 @@ description = "Starts every app and service, through the AppHost, reloading them
 usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
 depends = ["check-deps --quiet"]
 run = 'nx start app-host ${usage_no_tui:+--no-tui}'
-
-[tasks.db-seed]
-description = "Runs the DB seeder again, while `mise start` runs, which reapplies the demo data, such as the demo users."
-depends = ["check-deps --quiet"]
-run = "node tools/commands/src/local-database.ts seed"
-
-# Starting the AppHost creates the databases, migrates them, and seeds them, so a
-# reset is a start without the old volume.
-[tasks.db-reset]
-description = "Deletes the local databases, once `mise start` has stopped, then starts everything, which creates, migrates, and seeds them. --no-tui skips Nx's terminal UI."
-usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
-depends = ["check-deps --quiet"]
-run = [
-  "node tools/commands/src/local-database.ts reset",
-  'nx start app-host ${usage_no_tui:+--no-tui}',
-]
 
 # The same files that `nx check-syntax workspace` parses, through the
 # formatters that the commit hook runs on what a commit changes. OpenTofu's are

@@ -1,15 +1,15 @@
 /**
- * Seeds or resets the local databases, which the AppHost runs under `mise start`.
+ * Seeds or drops the local databases, which the AppHost runs under `mise start`.
  *
  * `seed` runs the DB seeder again, in the AppHost that `mise start` runs, through the
- * Aspire CLI, and waits until it exits. `reset` deletes PostgreSQL's volume, once
+ * Aspire CLI, and waits until it exits. `drop` deletes PostgreSQL's volume, once
  * `mise start` has stopped, so that the next start creates, migrates, and seeds the
  * databases from scratch.
  *
  * Usage, from anywhere in the repository:
  *
- *     mise db-seed
- *     mise db-reset
+ *     mise seed-db
+ *     mise drop-db
  */
 
 import { spawnSync } from 'node:child_process'
@@ -17,10 +17,10 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
-const USAGE = `Usage: local-database <seed|reset>
+const USAGE = `Usage: local-database <seed|drop>
 
-seed   Runs the DB seeder again, in the AppHost that \`mise start\` runs.
-reset  Deletes the local databases' volume, once \`mise start\` has stopped.`
+seed  Runs the DB seeder again, in the AppHost that \`mise start\` runs.
+drop  Deletes the local databases' volume, once \`mise start\` has stopped.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -31,6 +31,9 @@ export const SEEDER = 'db-seeder'
 
 /** The volume that holds PostgreSQL's data, which the AppHost names. */
 export const VOLUME = 'b2c-starter-postgres-data'
+
+// What to do after dropping the databases. Starting the AppHost creates them.
+const RECREATE = 'To create, migrate, and seed them again, run: mise start'
 
 // Long enough for the DB seeder to build and run, which takes seconds.
 const SEED_TIMEOUT_MS = 120_000
@@ -51,7 +54,7 @@ export interface LocalDatabaseHost {
   now(): number
 }
 
-/** Seeds or resets the local databases, and returns the process's exit code. */
+/** Seeds or drops the local databases, and returns the process's exit code. */
 export function main(
   args: readonly string[],
   host: LocalDatabaseHost = hostOfThisProcess(),
@@ -60,8 +63,8 @@ export function main(
   switch (args[0]) {
     case 'seed':
       return seed(host, terminal)
-    case 'reset':
-      return reset(host, terminal)
+    case 'drop':
+      return drop(host, terminal)
     case '--help':
       terminal.out(USAGE)
       return 0
@@ -159,7 +162,7 @@ function describeSeeder(host: LocalDatabaseHost): SeederState | undefined {
   }
 }
 
-function reset(host: LocalDatabaseHost, terminal: Terminal): number {
+function drop(host: LocalDatabaseHost, terminal: Terminal): number {
   const using = host.podman([
     'ps',
     '--all',
@@ -181,7 +184,7 @@ function reset(host: LocalDatabaseHost, terminal: Terminal): number {
   }
 
   if (host.podman(['volume', 'inspect', VOLUME]).status !== 0) {
-    terminal.out('==> The local databases are already gone')
+    terminal.out(`==> The local databases are already gone. ${RECREATE}`)
     return 0
   }
   const removed = host.podman(['volume', 'rm', VOLUME])
@@ -189,7 +192,7 @@ function reset(host: LocalDatabaseHost, terminal: Terminal): number {
     terminal.err(`The local databases couldn’t be deleted:\n${removed.stderr}`)
     return 1
   }
-  terminal.out('==> Deleted the local databases')
+  terminal.out(`==> Deleted the local databases. ${RECREATE}`)
   return 0
 }
 

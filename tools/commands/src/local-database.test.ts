@@ -171,20 +171,21 @@ describe('seed', () => {
   })
 })
 
-describe('reset', () => {
-  it('deletes the volume', () => {
+describe('drop', () => {
+  it('deletes the volume, and says how to create the databases again', () => {
     const fake = fakeHost([])
 
-    const result = run(['reset'], fake.host)
+    const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(0)
     expect(fake.podmanCalls).toContainEqual(['volume', 'rm', VOLUME])
+    expect(result.stdout).toContain('run: mise start')
   })
 
   it('refuses, deleting nothing, while a container uses the volume', () => {
     const fake = fakeHost([], { 'ps --all': { ...OK, stdout: 'abc123\n' } })
 
-    const result = run(['reset'], fake.host)
+    const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('Stop `mise start`')
@@ -194,17 +195,18 @@ describe('reset', () => {
   it('succeeds, deleting nothing, without the volume', () => {
     const fake = fakeHost([], { 'volume inspect': FAILED })
 
-    const result = run(['reset'], fake.host)
+    const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('already gone')
+    expect(result.stdout).toContain('run: mise start')
     expect(fake.podmanCalls).not.toContainEqual(['volume', 'rm', VOLUME])
   })
 
   it('names the fix if Podman can’t list the containers', () => {
     const fake = fakeHost([], { 'ps --all': FAILED })
 
-    const result = run(['reset'], fake.host)
+    const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('mise prep-session')
@@ -213,7 +215,7 @@ describe('reset', () => {
 
 describe('main', () => {
   it('refuses an unknown command', () => {
-    const result = run(['drop'], fakeHost([]).host)
+    const result = run(['reset'], fakeHost([]).host)
 
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain('Usage:')
