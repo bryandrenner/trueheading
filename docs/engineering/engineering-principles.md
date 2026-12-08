@@ -1,8 +1,8 @@
 # Engineering principles and practices
 
-The principles and practices that guide implementation in this repository
+The principles and practices that guide implementation in this repository.
 
-- [The principes and practices](#the-principes-and-practices)
+- [The principles and practices](#the-principles-and-practices)
   - [Value and focus](#value-and-focus)
     - [Leverage](#leverage)
     - [Lean](#lean)
@@ -60,24 +60,24 @@ The principles and practices that guide implementation in this repository
   - [Contract-shaped (expensive because consumers depend on whatever is observable)](#contract-shaped-expensive-because-consumers-depend-on-whatever-is-observable)
   - [Promise-shaped (expensive because they are commitments)](#promise-shaped-expensive-because-they-are-commitments)
 
-## The principes and practices
+## The principles and practices
 
 > [!IMPORTANT]
-> The guiding principle: Outcomes over dogma. Each entry below is a default, but deviation is allowed when the context warrants it.
+> The guiding principle is outcomes over dogma. Each entry below is a default; deviate when the context warrants it.
 
 ### Value and focus
 
 #### Leverage
 
-Spend effort where it produces the most value per unit of effort. Edmond Lau's _The Effective Engineer_ defines leverage as impact produced divided by time invested, and the job as finding and working on the highest-leverage activities: optimizing for learning, investing in iteration speed, validating ideas early, measuring what matters, and automating repeated work. Prefer work that speeds up every later change (tooling, generators, fast tests, clear conventions) over work that speeds up one.
+Spend effort where it produces the most value per unit of effort. Edmond Lau's _The Effective Engineer_ calls this leverage, and names the highest-leverage activities: optimizing for learning, investing in iteration speed, validating ideas early, measuring what matters, and automating repeated work. Prefer work that speeds up every later change (tooling, generators, fast tests, clear conventions) over work that speeds up one.
 
 - **Limits:**
   - Leverage estimates undervalue low-visibility, high-consequence work: security, data integrity, accessibility, backups. Count risk avoided as impact.
-  - Tooling is leverage only when it gets used. Investing in the toolchain instead of shipping is a cost, not leverage.
+  - Tooling is leverage only when it's used. Investing in the toolchain instead of shipping is a cost, not leverage.
 
 #### Lean
 
-Work in small increments through tight build-measure-learn loops. Ship the smallest thing that tests an idea, measure what happens, and let the result shape the next step. Gall's Law applies: complex systems that work evolve from simple systems that worked. Feature work lands as small, working, end-to-end slices rather than finished layers.
+Work in small increments through tight build-measure-learn loops: ship the smallest thing that tests an idea, measure what happens, and let the result shape the next step. Gall's Law applies: complex systems that work evolve from simple systems that worked. Feature work lands as small, working, end-to-end slices rather than finished layers.
 
 - **Choose otherwise when:**
   - **Up-front design** for [one-way doors](#one-way-doors). Mistakes there are expensive to undo, so decide them deliberately and early.
@@ -101,37 +101,36 @@ Two related practices. **User-centered design** (ISO 9241-210) starts from users
 
 #### Consider every consumer
 
-Every artifact has several consumers. Design for all of them, not only the first one that comes to mind:
+Every artifact has several consumers. Design for all of them, not only the first that comes to mind:
 
-- **End users** in the workspace, including people using assistive technology.
-- **Organization owners and admins**, who manage members, roles, security, and data.
+- **End users** in the web client, including people using assistive technology.
+- **Team owners**, who manage members, roles, security, and data.
 - **Technical consumers:** API integrators and the code they write, which depends on stable contracts, clear docs, and consistent errors.
 - **Support staff:** customer support using the staff console.
 - **Content editors**, who change copy and docs without engineering help.
 - **Operators**, who deploy, configure, monitor, back up, and troubleshoot the system.
-- **Developers:** Future technical contributors, humans and LLM AI agents serving as engineers and QA, developing features and fixes, who need readable code, recorded reasoning, and tests that explain intent.
-
+- **Developers:** future contributors, humans and LLM agents alike, working as engineers and QA, who need readable code, recorded reasoning, and tests that explain intent.
 - **Limits:** consumers' needs conflict, for example an integrator's wish for flexibility against an operator's wish for predictability. Name the conflict and record the trade-off in the spec rather than letting it fall out of implementation.
 
 #### Reversibility: one-way and two-way doors
 
-Match decision effort to how hard the decision is to undo. Two-way doors (reversible, cheap to change) get decided quickly by whoever is closest to the work. [One-way doors](#one-way-doors) (expensive to reverse) get research and deliberate, documented decisions. Most library choices behind an interface or a standard, internal code organization, and UI layout are two-way doors. A one-way door is an call for consideration, not an instruction to walk through it now.
+Match decision effort to how hard the decision is to undo. Two-way doors (cheap to reverse) get decided quickly by whoever is closest to the work. [One-way doors](#one-way-doors) (expensive to reverse) get research and deliberate, documented decisions. Most library choices behind an interface or a standard, internal code organization, and UI layout are two-way doors. A one-way door is a call for consideration, not an instruction to walk through it now.
 
-- **Limits:** A two-way door becomes one-way once others depend on it. Hyrum's Law applies to anything observable through a public interface. Not all one-way doors must be implemented
+- **Limits:** a two-way door becomes one-way once others depend on it. Hyrum's Law applies to anything observable through a public interface.
 
 #### YAGNI
 
-You aren't gonna need it. Add implementation when a real, repeated need appears. Speculative features cost building, testing, maintaining, and the complexity they add to everything around them.
+You aren't gonna need it. Add implementation when a real, repeated need appears. Speculative features cost building, testing, and maintaining, plus the complexity they add to everything around them.
 
-- **Choose otherwise when:** the need is near-certain and adding it later is expensive or breaking. See [One-Way Doors](#one-way-doors) for capabilities that are typically expensive to add later. Building a cheap seam that keeps an option open (an interface the implementation owns, a standard protocol) is not a YAGNI violation; building the feature behind it would be.
+- **Choose otherwise when:** the need is near-certain and adding it later is expensive or breaking (see [One-Way Doors](#one-way-doors)). A cheap seam that keeps an option open (an interface the implementation owns, a standard protocol) isn't a YAGNI violation; building the feature behind it would be.
 
 ### Simplicity and predictability
 
 #### Vanilla first
 
-Keep it simple. Prefer the boring, widely documented way of doing things. Every unusual choice costs debugging time with fewer tutorials to lean on. Skills practiced with this implementation should transfer to other work. Master the industry standard before reinventing it.
+Keep it simple. Prefer the boring, widely documented way of doing things. Every unusual choice costs debugging time, with fewer tutorials to lean on. Skills practiced here should transfer to other work. Master the industry standard before reinventing it.
 
-Build with the most contemporary, but not bleeding-edge, technologies and practices, including the most popular, de facto standard runtimes and frameworks. Framework defaults are kept unless there's a reason to change them. Invest innovation where it buys something the product needs.
+Build with the most contemporary, but not bleeding-edge, technologies and practices, including the most popular, de facto standard runtimes and frameworks. Keep framework defaults unless there's a reason to change them. Spend innovation where it buys something the product needs.
 
 - **Choose otherwise when:**
   - The vanilla option fails a hard requirement.
@@ -140,17 +139,17 @@ Build with the most contemporary, but not bleeding-edge, technologies and practi
 
 #### Principle of Least Astonishment
 
-A component should behave the way its consumers expect. Names say what things do; similar things work the same way; defaults are safe; side effects are visible; conventions of the platform are followed. Explicit beats implicit when the implicit version would surprise someone.
+A component should behave the way its consumers expect. Names say what things do; similar things work the same way; defaults are safe; side effects are visible; platform conventions are followed. Explicit beats implicit when the implicit version would surprise someone.
 
 - **Choose otherwise when:** the conventional behavior is unsafe or wrong for the domain. Break the convention loudly: make the difference visible in names, types, and docs, so nobody relies on the expected behavior by accident.
 
 #### Consistent errors for operational failures
 
-Throw an error to indicate that an operation has failed unexpectedly and should be handled by an upstream component. Do not throw errors to communicate expected domain or operational responses between layers, such as results that happen to be negative (not-found, invalid user input, conflict).
+Throw an error when an operation fails unexpectedly and an upstream component should handle it. Don't throw errors to communicate expected domain or operational outcomes between layers, such as negative results (not found, invalid user input, conflict).
 
-Errors have the same shape every time: A stable, machine-readable code; a human-readable message; the context the consumer needs to act.
+Errors have the same shape every time: a stable, machine-readable code; a human-readable message; and the context the consumer needs to act.
 
-Errors should be handled consistently and **never just swallowed**.
+Handle errors consistently, and **never just swallow them**.
 
 #### Make the right thing the easy thing
 
@@ -163,13 +162,13 @@ Enforce by tools, not manual discipline. If a rule matters, make the tooling app
 
 #### Fast feedback
 
-Shorten every feedback loop: the inner loop (edit, run, see) in seconds; the outer loop (commit to verified build) in minutes. Fast loops make mistakes cheap and keep flow intact. Examples: Hot reload, watch-mode unit tests, task orchestration with caching, quick typechecking and static analysis separate from building, fast-running test suites that can run separately from slower ones.
+Shorten every feedback loop: the inner loop (edit, run, see) to seconds; the outer loop (commit to verified build) to minutes. Fast loops make mistakes cheap and keep flow intact. Examples: hot reload, watch-mode unit tests, task orchestration with caching, typechecking and static analysis that run apart from the build, and fast test suites that run apart from slower ones.
 
 - **Choose otherwise when:** a check needs fidelity more than speed (full end-to-end suites, cross-host tests). Run those less often (before merge, or on a schedule) and keep them few.
 
 #### Agent-ready by default
 
-Treat LLM agents as first-class contributors. They follow tooling and written conventions far more reliably than unwritten norms, which makes this principle a sharper case of the two before it. Everything a contributor needs lives in the repository as text, or otherwise can be accessed by the agent, with agent instruction files pointing to it rather than duplicating it. One obvious command per task. Machine-readable feedback: typed errors, deterministic test output, and CLI-exposed logs and telemetry.
+Treat LLM agents as first-class contributors. They follow tooling and written conventions far more reliably than unwritten norms, so this principle is a sharper case of the two before it. Everything a contributor needs is in the repository as text, or otherwise reachable by an agent, and agent instruction files point to it rather than duplicate it. One obvious command per task. Machine-readable feedback: typed errors, deterministic test output, and logs and telemetry exposed through a CLI.
 
 - **Limits:** don't write separate agent-only docs that drift from the human ones. One source, with pointers.
 
@@ -185,7 +184,7 @@ Each part of the system deals with one concern, and code doesn't mix levels of a
 
 #### Single Responsibility Principle
 
-A module has one reason to change: it answers to one actor or one concern. Gather together things that change for the same reasons, separate things that change for different reasons.
+A module has one reason to change: it answers to one actor or one concern. Gather together things that change for the same reasons, and separate things that change for different reasons.
 
 - **Choose otherwise when:** splitting would scatter one concept across many tiny units that always change together. That's lower cohesion, not better design. Split when reasons to change actually diverge.
 
@@ -217,7 +216,7 @@ High-level policy shouldn't depend on low-level details; both depend on abstract
 
 #### Composition over inheritance
 
-Build behavior by combining small parts rather than extending class hierarchies. Composition keeps parts independently testable and replaceable; deep inheritance couples every subclass to its ancestors' internals. Hooks, middleware pipelines, decorators registerered through DI, sealed classes by default.
+Build behavior by combining small parts rather than extending class hierarchies. Composition keeps parts independently testable and replaceable; deep inheritance couples every subclass to its ancestors' internals. In practice: hooks, middleware pipelines, decorators registered through DI, and sealed classes by default.
 
 - **Choose otherwise when:** a framework expects inheritance, or for a genuine, stable is-a relationship. Keep such hierarchies shallow, one level where possible.
 
@@ -232,29 +231,22 @@ Don't repeat yourself, applied to **knowledge**: every piece of knowledge has on
 
 #### AHA: avoid hasty abstractions
 
-Prefer duplication over the wrong abstraction. "Duplication is far cheaper than the wrong abstraction". Optimize for change: an abstraction made too early encodes a guess, then accumulates parameters and flags as reality diverges from it. When a shared helper grows conditionals for its callers, inline it back into them and re-extract once the real pattern is clear.
+Prefer duplication over the wrong abstraction. Optimize for change: an abstraction made too early encodes a guess, then accumulates parameters and flags as reality diverges from it. When a shared helper grows conditionals for its callers, inline it back into them and re-extract once the real pattern is clear.
 
 - **Choose otherwise when:** the abstraction is a well-known, stable concept rather than a guess: an open standard, a framework seam, or a one-way-door contract the implementation must get right up front.
 
 #### Wrap the messy; don't re-wrap the abstract
 
-An abstraction, such as an interface, earns its indirection when it:
+An abstraction, such as an interface, earns its indirection when it passes CURE:
 
-- Wraps concrete mess, not existing abstractions.
-- Anticipates a variation you'll actually exercise.
-- Encapsulates a policy, not just forwards calls to a library it hides.
-- Takes its shape from consumers' use cases, not the underlying API's primitives.
-
-Useful acronym: CURE:
-
-- **C**leans a **c**oncrete mess
-- **U**se-case driven
-- **R**eal (not imagined) variation
-- **E**ncapsulates (not forwards)
+- **C**leans a **c**oncrete mess, rather than re-wrapping existing abstractions.
+- **U**se-case driven: shaped by consumers' use cases, not the underlying API's primitives.
+- **R**eal (not imagined) variation: one you'll actually exercise.
+- **E**ncapsulates (not forwards): it holds a policy, rather than just forwarding calls to a library it hides.
 
 #### Fail fast
 
-Detect errors as early and as close to their cause as possible, and stop loudly rather than continuing in a bad state. The earliest place is the compiler, then the build, then startup, then the request boundary. Strict null checking, strict types, warnings as errors in CI, configuration validated at startup, input parsed at trust boundary.
+Detect errors as early and as close to their cause as possible, and stop loudly rather than continuing in a bad state. The earliest place is the compiler, then the build, then startup, then the request boundary. In practice: strict null checking, strict types, warnings as errors in CI, configuration validated at startup, and input parsed at trust boundaries.
 
 - **Choose otherwise when:**
   - **Graceful degradation** when a non-critical runtime dependency fails and the user's task can still succeed. For example, UI text falls back to bundled English when the translation service is unavailable. Fail fast for programmer and configuration errors; degrade for dependency failures off the critical path.
@@ -265,7 +257,7 @@ Detect errors as early and as close to their cause as possible, and stop loudly 
 
 Use types so invalid data can't be constructed, and parse untrusted input into those types once, at the boundary. Inner code then trusts its inputs instead of re-checking them.
 
-- **Choose otherwise when:** at transport edges (request and response DTOs), plain shapes are fine; parse them into domain types one step in. Don't wrap every primitive where no invariant exists.
+- **Choose otherwise when:** the data is at a transport edge (request and response DTOs). Plain shapes are fine there; parse them into domain types one step in. Don't wrap primitives that carry no invariant.
 
 #### Functional core, imperative shell
 
@@ -285,7 +277,7 @@ Model the software on the business domain, in the domain's own language. **Strat
 
 #### Decoupled generic subdomains
 
-Bound these responsibilities, so that what owns them can be swapped out. For example, account and user management might eventually be offloaded to an external product. Likewise roles and permissions, analytics data exposures, feature flag and toggle management, logs and metrics collection and views, alerting, and so on. If there's a well-industry-vetted FOSS library or sidecar deployable to do any of these things well, use it right away. Integrate through an open standard where one exists (OIDC for identity, OpenTelemetry for telemetry, OpenFeature for flags); otherwise implement an interface in front (authorization checks, entitlement checks). Use an established tool rather than building custom.
+Bound each generic subdomain so that whatever owns it can be swapped out. For example, account and user management might eventually move to an external product. The same goes for roles and permissions, analytics data exposures, feature flags and toggles, log and metric collection and views, alerting, and so on. If a well-vetted FOSS library or sidecar does one of these well, use it right away rather than building custom. Integrate through an open standard where one exists (OIDC for identity, OpenTelemetry for telemetry, OpenFeature for flags); otherwise put an interface in front (authorization checks, entitlement checks).
 
 ### Testing and delivery
 
@@ -301,16 +293,16 @@ Write a failing test, make it pass simply, then refactor (red, green, refactor).
 
 #### Robust coverage per the Test Pyramid
 
-Many fast, isolated tests at the bottom; fewer, broader tests in the middle; a few end-to-end tests at the top. Static analysis forms the base beneath them all. Push each check to the lowest level that can catch the defect. A general approach to pyramid levels: 1. Static analysis and typechecking. 2. Unit. 3. Component. 4. Cross-host. 5. End-to-end.
+Many fast, isolated tests at the bottom; fewer, broader tests in the middle; a few end-to-end tests at the top. Push each check to the lowest level that can catch the defect. The levels, from the bottom: static analysis and typechecking, unit, component, cross-host, and end-to-end.
 
 - **Choose otherwise when:**
-  - **Testing Trophy:** integration-heavy with static analysis at the base: fits front ends and thin-logic APIs, where most bugs live in how parts fit together. Real-dependency component tests are cheap here, so the API's shape may lean this way.
+  - **Testing Trophy**, integration-heavy with static analysis at the base, for front ends and thin-logic APIs, where most bugs live in how parts fit together. Real-dependency component tests are cheap here, so the API's shape may lean this way.
   - **Testing Honeycomb** for fleets of small services, where integration between services is the main risk.
 - **Limits:** coverage is a signal, not a target. A threshold can catch untested areas, but chasing it produces assertion-free tests. Enforcing one is a CI concern.
 
 #### Continuous integration
 
-Integrate changes into the main branch are frequently as possible, through short-lived branches and small pull requests. Every change gets built and verified automatically, and `main` stays releasable.
+Integrate changes into the main branch as often as possible, through short-lived branches and small pull requests. Every change gets built and verified automatically, and `main` stays releasable.
 
 #### Continuous delivery
 
@@ -322,16 +314,14 @@ Keep every commit on `main` deployable, and make deploying a routine, automated,
 
 #### Build once, deploy many
 
-Every commit on `main` builds exactly one artifact per deployable. Promotion between environments reuses those artifacts and never rebuilds them. Environment differences come from configuration, not from different builds.
-
-Example with images: Every commit on `main` builds exactly one image per deployable, tagged with the commit's full SHA, so a commit identifies its images without any extra record. Promotion between environments reuses those exact images and never rebuilds them.
+Every commit on `main` builds exactly one artifact per deployable. Promotion between environments reuses those artifacts and never rebuilds them. Environment differences come from configuration, not from different builds. For example, each image is tagged with its commit's full SHA, so a commit identifies its images without any extra record.
 
 - **In this repository:** the .NET SDK's container publishing builds the host images; the BFF images include their SPA's production build.
 - **Limits:** no real alternative for deployables. Rebuilding per environment means production runs something that was never tested.
 
 #### Idempotent
 
-Running an operation twice has the same effect as running it once. Running a deployment twice changes nothing the second time; the deploy script does nothing when the deliverable is unchanged. Versioned migrations apply once; the seeding routine is idempotent; API update operations are safe to retry.
+Running an operation twice has the same effect as running it once. Deploying an unchanged deliverable again changes nothing. Versioned migrations apply once; the seeding routine is idempotent; API update operations are safe to retry.
 
 - **Choose otherwise when:**
   - **Idempotency keys** for operations that are inherently non-idempotent, such as creating a resource with `POST`, once clients need safe retries.
@@ -341,21 +331,21 @@ Running an operation twice has the same effect as running it once. Running a dep
 
 Nothing assumes it runs on a developer's workstation, so it can later deploy and run from CI without a redesign. Tasks run through command-line tools, not through IDE-only steps or interactive prompts.
 
-- **Choose otherwise when:** a one-time, inherently personal setup step (signing in to a registry with your own credentials, storign and providing secrets) can stay manual, as long as it's documented.
+- **Choose otherwise when:** a one-time, inherently personal setup step (signing in to a registry with your own credentials, or storing and providing secrets) can stay manual, as long as it's documented.
 
 #### Backward compatibility by default
 
 Changes to anything another party depends on are additive by default. Breaking changes are deliberate, versioned, and announced. Hyrum's Law: with enough consumers, every observable behavior of an interface will be depended on by somebody. API operations are versioned in the request; event formats are versioned per consumer; database changes follow expand-and-contract, so old and new code can run side by side during a rollout.
 
 - **Choose otherwise when:**
-  - **Internal contracts** whose producer and consumer deploy together (the internal API document, used by the workspace and staff console through their BFFs) can change in lockstep.
+  - **Internal contracts** whose producer and consumer deploy together (the internal API document, used by the web client and staff console through their BFFs) can change in lockstep.
   - **Before the first external consumer** exists, breaking changes are cheap. Make the important ones before release.
 
 ### Operability, security, and privacy
 
 #### Configuration and secrets
 
-**No secrets in the repository, encrypted or not.** The repository may declare which secrets exist. The values arrive as environment variables or git-ignored files at runtime, from wherever the developer keeps them.
+**No secrets in the repository, encrypted or not.** The repository may declare which secrets exist. The values arrive at runtime as environment variables or git-ignored files, from wherever the developer keeps them.
 
 - **Choose otherwise when:** non-secret, structured configuration may live in committed per-environment files, with environment variables overriding them. Encrypted secrets in the repository (SOPS, sealed secrets) may be considered for private repositories, especially private infrastructure.
 
@@ -365,13 +355,13 @@ State lives in backing services, not in process memory or local disk; scale by a
 
 #### Secure by default
 
-The safe behavior is the default; anything less safe demands an explicit, visible choice. Least privilege, deny by default, defense in depth. Make it structurally impossible for one tenant seeing another's data. Tenant isolation lives in one place, enforced centrally (named query filters, row-level security), never per query. Every credential carries a deliberate bound (e.g. role ceilings, granted scope, resource-pinned grants, etc.). Tokens kept out of the browser (BFF). MFA required. Harden the edges and the supply chain: restrictive headers and CSP on every host; dependency and secret scanning in CI.
+The safe behavior is the default; anything less safe demands an explicit, visible choice. Least privilege, deny by default, defense in depth. Make it structurally impossible for one tenant to see another's data: tenant isolation is enforced centrally, in one place (named query filters, row-level security), never per query. Every credential carries a deliberate bound, such as a role ceiling, a granted scope, or a resource-pinned grant. Tokens stay out of the browser (BFF). MFA is required. Harden the edges and the supply chain: restrictive headers and CSP on every host; dependency and secret scanning in CI.
 
 - **Choose otherwise when:** development needs a relaxed setting (local certificates, a seeded admin). Scope it to development explicitly; never relax a default silently.
 
 #### Privacy by design
 
-Collect, store, and spread the least personal data that does the job, and design data rights (export, deletion, anonymization) into the model from the start, not bolted on. Event payloads carry IDs, not personal data; telemetry and logs exclude personal data and secrets; soft delete, retention, and purge are designed mechanisms.
+Collect, store, and spread the least personal data that does the job, and design data rights (export, deletion, anonymization) into the model from the start. Event payloads carry IDs, not personal data; telemetry and logs exclude personal data and secrets; soft delete, retention, and purge are designed mechanisms.
 
 - **Limits:** where a feature genuinely needs personal data, keep it in as few stores as possible and document where it lives, so export and deletion can find it.
 
@@ -383,9 +373,9 @@ A feature isn't done until it can be seen working in production: structured logs
 
 #### Structured logs with meaningful levels
 
-Log entries are structured data, not an arbitarily interpolated string. Each log entry has a timestamp, level, unique message, and structured details particular to the event. Better yet, a stable event code and correllation ID - when relevant.
+Log entries are structured data, not arbitrarily interpolated strings. Each entry has a timestamp, a level, a unique message, and structured details particular to the event. Better yet, when relevant, it has a stable event code and a correlation ID.
 
-Recommended standardization of levels:
+Recommended levels:
 
 - **Trace** — internal stepping: variable dumps, function entry/exit. Selectively enabled in local development.
 - **Debug** — developer diagnostics finer than the healthy narrative. Selectively enabled in lower environments.
@@ -404,7 +394,7 @@ Prefer tools that speak open, documented standards, so any component can be swap
 
 #### Strongly favor FOSS
 
-Ideally all software that runs on contributor machines (servers, developer tooling, CI steps), during deployment, at instance runtime, or as an intermediary for service delivery, has an OSI-approved license. Open-core products are acceptable when their open-source core covers what's used. Avoid tools requiring commercial licenses. Exceptions must be regarded as temporary, and documented with a FOSS exit path.
+Ideally, all software that runs on contributor machines (servers, developer tooling, CI steps), during deployment, at instance runtime, or as an intermediary for service delivery has an OSI-approved license. Open-core products are acceptable when their open-source core covers what's used. Avoid tools that require commercial licenses. Exceptions are temporary, and documented with a FOSS exit path.
 
 - **Limits:** licenses change, especially for privately governed products.
 
@@ -416,17 +406,17 @@ Prefer projects governed by foundations or communities over projects controlled 
 
 ## One-Way Doors
 
-One-way doors are implementation that is expensive to add later or change. They warrant up-front consideration and research, with documented decisions.
+One-way doors are implementation choices that are expensive to add later or to change. They warrant up-front research and documented decisions.
 
-A capability can be expensive to retrofit and still rational to omit. Early adoption trades a later large-scale effort for a permanent burden: from the day it ships, the implementation must be maintained, operated, monitored, and kept current — a recurring cost that, over the life of the product, may outweigh the effort it defers. And that effort is success-contingent: you pay it only if the product earns it — revenue, traction, customers who can fund the work. Many products never get there and never pay it; you're lucky to owe it.
+A capability can be expensive to retrofit and still rational to omit. Adopting it early trades a large later effort for a permanent burden: from the day it ships, it must be maintained, operated, monitored, and kept current, and over the product's life that recurring cost may outweigh the effort it defers. The deferred effort is also success-contingent: you pay it only if the product earns it, with revenue, traction, or customers who can fund the work. Many products never get there and never pay it; you're lucky to owe it.
 
-Three mechanisms result in one-way doors:
+Three mechanisms create one-way doors:
 
 - **Data already written.** History that wasn't recorded can't be reconstructed; columns that weren't there can't be meaningfully backfilled. Retrofit cost grows with every write.
 - **Dependencies already formed.** Anything observable through an interface becomes contract (Hyrum's Law), whether or not you promised it.
 - **Promises already made.** Legal and commercial commitments can't be unmade unilaterally.
 
-The following is a list of potential one-way doors.
+The potential one-way doors below are grouped by mechanism.
 
 ### Data-shaped (expensive because data written without them can't be retrofitted)
 
@@ -446,7 +436,7 @@ The following is a list of potential one-way doors.
 - **Path-versioned routes** — retrofitting a versioning scheme onto live routes strands clients.
 - **Cursor paging** — cursor tokens leak into integrations, and offset semantics that clients already depend on can't be honored at scale.
 - **Ordering and sorting guarantees** — once clients rely on stable order, order is contract.
-- **Webhook and event delivery** — ordering, delivery guarantees (at-least-once etc.), payload signing, replay.
+- **Webhook and event delivery** — ordering, delivery guarantees (such as at-least-once), payload signing, replay.
 - **Identifier formats** — IDs leak into bookmarks, exports, integrations, support tickets, and customers' own data.
 - **AuthN/AuthZ model** — credential presentation, token semantics, scope granularity.
 - **Localized text keys** — retrofitting externalizes strings one at a time across every surface, while raw strings keep leaking into persisted data, emails, screenshots, and docs.
