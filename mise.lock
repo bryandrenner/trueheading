@@ -6,7 +6,6 @@ lockfile_version = 4
 version = "2.40.3"
 backend = "aqua:aws/aws-cli"
 specifiers = ["2.40.3"]
-unsupported_platforms = ["windows-x64"]
 
 [tools.aws-cli."platforms.linux-arm64"]
 checksum = "sha256:4c5f080c6c294eb0da77734c4520f5b5089cf45a4ee757ca34ddf7f9e512e66a"
