@@ -6,7 +6,7 @@
     together, and the API's and the DB migrator's with them, which a test enforces.
   -->
   <PropertyGroup>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled@sha256:f2557fb81b1cfcfdfcde9d3bf247ed60b2cd38f00a88153f61e34737fab8ade7</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0</ContainerBaseImage>
     <ContainerRepository>b2c-starter-web-client</ContainerRepository>
     <InvariantGlobalization>true</InvariantGlobalization>
     <LocalRegistry>Podman</LocalRegistry>

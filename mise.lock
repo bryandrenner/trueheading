@@ -33,9 +33,9 @@ checksum = "sha256:be032742ff205f7f2d7c189010bbb1f3891d0a67be0b1df0fe9d3e7f5fc5a
 url = "https://awscli.amazonaws.com/AWSCLIV2-2.40.3.pkg"
 
 [[tools.dotnet]]
-version = "10.0.403"
+version = "10.0.405"
 backend = "core:dotnet"
-specifiers = ["10.0.403"]
+specifiers = ["10.0.405"]
 
 [[tools.gh]]
 version = "2.104.0"

@@ -12,96 +12,16 @@
 # reason = "Why the vulnerability doesn't affect this repository."
 
 [[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-35190"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-84785"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-84786"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-88822"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-88823"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-95690"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-95691"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-95692"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-107493"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-107494"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-107496"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-120665"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+ignoreUntil = 2027-01-08
+reason = "In openssl 3.0.13-0ubuntu3.18, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.16 base images, which Ubuntu hasn't fixed yet. Crafted DTLS handshake fragments make OpenSSL buffer far more memory than they're worth. .NET doesn't use DTLS, and nothing here does. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-120666"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-120667"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+ignoreUntil = 2027-01-08
+reason = "In openssl 3.0.13-0ubuntu3.18, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.16 base images, which Ubuntu hasn't fixed yet. AES-SIV can leave additional authenticated data passed after the plaintext unauthenticated. .NET doesn't offer AES-SIV, and nothing here calls OpenSSL directly. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
 
 [[IgnoredVulns]]
 id = "UBUNTU-CVE-2026-121481"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-121482"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-123780"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "UBUNTU-CVE-2026-124709"
-ignoreUntil = 2026-12-15
-reason = "In openssl, in the Ubuntu 24.04 layer of the chiseled .NET base images, which Ubuntu hasn't fixed yet, so Microsoft can't have rebuilt them with a fix. Nothing is deployed while the local epics run. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
-
-[[IgnoredVulns]]
-id = "USN-9225-1"
-ignoreUntil = 2027-01-01
-reason = "In ca-certificates, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.14 base images, which Microsoft hasn't rebuilt with Ubuntu's fix. Nothing is deployed while the local epics run. Once a base image has the fix, such as a newer .NET patch's, update the .NET base images' digests to it, and remove this."
+ignoreUntil = 2027-01-08
+reason = "In openssl 3.0.13-0ubuntu3.18, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.16 base images, which Ubuntu hasn't fixed yet. EVP_EncodeBlock() overflows for an input length near INT_MAX. OpenSSL knows no path by which an attacker can trigger it, and the hosts never encode 2 GB at once. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."

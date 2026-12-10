@@ -9,7 +9,7 @@
     enforces.
   -->
   <PropertyGroup>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-chiseled-extra@sha256:a9298ccc39c6258ae71228479e2f3f8d2ceb6639a9927262a4b0ff7d319a0e7e</ContainerBaseImage>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e</ContainerBaseImage>
     <ContainerRepository>b2c-starter-identity</ContainerRepository>
     <LocalRegistry>Podman</LocalRegistry>
   </PropertyGroup>

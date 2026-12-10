@@ -201,3 +201,10 @@ CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-
 
 - **Effect:** nothing acts on the account while `dev` is torn down, but an `AdministratorAccess` assignment on the management account grants far more than this repository needs.
 - **Fix:** remove that assignment, if it's still there. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`. When `dev` moves to Hetzner, in [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live), remove or replace `envs/dev/`'s AWS settings.
+
+## No scan sees the .NET runtime's vulnerabilities
+
+The .NET runtime, which the SDK runs the tests on and the chiseled base images ship, isn't a package in any lockfile, and OSV-Scanner reads only the base images' Ubuntu packages. So neither `scan-dependencies`, `scan-image`, nor NuGet's audit reports a runtime vulnerability. .NET 10.0.15 and 10.0.16 fixed about 40 CVEs that none of them reported, and only the packages that ship with the runtime, such as ASP.NET Core Identity's, showed that 10.0.14 was behind.
+
+- **Effect:** a .NET host can run on a vulnerable runtime with every scan passing, until someone notices a newer patch, such as through `mise upgrade-deps`, which names a held package's newer version.
+- **Fix, if it bites:** a check that reads .NET's [release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json), and fails when a patch newer than the base images' fixes a CVE.
