@@ -208,3 +208,10 @@ The .NET runtime, which the SDK runs the tests on and the chiseled base images s
 
 - **Effect:** a .NET host can run on a vulnerable runtime with every scan passing, until someone notices a newer patch, such as through `mise upgrade-deps`, which names a held package's newer version.
 - **Fix, if it bites:** a check that reads .NET's [release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json), and fails when a patch newer than the base images' fixes a CVE.
+
+## On macOS, signing in hangs until the keychain allows the identity host's keys
+
+In Development, the identity host signs and encrypts its tokens with OpenIddict's development certificates, whose keys are in the current user's certificate store, which on macOS is the login keychain. Since the .NET 10.0.16 runtime, using them shows a dialog asking to allow `B2cStarter.Identity` to use the key, and the host waits for it. So signing in stops at `/connect/authorize`, with the CPU idle, once the authorization code is created, and the end-to-end tests time out. **Always Allow** doesn't stop the dialog from coming back, likely because each build gives the host's executable a new signature. Linux, as in CI, has no keychain, and the tests below end to end use certificates of their own.
+
+- **Effect:** on a Mac, local sign-in, `mise start`, and `nx e2e-test web-client` hang until someone answers each dialog.
+- **Fix:** in Development, create the signing and encryption certificates once, as PKCS #12 files under the identity host's `.local/` folder, and load them with `X509CertificateLoader`, as outside Development, so that their keys never touch the keychain.
