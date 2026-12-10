@@ -2,8 +2,9 @@
 #
 # Ignore a vulnerability only when it's a false positive, or when it can't
 # affect this repository, and state why. An ignore expires, so it's reviewed
-# again. See "Handle a scanner's false positive", in
-# docs/engineering/how-tos/checks-and-tests.md.
+# again, at most 30 days ahead. `nx check-dependency-exceptions workspace`, which
+# `mise verify` runs, fails once it does, or if it's further ahead. See "Handle a
+# scanner's false positive", in docs/engineering/how-tos/checks-and-tests.md.
 #
 # [[IgnoredVulns]]
 # id = "GHSA-xxxx-xxxx-xxxx"

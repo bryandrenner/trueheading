@@ -1,0 +1,80 @@
+# Each npm override, in package.json, and each NuGet transitive pin, in
+# Directory.Packages.props: a version that's forced on a dependency's
+# dependency, because the dependency hasn't caught up.
+#
+# Each entry says why, when to remove it, and when to check again. `nx
+# check-dependency-exceptions workspace`, which `mise verify` runs, fails if an
+# override or pin isn't here, or once its `reviewBy` date arrives, or if the date
+# is more than 30 days ahead. It checks osv-scanner.toml's `ignoreUntil` dates
+# the same way. See "Override or pin a dependency", in
+# docs/engineering/how-tos/dependencies.md.
+#
+# [[npm]]
+# parent = "the package whose dependency is overridden, as in package.json"
+# package = "the overridden package"
+# reason = "Why the parent's own range isn't good enough."
+# removeOnce = "What upstream change makes this unnecessary."
+# reviewBy = 2027-01-31
+#
+# [[nuget]]
+# package = "the pinned package"
+# parent = "the package that depends on it"
+# reason = "..."
+# removeOnce = "..."
+# reviewBy = 2027-01-31
+
+[[npm]]
+parent = "nx"
+package = "minimatch"
+reason = "Nx pins minimatch 11.0.8, which has GHSA-3924-r96c-gp9w."
+removeOnce = "Nx depends on minimatch 11.0.10 or later. Nx moves only through `nx migrate`."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "@nx/devkit"
+package = "minimatch"
+reason = "@nx/devkit pins minimatch 11.0.8, which has GHSA-3924-r96c-gp9w."
+removeOnce = "@nx/devkit depends on minimatch 11.0.10 or later."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "unified-engine"
+package = "glob"
+reason = "unified-engine 11, which remark-cli and remark-validate-links use, depends on glob ^10, which has GHSA-3g3m-2fjr-6pw4 and GHSA-c6wh-w8c3-cv3g."
+removeOnce = "remark-cli and remark-validate-links depend on unified-engine 12 or later, which doesn't use glob."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "unified-engine"
+package = "minimatch"
+reason = "unified-engine 11's glob ^10 depends on minimatch ^9, which has GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249."
+removeOnce = "remark-cli and remark-validate-links depend on unified-engine 12 or later, which depends on minimatch ^11."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "@joshwooding/vite-plugin-react-docgen-typescript"
+package = "glob"
+reason = "Version 0.7.0, which Storybook 10's React Vite framework uses, depends on glob ^13, which has GHSA-c6wh-w8c3-cv3g and GHSA-qxr8-q827-836c."
+removeOnce = "Storybook depends on a version of the plugin that doesn't use glob, such as 0.9."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "eslint-plugin-jsx-a11y"
+package = "eslint"
+reason = "Its peer dependency stops at ESLint 9."
+removeOnce = "It declares support for the ESLint in use."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "@types/eslint-plugin-jsx-a11y"
+package = "eslint"
+reason = "Its peer dependency stops at ESLint 9."
+removeOnce = "It declares support for the ESLint in use."
+reviewBy = 2027-01-08
+
+[[npm]]
+parent = "openapi-typescript"
+package = "typescript"
+reason = "Its peer dependency stops at TypeScript 5."
+removeOnce = "It declares support for the TypeScript in use."
+reviewBy = 2027-01-08

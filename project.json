@@ -5,6 +5,10 @@
     "check-syntax": {
       "command": "node tools/commands/src/check-syntax.ts"
     },
+    "check-dependency-exceptions": {
+      "command": "node tools/commands/src/check-dependency-exceptions.ts --quiet",
+      "cache": false
+    },
     "clean": {},
     "lint": {
       "command": "eslint",

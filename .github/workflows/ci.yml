@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - name: Static checks
-            targets: check-syntax validate-links typecheck lint build check-openapi check-generated
+            targets: check-syntax check-dependency-exceptions validate-links typecheck lint build check-openapi check-generated
           - name: Fast tests
             targets: test
           - name: Browser tests

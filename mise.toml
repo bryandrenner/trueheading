@@ -38,7 +38,7 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 # same ones. Each runs the fast ones, and with CI=true, adds those that are slow,
 # or need containers or a browser. A test keeps the CI workflow's targets the
 # same as these.
-check_targets = "check-syntax validate-links typecheck lint build"
+check_targets = "check-syntax check-dependency-exceptions validate-links typecheck lint build"
 ci_check_targets = "check-openapi check-generated scan-image tofu-check tflint scan-secrets scan-dependencies"
 test_targets = "test"
 ci_test_targets = "story-test component-test database-test smtp-test cross-host-test e2e-test image-test"

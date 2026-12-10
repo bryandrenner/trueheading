@@ -58,16 +58,24 @@ nx migrate --run-migrations
 
 Nx and its plugins move together, and only this way, since a new version may need its migrations. So `package.json` pins them all to one exact version. See [Nx's guide to updating dependencies](https://nx.dev/docs/features/automate-updating-dependencies).
 
-## Remove an npm override
+## Override or pin a dependency
 
-`overrides`, in [package.json](../../../package.json), works around dependencies that haven't caught up. Remove each entry once it's no longer needed:
+When a dependency depends on a version that's vulnerable, or that conflicts with ours, and no version of the dependency fixes that, force the version it gets:
 
-| Override                                                                                | Why                                                                                                 | Remove once                                   |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| ESLint, for `eslint-plugin-jsx-a11y` and `@types/eslint-plugin-jsx-a11y`                | Their peer dependency stops at ESLint 9                                                             | They declare support for the ESLint in use    |
-| TypeScript, for `openapi-typescript`                                                    | Its peer dependency stops at TypeScript 5                                                           | It declares support for the TypeScript in use |
-| `minimatch`, for `nx` and `@nx/devkit`                                                  | They pin 11.0.8, which has [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) | Nx depends on 11.0.10 or later                |
-| `glob` and `minimatch`, for `unified-engine`, and `glob`, for Storybook's docgen plugin | They depend on versions with known advisories                                                       | They accept the patched versions              |
+- **npm:** add an entry to `overrides`, in [package.json](../../../package.json), scoped to the dependency, such as `"svgo": { "css-what": "^8.1.0" }`, and run `npm install`.
+- **NuGet:** add a `PackageVersion` for the package to [Directory.Packages.props](../../../Directory.Packages.props), though no project references it, and run `mise verify`. `CentralPackageTransitivePinningEnabled` makes every project resolve it at that version, which is a transitive pin.
+
+Then record it in [dependency-overrides.toml](../../../dependency-overrides.toml), with why, what upstream change makes it unnecessary, and a `reviewBy` date, at most 30 days ahead. `nx check-dependency-exceptions workspace`, which `mise verify` runs, fails if an override or a transitive pin isn't recorded there.
+
+A package that's pinned to keep it in step with others, rather than to work around them, as EF Core's are, isn't an exception. Reference it from the projects that need it, as the database libraries reference `Microsoft.EntityFrameworkCore.Relational`.
+
+## Review an override, a pin, or an ignored vulnerability
+
+On its `reviewBy` date, or an ignored vulnerability's `ignoreUntil` date, in [osv-scanner.toml](../../../osv-scanner.toml), `nx check-dependency-exceptions workspace` fails, and names it. Then:
+
+1. Check whether its `removeOnce`, or the ignore's `reason`, still holds, such as with `npm view <parent> dependencies` or `mise show-outdated-deps`.
+1. If upstream has caught up, upgrade the dependency, then remove the override, pin, or ignore, with its entry. `mise audit-deps`, and `CI=true mise verify`'s scans, confirm that nothing vulnerable is left.
+1. Otherwise, set the date to at most 30 days ahead, and update the reason if it has changed.
 
 ## Respond to an install script warning
 
