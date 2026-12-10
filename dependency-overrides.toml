@@ -78,3 +78,10 @@ package = "typescript"
 reason = "Its peer dependency stops at TypeScript 5."
 removeOnce = "It declares support for the TypeScript in use."
 reviewBy = 2027-01-08
+
+[[nuget]]
+package = "Microsoft.Bcl.Cryptography"
+parent = "Microsoft.IdentityModel.Tokens"
+reason = "Microsoft.IdentityModel.Tokens, which ASP.NET Core's OpenID Connect handler and OpenIddict use, asks for 10.0.2, which has GHSA-jhxf-6qff-p2jg, a denial of service through crafted JSON or CBOR. Its newest version, 8.25.0, still does."
+removeOnce = "Microsoft.IdentityModel.Tokens asks for Microsoft.Bcl.Cryptography 10.0.16 or later."
+reviewBy = 2027-01-08
