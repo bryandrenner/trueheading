@@ -171,12 +171,13 @@ Each kind of fact has one home. Link to it rather than restating it.
 | Fact | Home |
 | --- | --- |
 | What the product is, and its domain terms | [README.md](README.md) |
+| What a feature should do, and for whom | The [product vision](docs/product/product-vision.md) |
 | Getting started, and everyday commands | This guide |
-| How to write code here | [Conventions](docs/engineering/conventions.md) |
+| How to write code here: projects, hosts, API operations, the database, SPAs, email, tests, and mise tasks | [Conventions](docs/engineering/conventions.md) |
 | How to do a less common task | The [guides](#guides) |
-| Which tools we use, and why | The [technical spec](docs/engineering/technical-spec.md) |
-| How we decide | The [engineering principles](docs/engineering/engineering-principles.md) |
-| What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md) |
+| Which tools we use, and why, and the decisions at one-way doors, such as names, hostnames, identifiers, and errors | The [technical spec](docs/engineering/technical-spec.md) |
+| The principles the code leans on, and how to weigh a trade-off | The [engineering principles](docs/engineering/engineering-principles.md). Start with its [In this repository](docs/engineering/engineering-principles.md#in-this-repository). |
+| What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md). Each story follows the stories' "Every story" list. |
 | Known shortcomings, to revisit | [Debt](docs/engineering/debt.md) |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
@@ -192,10 +193,13 @@ Write each paragraph on one line. Prettier joins a paragraph's lines, which keep
 
 ## Guides
 
-- [Local development](docs/engineering/how-tos/local-development.md): work on one deployable or library, run a host without the AppHost, change the API's contract, add a migration, or send an email.
-- [Checks and tests](docs/engineering/how-tos/checks-and-tests.md): run one check or test suite, build and scan an image, or handle a scanner's finding.
-- [Dependencies](docs/engineering/how-tos/dependencies.md): add or upgrade a tool, package, or pinned image.
-- [Reskinning](docs/engineering/how-tos/reskinning.md): change the GUIs' look, such as colours, fonts, and icons.
-- [Cloud sessions](docs/engineering/how-tos/cloud-sessions.md): set up Claude Code on the web for this repository.
-- [Deploying](docs/engineering/how-tos/deploying.md): what's deployed, operator access, deploy environments, secrets, and the CI and deploy workflows. Nothing is deployed for now.
-- [Infrastructure](docs/engineering/how-tos/infrastructure.md) and [Bootstrap](docs/engineering/how-tos/bootstrap.md): stand up, change, or tear down an environment on AWS.
+| Guide | Read it when you're |
+| --- | --- |
+| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending an email, changing the API's contract, or adding a database migration |
+| [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) | running one check or test suite on its own, building and scanning a deployable's image, or handling a scanner's finding |
+| [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
+| [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |
+| [Cloud sessions](docs/engineering/how-tos/cloud-sessions.md) | changing how a Claude Code on the web session is set up |
+| [Deploying](docs/engineering/how-tos/deploying.md) | getting operator access, or working on deploy environments, secrets, the CI or deploy workflows, or publishing and rolling out by hand. Nothing is deployed for now. |
+| [Infrastructure](docs/engineering/how-tos/infrastructure.md) | adding to, changing, checking, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
+| [Bootstrap](docs/engineering/how-tos/bootstrap.md) | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account |

@@ -2,6 +2,7 @@
 
 The principles and practices that guide implementation in this repository.
 
+- [In this repository](#in-this-repository)
 - [The principles and practices](#the-principles-and-practices)
   - [Value and focus](#value-and-focus)
     - [Leverage](#leverage)
@@ -59,6 +60,18 @@ The principles and practices that guide implementation in this repository.
   - [Data-shaped (expensive because data written without them can't be retrofitted)](#data-shaped-expensive-because-data-written-without-them-cant-be-retrofitted)
   - [Contract-shaped (expensive because consumers depend on whatever is observable)](#contract-shaped-expensive-because-consumers-depend-on-whatever-is-observable)
   - [Promise-shaped (expensive because they are commitments)](#promise-shaped-expensive-because-they-are-commitments)
+
+## In this repository
+
+The code leans on these principles most. Each says what puts it into practice. Read the [full catalogue](#the-principles-and-practices) when you're weighing a trade-off.
+
+- [Secure by default](#secure-by-default): tenant isolation is in one place. A team-owned entity implements `ITeamOwned`, and a named query filter and row-level security limit each query to the caller's team. A product operation names its permission with `RequirePermission`, and [PolicyCheck](../../apps/api/Access/PolicyCheck.cs) decides it. [TeamIsolationTests](../../apps/api-database-tests/TeamIsolationTests.cs) and [ProductAccessTests](../../apps/api-tests/ProductAccessTests.cs) fail a table or an operation that's left out.
+- [Make the right thing the easy thing](#make-the-right-thing-the-easy-thing): [BannedSymbols.txt](../../BannedSymbols.txt) fails the build on an API that has a better alternative, and says which. Convention tests, such as the two above, fail with a message that names the fix. The commit hook formats what you stage.
+- [Fail fast](#fail-fast): .NET's nullable reference types and TypeScript's strict mode catch mistakes at compile time. `AddValidatedOptions` stops a host at startup when a setting is missing. `CI=true` turns warnings into errors.
+- [Consistent errors for operational failures](#consistent-errors-for-operational-failures): every error response is problem details with a stable `code`, from [ProblemCodes](../../libs/service-defaults/ProblemCodes.cs). [FieldProblems](../../apps/api/FieldProblems.cs) gives each refused field its own code, and the web client's SPA reads a refusal by its code, not its message.
+- [Observable by default](#observable-by-default): `AddServiceDefaults` gives every .NET host OpenTelemetry logs, traces, and metrics, and health checks. Problem details carry the trace ID. Locally, the Aspire dashboard shows it all.
+- [Test-driven development](#test-driven-development) and the [Test Pyramid](#robust-coverage-per-the-test-pyramid): each kind of test has its own project or file name, and its own Nx target, as the [conventions](conventions.md#tests) list. Database tests run against a real PostgreSQL through Testcontainers. Code reads the clock through an injected `TimeProvider`, so tests control time.
+- [Agent-ready by default](#agent-ready-by-default): each fact has [one home](../../CONTRIBUTING.md#docs), which AGENTS.md points to. Each repository-wide task is one mise command, and `mise tasks` lists them.
 
 ## The principles and practices
 

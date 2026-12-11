@@ -10,7 +10,7 @@ The repository is well documented, and its riskiest rules, tenancy and access, a
 
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. No checklist lists those files, and several of them should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DC-4](#dc-4-add-an-add-an-entity-checklist), [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
-- **Some docs describe the target as if it were built, and some contradict the code.** The README describes a staff console and CI/CD that don't exist yet, and the spec prescribes a validation API that no host calls ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built), [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)). Facts with more than one home have drifted ([DC-2](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer), [DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
+- **Some docs describe the target as if it were built, and some contradict the code.** The README describes a staff console and CI/CD that don't exist yet, and the spec prescribes a validation API that no host calls ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built), [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)). Facts with more than one home have drifted ([DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
 - **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
 - **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-1](#spa-1-lint-hooks-and-router-links-in-every-file), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
@@ -37,7 +37,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer) | document | S | high |
 | 0 | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts) | document | S | high |
 | 0 | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist) | document | S | high |
 | 0 | [DC-5: Keep one glossary](#dc-5-keep-one-glossary) | consolidate | S | high |
@@ -230,16 +229,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 - **Evidence:** `infra/cost-alerts/teardown_reminder.tf:1`, `docs/engineering/technical-spec.md:233`, `docs/upcoming-epics.md:299`.
 
 ### Docs and agent-readiness
-
-#### DC-2: Make AGENTS.md the verify loop and a pointer
-
-- **Today:** AGENTS.md's one instruction-like note says "don't worry about the CI run. Only consider services, checks, and tests that can run locally. Don't wait for the full CI check." CONTRIBUTING.md calls `CI=true mise verify` everything CI runs, and asks for it before every push, so an agent can read the note as leave to skip it. Which doc to read when is written three times: in AGENTS.md's table, and in CONTRIBUTING.md's Docs table and Guides list. And AGENTS.md sends every implementation task to the 448-line engineering principles.
-- **Recommend:** replace the note with the loop, spelled out: iterate with `nx test <project>` and `nx typecheck <project>`, run `mise verify` often, and run `CI=true mise verify`, which runs locally and needs Podman, before pushing to `main`. GitHub CI is off, so there's no run to wait for. Keep one doc index, in AGENTS.md's "Read it when" form, as CONTRIBUTING.md's Guides, and have AGENTS.md point there. Give engineering-principles.md a short "In this repository" section naming the 6 to 8 principles that the code leans on, each with its mechanism, and send agents to the full catalogue only to weigh a trade-off. That's what the [AGENTS.md](https://agents.md) format asks for: the exact build and test commands.
-- **First changeset:** the AGENTS.md note alone.
-- **Done when:** AGENTS.md names `CI=true mise verify` as the step before pushing, and each how-to is described once, in CONTRIBUTING.md.
-- **Case for keeping:** the note records the owner's solo workflow, and stops agents waiting on a GitHub run that never comes. The new wording keeps both. AGENTS.md is loaded into every session, so its table costs no extra read; if agents turn out to skip CONTRIBUTING.md, keep the index in AGENTS.md instead, and link to it from CONTRIBUTING.md.
-- **Risk:** none to code. The note is the owner's, so they should confirm the wording.
-- **Evidence:** `AGENTS.md:6`, `AGENTS.md:19`, `CONTRIBUTING.md:162`, `CONTRIBUTING.md:168`, `CONTRIBUTING.md:192`.
 
 #### DC-3: Correct the docs that the code contradicts
 

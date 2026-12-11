@@ -70,7 +70,7 @@ Acceptance:
   - The operations and their OpenAPI document, and `api-client`.
   - The web client's pages, their paths under the `~` control root, and their link in the app shell's navigation, in [web-client-shell.tsx](../apps/web-client-spa/src/web-client-shell.tsx).
   - The demo data, and the tests at each level.
-- [`AGENTS.md`](../AGENTS.md) points to it.
+- [Guides](../CONTRIBUTING.md#guides), in `CONTRIBUTING.md`, lists it.
 - Someone who didn't write it follows it to add a throwaway entity, on a branch that's never merged, and every gap they find is fixed.
 
 Notes:
