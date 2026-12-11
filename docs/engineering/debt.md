@@ -215,3 +215,9 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 
 - **Effect:** on a Mac, local sign-in, `mise start`, and `nx e2e-test web-client` hang until someone answers each dialog.
 - **Fix:** in Development, create the signing and encryption certificates once, as PKCS #12 files under the identity host's `.local/` folder, and load them with `X509CertificateLoader`, as outside Development, so that their keys never touch the keychain.
+
+## A web client component test of a trash conflict is flaky
+
+In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-item.test.tsx), "says that the item changed, rather than deleting a newer version, and shows it" failed once in `CI=true mise verify`, with `expected [ Array(1) ] to deeply equal []`, and passed in the two runs after it. That message suggests that the check for no toasts can run before an earlier toast has gone.
+
+- **Fix:** reproduce it with `--repeat`, then wait for the state the test expects, rather than checking it once.
