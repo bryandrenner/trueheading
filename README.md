@@ -1,6 +1,7 @@
 # B2C Starter
 
 > [!NOTE]
+>
 > See [CONTRIBUTING.md](CONTRIBUTING.md) for a developer quick-start.
 
 ## Contents

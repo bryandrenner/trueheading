@@ -194,6 +194,7 @@ To get past the failure and build anyway, see [Proposed changes](#proposed-chang
 4. **Refresh the layer.**
 
    > [!CAUTION]
+   >
    > If this build fails, your next normal build may need DNS too, as [How they're connected](#how-theyre-connected) describes. Run [the DNS checks](#reproduce-the-dns-failure) first.
 
    ```sh

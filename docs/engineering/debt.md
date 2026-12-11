@@ -221,3 +221,9 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-item.test.tsx), "says that the item changed, rather than deleting a newer version, and shows it" failed once in `CI=true mise verify`, with `expected [ Array(1) ] to deeply equal []`, and passed in the two runs after it. That message suggests that the check for no toasts can run before an earlier toast has gone.
 
 - **Fix:** reproduce it with `--repeat`, then wait for the state the test expects, rather than checking it once.
+
+## Nothing checks that an alert keeps its marker on its own line
+
+Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
+
+- **Fix:** fail the Markdown check on a line that starts with an alert's marker and goes on with text, with a message that names the blank `>` line. Drop the check if Prettier learns to keep an alert's marker on its own line.

@@ -77,6 +77,7 @@ Each option is a changeset of its own, so that each can be measured on its own.
 | [Install only the tools that CI needs](#install-only-the-tools-that-ci-needs)                                                       | 5–10 s per job                                                                        | Small                 | Fairly sure                                 |
 
 > [!NOTE]
+>
 > The repository is private, so runner minutes count against the account's allowance. Saving runner minutes is worth something even where it doesn't shorten the run.
 
 ### Persist Nx's cache between runs

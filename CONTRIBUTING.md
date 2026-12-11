@@ -38,6 +38,7 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
    This installs the tools and dependencies, creates your local `.env` from [example.env](example.env), and trusts the HTTPS development certificate, which on macOS asks for your password once. It stops at anything that needs you, and says what to do.
 
    > [!NOTE]
+   >
    > If installing .NET fails with `Permission denied` on a folder such as `/usr/local/share/dotnet/.mise-dotnet-shared`, your shell's `DOTNET_ROOT` names a .NET that was installed another way, and mise installs into that folder unless told otherwise. Point mise at its own folder, then run `mise prep` again:
    >
    > ```sh
@@ -179,6 +180,8 @@ Each kind of fact has one home. Link to it rather than restating it.
 | Known shortcomings, to revisit            | [Debt](docs/engineering/debt.md)                                                          |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
+
+Write each paragraph on one line. Prettier joins a paragraph's lines, which keeps a wide table compact. So put a blank `>` line after an alert's marker, such as `> [!NOTE]`, or Prettier joins the marker to the text, and GitHub shows a plain quote.
 
 ## Troubleshooting
 

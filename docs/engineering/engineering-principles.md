@@ -63,6 +63,7 @@ The principles and practices that guide implementation in this repository.
 ## The principles and practices
 
 > [!IMPORTANT]
+>
 > The guiding principle is outcomes over dogma. Each entry below is a default; deviate when the context warrants it.
 
 ### Value and focus

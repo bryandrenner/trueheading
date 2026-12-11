@@ -90,6 +90,7 @@ sops edit envs/dev/workstation-secrets.enc.yaml
 ```
 
 > [!CAUTION]
+>
 > Losing the passphrase loses the state. Keep a copy in your password manager. Every operator of the environment needs it.
 
 ## 6. Name the account in the configuration

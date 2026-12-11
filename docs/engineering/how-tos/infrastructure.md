@@ -160,6 +160,7 @@ mise destroy-deploy-env
 To destroy anything else, go in the reverse of [the configurations' order](#the-configurations), with `nx destroy-infra <project> --no-tui` or `mise tofu <configuration> destroy`.
 
 > [!CAUTION]
+>
 > Destroying `database` deletes its data and its backups, with no final snapshot. [Epic 22](../../upcoming-epics.md#epic-22-launch-readiness) decides how to keep real users' data.
 
 If you destroy `dns`, remove the NS records from the parent domain. A new zone has new name servers, so [delegate](#setting-up-dns-for-the-first-time) it again.

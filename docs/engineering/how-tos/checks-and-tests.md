@@ -118,4 +118,5 @@ Never disable a scan. Instead, add an allowlist entry that says why the finding 
 - For OSV-Scanner, add an `[[IgnoredVulns]]` entry to [osv-scanner.toml](../../../osv-scanner.toml), with a `reason`, and an `ignoreUntil` date, such as a month ahead, so that it's reviewed again. `nx check-dependency-reviews workspace`, which `CI=true mise verify` runs beside the scans, fails once the date arrives. See [OSV-Scanner's docs](https://google.github.io/osv-scanner/configuration/).
 
 > [!CAUTION]
+>
 > If gitleaks finds a real secret, revoke and replace it first. Deleting it from the repository, or even rewriting history, doesn't undo the leak.

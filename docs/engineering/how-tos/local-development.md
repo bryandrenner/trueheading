@@ -60,6 +60,7 @@ ConnectionStrings__database='<connection string>' nx start api
 To debug a host, run its configuration in VS Code's **Run and Debug** view, which has the host's name, such as **api**. To debug the public website from a shell, run `nx debug public-website`, then attach with the **public-website: attach** configuration, on port 9229.
 
 > [!NOTE]
+>
 > When Astro detects an AI agent, `astro dev` starts its server in the background and exits, unless it's given `--ignore-lock`. The public website's targets pass it. If you run `astro dev` yourself, as an agent, pass it too.
 
 ## Change the API's contract

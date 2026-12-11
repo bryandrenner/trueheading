@@ -15,4 +15,5 @@ An operator applies it from their workstation, after the [network](../network), 
 `mise destroy-deploy-env` leaves it up, so its data survives a teardown, and it goes on costing about $15 a month.
 
 > [!CAUTION]
+>
 > Destroying this configuration by hand deletes the instance's data and its automated backups, with no final snapshot.
