@@ -187,27 +187,32 @@ describe('the API client', () => {
 })
 
 describe('testing', () => {
-  // A suite in its own project has the real target. The project it tests
-  // delegates to it, so that a contributor needn't know where the suite is.
+  // A deployable's `publish` depends on its own `image-test`, so a deployable whose
+  // image tests are in a project of their own delegates to it.
   it.each([
-    ['api', 'test', 'api-tests'],
-    ['api', 'database-test', 'api-database-tests'],
-    ['api', 'image-test', 'api-image-tests'],
-    ['app-host', 'cross-host-test', 'app-host-tests'],
-    ['database', 'test', 'database-tests'],
-    ['db-migrator', 'image-test', 'db-migrator-image-tests'],
-    ['email', 'test', 'email-tests'],
-    ['email', 'smtp-test', 'email-smtp-tests'],
-    ['service-defaults', 'test', 'service-defaults-tests'],
-    ['spa-hosting', 'test', 'spa-hosting-tests'],
-    ['web-client', 'test', 'web-client-tests'],
-    ['web-client', 'image-test', 'web-client-image-tests'],
-    ['web-client', 'e2e-test', 'web-client-e2e'],
-  ])('%s has a %s that delegates to %s', (project, name, suite) => {
-    expect(target(project, name)).toEqual({
+    ['api', 'api-image-tests'],
+    ['db-migrator', 'db-migrator-image-tests'],
+    ['identity', 'identity-image-tests'],
+    ['web-client', 'web-client-image-tests'],
+  ])('%s has an image-test that delegates to %s', (project, suite) => {
+    expect(target(project, 'image-test')).toEqual({
       executor: 'nx:noop',
-      dependsOn: [{ projects: [suite], target: name }],
+      dependsOn: [{ projects: [suite], target: 'image-test' }],
     })
+  })
+
+  // A suite runs by its test project's name, such as `nx test api-tests`. A target
+  // that delegates to it would drop the arguments that run one test.
+  it('delegates no other test target', () => {
+    const delegates = [...PROJECTS].flatMap(([project, targets]) =>
+      Object.entries(targets)
+        .filter(
+          ([name, t]) => t.executor === 'nx:noop' && name !== 'image-test',
+        )
+        .map(([name]) => `${project}:${name}`),
+    )
+
+    expect(delegates).toEqual([])
   })
 
   // So that it fails naming the fix, rather than partway through the suite.

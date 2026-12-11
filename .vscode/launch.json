@@ -45,7 +45,7 @@
     },
     {
       // Starts the AppHost, and every host it runs, as `nx cross-host-test
-      // app-host` does. To debug a host's own code, attach to its
+      // app-host-tests` does. To debug a host's own code, attach to its
       // process, too.
       "name": "app-host: cross-host tests",
       "type": "dotnet",
@@ -346,7 +346,7 @@
     },
     {
       // Uses the system that `mise start` is running, or else builds and starts the
-      // AppHost, as `nx e2e-test web-client` does. To debug the test at the cursor, use
+      // AppHost, as `nx e2e-test web-client-e2e` does. To debug the test at the cursor, use
       // the Playwright extension's gutter icons instead.
       "name": "web-client-e2e: end-to-end tests",
       "type": "node",

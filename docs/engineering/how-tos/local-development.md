@@ -83,7 +83,7 @@ The build starts the API to generate the documents, without the settings that a 
 
    It reaches no database. To undo a migration that you haven't applied or committed, run `dotnet ef migrations remove --project libs/database`.
 
-1. Review what it wrote to `Migrations/`, and commit it with the code that needs it. `nx test database` fails if the model has changed without a migration.
+1. Review what it wrote to `Migrations/`, and commit it with the code that needs it. `nx test database-tests` fails if the model has changed without a migration.
 1. Restart `mise start`, which applies it.
 
 A team-owned table needs its row-level security policy in the migration that adds it (see [Database and tenancy](../conventions.md#database-and-tenancy)). Each host's database role can read and write a new table without a grant of its own, so a migration revokes what a role shouldn't have.

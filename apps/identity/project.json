@@ -4,12 +4,6 @@
   "implicitDependencies": ["identity-spa"],
   "targets": {
     "clean": {},
-    "database-test": {
-      "executor": "nx:noop",
-      "dependsOn": [
-        { "projects": ["identity-database-tests"], "target": "database-test" }
-      ]
-    },
     "debug": {},
     "image-test": {
       "executor": "nx:noop",
@@ -46,10 +40,6 @@
       ],
       "cache": false,
       "continuous": true
-    },
-    "test": {
-      "executor": "nx:noop",
-      "dependsOn": [{ "projects": ["identity-tests"], "target": "test" }]
     }
   }
 }

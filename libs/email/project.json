@@ -2,14 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "email",
   "targets": {
-    "clean": {},
-    "smtp-test": {
-      "executor": "nx:noop",
-      "dependsOn": [{ "projects": ["email-smtp-tests"], "target": "smtp-test" }]
-    },
-    "test": {
-      "executor": "nx:noop",
-      "dependsOn": [{ "projects": ["email-tests"], "target": "test" }]
-    }
+    "clean": {}
   }
 }

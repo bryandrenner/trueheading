@@ -9,7 +9,7 @@ nx <target> <project>
 nx run-many -t <target>
 ```
 
-Name the project under test, rather than its test project: `nx test api` runs `api-tests`. `nx run-many` exits zero if no project has the target, so check that a mistyped name ran what you meant. These install and start nothing. If a prerequisite isn't ready, such as Podman, the target names the fix.
+Name the test project, rather than the project under test: `nx test api-tests`, not `nx test api`. A deployable's `image-test` is the exception, which runs on the deployable, as in `nx image-test api`. `nx run-many` exits zero if no project has the target, so check that a mistyped name ran what you meant. These install and start nothing. If a prerequisite isn't ready, such as Podman, the target names the fix.
 
 The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` runs, and which only `CI=true mise verify` runs.
 
@@ -23,11 +23,11 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 | `test`                                                                             | Unit and component tests                                                                                                                                                                                                                                                                                             |                    |
 | `story-test ui`                                                                    | Each UI story, as a test                                                                                                                                                                                                                                                                                             | A browser          |
 | `component-test <spa>`                                                             | A SPA's component tests                                                                                                                                                                                                                                                                                              | A browser          |
-| `database-test <project>`                                                          | Tests against PostgreSQL                                                                                                                                                                                                                                                                                             | Podman             |
-| `smtp-test email`                                                                  | Tests against Mailpit                                                                                                                                                                                                                                                                                                | Podman             |
+| `database-test <test project>`                                                     | Tests against PostgreSQL                                                                                                                                                                                                                                                                                             | Podman             |
+| `smtp-test email-smtp-tests`                                                       | Tests against Mailpit                                                                                                                                                                                                                                                                                                | Podman             |
 | `image-test <deployable>`                                                          | Tests of a deployable's image                                                                                                                                                                                                                                                                                        | Podman             |
-| `cross-host-test app-host`                                                         | Tests across hosts, through the AppHost                                                                                                                                                                                                                                                                              | Podman             |
-| `e2e-test web-client`                                                              | End-to-end tests, in a browser, through every host                                                                                                                                                                                                                                                                   | Podman, a browser  |
+| `cross-host-test app-host-tests`                                                   | Tests across hosts, through the AppHost                                                                                                                                                                                                                                                                              | Podman             |
+| `e2e-test web-client-e2e`                                                          | End-to-end tests, in a browser, through every host                                                                                                                                                                                                                                                                   | Podman, a browser  |
 | `check-openapi api`, `check-generated api-client`                                  | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract).                                                                                                                                                                          |                    |
 | `tofu-check`, `tflint`                                                             | The OpenTofu configurations                                                                                                                                                                                                                                                                                          | Podman             |
 | `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies                                                                                                                                                                                                                                                                                 | Podman             |
@@ -37,6 +37,20 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 
 With `-c ci`, as `CI=true mise verify` runs them, warnings fail, and the .NET tests write their coverage, as a Cobertura report in each test project's `TestResults/` folder. Coverage is reported, not enforced. To print the warnings that Nx hides when a task passes, add `--output-style=static`.
 
+## Run one test
+
+Nx passes what follows `--` to the test runner, so add the runner's filter there.
+
+| Tests                                       | Runner     | Example                                                                           |
+| ------------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
+| .NET, of every kind                         | xUnit      | `nx test api-tests -- --filter-method "*.UnknownRoute_GetsANotFoundProblem"`      |
+| TypeScript unit, component, and story tests | Vitest     | `nx component-test web-client-spa -- not-found-page -t "links to the home page"`  |
+| End-to-end tests                            | Playwright | `nx e2e-test web-client-e2e -- sign-in.test.ts -g "with the code from the email"` |
+
+- xUnit's `--filter-method` matches the method's full name, with its namespace and class, so start the pattern with `*.`. `--filter-class` runs a class. See [xUnit's options for Microsoft Testing Platform](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform).
+- Vitest runs the files whose paths contain the first argument, and of those, the tests whose names, with their `describe` blocks, match `-t`. See [Vitest's test filtering](https://vitest.dev/guide/filtering).
+- Playwright runs the tests in the file whose titles match `-g`. To check what a filter selects without running it, add `--list`. See [Playwright's Run specific tests](https://playwright.dev/docs/running-tests#run-specific-tests).
+
 ## Debug a test
 
 In VS Code's **Run and Debug** view, each suite has a configuration named for its project and kind, such as **api: database tests**, and some have another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest, Playwright, or C# Dev Kit extension.
@@ -44,8 +58,8 @@ In VS Code's **Run and Debug** view, each suite has a configuration named for it
 ## Run the cross-host and end-to-end tests
 
 ```sh
-nx cross-host-test app-host
-nx e2e-test web-client
+nx cross-host-test app-host-tests
+nx e2e-test web-client-e2e
 ```
 
 Each starts the AppHost, which stops any other AppHost that's running, including another suite's. So start `mise start` before these, rather than while they run. The end-to-end tests use the system that `mise start` runs, if it answers, so they run fastest beside it.

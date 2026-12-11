@@ -90,7 +90,7 @@ The standard's `check` is static analysis, and its tests are `test` targets. `to
 
 ## Nothing checks which install of a tool the `PATH` finds
 
-mise installs every pinned tool before a task runs, and a task runs mise's own. But an Nx target run directly, such as `nx test api`, runs whatever the `PATH` finds first, which is mise's only where mise is activated, and nothing else that has the same tools comes ahead of it, such as a Node from nvm.
+mise installs every pinned tool before a task runs, and a task runs mise's own. But an Nx target run directly, such as `nx test api-tests`, runs whatever the `PATH` finds first, which is mise's only where mise is activated, and nothing else that has the same tools comes ahead of it, such as a Node from nvm.
 
 - **Effect:** in a misconfigured shell, a target can run an unpinned version, and fail in a way that doesn't name the cause. npm's `engine-strict` still stops npm commands on an incompatible Node, and `global.json` pins the .NET SDK.
 - **Fix, if it bites:** a check that compares what the `PATH` finds with `mise bin-paths`, in the checks that the affected targets already depend on.
@@ -213,7 +213,7 @@ The .NET runtime, which the SDK runs the tests on and the chiseled base images s
 
 In Development, the identity host signs and encrypts its tokens with OpenIddict's development certificates, whose keys are in the current user's certificate store, which on macOS is the login keychain. Since the .NET 10.0.16 runtime, using them shows a dialog asking to allow `B2cStarter.Identity` to use the key, and the host waits for it. So signing in stops at `/connect/authorize`, with the CPU idle, once the authorization code is created, and the end-to-end tests time out. **Always Allow** doesn't stop the dialog from coming back, likely because each build gives the host's executable a new signature. Linux, as in CI, has no keychain, and the tests below end to end use certificates of their own.
 
-- **Effect:** on a Mac, local sign-in, `mise start`, and `nx e2e-test web-client` hang until someone answers each dialog.
+- **Effect:** on a Mac, local sign-in, `mise start`, and `nx e2e-test web-client-e2e` hang until someone answers each dialog.
 - **Fix:** in Development, create the signing and encryption certificates once, as PKCS #12 files under the identity host's `.local/` folder, and load them with `X509CertificateLoader`, as outside Development, so that their keys never touch the keychain.
 
 ## A web client component test of a trash conflict is flaky

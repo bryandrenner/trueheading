@@ -3,12 +3,6 @@
   "name": "db-seeder",
   "targets": {
     "clean": {},
-    "database-test": {
-      "executor": "nx:noop",
-      "dependsOn": [
-        { "projects": ["db-seeder-database-tests"], "target": "database-test" }
-      ]
-    },
     "debug": {}
   }
 }

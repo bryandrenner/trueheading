@@ -2,10 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "spa-hosting",
   "targets": {
-    "clean": {},
-    "test": {
-      "executor": "nx:noop",
-      "dependsOn": [{ "projects": ["spa-hosting-tests"], "target": "test" }]
-    }
+    "clean": {}
   }
 }
