@@ -1,6 +1,7 @@
 /**
- * Reads mise.toml, for the tests that keep its versions and tasks in step with
- * the rest of the repository.
+ * Reads mise.toml and mise.lock, for the tests that keep their versions and
+ * tasks in step with the rest of the repository. mise.toml names each tool's
+ * major version, and mise.lock records the exact version that mise installs.
  */
 
 import { readFileSync } from 'node:fs'
@@ -21,6 +22,18 @@ export interface MiseTask {
   readonly run?: string | readonly unknown[]
 }
 
+/** The parts of mise.lock that the tests read. */
+export interface MiseLock {
+  /** Each tool's locked versions. mise writes them as `[[tools.<name>]]`. */
+  readonly tools: Readonly<Record<string, readonly MiseLockedTool[]>>
+}
+
+/** One version of a tool that mise.lock records. */
+export interface MiseLockedTool {
+  readonly version: string
+  readonly backend: string
+}
+
 /** The Nx targets that `mise verify` runs, without and with `CI=true`. */
 export interface VerifyTargets {
   readonly local: readonly string[]
@@ -31,6 +44,27 @@ export function readMiseConfig(): MiseConfig {
   return parse(
     readFileSync(new URL('../../../../mise.toml', import.meta.url), 'utf8'),
   ) as unknown as MiseConfig
+}
+
+export function readMiseLock(): MiseLock {
+  return parse(
+    readFileSync(new URL('../../../../mise.lock', import.meta.url), 'utf8'),
+  ) as unknown as MiseLock
+}
+
+/**
+ * The one version of a tool that mise.lock records, which is the version that
+ * mise installs. Throws if the lockfile records none, or more than one.
+ */
+export function lockedVersion(tool: string): string {
+  const locked = readMiseLock().tools[tool] ?? []
+  const [only] = locked
+  if (only === undefined || locked.length > 1) {
+    throw new Error(
+      `mise.lock should record one version of ${tool}, but records ${String(locked.length)}. Run \`mise lock\`.`,
+    )
+  }
+  return only.version
 }
 
 /**

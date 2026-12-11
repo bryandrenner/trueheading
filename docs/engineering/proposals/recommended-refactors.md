@@ -2,19 +2,16 @@
 
 This document reviews the whole repository, from its layout down to single files, for changes that would make it simpler, more conventional, more consistent, and cheaper to change. The aim is a codebase that a junior developer or an AI agent can work in without tripping over local quirks. Each recommendation can land as a series of small changesets. Replacing a core platform, such as Nx, Aspire, React, EF Core, or OpenTofu, is out of scope, and ideas of that size are listed under [Set aside](#set-aside).
 
-Ten read-only reviewers each took one slice of the repository at commit `f659f8a`, applied the same rubric, and quoted the code for every finding. Their 107 findings were checked against the code, merged by root cause into the 60 recommendations below, and ordered by value and effort. [Method](#method) says how to run the review again.
+Ten read-only reviewers each took one slice of the repository at commit `f659f8a`, applied the same rubric, and quoted the code for every finding. Their 107 findings were checked against the code, merged by root cause into 60 recommendations, and ordered by value and effort. [Method](#method) says how to run the review again.
 
 > [!IMPORTANT]
-> Two problems in `mise verify` come before anything else here:
->
-> - `main` is red. Three of the version-pin test files fail, 9 tests in all, since the last three commits changed how tools are pinned. [WS-1](#ws-1-make-main-green) fixes it.
-> - On 2027-01-08, all 14 dependency reviews fall due at once, and `mise verify` then fails for everyone, whatever they changed. [TL-1](#tl-1-take-the-due-dates-out-of-mise-verify) stops that. Bumping the dates only postpones it.
+> One problem in `mise verify` comes before anything else here: on 2027-01-08, all 14 dependency reviews fall due at once, and `mise verify` then fails for everyone, whatever they changed. [TL-1](#tl-1-take-the-due-dates-out-of-mise-verify) stops that. Bumping the dates only postpones it.
 
 ## Summary
 
 The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. Most of what follows is cost that has built up around that core in eight weeks of fast work:
 
-- **The verify loop can't be fully trusted.** `main` fails, a date will fail it again, the config tests can replay a stale cached pass, warnings fail only in CI, and no doc gives a shell command to run one test ([WS-1](#ws-1-make-main-green), [TL-1](#tl-1-take-the-due-dates-out-of-mise-verify), [WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci), [WS-2](#ws-2-document-how-to-run-one-test)).
+- **The verify loop can't be fully trusted.** a date will fail it, the config tests can replay a stale cached pass, warnings fail only in CI, and no doc gives a shell command to run one test ([TL-1](#tl-1-take-the-due-dates-out-of-mise-verify), [WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci), [WS-2](#ws-2-document-how-to-run-one-test)).
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. No checklist lists those files, and several of them should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DC-4](#dc-4-add-an-add-an-entity-checklist), [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
 - **Some docs describe the target as if it were built, and some contradict the code.** The README describes a staff console and CI/CD that don't exist yet, and the spec prescribes a validation API that no host calls ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built), [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)). Facts with more than one home have drifted ([DC-2](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer), [DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 18 test forwarders, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
@@ -22,7 +19,7 @@ The repository is well documented, and its riskiest rules, tenancy and access, a
 - **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-1](#spa-1-lint-hooks-and-router-links-in-every-file), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
 - **The dormant AWS layer sits on the daily path.** It's about 12,800 lines, and every first `mise prep` selects a torn-down environment ([DL-2](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)).
 
-The [index](#index) lists all 60 in a suggested order.
+The [index](#index) lists those still open, in a suggested order.
 
 ## How to read this
 
@@ -41,82 +38,71 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 <!-- When an entry lands, delete it and its row, rather than marking it done. -->
 
-| Wave | Recommendation                                                                                                                         | Kind        | Effort | Value      |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ | ---------- |
-| 0    | [WS-1: Make `main` green](#ws-1-make-main-green)                                                                                       | enforce     | S      | extra high |
-| 0    | [TL-1: Take the due dates out of `mise verify`](#tl-1-take-the-due-dates-out-of-mise-verify)                                           | restructure | S      | high       |
-| 0    | [WS-2: Document how to run one test](#ws-2-document-how-to-run-one-test)                                                               | document    | S      | high       |
-| 0    | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables)                                               | replace     | S      | high       |
-| 0    | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer)                                | document    | S      | high       |
-| 0    | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts)                                   | document    | S      | high       |
-| 0    | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist)                                                         | document    | S      | high       |
-| 0    | [DC-5: Keep one glossary](#dc-5-keep-one-glossary)                                                                                     | consolidate | S      | high       |
-| 0    | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api)                                                        | delete      | S      | high       |
-| 0    | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention)                  | replace     | S      | high       |
-| 0    | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file)                                   | enforce     | S      | high       |
-| 0    | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs)                                     | document    | S      | high       |
-| 0    | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents)              | document    | S      | high       |
-| 0    | [DL-1: Run `tofu-check` on mise's OpenTofu](#dl-1-run-tofu-check-on-mises-opentofu)                                                    | consolidate | S      | moderate   |
-| 0    | [CF-2: Use the framework's `IsLocalUrl`](#cf-2-use-the-frameworks-islocalurl)                                                          | replace     | S      | moderate   |
-| 0    | [API-2: Gather and extend the endpoint-convention tests](#api-2-gather-and-extend-the-endpoint-convention-tests)                       | enforce     | S      | moderate   |
-| 0    | [ID-1: Complete "Send an email"](#id-1-complete-send-an-email)                                                                         | document    | S      | moderate   |
-| 0    | [SPA-2: Generate the route tree before typecheck](#spa-2-generate-the-route-tree-before-typecheck)                                     | enforce     | S      | moderate   |
-| 0    | [WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects](#web-2-give-libsui-the-libutils-that-shadcn-expects)                       | consolidate | S      | moderate   |
-| 0    | [DATA-2: Cover every table in the seeder's idempotency test](#data-2-cover-every-table-in-the-seeders-idempotency-test)                | enforce     | S      | moderate   |
-| 0    | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks)                                             | enforce     | M      | moderate   |
-| 0    | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands)                 | replace     | M      | moderate   |
-| 0    | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate)                               | restructure | M      | moderate   |
-| 0    | [WS-4: Tidy the root configuration](#ws-4-tidy-the-root-configuration)                                                                 | delete      | S      | low        |
-| 0    | [TS-1: Stop writing coverage that nothing reads](#ts-1-stop-writing-coverage-that-nothing-reads)                                       | delete      | S      | low        |
-| 0    | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms)                                                             | consolidate | M      | low        |
-| 1    | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs)                                             | restructure | M      | high       |
-| 1    | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once)                                                     | consolidate | M      | high       |
-| 1    | [WS-9: Keep `launch.json` for hosts](#ws-9-keep-launchjson-for-hosts)                                                                  | delete      | M      | high       |
-| 1    | [TL-3: Narrow the built-ins-only rule](#tl-3-narrow-the-built-ins-only-rule)                                                           | restructure | M      | high       |
-| 1    | [DL-2: Freeze the AWS layer, and take it off the daily path](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)                | restructure | M      | high       |
-| 1    | [DC-7: Give the status one home, and mark what's built](#dc-7-give-the-status-one-home-and-mark-whats-built)                           | document    | M      | high       |
-| 1    | [API-3: Make keyset paging generic](#api-3-make-keyset-paging-generic)                                                                 | consolidate | M      | high       |
-| 1    | [ID-2: Give the shared email-proof code a neutral home](#id-2-give-the-shared-email-proof-code-a-neutral-home)                         | restructure | M      | high       |
-| 1    | [SPA-4: Group BusinessItems' SPA code in a feature folder](#spa-4-group-businessitems-spa-code-in-a-feature-folder)                    | restructure | M      | high       |
-| 1    | [SPA-5: Lint and extract FormatJS messages](#spa-5-lint-and-extract-formatjs-messages)                                                 | enforce     | M      | high       |
-| 1    | [WS-7: Slim the `@nx/dotnet` registrations](#ws-7-slim-the-nxdotnet-registrations)                                                     | consolidate | S      | moderate   |
-| 1    | [API-4: Name the response contract `BusinessItemResponse`](#api-4-name-the-response-contract-businessitemresponse)                     | rename      | S      | moderate   |
-| 1    | [DATA-3: Configure each entity in its own class](#data-3-configure-each-entity-in-its-own-class)                                       | restructure | S      | moderate   |
-| 1    | [WS-8: Delete the `clean` and `debug` stubs](#ws-8-delete-the-clean-and-debug-stubs)                                                   | delete      | M      | moderate   |
-| 1    | [WS-10: Make `mise verify` as strict as CI](#ws-10-make-mise-verify-as-strict-as-ci)                                                   | restructure | M      | moderate   |
-| 1    | [WS-11: Define each pinned image once](#ws-11-define-each-pinned-image-once)                                                           | consolidate | M      | moderate   |
-| 1    | [DC-8: Mark what enforces each convention](#dc-8-mark-what-enforces-each-convention)                                                   | document    | M      | moderate   |
-| 1    | [TS-2: Share each host's test settings and helpers](#ts-2-share-each-hosts-test-settings-and-helpers)                                  | consolidate | M      | moderate   |
-| 1    | [TS-3: Share one database server and one AppHost per test assembly](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly) | restructure | M      | moderate   |
-| 1    | [TS-4: Give every browser-tested project the same Vitest projects](#ts-4-give-every-browser-tested-project-the-same-vitest-projects)   | consolidate | M      | moderate   |
-| 1    | [TS-5: Test the service defaults once](#ts-5-test-the-service-defaults-once)                                                           | consolidate | M      | moderate   |
-| 1    | [API-5: Finish the feature folders in the API and identity host](#api-5-finish-the-feature-folders-in-the-api-and-identity-host)       | restructure | M      | moderate   |
-| 1    | [WEB-3: Cover every form of the product's name](#web-3-cover-every-form-of-the-products-name)                                          | document    | M      | moderate   |
-| 1    | [DATA-4: Register each DbContext in its library](#data-4-register-each-dbcontext-in-its-library)                                       | consolidate | M      | moderate   |
-| 1    | [CF-3: Build coded problems one way](#cf-3-build-coded-problems-one-way)                                                               | consolidate | M      | moderate   |
-| 1    | [CF-4: Give the .NET hosts one wiring shape](#cf-4-give-the-net-hosts-one-wiring-shape)                                                | consolidate | M      | moderate   |
-| 2    | [SPA-6: Read and write through TanStack Query's own APIs](#spa-6-read-and-write-through-tanstack-querys-own-apis)                      | replace     | L      | high       |
-| 2    | [TS-6: Build the image-test fixtures on Testcontainers](#ts-6-build-the-image-test-fixtures-on-testcontainers)                         | replace     | L      | high       |
-| 2    | [TL-4: Try dotnet-outdated for .NET upgrades](#tl-4-try-dotnet-outdated-for-net-upgrades)                                              | replace     | M      | moderate   |
-| 2    | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared)                                     | consolidate | M      | moderate   |
-| 2    | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form)                                      | replace     | M      | moderate   |
-| 2    | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router)                                                               | replace     | L      | moderate   |
-| 2    | [WS-12: Move the Podman commands into scripts](#ws-12-move-the-podman-commands-into-scripts)                                           | restructure | S      | low        |
-| 2    | [DL-3: Delete the nightly teardown reminder](#dl-3-delete-the-nightly-teardown-reminder)                                               | delete      | S      | low        |
+| Wave | Recommendation                                                                                                                         | Kind        | Effort | Value    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ | -------- |
+| 0    | [TL-1: Take the due dates out of `mise verify`](#tl-1-take-the-due-dates-out-of-mise-verify)                                           | restructure | S      | high     |
+| 0    | [WS-2: Document how to run one test](#ws-2-document-how-to-run-one-test)                                                               | document    | S      | high     |
+| 0    | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables)                                               | replace     | S      | high     |
+| 0    | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer)                                | document    | S      | high     |
+| 0    | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts)                                   | document    | S      | high     |
+| 0    | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist)                                                         | document    | S      | high     |
+| 0    | [DC-5: Keep one glossary](#dc-5-keep-one-glossary)                                                                                     | consolidate | S      | high     |
+| 0    | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api)                                                        | delete      | S      | high     |
+| 0    | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention)                  | replace     | S      | high     |
+| 0    | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file)                                   | enforce     | S      | high     |
+| 0    | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs)                                     | document    | S      | high     |
+| 0    | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents)              | document    | S      | high     |
+| 0    | [DL-1: Run `tofu-check` on mise's OpenTofu](#dl-1-run-tofu-check-on-mises-opentofu)                                                    | consolidate | S      | moderate |
+| 0    | [CF-2: Use the framework's `IsLocalUrl`](#cf-2-use-the-frameworks-islocalurl)                                                          | replace     | S      | moderate |
+| 0    | [API-2: Gather and extend the endpoint-convention tests](#api-2-gather-and-extend-the-endpoint-convention-tests)                       | enforce     | S      | moderate |
+| 0    | [ID-1: Complete "Send an email"](#id-1-complete-send-an-email)                                                                         | document    | S      | moderate |
+| 0    | [SPA-2: Generate the route tree before typecheck](#spa-2-generate-the-route-tree-before-typecheck)                                     | enforce     | S      | moderate |
+| 0    | [WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects](#web-2-give-libsui-the-libutils-that-shadcn-expects)                       | consolidate | S      | moderate |
+| 0    | [DATA-2: Cover every table in the seeder's idempotency test](#data-2-cover-every-table-in-the-seeders-idempotency-test)                | enforce     | S      | moderate |
+| 0    | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks)                                             | enforce     | M      | moderate |
+| 0    | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands)                 | replace     | M      | moderate |
+| 0    | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate)                               | restructure | M      | moderate |
+| 0    | [WS-4: Tidy the root configuration](#ws-4-tidy-the-root-configuration)                                                                 | delete      | S      | low      |
+| 0    | [TS-1: Stop writing coverage that nothing reads](#ts-1-stop-writing-coverage-that-nothing-reads)                                       | delete      | S      | low      |
+| 0    | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms)                                                             | consolidate | M      | low      |
+| 1    | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs)                                             | restructure | M      | high     |
+| 1    | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once)                                                     | consolidate | M      | high     |
+| 1    | [WS-9: Keep `launch.json` for hosts](#ws-9-keep-launchjson-for-hosts)                                                                  | delete      | M      | high     |
+| 1    | [TL-3: Narrow the built-ins-only rule](#tl-3-narrow-the-built-ins-only-rule)                                                           | restructure | M      | high     |
+| 1    | [DL-2: Freeze the AWS layer, and take it off the daily path](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)                | restructure | M      | high     |
+| 1    | [DC-7: Give the status one home, and mark what's built](#dc-7-give-the-status-one-home-and-mark-whats-built)                           | document    | M      | high     |
+| 1    | [API-3: Make keyset paging generic](#api-3-make-keyset-paging-generic)                                                                 | consolidate | M      | high     |
+| 1    | [ID-2: Give the shared email-proof code a neutral home](#id-2-give-the-shared-email-proof-code-a-neutral-home)                         | restructure | M      | high     |
+| 1    | [SPA-4: Group BusinessItems' SPA code in a feature folder](#spa-4-group-businessitems-spa-code-in-a-feature-folder)                    | restructure | M      | high     |
+| 1    | [SPA-5: Lint and extract FormatJS messages](#spa-5-lint-and-extract-formatjs-messages)                                                 | enforce     | M      | high     |
+| 1    | [WS-7: Slim the `@nx/dotnet` registrations](#ws-7-slim-the-nxdotnet-registrations)                                                     | consolidate | S      | moderate |
+| 1    | [API-4: Name the response contract `BusinessItemResponse`](#api-4-name-the-response-contract-businessitemresponse)                     | rename      | S      | moderate |
+| 1    | [DATA-3: Configure each entity in its own class](#data-3-configure-each-entity-in-its-own-class)                                       | restructure | S      | moderate |
+| 1    | [WS-8: Delete the `clean` and `debug` stubs](#ws-8-delete-the-clean-and-debug-stubs)                                                   | delete      | M      | moderate |
+| 1    | [WS-10: Make `mise verify` as strict as CI](#ws-10-make-mise-verify-as-strict-as-ci)                                                   | restructure | M      | moderate |
+| 1    | [WS-11: Define each pinned image once](#ws-11-define-each-pinned-image-once)                                                           | consolidate | M      | moderate |
+| 1    | [DC-8: Mark what enforces each convention](#dc-8-mark-what-enforces-each-convention)                                                   | document    | M      | moderate |
+| 1    | [TS-2: Share each host's test settings and helpers](#ts-2-share-each-hosts-test-settings-and-helpers)                                  | consolidate | M      | moderate |
+| 1    | [TS-3: Share one database server and one AppHost per test assembly](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly) | restructure | M      | moderate |
+| 1    | [TS-4: Give every browser-tested project the same Vitest projects](#ts-4-give-every-browser-tested-project-the-same-vitest-projects)   | consolidate | M      | moderate |
+| 1    | [TS-5: Test the service defaults once](#ts-5-test-the-service-defaults-once)                                                           | consolidate | M      | moderate |
+| 1    | [API-5: Finish the feature folders in the API and identity host](#api-5-finish-the-feature-folders-in-the-api-and-identity-host)       | restructure | M      | moderate |
+| 1    | [WEB-3: Cover every form of the product's name](#web-3-cover-every-form-of-the-products-name)                                          | document    | M      | moderate |
+| 1    | [DATA-4: Register each DbContext in its library](#data-4-register-each-dbcontext-in-its-library)                                       | consolidate | M      | moderate |
+| 1    | [CF-3: Build coded problems one way](#cf-3-build-coded-problems-one-way)                                                               | consolidate | M      | moderate |
+| 1    | [CF-4: Give the .NET hosts one wiring shape](#cf-4-give-the-net-hosts-one-wiring-shape)                                                | consolidate | M      | moderate |
+| 2    | [SPA-6: Read and write through TanStack Query's own APIs](#spa-6-read-and-write-through-tanstack-querys-own-apis)                      | replace     | L      | high     |
+| 2    | [TS-6: Build the image-test fixtures on Testcontainers](#ts-6-build-the-image-test-fixtures-on-testcontainers)                         | replace     | L      | high     |
+| 2    | [TL-4: Try dotnet-outdated for .NET upgrades](#tl-4-try-dotnet-outdated-for-net-upgrades)                                              | replace     | M      | moderate |
+| 2    | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared)                                     | consolidate | M      | moderate |
+| 2    | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form)                                      | replace     | M      | moderate |
+| 2    | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router)                                                               | replace     | L      | moderate |
+| 2    | [WS-12: Move the Podman commands into scripts](#ws-12-move-the-podman-commands-into-scripts)                                           | restructure | S      | low      |
+| 2    | [DL-3: Delete the nightly teardown reminder](#dl-3-delete-the-nightly-teardown-reminder)                                               | delete      | S      | low      |
 
 ## Repository-wide
 
 ### Workspace and tasks
-
-#### WS-1: Make `main` green
-
-- **Today:** e234fe5 loosened mise.toml's `[tools]` to major versions, leaving the exact versions only in mise.lock, and f659f8a replaced package.json's `engines` with `devEngines`. Three pin tests still assert the old policy, so `nx test commands` fails 9 tests, and so does `mise verify`. The drift that the OpenTofu pin test guards against has already happened: mise installs OpenTofu 1.13.11, while `tofu-check` runs 1.13.2.
-- **Recommend:** finish mise's documented lockfile pattern: loose versions in mise.toml, exact ones in mise.lock. Point `mise-version-pins` and `node-version-pins` at mise.lock, through smol-toml, which `support/mise-config.ts` already uses. Compare the `devEngines` floor for Node with mise.lock's version, and name mise.lock in nx.json's `sharedGlobals`. Settle the OpenTofu pin through [DL-1](#dl-1-run-tofu-check-on-mises-opentofu), which drops the container, or else move `tofu-check`'s image to 1.13.11. Update the version rows in technical-spec.md, and the steps in dependencies.md and comments in mise.toml that still name `engines`.
-- **First changeset:** the two test rewrites, `sharedGlobals`, and the doc edits, in one commit.
-- **Done when:** `nx test commands --skip-nx-cache` passes, and `rg -n "engines" docs/engineering mise.toml` finds no mention of the old field.
-- **Case for keeping:** exact versions in mise.toml can be read at a glance, without opening a 220-line lockfile. If the loosening wasn't meant, reverting e234fe5's `[tools]` lines is the one-line alternative.
-- **Risk:** low. Keep the Node assertion strict, so the `devEngines` floor equals the locked version.
-- **Evidence:** `mise.toml:29`, `tools/commands/src/mise-version-pins.test.ts:18`, `tools/commands/src/node-version-pins.test.ts:28`, `package.json:5`, `nx.json:77`, `mise.lock:167`.
 
 #### WS-2: Document how to run one test
 
@@ -247,7 +233,7 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 
 #### DL-1: Run `tofu-check` on mise's OpenTofu
 
-- **Today:** `tofu-check` runs OpenTofu 1.13.2 from a pinned image through Podman, behind a `check-session` prerequisite in each of 10 infra projects. Every contributor already installs OpenTofu 1.13.11 through mise, since the commit hook and `check-syntax` run `tofu fmt`. A test exists only to keep the two versions equal, and it fails today ([WS-1](#ws-1-make-main-green)).
+- **Today:** `tofu-check` runs OpenTofu from a pinned image through Podman, behind a `check-session` prerequisite in each of 10 infra projects. Every contributor already installs the same OpenTofu through mise, since the commit hook and `check-syntax` run `tofu fmt`. A test exists only to keep the two versions equal.
 - **Recommend:** run `tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test` with mise's `tofu`, with `TF_DATA_DIR` in the project's ignored `.local/`. Drop the image, the provider volume, the 10 prerequisites, the `fmt -check` that the format check already covers, and opentofu-version-pins.test.ts. Keep TFLint in its container, since mise doesn't install it. This changes how the frozen configurations are checked, not the configurations. On macOS, `tofu test` downloads the darwin provider, so run it on a Mac and on Linux before landing.
 - **Revisits:** technical-spec.md, Static analysis, OpenTofu: "They run from pinned upstream images with Podman, so contributors who never touch infrastructure needn't install them." What changed: since f507828, mise installs OpenTofu for every contributor, so the reason holds only for TFLint.
 - **Overlaps:** [`tofu-check` runs OpenTofu's tests](../debt.md#tofu-check-runs-opentofus-tests).
@@ -594,7 +580,7 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 | ------------------------------------------------------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Add a .NET project, such as the planned worker          | 7         | 19            | "Host" doesn't fit a worker. Prerequisites, forwarders, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list.        | [WS-2](#ws-2-document-how-to-run-one-test), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)                                         |
 | Add a repository-wide check                             | 5         | 10            | No doc says how. Five places list the checks, and a script can't import a package.                                                                                                     | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention)                                                                                                                                                                                    |
-| Upgrade a dependency past its range                     | 3         | 3             | dependencies.md says `mise verify` updates the lockfiles, and its Node steps name the removed `engines`.                                                                               | [WS-1](#ws-1-make-main-green), [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)                                                                                                                                                                                           |
+| Upgrade a dependency past its range                     | 3         | 3             | dependencies.md says `mise verify` updates the lockfiles.                                                                                                                              | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)                                                                                                                                                                                                                          |
 | Add an API operation                                    | 5         | 10            | The spec prescribes `AddValidation`. Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts), [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs)                           |
 | Add a resource like BusinessItems                       | 6         | 14            | No checklist, 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list.                                                            | [DC-4](#dc-4-add-an-add-an-entity-checklist), [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
 | Add a team-owned entity, with a migration and demo data | 6         | 9             | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file.                                                                  | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way)                                     |

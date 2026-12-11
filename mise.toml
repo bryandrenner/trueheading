@@ -1,7 +1,7 @@
-# The tools that workstations, CI, and cloud sessions all install, at one exact
-# version each, and the commands for working on the workstation, and on the
-# repository as a whole. mise.lock records each tool's download and checksum, per
-# platform. See CONTRIBUTING.md.
+# The tools that workstations, CI, and cloud sessions all install, and the
+# commands for working on the workstation, and on the repository as a whole.
+# `[tools]` names each tool's major version, and mise.lock locks it at one exact
+# version, with its download and checksum, per platform. See CONTRIBUTING.md.
 
 # MAINTAINER: Keep this the version that .github/actions/setup/action.yml pins. A
 # test fails if they differ.
@@ -97,8 +97,8 @@ run = [
 ]
 
 # npm comes first, since it fails early if the active Node is incompatible with
-# package.json's `engines`, because .npmrc sets `engine-strict`. It does so even
-# when the packages are already up to date, and before it changes anything.
+# package.json's `devEngines`, whose `onFail` is `error`. It does so even when
+# the packages are already up to date, and before it changes anything.
 # Installing npm's packages also installs the commit hook.
 [tasks.fetch-deps]
 description = "Installs what the lockfiles record, and updates a lockfile that no longer matches its project file. With CI=true, it fails instead. --quiet prints nothing if they're already installed."

@@ -18,22 +18,23 @@ Then review what changed in Git, and run `mise verify`.
 
 ## Add a workstation tool
 
-If mise can install it, pin it at an exact version in `[tools]` in [mise.toml](../../../mise.toml), then run `mise lock`. Otherwise, as with Podman:
+If mise can install it, add it at its major version to `[tools]` in [mise.toml](../../../mise.toml), such as `sops = "3"`, then run `mise lock`, which locks the newest version within that major in [mise.lock](../../../mise.lock). Otherwise, as with Podman:
 
 1. Check for its command in [check-workstation.ts](../../../tools/commands/src/check-workstation.ts), if containers need it, or in `LOCAL_TOOLS` in [check-deploy-env.ts](../../../tools/commands/src/check-deploy-env.ts), if only deploying needs it, and add a case to the tests beside it.
 1. Add it to [Workstation prerequisites](../../../CONTRIBUTING.md#workstation-prerequisites).
 
 ## Upgrade a tool that mise installs
 
-1. Update its version in [mise.toml](../../../mise.toml). For OpenTofu, also update the tag and digest of the `tofu-check` target's image, in [nx.json](../../../nx.json).
-1. Run `mise lock`, and commit [mise.lock](../../../mise.lock) with the change. It records each platform's download and checksum.
+1. Run `mise lock <tool>@<version>`, such as `mise lock opentofu@1.13.11`. It locks that exact version in [mise.lock](../../../mise.lock), with each platform's download and checksum. If the version is outside the major version in [mise.toml](../../../mise.toml), it updates that too.
+1. For OpenTofu, also update the tag and digest of the `tofu-check` target's image, in [nx.json](../../../nx.json).
+1. Commit mise.lock, and mise.toml if it changed.
 
 To upgrade mise itself, update `version` in [the setup action](../../../.github/actions/setup/action.yml), and `min_version` in [mise.toml](../../../mise.toml), together. Then run `mise lock`, since a newer mise can write a lockfile that an older one can't read.
 
 ## Upgrade Node or npm
 
-1. Update `node` in [mise.toml](../../../mise.toml), and run `mise lock`.
-1. Update `engines` in [package.json](../../../package.json), with the npm version that this Node includes, and run `npm install`.
+1. Run `mise lock node@<version>`, as for [any tool that mise installs](#upgrade-a-tool-that-mise-installs).
+1. Update `devEngines` in [package.json](../../../package.json): the `runtime` floor to this Node, and the `packageManager` floor to the npm version that it includes. Then run `npm install`.
 1. Update the tag and digest of each image with a Node base.
 
 ## Upgrade .NET, Aspire, or EF Core

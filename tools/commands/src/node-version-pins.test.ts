@@ -2,10 +2,11 @@
  * Tests that everything naming a Node version names the same one, down to the
  * patch, so that workstations, CI, and images all build with the same Node.
  *
- * mise.toml pins it, and mise installs it on workstations, in CI, and in cloud
- * sessions. An image's base can't read it, since its tag is pinned beside a
- * digest, so this checks each one. It knows images whose name is
- * `node`. A base that spells the version another way, such as
+ * mise.lock pins it, and mise installs it on workstations, in CI, and in cloud
+ * sessions. package.json's `devEngines` names it as the floor of its range, so
+ * that npm refuses an older Node. An image's base can't read it, since its tag
+ * is pinned beside a digest, so this checks each one. It knows images whose
+ * name is `node`. A base that spells the version another way, such as
  * `distroless/nodejs26`, needs a case here.
  */
 
@@ -14,26 +15,25 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { readMiseConfig } from './support/mise-config.ts'
+import { lockedVersion } from './support/mise-config.ts'
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
-const PINNED = readMiseConfig().tools['node']
+const PINNED = lockedVersion('node')
 
 describe('the Node version pins', () => {
-  it('are exact in mise.toml', () => {
-    expect(PINNED).toMatch(/^\d+\.\d+\.\d+$/)
-  })
-
-  it('agree between mise.toml and engines in package.json', () => {
-    const { engines } = JSON.parse(readRepositoryFile('package.json')) as {
-      engines: { node: string }
+  it("agree between mise.lock and the floor of package.json's devEngines", () => {
+    const { devEngines } = JSON.parse(readRepositoryFile('package.json')) as {
+      devEngines: { runtime: { name: string; version: string } }
     }
 
-    expect(engines.node).toBe(PINNED)
+    expect(devEngines.runtime).toMatchObject({
+      name: 'node',
+      version: `^${PINNED}`,
+    })
   })
 
-  it('agree between mise.toml and every image with a Node base', () => {
+  it('agree between mise.lock and every image with a Node base', () => {
     const versions = containerfiles().flatMap((path) =>
       nodeBaseImageTags(readRepositoryFile(path)).map((tag) => ({ path, tag })),
     )

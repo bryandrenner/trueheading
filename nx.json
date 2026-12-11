@@ -4,7 +4,11 @@
   "neverConnectToCloud": true,
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "sharedGlobals": ["{workspaceRoot}/mise.toml", "{workspaceRoot}/nx.json"],
+    "sharedGlobals": [
+      "{workspaceRoot}/mise.toml",
+      "{workspaceRoot}/mise.lock",
+      "{workspaceRoot}/nx.json"
+    ],
     "production": [
       "default",
       "!{projectRoot}/**/*.Tests/**/*",
@@ -74,7 +78,7 @@
       "inputs": ["{projectRoot}/**/*.tf", "{workspaceRoot}/infra/.tflint.hcl"]
     },
     "tofu-check": {
-      "command": "podman volume create b2c-starter-tofu-providers >/dev/null 2>&1; podman run --rm --volume \"$PWD:/repo\" --volume b2c-starter-tofu-providers:/tofu-providers --workdir /repo/{projectRoot} --env TF_DATA_DIR=/tmp/tofu-data --env TF_PLUGIN_CACHE_DIR=/tofu-providers --env TF_VAR_state_passphrase=placeholder-for-checks --entrypoint sh ghcr.io/opentofu/opentofu:1.13.2@sha256:25bdfbe87000b8a88d44c7ef0cca53381da95f6203f7aed1e8cf5b81ecbe18eb -c 'tofu fmt -check -recursive && tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test'",
+      "command": "podman volume create b2c-starter-tofu-providers >/dev/null 2>&1; podman run --rm --volume \"$PWD:/repo\" --volume b2c-starter-tofu-providers:/tofu-providers --workdir /repo/{projectRoot} --env TF_DATA_DIR=/tmp/tofu-data --env TF_PLUGIN_CACHE_DIR=/tofu-providers --env TF_VAR_state_passphrase=placeholder-for-checks --entrypoint sh ghcr.io/opentofu/opentofu:1.13.11@sha256:5223c0208298aa2af371ed072cb2401b60823c5508e56060d0b89d60c19a691f -c 'tofu fmt -check -recursive && tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test'",
       "cache": true,
       "inputs": ["{projectRoot}/**/*"]
     },

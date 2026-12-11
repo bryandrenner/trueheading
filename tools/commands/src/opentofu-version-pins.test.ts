@@ -6,16 +6,15 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readMiseConfig } from './support/mise-config.ts'
+import { lockedVersion } from './support/mise-config.ts'
 
 describe('the OpenTofu version pins', () => {
   it('name one version', () => {
-    const inMise = readMiseConfig().tools['opentofu']
     const inChecks = /opentofu\/opentofu:(\d+\.\d+\.\d+)@/.exec(
       readFileSync(new URL('../../../nx.json', import.meta.url), 'utf8'),
     )?.[1]
 
-    expect(inMise).toBeDefined()
-    expect(inMise).toBe(inChecks)
+    expect(inChecks).toBeDefined()
+    expect(lockedVersion('opentofu')).toBe(inChecks)
   })
 })
