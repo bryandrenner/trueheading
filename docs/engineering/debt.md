@@ -222,6 +222,18 @@ In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-
 
 - **Fix:** reproduce it with `--repeat`, then wait for the state the test expects, rather than checking it once.
 
+## Packaging the .NET images in parallel can race on a shared library
+
+`CI=true mise verify` failed once at `api:package`, with `CS2012: Cannot open '…/libs/service-defaults/obj/Release/net10.0/B2cStarter.ServiceDefaults.dll' for writing`, since another process was using it. Each `package` target runs `dotnet publish --configuration Release`, which builds the libraries it references, so two hosts packaged at once can both write the same library's `obj/Release`. It passed in the run after it.
+
+- **Fix, if it recurs:** build the shared libraries in Release once before the `package` targets, and publish each host with `--no-dependencies`, or run the `package` targets one at a time.
+
+## The cross-host tests failed once in a full verify
+
+`app-host-tests:cross-host-test` failed once in `CI=true mise verify`, and passed in the run before it and when it ran alone. The full run's output didn't keep the test's error.
+
+- **Fix, if it recurs:** rerun it with `--output-style=static` to keep the failing test's message, then look for a startup or timing race between the hosts that the AppHost starts.
+
 ## Nothing checks that an alert keeps its marker on its own line
 
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
