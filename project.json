@@ -7,6 +7,21 @@
     },
     "check-dependency-exceptions": {
       "command": "node tools/commands/src/check-dependency-exceptions.ts --quiet",
+      "cache": true,
+      "inputs": [
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/dependency-overrides.toml",
+        "{workspaceRoot}/osv-scanner.toml",
+        "{workspaceRoot}/*.{csproj,props,targets}",
+        "{workspaceRoot}/apps/*/*.{csproj,props,targets}",
+        "{workspaceRoot}/libs/*/*.{csproj,props,targets}",
+        "{workspaceRoot}/tools/commands/src/*.ts",
+        "!{workspaceRoot}/tools/commands/src/*.test.ts",
+        "sharedGlobals"
+      ]
+    },
+    "check-dependency-reviews": {
+      "command": "node tools/commands/src/check-dependency-reviews.ts --quiet",
       "cache": false
     },
     "clean": {},

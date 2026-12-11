@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   check,
-  localDate,
   main,
   readExceptions,
   type RepositoryFiles,
@@ -31,12 +30,11 @@ interface TestCase {
   inputNpmEntries: ManifestEntry[]
   inputNugetEntries: ManifestEntry[]
   inputIgnoredVulns: IgnoredVuln[]
-  inputToday: string
   expectedProblems: string[]
 }
 
 describe('the dependency exceptions', () => {
-  it('pass when each is recorded, and reviewed in time', () => {
+  it('pass when each is recorded, with a reason and a review date', () => {
     const testCase = happyPathTestCase()
 
     expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
@@ -99,29 +97,12 @@ describe('the dependency exceptions', () => {
     expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
   })
 
-  it('fail for an override that’s due today', () => {
+  // A review date belongs to check-dependency-reviews, so that the date alone
+  // never fails this check.
+  it('pass whatever the review dates are', () => {
     const testCase = happyPathTestCase()
-    setNpmReviewBy(testCase, testCase.inputToday)
-    testCase.expectedProblems = [
-      'The npm override of minimatch for nx, in dependency-overrides.toml, was due for review on 2026-12-10. Remove it once this holds: Nx depends on minimatch 11.0.10 or later. Otherwise, check again, and set reviewBy to a later date.',
-    ]
-
-    expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
-  })
-
-  it('pass for a review exactly 30 days ahead', () => {
-    const testCase = happyPathTestCase()
-    setNpmReviewBy(testCase, '2027-01-09')
-
-    expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
-  })
-
-  it('fail for a review more than 30 days ahead', () => {
-    const testCase = happyPathTestCase()
-    setNpmReviewBy(testCase, '2027-01-10')
-    testCase.expectedProblems = [
-      'The npm override of minimatch for nx, in dependency-overrides.toml, sets reviewBy to 2027-01-10, more than 30 days ahead. Set it no later than 2027-01-09.',
-    ]
+    setNpmReviewBy(testCase, '2000-01-01')
+    setNpmReviewBy(testCase, '2099-12-31', 1)
 
     expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
   })
@@ -133,16 +114,6 @@ describe('the dependency exceptions', () => {
       'The NuGet pin of Microsoft.Bcl.Cryptography, in dependency-overrides.toml, has no reason.',
       'The NuGet pin of Microsoft.Bcl.Cryptography, in dependency-overrides.toml, has no removeOnce.',
       'The NuGet pin of Microsoft.Bcl.Cryptography, in dependency-overrides.toml, has no reviewBy date.',
-    ]
-
-    expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
-  })
-
-  it('fail for an ignored vulnerability that’s past its date', () => {
-    const testCase = happyPathTestCase()
-    testCase.inputToday = '2026-12-16'
-    testCase.expectedProblems = [
-      'The ignore of UBUNTU-CVE-2026-95690, in osv-scanner.toml, was due for review on 2026-12-15. Otherwise, check again, and set ignoreUntil to a later date.',
     ]
 
     expect(problemsFor(testCase)).toEqual(testCase.expectedProblems)
@@ -205,35 +176,29 @@ describe('reading the TOML files', () => {
 })
 
 describe('main', () => {
-  it('says when the next review is due, and exits zero', () => {
+  it('says how many exceptions are recorded, and exits zero', () => {
     const testCase = happyPathTestCase()
 
     const { exitCode, stdout } = run(testCase)
 
     expect(exitCode).toBe(0)
-    expect(stdout).toContain('the next due on 2026-12-15')
+    expect(stdout).toContain('Each of the 4 dependency exceptions is recorded')
   })
 
   it('names each problem, and where to read about them, and exits nonzero', () => {
     const testCase = happyPathTestCase()
-    testCase.inputToday = '2026-12-16'
+    testCase.inputIgnoredVulns = [{ id: 'GHSA-xxxx-xxxx-xxxx' }]
 
     const { exitCode, stderr } = run(testCase, { args: ['--quiet'] })
 
     expect(exitCode).toBe(1)
-    expect(stderr).toContain('Problem: The ignore of UBUNTU-CVE-2026-95690')
+    expect(stderr).toContain('Problem: The ignore of GHSA-xxxx-xxxx-xxxx')
     expect(stderr).toContain('"Override or pin a dependency"')
   })
 })
 
-describe('localDate', () => {
-  it('is the date where the contributor is', () => {
-    expect(localDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
-  })
-})
-
 function problemsFor(testCase: TestCase): string[] {
-  return [...check(readExceptions(filesFor(testCase)), testCase.inputToday)]
+  return [...check(readExceptions(filesFor(testCase)))]
     .filter((finding) => finding.isProblem)
     .map((finding) => finding.message)
 }
@@ -251,14 +216,14 @@ function run(
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, files, testCase.inputToday, terminal)
+  const exitCode = main(args, files, terminal)
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
-function setNpmReviewBy(testCase: TestCase, date: string): void {
-  const entry = testCase.inputNpmEntries[0]
+function setNpmReviewBy(testCase: TestCase, date: string, index = 0): void {
+  const entry = testCase.inputNpmEntries[index]
   if (entry === undefined) {
-    throw new Error('The happy path has no npm entry')
+    throw new Error(`The happy path has no npm entry ${String(index)}`)
   }
   entry.reviewBy = date
 }
@@ -378,7 +343,6 @@ function happyPathTestCase(): TestCase {
         ignoreUntil: '2026-12-15',
       },
     ],
-    inputToday: '2026-12-10',
     expectedProblems: [],
   }
 }

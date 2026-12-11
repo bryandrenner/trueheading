@@ -48,7 +48,7 @@ jobs:
           - name: Infrastructure checks
             targets: tofu-check tflint
           - name: Security scans
-            targets: scan-secrets scan-dependencies
+            targets: scan-secrets scan-dependencies check-dependency-reviews
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -66,17 +66,17 @@ When a dependency depends on a version that's vulnerable, or that conflicts with
 - **npm:** add an entry to `overrides`, in [package.json](../../../package.json), scoped to the dependency, such as `"svgo": { "css-what": "^8.1.0" }`, and run `npm install`.
 - **NuGet:** add a `PackageVersion` for the package to [Directory.Packages.props](../../../Directory.Packages.props), though no project references it, and run `mise verify`. `CentralPackageTransitivePinningEnabled` makes every project resolve it at that version, which is a transitive pin.
 
-Then record it in [dependency-overrides.toml](../../../dependency-overrides.toml), with why, what upstream change makes it unnecessary, and a `reviewBy` date, at most 30 days ahead. `nx check-dependency-exceptions workspace`, which `mise verify` runs, fails if an override or a transitive pin isn't recorded there.
+Then record it in [dependency-overrides.toml](../../../dependency-overrides.toml), with why, what upstream change makes it unnecessary, and a `reviewBy` date, such as a month ahead. `nx check-dependency-exceptions workspace`, which `mise verify` runs, fails if an override or a transitive pin isn't recorded there.
 
 A package that's pinned to keep it in step with others, rather than to work around them, as EF Core's are, isn't an exception. Reference it from the projects that need it, as the database libraries reference `Microsoft.EntityFrameworkCore.Relational`.
 
 ## Review an override, a pin, or an ignored vulnerability
 
-On its `reviewBy` date, or an ignored vulnerability's `ignoreUntil` date, in [osv-scanner.toml](../../../osv-scanner.toml), `nx check-dependency-exceptions workspace` fails, and names it. Then:
+On its `reviewBy` date, or an ignored vulnerability's `ignoreUntil` date, in [osv-scanner.toml](../../../osv-scanner.toml), `nx check-dependency-reviews workspace` fails, and names it. CI runs it, and so does `CI=true mise verify`, but plain `mise verify` doesn't, so that a date alone never fails a change that's unrelated, or an older commit. Then:
 
 1. Check whether its `removeOnce`, or the ignore's `reason`, still holds, such as with `npm view <parent> dependencies` or `mise show-outdated-deps`.
 1. If upstream has caught up, upgrade the dependency, then remove the override, pin, or ignore, with its entry. `mise audit-deps`, and `CI=true mise verify`'s scans, confirm that nothing vulnerable is left.
-1. Otherwise, set the date to at most 30 days ahead, and update the reason if it has changed.
+1. Otherwise, set a later date, such as a month ahead, and update the reason if it has changed.
 
 ## Respond to an install script warning
 

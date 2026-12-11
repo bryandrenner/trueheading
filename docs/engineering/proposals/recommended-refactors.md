@@ -4,14 +4,11 @@ This document reviews the whole repository, from its layout down to single files
 
 Ten read-only reviewers each took one slice of the repository at commit `f659f8a`, applied the same rubric, and quoted the code for every finding. Their 107 findings were checked against the code, merged by root cause into 60 recommendations, and ordered by value and effort. [Method](#method) says how to run the review again.
 
-> [!IMPORTANT]
-> One problem in `mise verify` comes before anything else here: on 2027-01-08, all 14 dependency reviews fall due at once, and `mise verify` then fails for everyone, whatever they changed. [TL-1](#tl-1-take-the-due-dates-out-of-mise-verify) stops that. Bumping the dates only postpones it.
-
 ## Summary
 
 The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. Most of what follows is cost that has built up around that core in eight weeks of fast work:
 
-- **The verify loop can't be fully trusted.** a date will fail it, the config tests can replay a stale cached pass, warnings fail only in CI, and no doc gives a shell command to run one test ([TL-1](#tl-1-take-the-due-dates-out-of-mise-verify), [WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci), [WS-2](#ws-2-document-how-to-run-one-test)).
+- **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, warnings fail only in CI, and no doc gives a shell command to run one test ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci), [WS-2](#ws-2-document-how-to-run-one-test)).
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. No checklist lists those files, and several of them should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DC-4](#dc-4-add-an-add-an-entity-checklist), [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
 - **Some docs describe the target as if it were built, and some contradict the code.** The README describes a staff console and CI/CD that don't exist yet, and the spec prescribes a validation API that no host calls ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built), [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)). Facts with more than one home have drifted ([DC-2](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer), [DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 18 test forwarders, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
@@ -29,7 +26,7 @@ The [index](#index) lists those still open, in a suggested order.
 - **Kind:** delete, replace (with an off-the-shelf tool or a framework API), consolidate, rename, restructure, enforce (with a check), or document.
 - **Revisits:** marks an entry that challenges a recorded decision. It quotes the recorded reason, and says what has changed since.
 - **Evidence:** `path:line` at commit `f659f8a`. Lines drift as the code changes, so search near them for what the entry describes.
-- The 15 entries most worth reading in full also give a first changeset, a way to tell it's done, the case for keeping things as they are, and the risk. The rest are compact.
+- The 13 entries most worth reading in full also give a first changeset, a way to tell it's done, the case for keeping things as they are, and the risk. The rest are compact.
 - An entry that overlaps [debt](../debt.md) or [Faster CI](ci-speedup.md) links the item rather than repeating it.
 
 ## Index
@@ -40,7 +37,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation                                                                                                                         | Kind        | Effort | Value    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ | -------- |
-| 0    | [TL-1: Take the due dates out of `mise verify`](#tl-1-take-the-due-dates-out-of-mise-verify)                                           | restructure | S      | high     |
 | 0    | [WS-2: Document how to run one test](#ws-2-document-how-to-run-one-test)                                                               | document    | S      | high     |
 | 0    | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables)                                               | replace     | S      | high     |
 | 0    | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer)                                | document    | S      | high     |
@@ -196,17 +192,6 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 - **Evidence:** `nx.json:72`, `nx.json:77`, `docs/upcoming-epics.md:200`, `docs/engineering/conventions.md:90`.
 
 ### Custom tooling
-
-#### TL-1: Take the due dates out of `mise verify`
-
-- **Today:** `check-dependency-exceptions` fails `mise verify` once a `reviewBy` or `ignoreUntil` date arrives, or when one is more than 30 days ahead. All 14 entries, 11 in dependency-overrides.toml and 3 in osv-scanner.toml, fall due on 2027-01-08. That day, every contributor's and agent's `mise verify` fails, whatever they changed, and so does every older commit, which breaks `git bisect`. A failure keyed to the calendar also invites an agent to bump the date to get green, which defeats the review.
-- **Recommend:** split the check. Keep the half that depends only on the commit (every override and pin is recorded with a reason and `removeOnce`, and nothing recorded is gone) in `check_targets`, cached, with the four files as inputs. Move the date rules to a target in `ci_check_targets`, beside `scan-dependencies`, which already varies with time. Drop the 30-day cap, which OSV-Scanner doesn't impose, and which forces a commit of date bumps each month. Renovate's Dependency Dashboard can take the reminders over in epic 10.
-- **First changeset:** a `--check-dates` flag or a second target, listed in `ci_check_targets` and in ci.yml's security scans, with caching turned on for the other half. Land it before 2027-01-08.
-- **Done when:** with every date in the past, `mise verify` passes, and `CI=true mise verify` fails, naming the due entries.
-- **Case for keeping:** only plain `mise verify` reaches everyone, since CI's scans need Podman.
-- **Revisits:** check-dependency-exceptions.ts: "This runs locally, in `mise verify`, so a due review reaches every contributor, rather than only CI's scans." What changed: CONTRIBUTING.md now asks for `CI=true mise verify` before every push, so a due review still reaches each contributor before they push.
-- **Risk:** someone who runs only plain `mise verify` sees a due review later, at their next pre-push run.
-- **Evidence:** `dependency-overrides.toml:31`, `osv-scanner.toml:16`, `tools/commands/src/check-dependency-exceptions.ts:9`, `tools/commands/src/check-dependency-exceptions.ts:28`, `mise.toml:47`.
 
 #### TL-2: Replace two homegrown checks with standard commands
 
@@ -608,7 +593,7 @@ The reviewers judged these sound, so they needn't be raised again:
 - libs/ui exporting raw `.tsx`, as shadcn/ui's monorepo template does.
 - The SPAs' near-copied tsconfig and Vite configs, which rarely change. Revisit them with the staff console. [TS-4](#ts-4-give-every-browser-tested-project-the-same-vitest-projects) shares the Vitest setup for other reasons.
 - OpenTofu lookups by name, rather than remote state, and the backend and provider blocks copied into each configuration, since OpenTofu can't include root-module settings.
-- dependency-overrides.toml as a ledger, since package.json can't hold comments. [TL-1](#tl-1-take-the-due-dates-out-of-mise-verify) changes only its check.
+- dependency-overrides.toml as a ledger, since package.json can't hold comments.
 - husky with lint-staged, running formatters only.
 - `AddValidatedOptions` skipping `ValidateOnStart` under the build-time OpenAPI generator, as ASP.NET Core's docs advise.
 - HostFactory, which works around dotnet/aspnetcore#69684, with the reason recorded.

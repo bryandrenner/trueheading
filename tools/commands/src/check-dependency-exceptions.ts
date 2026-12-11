@@ -1,14 +1,17 @@
 /**
- * Reports each dependency exception that's due for review, or isn't recorded,
- * changing nothing. An exception is an npm override, a NuGet transitive pin, or
- * a vulnerability that OSV-Scanner ignores. Each works around a dependency that
- * hasn't caught up, so each is revisited by a date, at most 30 days ahead.
+ * Reports each dependency exception that isn't recorded, or is recorded without
+ * a reason, a way to tell when to remove it, or a review date, changing
+ * nothing. An exception is an npm override, a NuGet transitive pin, or a
+ * vulnerability that OSV-Scanner ignores. Each works around a dependency that
+ * hasn't caught up, so each is revisited by a date.
  *
  * dependency-overrides.toml records each override and transitive pin, with why,
  * when to remove it, and when to review it. osv-scanner.toml records each
- * ignore. This runs locally, in `mise verify`, so a due review reaches every
- * contributor, rather than only CI's scans. It isn't cached, since the date
- * changes outside the working tree.
+ * ignore. What this reports depends only on the commit, so it's cached, and
+ * runs in `mise verify`. Whether a review is due depends on the date too, so
+ * check-dependency-reviews.ts reports that, beside CI's scans, rather than
+ * failing every contributor's `mise verify`, and every older commit's, on the
+ * day it falls due.
  *
  * Like the other scripts here, it imports only Node's built-in modules, so it
  * reads the two TOML files with a parser for only the part of TOML they use.
@@ -24,22 +27,22 @@ import { fileURLToPath } from 'node:url'
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
-/** How far ahead a review may be set, so that none is parked indefinitely. */
-export const MAX_REVIEW_DAYS = 30
-
 export const MANIFEST = 'dependency-overrides.toml'
 export const OSV_CONFIG = 'osv-scanner.toml'
 
 const USAGE = `Usage: check-dependency-exceptions [--quiet]
 
-Reports each npm override, NuGet transitive pin, and ignored vulnerability that's
-due for review, or isn't recorded, without changing anything.
+Reports each npm override, NuGet transitive pin, and ignored vulnerability that
+isn't recorded, or is recorded without a reason, removeOnce, or review date,
+without changing anything.
 
   --quiet  print only what's wrong, if anything`
 
-const AFTER_PROBLEMS = `See "Override or pin a dependency", and "Review an override, a pin, or an ignored vulnerability", in docs/engineering/how-tos/dependencies.md.`
+const AFTER_PROBLEMS = `See "Override or pin a dependency", in docs/engineering/how-tos/dependencies.md.`
 
-const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+export const REPOSITORY_ROOT = fileURLToPath(
+  new URL('../../../', import.meta.url),
+)
 
 /** An exception that a contributor recorded, with when to review it. */
 export interface RecordedException {
@@ -76,13 +79,12 @@ export interface RepositoryFiles {
 export function main(
   args: readonly string[],
   files: RepositoryFiles = new CheckoutFiles(REPOSITORY_ROOT),
-  today: string = localDate(new Date()),
   terminal: Terminal = hostTerminal,
 ): number {
   return runCheck(
     {
       usage: USAGE,
-      findings: () => checkRepository(files, today),
+      findings: () => checkRepository(files, check),
       afterProblems: AFTER_PROBLEMS,
     },
     args,
@@ -90,10 +92,13 @@ export function main(
   )
 }
 
-/** Reads the repository, then checks it, reporting a file it can't read. */
-function* checkRepository(
+/**
+ * Reads the repository's exceptions, then checks them, reporting a file it
+ * can't read as a problem.
+ */
+export function* checkRepository(
   files: RepositoryFiles,
-  today: string,
+  checkExceptions: (exceptions: DependencyExceptions) => Iterable<Finding>,
 ): Generator<Finding> {
   let exceptions: DependencyExceptions
   try {
@@ -105,14 +110,11 @@ function* checkRepository(
     }
     throw error
   }
-  yield* check(exceptions, today)
+  yield* checkExceptions(exceptions)
 }
 
-/** Yields a problem for each exception that's due, unrecorded, or incomplete. */
-export function* check(
-  exceptions: DependencyExceptions,
-  today: string,
-): Generator<Finding> {
+/** Yields a problem for each exception that's unrecorded, or incomplete. */
+export function* check(exceptions: DependencyExceptions): Generator<Finding> {
   const recordedKeys = new Set(
     exceptions.recorded.flatMap((entry) => entry.key ?? []),
   )
@@ -140,7 +142,7 @@ export function* check(
     ...exceptions.transitivePins.map(nugetKey),
   ])
   for (const entry of exceptions.recorded) {
-    for (const message of entryProblems(entry, inEffect, today)) {
+    for (const message of entryProblems(entry, inEffect)) {
       problems++
       yield problem(message)
     }
@@ -189,17 +191,9 @@ export class CheckoutFiles implements RepositoryFiles {
   }
 }
 
-/** Today's date where the contributor is, as `YYYY-MM-DD`. */
-export function localDate(now: Date): string {
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${String(now.getFullYear())}-${month}-${day}`
-}
-
 function entryProblems(
   entry: RecordedException,
   inEffect: ReadonlySet<string>,
-  today: string,
 ): string[] {
   const where = `${entry.label}, in ${entry.file},`
   if (entry.key !== undefined && !inEffect.has(entry.key)) {
@@ -214,31 +208,14 @@ function entryProblems(
     problems.push(`${where} has no removeOnce.`)
   }
 
-  const date = entry.reviewBy
-  if (date === undefined) {
+  if (entry.reviewBy === undefined) {
     problems.push(`${where} has no ${entry.dateField} date.`)
-  } else if (date <= today) {
-    const removeOnce =
-      entry.removeOnce === undefined
-        ? ''
-        : ` Remove it once this holds: ${entry.removeOnce}`
-    problems.push(
-      `${where} was due for review on ${date}.${removeOnce} Otherwise, check again, and set ${entry.dateField} to a later date.`,
-    )
-  } else if (daysBetween(today, date) > MAX_REVIEW_DAYS) {
-    problems.push(
-      `${where} sets ${entry.dateField} to ${date}, more than ${String(MAX_REVIEW_DAYS)} days ahead. Set it no later than ${addDays(today, MAX_REVIEW_DAYS)}.`,
-    )
   }
   return problems
 }
 
 function summary(exceptions: DependencyExceptions): string {
-  const dates = exceptions.recorded
-    .flatMap((entry) => entry.reviewBy ?? [])
-    .sort()
-  const next = dates[0] === undefined ? '' : `, the next due on ${dates[0]}`
-  return `Each of the ${String(exceptions.recorded.length)} dependency exceptions is recorded, and reviewed in time${next}`
+  return `Each of the ${String(exceptions.recorded.length)} dependency exceptions is recorded, with a reason and a review date`
 }
 
 // --- package.json ---
@@ -435,16 +412,6 @@ function tomlValue(value: string): string | undefined {
 
 function isBlank(value: string | undefined): boolean {
   return value === undefined || value.trim() === ''
-}
-
-function daysBetween(from: string, to: string): number {
-  return (Date.parse(to) - Date.parse(from)) / 86_400_000
-}
-
-function addDays(date: string, days: number): string {
-  return new Date(Date.parse(date) + days * 86_400_000)
-    .toISOString()
-    .slice(0, 10)
 }
 
 if (import.meta.main) {

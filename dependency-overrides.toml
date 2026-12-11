@@ -4,9 +4,10 @@
 #
 # Each entry says why, when to remove it, and when to check again. `nx
 # check-dependency-exceptions workspace`, which `mise verify` runs, fails if an
-# override or pin isn't here, or once its `reviewBy` date arrives, or if the date
-# is more than 30 days ahead. It checks osv-scanner.toml's `ignoreUntil` dates
-# the same way. See "Override or pin a dependency", in
+# override or pin isn't here, or if its entry lacks a field. `nx
+# check-dependency-reviews workspace`, which only `CI=true mise verify` runs,
+# fails once its `reviewBy` date arrives, and checks osv-scanner.toml's
+# `ignoreUntil` dates the same way. See "Override or pin a dependency", in
 # docs/engineering/how-tos/dependencies.md.
 #
 # [[npm]]
