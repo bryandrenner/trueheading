@@ -30,6 +30,11 @@ node = "26"
 opentofu = "1"
 sops = "3"
 
+[task_config]
+# DEBT: Silence mise's windows-portability warnings. This value is the default
+# on macOS and Linux:
+shell = "sh -o errexit -c"
+
 [env]
 # Runs the repository's own Nx, and the other packages' commands, by name.
 _.path = ["{{config_root}}/node_modules/.bin"]
