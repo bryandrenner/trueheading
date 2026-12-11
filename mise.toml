@@ -23,11 +23,12 @@ raw = true
 quiet = true
 
 [tools]
-node = "26.12.1"
-opentofu = "1.13.2"
-aws-cli = "2.40.3"
-sops = "3.13.3"
-gh = "2.104.0"
+"github:tombi-toml/tombi" = "1"
+aws-cli = "2"
+gh = "2"
+node = "26"
+opentofu = "1"
+sops = "3"
 
 [env]
 # Runs the repository's own Nx, and the other packages' commands, by name.
