@@ -48,14 +48,14 @@ Each host has a `start` target, which runs it alone, with the settings in its la
 ConnectionStrings__database='<connection string>' nx start api
 ```
 
-| Host           | Command                                                     | Serves                   | Needs                                                                                                                                                                                                                                         |
-| -------------- | ----------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API            | `nx start api`                                              | `https://localhost:7100` | `ConnectionStrings__database`                                                                                                                                                                                                                 |
-| Identity       | `nx start identity`, and `nx start identity-spa` for its UI | `https://localhost:7300` | `ConnectionStrings__identityDatabase`. It sends email to an SMTP server at `localhost:1025`, which isn't there unless you run one.                                                                                                            |
-| Web client     | `nx start web-client`, and `nx start web-client-spa`        | `https://localhost:7200` | `Oidc__ClientSecret`, and, to sign in, the identity host, with the `web-client` client registered with the same secret, and with `https://localhost:7200/signin-oidc` and `https://localhost:7200/signout-callback-oidc` as its redirect URIs |
-| Public website | `nx start public-website`                                   | The URL it prints        | Nothing                                                                                                                                                                                                                                       |
-| DB migrator    | `nx run db-migrator:run`                                    |                          | Both connection strings, and each database role's `…DatabaseRole__Username` and `…DatabaseRole__Password`                                                                                                                                     |
-| DB seeder      | `nx run db-seeder:run`                                      |                          | Both connection strings, and `Seed__DataSets__0=demo`                                                                                                                                                                                         |
+| Host | Command | Serves | Needs |
+| --- | --- | --- | --- |
+| API | `nx start api` | `https://localhost:7100` | `ConnectionStrings__database` |
+| Identity | `nx start identity`, and `nx start identity-spa` for its UI | `https://localhost:7300` | `ConnectionStrings__identityDatabase`. It sends email to an SMTP server at `localhost:1025`, which isn't there unless you run one. |
+| Web client | `nx start web-client`, and `nx start web-client-spa` | `https://localhost:7200` | `Oidc__ClientSecret`, and, to sign in, the identity host, with the `web-client` client registered with the same secret, and with `https://localhost:7200/signin-oidc` and `https://localhost:7200/signout-callback-oidc` as its redirect URIs |
+| Public website | `nx start public-website` | The URL it prints | Nothing |
+| DB migrator | `nx run db-migrator:run` |  | Both connection strings, and each database role's `…DatabaseRole__Username` and `…DatabaseRole__Password` |
+| DB seeder | `nx run db-seeder:run` |  | Both connection strings, and `Seed__DataSets__0=demo` |
 
 To debug a host, run its configuration in VS Code's **Run and Debug** view, which has the host's name, such as **api**. To debug the public website from a shell, run `nx debug public-website`, then attach with the **public-website: attach** configuration, on port 9229.
 

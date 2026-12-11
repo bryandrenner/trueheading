@@ -7,10 +7,10 @@ targetAudience: a contributor who builds images locally, and is new to Podman, A
 
 Two problems can make the public website's image behave differently on a workstation than in CI. Both came up on one Mac, on 2026-11-03, while testing `nx package` and `nx scan-image`. This document records what was seen, how to reproduce it, and what to change.
 
-| Problem                                               | What you see                                                                   | How sure we are                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| [DNS failure](#dns-failure)                           | An image build stops with `DNS: transient error`                               | The failure is confirmed, and restarting the Podman machine may clear it. Its cause isn't confirmed. |
-| [Stale-layer scan failure](#stale-layer-scan-failure) | `scan-image` fails on an advisory that a fresh build has already fixed locally | Confirmed locally. That CI avoids it is inferred from its workflows, not seen on GitHub's runners.   |
+| Problem | What you see | How sure we are |
+| --- | --- | --- |
+| [DNS failure](#dns-failure) | An image build stops with `DNS: transient error` | The failure is confirmed, and restarting the Podman machine may clear it. Its cause isn't confirmed. |
+| [Stale-layer scan failure](#stale-layer-scan-failure) | `scan-image` fails on an advisory that a fresh build has already fixed locally | Confirmed locally. That CI avoids it is inferred from its workflows, not seen on GitHub's runners. |
 
 ## Contents
 
@@ -38,13 +38,13 @@ ERROR: Not continuing due to stale/unavailable repositories. Use --force-missing
 
 Inside a container, at that time:
 
-| Check                                          | Result                                   |
-| ---------------------------------------------- | ---------------------------------------- |
-| IPv4 (`A`) lookup, default resolver            | Answered                                 |
-| IPv6 (`AAAA`) lookup, default resolver         | Timed out: `no servers could be reached` |
-| `wget` to the package server                   | `bad address`                            |
-| `apk` with `--dns=1.1.1.1`                     | Worked                                   |
-| `podman build --network=host`, without `--dns` | Failed the same way                      |
+| Check | Result |
+| --- | --- |
+| IPv4 (`A`) lookup, default resolver | Answered |
+| IPv6 (`AAAA`) lookup, default resolver | Timed out: `no servers could be reached` |
+| `wget` to the package server | `bad address` |
+| `apk` with `--dns=1.1.1.1` | Worked |
+| `podman build --network=host`, without `--dns` | Failed the same way |
 
 Outside a container, `getent hosts` in the Podman machine still answered, and its only resolver, `192.168.127.1`, is the same one that containers fall back on.
 
@@ -235,13 +235,13 @@ podman run --rm --entrypoint sh docker.io/nginxinc/nginx-unprivileged:1.31.7-alp
   -c 'nslookup -type=AAAA dl-cdn.alpinelinux.org'
 ```
 
-| Part                          | What it means                                                    |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `podman run --rm`             | Start a temporary container, and delete it afterward             |
-| `--entrypoint sh`             | Run a shell, rather than starting nginx                          |
+| Part | What it means |
+| --- | --- |
+| `podman run --rm` | Start a temporary container, and delete it afterward |
+| `--entrypoint sh` | Run a shell, rather than starting nginx |
 | `nginx-unprivileged:…-alpine` | Use the image that our image is built on, so its DNS is the same |
-| `nslookup -type=AAAA`         | Ask the resolver for the IPv6 address                            |
-| `dl-cdn.alpinelinux.org`      | The name of Alpine's package server, which `apk` needs           |
+| `nslookup -type=AAAA` | Ask the resolver for the IPv6 address |
+| `dl-cdn.alpinelinux.org` | The name of Alpine's package server, which `apk` needs |
 
 An address in the output means the lookup worked. `connection timed out; no servers could be reached` means the failure is happening now.
 

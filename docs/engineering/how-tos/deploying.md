@@ -36,12 +36,12 @@ A `DEPLOY_ENV` that you export overrides `.env` for that shell. In CI, the varia
 
 Each environment has a folder in [envs/](../../../envs):
 
-| File                           | Holds                                                                                               | Encrypted | Checked in |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- | --------- | ---------- |
-| `workstation-config.yaml`      | Your own settings, such as your AWS profile's name                                                  | No        | No         |
-| `workstation-secrets.enc.yaml` | Your own secrets, such as OpenTofu's state passphrase                                               | Yes       | No         |
-| `live-config.yaml`             | The settings every OpenTofu configuration shares, such as the account ID and region                 | No        | Yes        |
-| `live-obfuscated.enc.yaml`     | Values that aren't secret, but shouldn't be readable at a glance, such as the alert email addresses | Yes       | Yes        |
+| File | Holds | Encrypted | Checked in |
+| --- | --- | --- | --- |
+| `workstation-config.yaml` | Your own settings, such as your AWS profile's name | No | No |
+| `workstation-secrets.enc.yaml` | Your own secrets, such as OpenTofu's state passphrase | Yes | No |
+| `live-config.yaml` | The settings every OpenTofu configuration shares, such as the account ID and region | No | Yes |
+| `live-obfuscated.enc.yaml` | Values that aren't secret, but shouldn't be readable at a glance, such as the alert email addresses | Yes | Yes |
 
 [envs/example/](../../../envs/example) shows each file, with made-up values, and can't be selected. To add an environment, copy all four files into a new folder, and check in the two `live-` files. The unencrypted files allow only `key: value` lines and comments, since scripts that run before packages are installed read them. What only one OpenTofu configuration needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](../../../infra/network/dev.tfvars).
 

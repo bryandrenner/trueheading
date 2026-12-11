@@ -96,18 +96,18 @@ Do this too if the DB migrator fails with `password authentication failed`.
 
 ## Common commands
 
-| To                                                                             | Across the repository         | For one project                                |
-| ------------------------------------------------------------------------------ | ----------------------------- | ---------------------------------------------- |
-| Run the fast checks and tests, often                                           | `mise verify`                 |                                                |
-| Run everything CI runs, before pushing                                         | `CI=true mise verify`         |                                                |
-| Check that files parse, links resolve, and code type-checks, lints, and builds | `mise check`                  | `nx typecheck <project>`, `nx build <project>` |
-| Run the fast tests                                                             | `mise test`                   | `nx test <project>`                            |
-| Format every file                                                              | `mise format`                 |                                                |
-| Show outdated dependencies                                                     | `mise show-outdated-deps`     |                                                |
-| Show dependencies with known vulnerabilities                                   | `mise audit-deps`             |                                                |
-| Upgrade dependencies within their allowed ranges                               | `mise upgrade-deps`           |                                                |
-| Delete build output, and clear the Nx cache                                    | `mise clean`                  |                                                |
-| Also delete every fetched dependency, to start over                            | `mise nuke`, then `mise prep` |                                                |
+| To | Across the repository | For one project |
+| --- | --- | --- |
+| Run the fast checks and tests, often | `mise verify` |  |
+| Run everything CI runs, before pushing | `CI=true mise verify` |  |
+| Check that files parse, links resolve, and code type-checks, lints, and builds | `mise check` | `nx typecheck <project>`, `nx build <project>` |
+| Run the fast tests | `mise test` | `nx test <project>` |
+| Format every file | `mise format` |  |
+| Show outdated dependencies | `mise show-outdated-deps` |  |
+| Show dependencies with known vulnerabilities | `mise audit-deps` |  |
+| Upgrade dependencies within their allowed ranges | `mise upgrade-deps` |  |
+| Delete build output, and clear the Nx cache | `mise clean` |  |
+| Also delete every fetched dependency, to start over | `mise nuke`, then `mise prep` |  |
 
 `CI=true mise verify` adds the slow checks and tests, which need Podman or a browser, and fails on any warning. CI is turned off for now, so it's the check to run before you push. The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
 
@@ -129,29 +129,29 @@ nx show project <project>
 
 ## Codebase map
 
-| Path                                                                                                                                     | What's there                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/](apps)                                                                                                                            | The deployables, their test projects, and the Aspire AppHost, in [apps/app-host/](apps/app-host), which runs everything locally. One folder per Nx project, named for it. |
-| [libs/](libs)                                                                                                                            | Libraries that the apps share, laid out the same way                                                                                                                      |
-| [infra/](infra)                                                                                                                          | OpenTofu configurations that the deployables share. What only one deployable needs is in an `infra/` folder beside its code.                                              |
-| [envs/](envs)                                                                                                                            | Each deploy environment's settings and encrypted secrets. See [Deploying](docs/engineering/how-tos/deploying.md).                                                         |
-| [tools/](tools)                                                                                                                          | Scripts behind the Nx targets and mise tasks. [tools/commands/](tools/commands) holds the TypeScript scripts, and their tests.                                            |
-| [docs/](docs)                                                                                                                            | Product and engineering docs. See [Docs](#docs).                                                                                                                          |
-| [mise.toml](mise.toml)                                                                                                                   | The pinned tools, and the mise tasks                                                                                                                                      |
-| [nx.json](nx.json), [project.json](project.json)                                                                                         | Nx's settings, and the checks that cover the whole repository                                                                                                             |
-| [B2cStarter.slnx](B2cStarter.slnx), [Directory.Build.props](Directory.Build.props), [Directory.Packages.props](Directory.Packages.props) | The .NET solution, its build settings, and its package versions                                                                                                           |
-| [BannedSymbols.txt](BannedSymbols.txt)                                                                                                   | .NET APIs that fail the build, each with what to use instead                                                                                                              |
+| Path | What's there |
+| --- | --- |
+| [apps/](apps) | The deployables, their test projects, and the Aspire AppHost, in [apps/app-host/](apps/app-host), which runs everything locally. One folder per Nx project, named for it. |
+| [libs/](libs) | Libraries that the apps share, laid out the same way |
+| [infra/](infra) | OpenTofu configurations that the deployables share. What only one deployable needs is in an `infra/` folder beside its code. |
+| [envs/](envs) | Each deploy environment's settings and encrypted secrets. See [Deploying](docs/engineering/how-tos/deploying.md). |
+| [tools/](tools) | Scripts behind the Nx targets and mise tasks. [tools/commands/](tools/commands) holds the TypeScript scripts, and their tests. |
+| [docs/](docs) | Product and engineering docs. See [Docs](#docs). |
+| [mise.toml](mise.toml) | The pinned tools, and the mise tasks |
+| [nx.json](nx.json), [project.json](project.json) | Nx's settings, and the checks that cover the whole repository |
+| [B2cStarter.slnx](B2cStarter.slnx), [Directory.Build.props](Directory.Build.props), [Directory.Packages.props](Directory.Packages.props) | The .NET solution, its build settings, and its package versions |
+| [BannedSymbols.txt](BannedSymbols.txt) | .NET APIs that fail the build, each with what to use instead |
 
 The deployables:
 
-| Deployable     | Nx projects                    | What it is                                                                                                        |
-| -------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| API            | `api`                          | The product's HTTP API. Its OpenAPI documents, in [apps/api/openapi/](apps/api/openapi), describe its operations. |
-| Identity       | `identity`, `identity-spa`     | The OIDC provider, and its sign-in UI                                                                             |
-| Web client     | `web-client`, `web-client-spa` | The end-user GUI: a backend for frontend (BFF), and the React SPA it serves                                       |
-| Public website | `public-website`               | The product's public face, built with Astro                                                                       |
-| DB migrator    | `db-migrator`                  | Applies the database migrations, then exits                                                                       |
-| DB seeder      | `db-seeder`                    | Seeds the demo data, on workstations only                                                                         |
+| Deployable | Nx projects | What it is |
+| --- | --- | --- |
+| API | `api` | The product's HTTP API. Its OpenAPI documents, in [apps/api/openapi/](apps/api/openapi), describe its operations. |
+| Identity | `identity`, `identity-spa` | The OIDC provider, and its sign-in UI |
+| Web client | `web-client`, `web-client-spa` | The end-user GUI: a backend for frontend (BFF), and the React SPA it serves |
+| Public website | `public-website` | The product's public face, built with Astro |
+| DB migrator | `db-migrator` | Applies the database migrations, then exits |
+| DB seeder | `db-seeder` | Seeds the demo data, on workstations only |
 
 [README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one.
 
@@ -168,16 +168,16 @@ The deployables:
 
 Each kind of fact has one home. Link to it rather than restating it.
 
-| Fact                                      | Home                                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| What the product is, and its domain terms | [README.md](README.md)                                                                    |
-| Getting started, and everyday commands    | This guide                                                                                |
-| How to write code here                    | [Conventions](docs/engineering/conventions.md)                                            |
-| How to do a less common task              | The [guides](#guides)                                                                     |
-| Which tools we use, and why               | The [technical spec](docs/engineering/technical-spec.md)                                  |
-| How we decide                             | The [engineering principles](docs/engineering/engineering-principles.md)                  |
-| What's being built now, and next          | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md) |
-| Known shortcomings, to revisit            | [Debt](docs/engineering/debt.md)                                                          |
+| Fact | Home |
+| --- | --- |
+| What the product is, and its domain terms | [README.md](README.md) |
+| Getting started, and everyday commands | This guide |
+| How to write code here | [Conventions](docs/engineering/conventions.md) |
+| How to do a less common task | The [guides](#guides) |
+| Which tools we use, and why | The [technical spec](docs/engineering/technical-spec.md) |
+| How we decide | The [engineering principles](docs/engineering/engineering-principles.md) |
+| What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md) |
+| Known shortcomings, to revisit | [Debt](docs/engineering/debt.md) |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
 

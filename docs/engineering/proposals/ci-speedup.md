@@ -10,17 +10,17 @@ The estimates here are rough, drawn from one CI run and one local run. Measure e
 
 [CI run 44138575426](https://github.com/bryandrenner/b2c-starter/actions/runs/44138575426), on 2026-11-17, for commit `a044789`, took 7m08s. A run takes as long as its slowest job, so shortening it means shortening the top four jobs here, not only the first.
 
-| Job                   | Total | Setup and install | Run step | The same targets locally |
-| --------------------- | ----- | ----------------- | -------- | ------------------------ |
-| Cross-host tests      | 417 s | 53 s              | 351 s    | 54 s                     |
-| End-to-end tests      | 372 s | 64 s              | 293 s    | 40 s                     |
-| Infrastructure checks | 304 s | 52 s              | 239 s    | 55 s                     |
-| Static checks         | 286 s | 49 s              | 224 s    | 25 s                     |
-| Fast tests            | 221 s | 45 s              | 165 s    | 19 s                     |
-| Images                | 213 s | 51 s              | 153 s    | 41 s                     |
-| Container tests       | 176 s | 40 s              | 123 s    | 29 s                     |
-| Browser tests         | 135 s | 55 s              | 69 s     | 7 s                      |
-| Security scans        | 86 s  | 49 s              | 25 s     | 4 s                      |
+| Job | Total | Setup and install | Run step | The same targets locally |
+| --- | --- | --- | --- | --- |
+| Cross-host tests | 417 s | 53 s | 351 s | 54 s |
+| End-to-end tests | 372 s | 64 s | 293 s | 40 s |
+| Infrastructure checks | 304 s | 52 s | 239 s | 55 s |
+| Static checks | 286 s | 49 s | 224 s | 25 s |
+| Fast tests | 221 s | 45 s | 165 s | 19 s |
+| Images | 213 s | 51 s | 153 s | 41 s |
+| Container tests | 176 s | 40 s | 123 s | 29 s |
+| Browser tests | 135 s | 55 s | 69 s | 7 s |
+| Security scans | 86 s | 49 s | 25 s | 4 s |
 
 The local times come from an Apple M4 Pro, running each job's targets with `npx nx run-many -t <targets> -c ci --skip-nx-cache`, one job at a time. Skipping Nx's cache made every task run. Even so, the machine was warm: .NET's build output, the container images, Playwright's browser, and the OpenTofu providers were already there.
 
@@ -64,17 +64,17 @@ The local times come from an Apple M4 Pro, running each job's targets with `npx 
 
 Each option is a changeset of its own, so that each can be measured on its own.
 
-| Option                                                                                                                              | Likely saving                                                                         | Effort                | How sure                                    |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------- |
-| [Persist Nx's cache between runs](#persist-nxs-cache-between-runs)                                                                  | 1–3 minutes off the run, on a push that changes few projects, and many runner minutes | Small                 | Fairly sure, though restoring it takes time |
-| [Find out why the cross-host and end-to-end tests are slow in CI](#find-out-why-the-cross-host-and-end-to-end-tests-are-slow-in-ci) | Possibly 1–3 minutes off the run                                                      | Small, to investigate | Unknown until investigated                  |
-| [Run the slowest jobs on larger runners](#run-the-slowest-jobs-on-larger-runners)                                                   | Perhaps 30–50% off CPU-bound jobs                                                     | Small                 | Unknown; costs money                        |
-| [Cache container images, OpenTofu providers, and TFLint plugins](#cache-container-images-opentofu-providers-and-tflint-plugins)     | Up to 2 minutes off the infrastructure checks, and some time off four other jobs      | Medium                | Fairly sure                                 |
-| [Run more tasks at once in the infrastructure checks](#run-more-tasks-at-once-in-the-infrastructure-checks)                         | Perhaps 1 minute off the infrastructure checks                                        | Small                 | Unsure; limited by memory                   |
-| [Cache Playwright's browser](#cache-playwrights-browser)                                                                            | 10–20 s off the end-to-end and browser jobs                                           | Small                 | Fairly sure                                 |
-| [Skip the .NET restore in jobs that don't build .NET](#skip-the-net-restore-in-jobs-that-dont-build-net)                            | 15–20 s off three jobs that are off the critical path                                 | Small                 | Fairly sure                                 |
-| [Merge jobs that build the same .NET projects](#merge-jobs-that-build-the-same-net-projects)                                        | About 1–2 runner minutes for each pair merged; may lengthen the run                   | Small                 | Fairly sure                                 |
-| [Install only the tools that CI needs](#install-only-the-tools-that-ci-needs)                                                       | 5–10 s per job                                                                        | Small                 | Fairly sure                                 |
+| Option | Likely saving | Effort | How sure |
+| --- | --- | --- | --- |
+| [Persist Nx's cache between runs](#persist-nxs-cache-between-runs) | 1–3 minutes off the run, on a push that changes few projects, and many runner minutes | Small | Fairly sure, though restoring it takes time |
+| [Find out why the cross-host and end-to-end tests are slow in CI](#find-out-why-the-cross-host-and-end-to-end-tests-are-slow-in-ci) | Possibly 1–3 minutes off the run | Small, to investigate | Unknown until investigated |
+| [Run the slowest jobs on larger runners](#run-the-slowest-jobs-on-larger-runners) | Perhaps 30–50% off CPU-bound jobs | Small | Unknown; costs money |
+| [Cache container images, OpenTofu providers, and TFLint plugins](#cache-container-images-opentofu-providers-and-tflint-plugins) | Up to 2 minutes off the infrastructure checks, and some time off four other jobs | Medium | Fairly sure |
+| [Run more tasks at once in the infrastructure checks](#run-more-tasks-at-once-in-the-infrastructure-checks) | Perhaps 1 minute off the infrastructure checks | Small | Unsure; limited by memory |
+| [Cache Playwright's browser](#cache-playwrights-browser) | 10–20 s off the end-to-end and browser jobs | Small | Fairly sure |
+| [Skip the .NET restore in jobs that don't build .NET](#skip-the-net-restore-in-jobs-that-dont-build-net) | 15–20 s off three jobs that are off the critical path | Small | Fairly sure |
+| [Merge jobs that build the same .NET projects](#merge-jobs-that-build-the-same-net-projects) | About 1–2 runner minutes for each pair merged; may lengthen the run | Small | Fairly sure |
+| [Install only the tools that CI needs](#install-only-the-tools-that-ci-needs) | 5–10 s per job | Small | Fairly sure |
 
 > [!NOTE]
 >

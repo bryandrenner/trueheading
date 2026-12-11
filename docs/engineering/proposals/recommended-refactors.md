@@ -35,65 +35,65 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 <!-- When an entry lands, delete it and its row, rather than marking it done. -->
 
-| Wave | Recommendation                                                                                                                         | Kind        | Effort | Value    |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ | -------- |
-| 0    | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables)                                               | replace     | S      | high     |
-| 0    | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer)                                | document    | S      | high     |
-| 0    | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts)                                   | document    | S      | high     |
-| 0    | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist)                                                         | document    | S      | high     |
-| 0    | [DC-5: Keep one glossary](#dc-5-keep-one-glossary)                                                                                     | consolidate | S      | high     |
-| 0    | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api)                                                        | delete      | S      | high     |
-| 0    | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention)                  | replace     | S      | high     |
-| 0    | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file)                                   | enforce     | S      | high     |
-| 0    | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs)                                     | document    | S      | high     |
-| 0    | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents)              | document    | S      | high     |
-| 0    | [DL-1: Run `tofu-check` on mise's OpenTofu](#dl-1-run-tofu-check-on-mises-opentofu)                                                    | consolidate | S      | moderate |
-| 0    | [CF-2: Use the framework's `IsLocalUrl`](#cf-2-use-the-frameworks-islocalurl)                                                          | replace     | S      | moderate |
-| 0    | [API-2: Gather and extend the endpoint-convention tests](#api-2-gather-and-extend-the-endpoint-convention-tests)                       | enforce     | S      | moderate |
-| 0    | [ID-1: Complete "Send an email"](#id-1-complete-send-an-email)                                                                         | document    | S      | moderate |
-| 0    | [SPA-2: Generate the route tree before typecheck](#spa-2-generate-the-route-tree-before-typecheck)                                     | enforce     | S      | moderate |
-| 0    | [WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects](#web-2-give-libsui-the-libutils-that-shadcn-expects)                       | consolidate | S      | moderate |
-| 0    | [DATA-2: Cover every table in the seeder's idempotency test](#data-2-cover-every-table-in-the-seeders-idempotency-test)                | enforce     | S      | moderate |
-| 0    | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks)                                             | enforce     | M      | moderate |
-| 0    | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands)                 | replace     | M      | moderate |
-| 0    | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate)                               | restructure | M      | moderate |
-| 0    | [WS-4: Tidy the root configuration](#ws-4-tidy-the-root-configuration)                                                                 | delete      | S      | low      |
-| 0    | [TS-1: Stop writing coverage that nothing reads](#ts-1-stop-writing-coverage-that-nothing-reads)                                       | delete      | S      | low      |
-| 0    | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms)                                                             | consolidate | M      | low      |
-| 1    | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs)                                             | restructure | M      | high     |
-| 1    | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once)                                                     | consolidate | M      | high     |
-| 1    | [WS-9: Keep `launch.json` for hosts](#ws-9-keep-launchjson-for-hosts)                                                                  | delete      | M      | high     |
-| 1    | [TL-3: Narrow the built-ins-only rule](#tl-3-narrow-the-built-ins-only-rule)                                                           | restructure | M      | high     |
-| 1    | [DL-2: Freeze the AWS layer, and take it off the daily path](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)                | restructure | M      | high     |
-| 1    | [DC-7: Give the status one home, and mark what's built](#dc-7-give-the-status-one-home-and-mark-whats-built)                           | document    | M      | high     |
-| 1    | [API-3: Make keyset paging generic](#api-3-make-keyset-paging-generic)                                                                 | consolidate | M      | high     |
-| 1    | [ID-2: Give the shared email-proof code a neutral home](#id-2-give-the-shared-email-proof-code-a-neutral-home)                         | restructure | M      | high     |
-| 1    | [SPA-4: Group BusinessItems' SPA code in a feature folder](#spa-4-group-businessitems-spa-code-in-a-feature-folder)                    | restructure | M      | high     |
-| 1    | [SPA-5: Lint and extract FormatJS messages](#spa-5-lint-and-extract-formatjs-messages)                                                 | enforce     | M      | high     |
-| 1    | [WS-7: Slim the `@nx/dotnet` registrations](#ws-7-slim-the-nxdotnet-registrations)                                                     | consolidate | S      | moderate |
-| 1    | [API-4: Name the response contract `BusinessItemResponse`](#api-4-name-the-response-contract-businessitemresponse)                     | rename      | S      | moderate |
-| 1    | [DATA-3: Configure each entity in its own class](#data-3-configure-each-entity-in-its-own-class)                                       | restructure | S      | moderate |
-| 1    | [WS-8: Delete the `clean` and `debug` stubs](#ws-8-delete-the-clean-and-debug-stubs)                                                   | delete      | M      | moderate |
-| 1    | [WS-10: Make `mise verify` as strict as CI](#ws-10-make-mise-verify-as-strict-as-ci)                                                   | restructure | M      | moderate |
-| 1    | [WS-11: Define each pinned image once](#ws-11-define-each-pinned-image-once)                                                           | consolidate | M      | moderate |
-| 1    | [DC-8: Mark what enforces each convention](#dc-8-mark-what-enforces-each-convention)                                                   | document    | M      | moderate |
-| 1    | [TS-2: Share each host's test settings and helpers](#ts-2-share-each-hosts-test-settings-and-helpers)                                  | consolidate | M      | moderate |
-| 1    | [TS-3: Share one database server and one AppHost per test assembly](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly) | restructure | M      | moderate |
-| 1    | [TS-4: Give every browser-tested project the same Vitest projects](#ts-4-give-every-browser-tested-project-the-same-vitest-projects)   | consolidate | M      | moderate |
-| 1    | [TS-5: Test the service defaults once](#ts-5-test-the-service-defaults-once)                                                           | consolidate | M      | moderate |
-| 1    | [API-5: Finish the feature folders in the API and identity host](#api-5-finish-the-feature-folders-in-the-api-and-identity-host)       | restructure | M      | moderate |
-| 1    | [WEB-3: Cover every form of the product's name](#web-3-cover-every-form-of-the-products-name)                                          | document    | M      | moderate |
-| 1    | [DATA-4: Register each DbContext in its library](#data-4-register-each-dbcontext-in-its-library)                                       | consolidate | M      | moderate |
-| 1    | [CF-3: Build coded problems one way](#cf-3-build-coded-problems-one-way)                                                               | consolidate | M      | moderate |
-| 1    | [CF-4: Give the .NET hosts one wiring shape](#cf-4-give-the-net-hosts-one-wiring-shape)                                                | consolidate | M      | moderate |
-| 2    | [SPA-6: Read and write through TanStack Query's own APIs](#spa-6-read-and-write-through-tanstack-querys-own-apis)                      | replace     | L      | high     |
-| 2    | [TS-6: Build the image-test fixtures on Testcontainers](#ts-6-build-the-image-test-fixtures-on-testcontainers)                         | replace     | L      | high     |
-| 2    | [TL-4: Try dotnet-outdated for .NET upgrades](#tl-4-try-dotnet-outdated-for-net-upgrades)                                              | replace     | M      | moderate |
-| 2    | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared)                                     | consolidate | M      | moderate |
-| 2    | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form)                                      | replace     | M      | moderate |
-| 2    | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router)                                                               | replace     | L      | moderate |
-| 2    | [WS-12: Move the Podman commands into scripts](#ws-12-move-the-podman-commands-into-scripts)                                           | restructure | S      | low      |
-| 2    | [DL-3: Delete the nightly teardown reminder](#dl-3-delete-the-nightly-teardown-reminder)                                               | delete      | S      | low      |
+| Wave | Recommendation | Kind | Effort | Value |
+| --- | --- | --- | --- | --- |
+| 0 | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables) | replace | S | high |
+| 0 | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer) | document | S | high |
+| 0 | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts) | document | S | high |
+| 0 | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist) | document | S | high |
+| 0 | [DC-5: Keep one glossary](#dc-5-keep-one-glossary) | consolidate | S | high |
+| 0 | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api) | delete | S | high |
+| 0 | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention) | replace | S | high |
+| 0 | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file) | enforce | S | high |
+| 0 | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs) | document | S | high |
+| 0 | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents) | document | S | high |
+| 0 | [DL-1: Run `tofu-check` on mise's OpenTofu](#dl-1-run-tofu-check-on-mises-opentofu) | consolidate | S | moderate |
+| 0 | [CF-2: Use the framework's `IsLocalUrl`](#cf-2-use-the-frameworks-islocalurl) | replace | S | moderate |
+| 0 | [API-2: Gather and extend the endpoint-convention tests](#api-2-gather-and-extend-the-endpoint-convention-tests) | enforce | S | moderate |
+| 0 | [ID-1: Complete "Send an email"](#id-1-complete-send-an-email) | document | S | moderate |
+| 0 | [SPA-2: Generate the route tree before typecheck](#spa-2-generate-the-route-tree-before-typecheck) | enforce | S | moderate |
+| 0 | [WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects](#web-2-give-libsui-the-libutils-that-shadcn-expects) | consolidate | S | moderate |
+| 0 | [DATA-2: Cover every table in the seeder's idempotency test](#data-2-cover-every-table-in-the-seeders-idempotency-test) | enforce | S | moderate |
+| 0 | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks) | enforce | M | moderate |
+| 0 | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands) | replace | M | moderate |
+| 0 | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate) | restructure | M | moderate |
+| 0 | [WS-4: Tidy the root configuration](#ws-4-tidy-the-root-configuration) | delete | S | low |
+| 0 | [TS-1: Stop writing coverage that nothing reads](#ts-1-stop-writing-coverage-that-nothing-reads) | delete | S | low |
+| 0 | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms) | consolidate | M | low |
+| 1 | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs) | restructure | M | high |
+| 1 | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once) | consolidate | M | high |
+| 1 | [WS-9: Keep `launch.json` for hosts](#ws-9-keep-launchjson-for-hosts) | delete | M | high |
+| 1 | [TL-3: Narrow the built-ins-only rule](#tl-3-narrow-the-built-ins-only-rule) | restructure | M | high |
+| 1 | [DL-2: Freeze the AWS layer, and take it off the daily path](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path) | restructure | M | high |
+| 1 | [DC-7: Give the status one home, and mark what's built](#dc-7-give-the-status-one-home-and-mark-whats-built) | document | M | high |
+| 1 | [API-3: Make keyset paging generic](#api-3-make-keyset-paging-generic) | consolidate | M | high |
+| 1 | [ID-2: Give the shared email-proof code a neutral home](#id-2-give-the-shared-email-proof-code-a-neutral-home) | restructure | M | high |
+| 1 | [SPA-4: Group BusinessItems' SPA code in a feature folder](#spa-4-group-businessitems-spa-code-in-a-feature-folder) | restructure | M | high |
+| 1 | [SPA-5: Lint and extract FormatJS messages](#spa-5-lint-and-extract-formatjs-messages) | enforce | M | high |
+| 1 | [WS-7: Slim the `@nx/dotnet` registrations](#ws-7-slim-the-nxdotnet-registrations) | consolidate | S | moderate |
+| 1 | [API-4: Name the response contract `BusinessItemResponse`](#api-4-name-the-response-contract-businessitemresponse) | rename | S | moderate |
+| 1 | [DATA-3: Configure each entity in its own class](#data-3-configure-each-entity-in-its-own-class) | restructure | S | moderate |
+| 1 | [WS-8: Delete the `clean` and `debug` stubs](#ws-8-delete-the-clean-and-debug-stubs) | delete | M | moderate |
+| 1 | [WS-10: Make `mise verify` as strict as CI](#ws-10-make-mise-verify-as-strict-as-ci) | restructure | M | moderate |
+| 1 | [WS-11: Define each pinned image once](#ws-11-define-each-pinned-image-once) | consolidate | M | moderate |
+| 1 | [DC-8: Mark what enforces each convention](#dc-8-mark-what-enforces-each-convention) | document | M | moderate |
+| 1 | [TS-2: Share each host's test settings and helpers](#ts-2-share-each-hosts-test-settings-and-helpers) | consolidate | M | moderate |
+| 1 | [TS-3: Share one database server and one AppHost per test assembly](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly) | restructure | M | moderate |
+| 1 | [TS-4: Give every browser-tested project the same Vitest projects](#ts-4-give-every-browser-tested-project-the-same-vitest-projects) | consolidate | M | moderate |
+| 1 | [TS-5: Test the service defaults once](#ts-5-test-the-service-defaults-once) | consolidate | M | moderate |
+| 1 | [API-5: Finish the feature folders in the API and identity host](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) | restructure | M | moderate |
+| 1 | [WEB-3: Cover every form of the product's name](#web-3-cover-every-form-of-the-products-name) | document | M | moderate |
+| 1 | [DATA-4: Register each DbContext in its library](#data-4-register-each-dbcontext-in-its-library) | consolidate | M | moderate |
+| 1 | [CF-3: Build coded problems one way](#cf-3-build-coded-problems-one-way) | consolidate | M | moderate |
+| 1 | [CF-4: Give the .NET hosts one wiring shape](#cf-4-give-the-net-hosts-one-wiring-shape) | consolidate | M | moderate |
+| 2 | [SPA-6: Read and write through TanStack Query's own APIs](#spa-6-read-and-write-through-tanstack-querys-own-apis) | replace | L | high |
+| 2 | [TS-6: Build the image-test fixtures on Testcontainers](#ts-6-build-the-image-test-fixtures-on-testcontainers) | replace | L | high |
+| 2 | [TL-4: Try dotnet-outdated for .NET upgrades](#tl-4-try-dotnet-outdated-for-net-upgrades) | replace | M | moderate |
+| 2 | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared) | consolidate | M | moderate |
+| 2 | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form) | replace | M | moderate |
+| 2 | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router) | replace | L | moderate |
+| 2 | [WS-12: Move the Podman commands into scripts](#ws-12-move-the-podman-commands-into-scripts) | restructure | S | low |
+| 2 | [DL-3: Delete the nightly teardown reminder](#dl-3-delete-the-nightly-teardown-reminder) | delete | S | low |
 
 ## Repository-wide
 
@@ -103,14 +103,14 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 Six rules are stated in the docs and checked by nothing, though each fits a cheap check whose failure names the fix. Each is a changeset of its own.
 
-| Rule                                                                                                                  | Check                                                                                                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The C# style that the code already follows: file-scoped namespaces (182 of 188 files) and `_camelCase` private fields | `.editorconfig` rules at warning, which `EnforceCodeStyleInBuild` already enforces. Start from `dotnet new editorconfig`, and leave layout to CSharpier.                                                                   |
-| Every .csproj is in B2cStarter.slnx                                                                                   | A meta-test that compares `git ls-files '*.csproj'` with the solution. Today a missing project still builds, but the solution-wide restore, audit, and upgrade commands skip it without a word.                            |
-| Never change a migration that has reached `main`                                                                      | A check that `git diff --diff-filter=MDR` from the merge base with `origin/main` touches no `libs/*/Migrations/2*.cs`, skipped with a notice when there's no `origin`.                                                     |
-| Add no avoided package, such as Moq, FluentAssertions, MediatR, Serilog, or Swashbuckle                               | A test over Directory.Packages.props and every package.json, whose message names the technical spec's alternative.                                                                                                         |
-| Code that reaches across teams names the filter it turns off                                                          | Ban the parameterless `IgnoreQueryFilters()` in BannedSymbols.txt, as the static clocks are banned. The DB seeder already breaks the rule. Prove the ban with a scratch call, since a wrong documentation ID bans nothing. |
-| Each libs/ui component has a story                                                                                    | Stories for `input`, `label`, and `textarea`, which have none, and a test that compares the components with the stories by glob.                                                                                           |
+| Rule | Check |
+| --- | --- |
+| The C# style that the code already follows: file-scoped namespaces (182 of 188 files) and `_camelCase` private fields | `.editorconfig` rules at warning, which `EnforceCodeStyleInBuild` already enforces. Start from `dotnet new editorconfig`, and leave layout to CSharpier. |
+| Every .csproj is in B2cStarter.slnx | A meta-test that compares `git ls-files '*.csproj'` with the solution. Today a missing project still builds, but the solution-wide restore, audit, and upgrade commands skip it without a word. |
+| Never change a migration that has reached `main` | A check that `git diff --diff-filter=MDR` from the merge base with `origin/main` touches no `libs/*/Migrations/2*.cs`, skipped with a notice when there's no `origin`. |
+| Add no avoided package, such as Moq, FluentAssertions, MediatR, Serilog, or Swashbuckle | A test over Directory.Packages.props and every package.json, whose message names the technical spec's alternative. |
+| Code that reaches across teams names the filter it turns off | Ban the parameterless `IgnoreQueryFilters()` in BannedSymbols.txt, as the static clocks are banned. The DB seeder already breaks the rule. Prove the ban with a scratch call, since a wrong documentation ID bans nothing. |
+| Each libs/ui component has a story | Stories for `input`, `label`, and `textarea`, which have none, and a test that compares the components with the stories by glob. |
 
 - **Evidence:** `.editorconfig:14`, `Directory.Build.props:7`, `B2cStarter.slnx:27`, `docs/engineering/conventions.md:40`, `docs/engineering/technical-spec.md:270`, `apps/db-seeder/Upserts.cs:63`, `libs/ui/src/components/input.tsx:8`.
 
@@ -549,18 +549,18 @@ These patterns recur across projects, so each entry spans several.
 
 Each reviewer followed the docs through one common task, counting the "Every story" duties, and noted what made it harder than it needed to be.
 
-| Task                                                    | Docs read | Files touched | What made it harder                                                                                                                                                                    | Helped by                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add a .NET project, such as the planned worker          | 7         | 19            | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list.                    | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)                                                                                     |
-| Add a repository-wide check                             | 5         | 10            | No doc says how. Five places list the checks, and a script can't import a package.                                                                                                     | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention)                                                                                                                                                                                    |
-| Upgrade a dependency past its range                     | 3         | 3             | dependencies.md says `mise verify` updates the lockfiles.                                                                                                                              | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts)                                                                                                                                                                                                                          |
-| Add an API operation                                    | 5         | 10            | The spec prescribes `AddValidation`. Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts), [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs)                           |
-| Add a resource like BusinessItems                       | 6         | 14            | No checklist, 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list.                                                            | [DC-4](#dc-4-add-an-add-an-entity-checklist), [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
-| Add a team-owned entity, with a migration and demo data | 6         | 9             | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file.                                                                  | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way)                                     |
-| Add the SPA pages for a new resource                    | 4         | 11            | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck.             | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared)                             |
-| Add an email                                            | 5         | 13            | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs.                                                                             | [ID-1](#id-1-complete-send-an-email)                                                                                                                                                                                                                                              |
-| Rename the product                                      | 4         | 10            | The guide covers the display name only, leaving over 400 files with its other forms.                                                                                                   | [WEB-3](#web-3-cover-every-form-of-the-products-name)                                                                                                                                                                                                                             |
-| Add tests at each level for a new operation             | 5         | 12            | Each database test starts its own container, a setting lives in three fixtures, and an identity-spa `.test.ts` never runs.                                                             | [TS-2](#ts-2-share-each-hosts-test-settings-and-helpers), [TS-3](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly), [TS-4](#ts-4-give-every-browser-tested-project-the-same-vitest-projects)                                                                     |
+| Task | Docs read | Files touched | What made it harder | Helped by |
+| --- | --- | --- | --- | --- |
+| Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list. | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
+| Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
+| Upgrade a dependency past its range | 3 | 3 | dependencies.md says `mise verify` updates the lockfiles. | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts) |
+| Add an API operation | 5 | 10 | The spec prescribes `AddValidation`. Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [DC-3](#dc-3-correct-the-docs-that-the-code-contradicts), [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs) |
+| Add a resource like BusinessItems | 6 | 14 | No checklist, 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list. | [DC-4](#dc-4-add-an-add-an-entity-checklist), [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
+| Add a team-owned entity, with a migration and demo data | 6 | 9 | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
+| Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck. | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
+| Add an email | 5 | 13 | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs. | [ID-1](#id-1-complete-send-an-email) |
+| Rename the product | 4 | 10 | The guide covers the display name only, leaving over 400 files with its other forms. | [WEB-3](#web-3-cover-every-form-of-the-products-name) |
+| Add tests at each level for a new operation | 5 | 12 | Each database test starts its own container, a setting lives in three fixtures, and an identity-spa `.test.ts` never runs. | [TS-2](#ts-2-share-each-hosts-test-settings-and-helpers), [TS-3](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly), [TS-4](#ts-4-give-every-browser-tested-project-the-same-vitest-projects) |
 
 ## Kept as is
 
@@ -614,29 +614,29 @@ These ideas are too large for this proposal, or not worth their cost now:
 
 Each project-slice reviewer filled in the same fact sheet for its projects. The .NET hosts:
 
-| Concern                       | API                                         | Identity host                                   | Web client                                      | DB migrator and DB seeder                                   |
-| ----------------------------- | ------------------------------------------- | ----------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
-| Folders                       | Feature folders, plus 8 root files          | 2 feature folders, plus 8 root files            | Flat, 7 files                                   | Flat                                                        |
-| What `Add*` and `Map*` return | The builder                                 | The builder                                     | `void`                                          | Not used: a top-level Program.cs                            |
-| Options                       | `AddValidatedOptions`, with `SectionName`   | The same                                        | The same, but 2 bound by literal                | The same                                                    |
-| Problems with a code          | `FieldProblems.Of`, and by hand in 4 places | A helper in the sign-in feature                 | A literal `"code"` key                          | None                                                        |
-| Logging                       | None                                        | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]`                                           |
-| Type visibility               | Public, 41 of 42 types                      | Internal, with InternalsVisibleTo               | Internal                                        | Mostly internal                                             |
-| DbContext registration        | Its own                                     | Its own                                         | None                                            | Their own, twice each                                       |
-| Database test fixture         | A container per test                        | A container per class                           | None                                            | Migrator: a database per test; seeder: a container per test |
-| The person                    | Caller, CurrentMember, JoinedUsers          | identity                                        | User                                            | DemoUser, User                                              |
+| Concern | API | Identity host | Web client | DB migrator and DB seeder |
+| --- | --- | --- | --- | --- |
+| Folders | Feature folders, plus 8 root files | 2 feature folders, plus 8 root files | Flat, 7 files | Flat |
+| What `Add*` and `Map*` return | The builder | The builder | `void` | Not used: a top-level Program.cs |
+| Options | `AddValidatedOptions`, with `SectionName` | The same | The same, but 2 bound by literal | The same |
+| Problems with a code | `FieldProblems.Of`, and by hand in 4 places | A helper in the sign-in feature | A literal `"code"` key | None |
+| Logging | None | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]` |
+| Type visibility | Public, 41 of 42 types | Internal, with InternalsVisibleTo | Internal | Mostly internal |
+| DbContext registration | Its own | Its own | None | Their own, twice each |
+| Database test fixture | A container per test | A container per class | None | Migrator: a database per test; seeder: a container per test |
+| The person | Caller, CurrentMember, JoinedUsers | identity | User | DemoUser, User |
 
 The SPAs:
 
-| Concern                  | Web client SPA                      | Identity SPA                                |
-| ------------------------ | ----------------------------------- | ------------------------------------------- |
-| Folders                  | Flat by layer, 39 top-level files   | Flat by layer, 11 top-level files           |
-| Reading data             | TanStack Query, with `queryOptions` | Route loaders over hand-typed fetch helpers |
-| Writes                   | `attempt()`, with `useState`        | Helper calls, with `useState`               |
-| Problem and Result       | `Result` shaped `{ok, data}`        | `Result` shaped `{ok, value}`               |
-| Sign-in gate             | A `useEffect` in a layout           | None, since the host decides                |
-| Forms                    | Three styles                        | React Aria's `Form` with `validationErrors` |
-| Unit tests in `.test.ts` | Run                                 | Never run, with no unit project             |
+| Concern | Web client SPA | Identity SPA |
+| --- | --- | --- |
+| Folders | Flat by layer, 39 top-level files | Flat by layer, 11 top-level files |
+| Reading data | TanStack Query, with `queryOptions` | Route loaders over hand-typed fetch helpers |
+| Writes | `attempt()`, with `useState` | Helper calls, with `useState` |
+| Problem and Result | `Result` shaped `{ok, data}` | `Result` shaped `{ok, value}` |
+| Sign-in gate | A `useEffect` in a layout | None, since the host decides |
+| Forms | Three styles | React Aria's `Form` with `validationErrors` |
+| Unit tests in `.test.ts` | Run | Never run, with no unit project |
 
 ### Enforcement of the conventions
 

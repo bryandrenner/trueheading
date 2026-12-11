@@ -64,18 +64,18 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 Each kind of test has its own place, name, and Nx target. `mise verify` runs the `test` target. `CI=true mise verify` runs every target but `smoke-test`.
 
-| Kind                              | Where                                                                                               | Nx target         |
-| --------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------- |
-| .NET unit and component tests     | A sibling project with a `-tests` suffix, such as `apps/api-tests/`, named `*.Tests`                | `test`            |
-| TypeScript unit tests             | A `.test.ts` file, beside the code in `tools/commands/`, or in the project's `test/` folder         | `test`            |
-| SPA component tests, in a browser | A `.test.tsx` file in the SPA's `test/` folder                                                      | `component-test`  |
-| UI stories, in a browser          | A `.stories.tsx` file beside the component                                                          | `story-test`      |
-| Tests against a real database     | A sibling project with a `-database-tests` suffix, named `*.Database.Tests`                         | `database-test`   |
-| Tests against a real SMTP server  | A sibling project with an `-smtp-tests` suffix, named `*.Smtp.Tests`                                | `smtp-test`       |
-| Tests of a deployable's image     | A sibling project with an `-image-tests` suffix, named `*.Image.Tests`, or an `.image.test.ts` file | `image-test`      |
-| Cross-host tests                  | [apps/app-host-tests/](../../apps/app-host-tests)                                                   | `cross-host-test` |
-| End-to-end tests                  | [apps/web-client-e2e/](../../apps/web-client-e2e)                                                   | `e2e-test`        |
-| Smoke tests, after each rollout   | An `.smoke.test.ts` file                                                                            | `smoke-test`      |
+| Kind | Where | Nx target |
+| --- | --- | --- |
+| .NET unit and component tests | A sibling project with a `-tests` suffix, such as `apps/api-tests/`, named `*.Tests` | `test` |
+| TypeScript unit tests | A `.test.ts` file, beside the code in `tools/commands/`, or in the project's `test/` folder | `test` |
+| SPA component tests, in a browser | A `.test.tsx` file in the SPA's `test/` folder | `component-test` |
+| UI stories, in a browser | A `.stories.tsx` file beside the component | `story-test` |
+| Tests against a real database | A sibling project with a `-database-tests` suffix, named `*.Database.Tests` | `database-test` |
+| Tests against a real SMTP server | A sibling project with an `-smtp-tests` suffix, named `*.Smtp.Tests` | `smtp-test` |
+| Tests of a deployable's image | A sibling project with an `-image-tests` suffix, named `*.Image.Tests`, or an `.image.test.ts` file | `image-test` |
+| Cross-host tests | [apps/app-host-tests/](../../apps/app-host-tests) | `cross-host-test` |
+| End-to-end tests | [apps/web-client-e2e/](../../apps/web-client-e2e) | `e2e-test` |
+| Smoke tests, after each rollout | An `.smoke.test.ts` file | `smoke-test` |
 
 - A suite in its own project has the real target, and runs by that project's name, such as `nx test api-tests`. The project it tests gets no target that depends on it, since Nx wouldn't pass the arguments that run one test. The exception is `image-test`, which a deployable's `publish` depends on: a deployable whose image tests are in a project of their own gets an `image-test` target, with the `nx:noop` executor, which depends on that project, as [apps/api/project.json](../../apps/api/project.json) does.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`.

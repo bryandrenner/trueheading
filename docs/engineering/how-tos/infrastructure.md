@@ -8,18 +8,18 @@ The examples use `dev`, at `b2cstarter.drenner.tech`. Run the `aws` commands thr
 
 Each configuration is a layer with its own lifecycle and state. Apply them in this order, and destroy them in reverse. Each one's README says what it holds, and its `versions.tf` says why it's separate.
 
-| Order | Configuration                                                   | What it holds                                       |
-| ----- | --------------------------------------------------------------- | --------------------------------------------------- |
-| 1     | [infra/bootstrap](../../../infra/bootstrap)                     | CI's deploy role (see [bootstrap.md](bootstrap.md)) |
-| 2     | [infra/cost-alerts](../../../infra/cost-alerts)                 | A nightly teardown reminder, and a daily budget     |
-| 3     | [infra/dns](../../../infra/dns)                                 | The base domain's zone and certificate              |
-| 4     | [infra/network](../../../infra/network)                         | The VPC and its subnets                             |
-| 5     | [infra/database](../../../infra/database)                       | The RDS instance, and its roles' secrets            |
-| 6     | [infra/egress](../../../infra/egress)                           | The NAT gateway                                     |
-| 7     | [infra/platform](../../../infra/platform)                       | The ECS cluster, the public load balancer, and WAF  |
-| 8     | [apps/api/infra](../../../apps/api/infra)                       | The API's service, and the internal load balancer   |
-| 8     | [apps/db-migrator/infra](../../../apps/db-migrator/infra)       | The DB migrator's one-off task                      |
-| 8     | [apps/public-website/infra](../../../apps/public-website/infra) | The public website's service                        |
+| Order | Configuration | What it holds |
+| --- | --- | --- |
+| 1 | [infra/bootstrap](../../../infra/bootstrap) | CI's deploy role (see [bootstrap.md](bootstrap.md)) |
+| 2 | [infra/cost-alerts](../../../infra/cost-alerts) | A nightly teardown reminder, and a daily budget |
+| 3 | [infra/dns](../../../infra/dns) | The base domain's zone and certificate |
+| 4 | [infra/network](../../../infra/network) | The VPC and its subnets |
+| 5 | [infra/database](../../../infra/database) | The RDS instance, and its roles' secrets |
+| 6 | [infra/egress](../../../infra/egress) | The NAT gateway |
+| 7 | [infra/platform](../../../infra/platform) | The ECS cluster, the public load balancer, and WAF |
+| 8 | [apps/api/infra](../../../apps/api/infra) | The API's service, and the internal load balancer |
+| 8 | [apps/db-migrator/infra](../../../apps/db-migrator/infra) | The DB migrator's one-off task |
+| 8 | [apps/public-website/infra](../../../apps/public-website/infra) | The public website's service |
 
 Each is an Nx project, named `infra-<folder>` or `infra-<deployable>`. A configuration finds the others' resources by name, in its `lookups.tf`, never through their state. So one applied out of order fails at plan time, naming what's missing. Their settings come from the environment's folder in `envs/`, and each one's `<environment>.tfvars` (see [Deploy environments](deploying.md#deploy-environments)).
 

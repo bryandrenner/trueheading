@@ -60,10 +60,10 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                                 | Arrives with                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Purging the trash, and its retention setting             | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
-| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged             |
+| Left out | Arrives with |
+| --- | --- |
+| Purging the trash, and its retention setting | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
+| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged |
 
 ### Done when
 
@@ -108,11 +108,11 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                                  | Arrives with                                                                    |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Purging subitems from the trash           | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
-| Subitems in the personal data export      | [Data export and account deletion](#epic-17-data-export-and-account-deletion)   |
-| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it                          |
+| Left out | Arrives with |
+| --- | --- |
+| Purging subitems from the trash | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
+| Subitems in the personal data export | [Data export and account deletion](#epic-17-data-export-and-account-deletion) |
+| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it |
 
 ### Done when
 
@@ -146,8 +146,8 @@ Contributing developers, human or agent:
 
 ### Out of scope
 
-| Left out                             | Arrives with                                                               |
-| ------------------------------------ | -------------------------------------------------------------------------- |
+| Left out | Arrives with |
+| --- | --- |
 | Deploying what the local epics built | [Sign-up and BusinessItems (live)](#epic-9-sign-up-and-businessitems-live) |
 
 ### Done when

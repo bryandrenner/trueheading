@@ -13,25 +13,25 @@ Name the test project, rather than the project under test: `nx test api-tests`, 
 
 The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` runs, and which only `CI=true mise verify` runs.
 
-| Target                                                                             | Checks                                                                                                                                                                                                                                                                                                               | Needs              |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `check-syntax workspace`                                                           | That every file parses, through Prettier, `tofu fmt`, CSharpier, and Bash. Formatting aside.                                                                                                                                                                                                                         |                    |
-| `check-dependency-exceptions workspace`                                            | That each npm override and NuGet transitive pin is recorded, and that it, and each vulnerability that OSV-Scanner ignores, has a reason and a review date. See [Override or pin a dependency](dependencies.md#override-or-pin-a-dependency).                                                                         |                    |
-| `validate-links workspace`                                                         | That every Markdown link to a file or heading in the repository resolves. It skips external URLs.                                                                                                                                                                                                                    | An `origin` remote |
-| `typecheck`, `build`                                                               | Types in TypeScript, Astro, and C#, and .NET's analyzers                                                                                                                                                                                                                                                             |                    |
-| `lint workspace`                                                                   | ESLint's rules                                                                                                                                                                                                                                                                                                       |                    |
-| `test`                                                                             | Unit and component tests                                                                                                                                                                                                                                                                                             |                    |
-| `story-test ui`                                                                    | Each UI story, as a test                                                                                                                                                                                                                                                                                             | A browser          |
-| `component-test <spa>`                                                             | A SPA's component tests                                                                                                                                                                                                                                                                                              | A browser          |
-| `database-test <test project>`                                                     | Tests against PostgreSQL                                                                                                                                                                                                                                                                                             | Podman             |
-| `smtp-test email-smtp-tests`                                                       | Tests against Mailpit                                                                                                                                                                                                                                                                                                | Podman             |
-| `image-test <deployable>`                                                          | Tests of a deployable's image                                                                                                                                                                                                                                                                                        | Podman             |
-| `cross-host-test app-host-tests`                                                   | Tests across hosts, through the AppHost                                                                                                                                                                                                                                                                              | Podman             |
-| `e2e-test web-client-e2e`                                                          | End-to-end tests, in a browser, through every host                                                                                                                                                                                                                                                                   | Podman, a browser  |
-| `check-openapi api`, `check-generated api-client`                                  | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract).                                                                                                                                                                          |                    |
-| `tofu-check`, `tflint`                                                             | The OpenTofu configurations                                                                                                                                                                                                                                                                                          | Podman             |
-| `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies                                                                                                                                                                                                                                                                                 | Podman             |
-| `check-dependency-reviews workspace`                                               | That no npm override, NuGet transitive pin, or vulnerability that OSV-Scanner ignores is past its review date. It isn't cached, since the date changes outside the working tree. See [Review an override, a pin, or an ignored vulnerability](dependencies.md#review-an-override-a-pin-or-an-ignored-vulnerability). |                    |
+| Target | Checks | Needs |
+| --- | --- | --- |
+| `check-syntax workspace` | That every file parses, through Prettier, `tofu fmt`, CSharpier, and Bash. Formatting aside. |  |
+| `check-dependency-exceptions workspace` | That each npm override and NuGet transitive pin is recorded, and that it, and each vulnerability that OSV-Scanner ignores, has a reason and a review date. See [Override or pin a dependency](dependencies.md#override-or-pin-a-dependency). |  |
+| `validate-links workspace` | That every Markdown link to a file or heading in the repository resolves. It skips external URLs. | An `origin` remote |
+| `typecheck`, `build` | Types in TypeScript, Astro, and C#, and .NET's analyzers |  |
+| `lint workspace` | ESLint's rules |  |
+| `test` | Unit and component tests |  |
+| `story-test ui` | Each UI story, as a test | A browser |
+| `component-test <spa>` | A SPA's component tests | A browser |
+| `database-test <test project>` | Tests against PostgreSQL | Podman |
+| `smtp-test email-smtp-tests` | Tests against Mailpit | Podman |
+| `image-test <deployable>` | Tests of a deployable's image | Podman |
+| `cross-host-test app-host-tests` | Tests across hosts, through the AppHost | Podman |
+| `e2e-test web-client-e2e` | End-to-end tests, in a browser, through every host | Podman, a browser |
+| `check-openapi api`, `check-generated api-client` | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract). |  |
+| `tofu-check`, `tflint` | The OpenTofu configurations | Podman |
+| `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies | Podman |
+| `check-dependency-reviews workspace` | That no npm override, NuGet transitive pin, or vulnerability that OSV-Scanner ignores is past its review date. It isn't cached, since the date changes outside the working tree. See [Review an override, a pin, or an ignored vulnerability](dependencies.md#review-an-override-a-pin-or-an-ignored-vulnerability). |  |
 
 `ui`'s `browsers` target installs the browser, through Playwright, the first time a target needs it.
 
@@ -41,11 +41,11 @@ With `-c ci`, as `CI=true mise verify` runs them, warnings fail, and the .NET te
 
 Nx passes what follows `--` to the test runner, so add the runner's filter there.
 
-| Tests                                       | Runner     | Example                                                                           |
-| ------------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
-| .NET, of every kind                         | xUnit      | `nx test api-tests -- --filter-method "*.UnknownRoute_GetsANotFoundProblem"`      |
-| TypeScript unit, component, and story tests | Vitest     | `nx component-test web-client-spa -- not-found-page -t "links to the home page"`  |
-| End-to-end tests                            | Playwright | `nx e2e-test web-client-e2e -- sign-in.test.ts -g "with the code from the email"` |
+| Tests | Runner | Example |
+| --- | --- | --- |
+| .NET, of every kind | xUnit | `nx test api-tests -- --filter-method "*.UnknownRoute_GetsANotFoundProblem"` |
+| TypeScript unit, component, and story tests | Vitest | `nx component-test web-client-spa -- not-found-page -t "links to the home page"` |
+| End-to-end tests | Playwright | `nx e2e-test web-client-e2e -- sign-in.test.ts -g "with the code from the email"` |
 
 - xUnit's `--filter-method` matches the method's full name, with its namespace and class, so start the pattern with `*.`. `--filter-class` runs a class. See [xUnit's options for Microsoft Testing Platform](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform).
 - Vitest runs the files whose paths contain the first argument, and of those, the tests whose names, with their `describe` blocks, match `-t`. See [Vitest's test filtering](https://vitest.dev/guide/filtering).
