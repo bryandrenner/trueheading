@@ -1,0 +1,6 @@
+# Commits that `git blame` skips: formatting only. GitHub reads this file
+# itself. For local blame, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Reformat Markdown tables compactly
+9de075fd86ba2b8413c660c8e6736378d8c01895

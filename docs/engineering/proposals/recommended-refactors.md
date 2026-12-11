@@ -37,7 +37,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [DC-1: Stop re-padding wide Markdown tables](#dc-1-stop-re-padding-wide-markdown-tables) | replace | S | high |
 | 0 | [DC-2: Make AGENTS.md the verify loop and a pointer](#dc-2-make-agentsmd-the-verify-loop-and-a-pointer) | document | S | high |
 | 0 | [DC-3: Correct the docs that the code contradicts](#dc-3-correct-the-docs-that-the-code-contradicts) | document | S | high |
 | 0 | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist) | document | S | high |
@@ -231,16 +230,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 - **Evidence:** `infra/cost-alerts/teardown_reminder.tf:1`, `docs/engineering/technical-spec.md:233`, `docs/upcoming-epics.md:299`.
 
 ### Docs and agent-readiness
-
-#### DC-1: Stop re-padding wide Markdown tables
-
-- **Today:** Prettier pads every Markdown table to its widest cell, so editing one cell rewrites every row. Commit 39131c4 changed one row of the spec's Back end table, and rewrote all 28 rows. 353 table rows are wider than 80 characters, and their padding is about 70 KB, 17% of the tracked Markdown, which agents pay for in tokens and in exact-match edits of 800-character lines. 176 of 214 commits touch Markdown.
-- **Recommend:** add a Prettier override for `*.md` with `proseWrap: "never"`. In the installed Prettier 3.9.10, a table wider than `printWidth` then prints compactly, while a narrow table stays aligned. No tracked Markdown is hard-wrapped, so wide tables are the only change. See Prettier's [Prose Wrap](https://prettier.io/docs/options#prose-wrap) option.
-- **First changeset:** the override, then `mise format`, committed alone so that `git blame --ignore-rev` can skip it.
-- **Done when:** editing one cell of technical-spec.md's Back end table gives a one-line diff.
-- **Case for keeping:** aligned tables read better in a plain-text editor. Narrow ones stay aligned, and wide ones, at 400 to 900 characters a row, can't be read raw anyway.
-- **Risk:** one large commit of whitespace only.
-- **Evidence:** `prettier.config.ts:6`, `docs/engineering/technical-spec.md:123`.
 
 #### DC-2: Make AGENTS.md the verify loop and a pointer
 
