@@ -33,6 +33,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 ## Database and tenancy
 
+- An entity, and the rules that its values obey, live in [libs/database](../../libs/database), beside its EF Core mapping. An operation parses its request into the entity's types with their `TryParse`, as [BusinessItemContent.cs](../../libs/database/BusinessItemContent.cs) does.
 - A table that holds a team's data is team-owned. Its entity implements `ITeamOwned`, with a non-null `team_id`, and the migration that adds it enables row-level security with a policy, as [IsolateTeams](../../libs/database/Migrations/20261117144806_IsolateTeams.cs) does.
 - A table whose rows belong to no team, such as `users`, has no `team_id`, and is listed, with the reason, in `Tenancy.TeamIndependentTables`, in [Tenancy.cs](../../libs/database/Tenancy.cs).
 - An insert takes its `team_id` from `CurrentMember.Membership.TeamId`, never from the request.
@@ -45,10 +46,10 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 - Each file in `src/routes/` is a route, whose page is in `src/pages/`. TanStack Router's plugin writes `src/routeTree.gen.ts`, so commit it with the change.
 - In the web client's SPA, a route that needs sign-in is in a file named `_signed-in.*`, as [\_signed-in.index.tsx](../../apps/web-client-spa/src/routes/_signed-in.index.tsx) is. Its page reads the user with `useSignedInUser`.
 - An entity's page is named by its canonical ID. Every other page of its resource is under `~`, such as `/business-items/~/new`.
-- Each piece of user-facing text is a FormatJS message, with a stable, dotted `id`, such as `home.greeting`, and an English `defaultMessage`, as [landing-page.tsx](../../apps/web-client-spa/src/pages/landing-page.tsx) does.
+- Each piece of user-facing text is a FormatJS message, with a stable, dotted `id`, such as `landing.greeting`, and an English `defaultMessage`, as [landing-page.tsx](../../apps/web-client-spa/src/pages/landing-page.tsx) does.
 - A link to another page is a `RouterLink`, and a page's main action is a `RouterLinkButton`, from [router-links.ts](../../apps/web-client-spa/src/router-links.ts). A `Button` changes something. A new area of the web client gets its navigation link in [web-client-shell.tsx](../../apps/web-client-spa/src/web-client-shell.tsx).
 - Data from the API comes through TanStack Query, from a `queryOptions` that calls the API client, as [me-query.ts](../../apps/web-client-spa/src/me-query.ts) does. A page shows its loading and failed states.
-- A call that changes state goes through `internalApi`, which sends the BFF's antiforgery token. A page reads a refusal by its `code`, with `attempt`, from [problem.ts](../../apps/web-client-spa/src/problem.ts), as [join-page.tsx](../../apps/web-client-spa/src/pages/join-page.tsx) does.
+- A call to the API uses `internalApi` or `publicApi`, whichever client's OpenAPI document has its operation. Each sends the BFF's antiforgery token with a call that changes state. A page reads a refusal by its `code`, with `attempt`, from [problem.ts](../../apps/web-client-spa/src/problem.ts), as [join-page.tsx](../../apps/web-client-spa/src/pages/join-page.tsx) does.
 - A form with unsaved edits asks before the user leaves it, through [unsaved-edits-guard.tsx](../../apps/web-client-spa/src/unsaved-edits-guard.tsx).
 
 ## UI library

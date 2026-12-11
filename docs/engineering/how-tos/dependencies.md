@@ -48,7 +48,7 @@ To upgrade mise itself, update `version` in [the setup action](../../../.github/
 
 1. Set its version with a `PackageVersion` item in [Directory.Packages.props](../../../Directory.Packages.props).
 1. Reference it, without a version, with a `PackageReference` item in each project that uses it.
-1. Run `mise verify`, which updates each affected project's `packages.lock.json`. Commit them with the change, since CI fails on a stale lockfile.
+1. Run `mise prep-deps`, which updates each affected project's `packages.lock.json`. Commit them with the change, since `mise verify` and CI fail on a stale lockfile.
 
 ## Upgrade Nx
 

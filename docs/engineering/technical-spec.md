@@ -65,11 +65,10 @@ Shared libraries:
 - `ui`: React components and design tokens, with Storybook.
 - `api-client`: a TypeScript client generated from the OpenAPI documents.
 - `service-defaults`: telemetry, health checks, and resilience for every .NET host.
-- `database`: the product's EF Core context and migrations.
+- `database`: the product's domain model, with its EF Core context and migrations.
 - `identity-store`: the identity host's EF Core context and migrations, with Identity's and OpenIddict's tables.
 - `spa-hosting`: how a .NET host serves a React SPA, used by the web client's BFF and the identity host.
 - `email`: sending email over SMTP, and its templates.
-- The domain and application libraries.
 
 ## Decisions
 
@@ -111,7 +110,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | Styling | Tailwind CSS | MIT · Tailwind Labs | Design tokens are CSS custom properties, shared by the SPAs and the public website (see [reskinning](how-tos/reskinning.md)). Dark mode follows the user's saved choice, or else the OS's. |
 | Routing | TanStack Router | MIT · TanStack (community) | Type-safe routes and search params. File-based, as its docs recommend. Alternative: React Router. |
 | Server state | TanStack Query | MIT · TanStack (community) | The de facto standard. |
-| API client | openapi-typescript and openapi-fetch | MIT · community | Generated from the committed OpenAPI documents, so a change to the API's contract fails typechecking. The generated types are committed, so a fresh clone can typecheck before anything builds. |
+| API client | openapi-typescript and openapi-fetch | MIT · community | Generated from the committed OpenAPI documents, so a change to the API's contract fails typechecking. The generated types are committed. `nx typecheck` regenerates them first, which builds the API. |
 | Forms and validation | React Aria Components forms and Zod | MIT · community | Client schemas give quick feedback. The server stays authoritative, and its field [errors](#conventions-at-one-way-doors) map onto fields. |
 | Messages (i18n) | FormatJS (`react-intl`) | MIT · community | ICU MessageFormat (a Unicode standard), with `defaultMessage` in code and CLI extraction. |
 | Dates and numbers | `Intl` and `@internationalized/date` | Apache-2.0 · Adobe | Comes with React Aria. |
@@ -124,9 +123,9 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | --- | --- | --- | --- |
 | Runtime | .NET (LTS), ASP.NET Core | MIT · .NET Foundation |  |
 | API style | Minimal APIs, route groups, `TypedResults` | MIT · .NET Foundation | `TypedResults` puts responses in the OpenAPI document. A JSON number can't also be a string, as the web defaults allow, so each schema has one type. |
-| Request validation | Built-in Minimal API validation (`AddValidation`) | MIT · .NET Foundation | Request shape only. Domain invariants live in domain types, parsed one step in. |
+| Request validation | Loosely typed request records, parsed into domain types with `TryParse`, and refused through `FieldProblems.Of` | — | Every request field is nullable, so each mistake becomes a field error with a code, rather than a request that can't be read. The domain types hold the invariants. Minimal API validation (`AddValidation`) isn't used, since its problems carry no `errorCodes`. |
 | Errors | RFC 9457 problem details (`AddProblemDetails`) | Open standard | Shaped as [Errors](#conventions-at-one-way-doors) says. Never with exception details, even in Development. |
-| OpenAPI generation | `Microsoft.AspNetCore.OpenApi`, generated at build time by `Microsoft.Extensions.ApiDescription.Server` | MIT · .NET Foundation | Two documents, `public` and `internal`, one per route group. Committed, and checked against each build. CI runs **oasdiff** (Apache-2.0) to flag breaking changes. |
+| OpenAPI generation | `Microsoft.AspNetCore.OpenApi`, generated at build time by `Microsoft.Extensions.ApiDescription.Server` | MIT · .NET Foundation | Two documents, `public` and `internal`, one per route group. Committed, and checked against each build. **oasdiff** (Apache-2.0) is planned to flag breaking changes to the `public` document (epic 10). |
 | API reference | Scalar, rendered in the public website | MIT · Scalar Inc. | Includes a try-it console. Marked unstable, per the vision. |
 | Data access | EF Core and Npgsql | MIT; PostgreSQL License | Npgsql is community-governed. |
 | Migrations | EF Core migrations, applied by the DB migrator | MIT · .NET Foundation | Applied before each rollout, with expand-and-contract schema changes. A one-off worker task, rather than a migration bundle or migrating at startup, so one program runs locally and deployed, instances don't race, and hosts need no schema permissions. Credentials come from `PGUSER` and `PGPASSWORD`, so ECS can inject them from RDS's secret. |
@@ -254,7 +253,7 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 | Names | The product is **B2C Starter**. The .NET root namespace is `B2cStarter`, such as `B2cStarter.Api`, capitalizing only the first letter of "B2C", as .NET's [capitalization conventions](https://learn.microsoft.com/dotnet/standard/design-guidelines/capitalization-conventions) do for acronyms of three or more letters. `b2c-starter` prefixes images, cloud resources, and AWS profiles and accounts. Nx projects take the deployable's or library's name alone, such as `api` and `web-client`. |
 | Hostnames | Each environment has one base domain, `baseDomain` in its `live-config.yaml`. The public website is at the apex. Other hosts are subdomains: `app.` (web client), `auth.` (identity), `api.` (API), `staff.` (staff console), and each self-hosted service by name, such as `grafana.`. One ALB routes by host. Hosts end up in OIDC redirect URIs, cookies, and the published API's base URL. |
 | Identifier formats | UUIDv7, stored as `uuid`, generated by `Guid.CreateVersion7()` or PostgreSQL's `uuidv7()`, and exposed in canonical string form. It reveals creation time, which is accepted. |
-| API paths | A path starts with its resource: plural, lowercase, with hyphens between words, such as `/business-items`. It names one entity by its `id`, which never changes, such as `/business-items/{id}`. An identifier that users choose, such as a canonical ID, is a list filter, such as `?canonicalId=…`, not a path, so links survive if changing one arrives. Internal operations are under `/internal`. |
+| API paths | A path starts with its resource: plural, lowercase, with hyphens between words, such as `/business-items`. It names one entity by its `id`, which never changes, such as `/business-items/{id}`. An identifier that users choose, such as a canonical ID, is a list filter, such as `?canonicalId=…`, not a path, so links survive if changing one arrives. Internal operations are under `/internal`. A path has no version segment, since the product vision leaves versioning out of scope. |
 | Web client paths | An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`. Its resource's other pages are under `~`, such as `/business-items/~/new`. A canonical ID starts with a letter or a digit, so it's never `~`, and none is reserved for a page. `~` is unreserved in URLs (RFC 3986), so it needs no encoding. Users keep links, so a path, once given, stays. |
 | Time | `timestamptz`, always UTC; RFC 3339 in the API. Time zones affect display only. |
 | Database names | Lowercase with underscores, such as `team_id`, so queries needn't quote them, and mapped explicitly. The identity store names its tables in the domain's terms, such as `identities`, and maps Identity's and OpenIddict's columns through **EFCore.NamingConventions** (Apache-2.0). |
