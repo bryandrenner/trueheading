@@ -20,6 +20,12 @@
     ]
   },
   "targetDefaults": {
+    "build-release": {
+      "command": "dotnet build --no-restore --no-dependencies --configuration Release",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["restore", "^build-release"],
+      "cache": false
+    },
     "check-syntax": {
       "cache": true
     },
@@ -115,6 +121,11 @@
         },
         "build": {
           "dependsOn": ["restore", "^build"],
+          "outputs": [
+            "...",
+            "!{projectRoot}/bin/Release/**/*",
+            "!{projectRoot}/obj/Release/**/*"
+          ],
           "configurations": {
             "ci": {
               "env": {

@@ -15,10 +15,11 @@
       "dependsOn": [{ "projects": ["api-image-tests"], "target": "image-test" }]
     },
     "package": {
-      "command": "dotnet publish --no-restore --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
+      "command": "dotnet publish --no-restore -p:BuildProjectReferences=false --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
         "restore",
+        "^build-release",
         { "projects": ["commands"], "target": "check-session" }
       ],
       "cache": false

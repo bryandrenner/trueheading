@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { readVerifyTargets } from './support/mise-config.ts'
@@ -29,6 +29,7 @@ interface Target {
 
 interface NxJson {
   targetDefaults: {
+    'build-release': Target
     clean: { command: string }
     deploy: Target
     publish: Target
@@ -149,6 +150,70 @@ describe('building', () => {
       projects: [spa],
       target: 'build',
     })
+  })
+})
+
+describe('packaging the .NET hosts', () => {
+  // Nx packages the hosts at once, so if each built the libraries it references, two
+  // could write the same library's `obj/Release` together, and fail with CS2012.
+  const hosts = globSync('apps/*/*.csproj', { cwd: REPOSITORY_ROOT }).filter(
+    (csproj) => targetsBeside(csproj)['package'] !== undefined,
+  )
+  const libraries = [...new Set(hosts.flatMap(referencesOf))]
+
+  function targetsBeside(csproj: string): Record<string, Target> {
+    const path = join(dirname(csproj), 'project.json')
+    return (
+      (readJson(path) as { targets?: Record<string, Target> }).targets ?? {}
+    )
+  }
+
+  /** The projects that a project references, and those that they do, in turn. */
+  function referencesOf(csproj: string): string[] {
+    const contents = readFileSync(join(REPOSITORY_ROOT, csproj), 'utf8')
+    return [...contents.matchAll(/<ProjectReference\s+Include="([^"]+)"/g)]
+      .map(([, path = '']) => normalize(join(dirname(csproj), path)))
+      .flatMap((reference) => [reference, ...referencesOf(reference)])
+  }
+
+  it('covers the hosts, and the libraries they share', () => {
+    expect(hosts).toContain('apps/api/B2cStarter.Api.csproj')
+    expect(libraries).toContain(
+      'libs/service-defaults/B2cStarter.ServiceDefaults.csproj',
+    )
+  })
+
+  // Not `--no-dependencies`, which `dotnet publish` accepts, and ignores.
+  it.each(hosts)('%s leaves its libraries to build-release', (host) => {
+    const { command, dependsOn } = targetsBeside(host)['package'] ?? {}
+
+    expect(dependsOn).toContain('^build-release')
+    expect(command).toContain(' -p:BuildProjectReferences=false ')
+  })
+
+  it.each(libraries)('%s has a build-release target', (library) => {
+    expect(targetsBeside(library)).toHaveProperty('build-release', {})
+  })
+
+  it('builds each library after those it references, and only itself', () => {
+    const { command, dependsOn } = NX_JSON.targetDefaults['build-release']
+
+    expect(dependsOn).toContain('^build-release')
+    expect(command).toContain(' --no-dependencies ')
+  })
+
+  // A Debug `build` that Nx replays from its cache would otherwise put back the
+  // Release output of an earlier commit, perhaps while a host is being packaged.
+  it('keeps Release output out of what the Debug build caches', () => {
+    const [dotnet] = NX_JSON.plugins.filter(
+      ({ plugin }) => plugin === '@nx/dotnet',
+    )
+
+    expect(dotnet?.options?.['build']).toHaveProperty('outputs', [
+      '...',
+      '!{projectRoot}/bin/Release/**/*',
+      '!{projectRoot}/obj/Release/**/*',
+    ])
   })
 })
 
