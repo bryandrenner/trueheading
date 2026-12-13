@@ -224,7 +224,7 @@ In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-
 
 ## Packaging the .NET images in parallel can race on a shared library
 
-`CI=true mise verify` failed once at `api:package`, with `CS2012: Cannot open '…/libs/service-defaults/obj/Release/net10.0/B2cStarter.ServiceDefaults.dll' for writing`, since another process was using it. Each `package` target runs `dotnet publish --configuration Release`, which builds the libraries it references, so two hosts packaged at once can both write the same library's `obj/Release`. It passed in the run after it.
+`CI=true mise verify` failed once at `api:package`, with `CS2012: Cannot open '…/libs/service-defaults/obj/Release/net10.0/B2cStarter.ServiceDefaults.dll' for writing`, since another process was using it. Each `package` target runs `dotnet publish --configuration Release`, which builds the libraries it references, so two hosts packaged at once can both write the same library's `obj/Release`. It passed in the run after it. `api:package` failed once more in a later full verify, and again passed in the next run, which overwrote the failure's log, so it's only probably the same race.
 
 - **Fix, if it recurs:** build the shared libraries in Release once before the `package` targets, and publish each host with `--no-dependencies`, or run the `package` targets one at a time.
 
