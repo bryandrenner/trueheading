@@ -61,7 +61,8 @@
       ]
     },
     "validate-links": {
-      "command": "remark . --frail --quiet --no-stdout --ignore-path .gitignore"
+      "command": "remark . --frail --quiet --no-stdout --ignore-path .gitignore",
+      "inputs": ["{workspaceRoot}/**/*"]
     }
   }
 }

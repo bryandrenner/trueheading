@@ -24,6 +24,7 @@ interface Target {
   executor?: string
   command?: string
   dependsOn?: unknown[]
+  inputs?: unknown[]
 }
 
 interface NxJson {
@@ -526,6 +527,14 @@ describe('the link check', () => {
 
   it('is a part of `mise verify`', () => {
     expect(VERIFY_TARGETS.local).toContain('validate-links')
+  })
+
+  // The default inputs leave out the files of every other project, so renaming one that
+  // a document links to would replay a cached pass.
+  it('runs again when any file that a document could link to changes', () => {
+    expect(target('workspace', 'validate-links').inputs).toContain(
+      '{workspaceRoot}/**/*',
+    )
   })
 })
 
