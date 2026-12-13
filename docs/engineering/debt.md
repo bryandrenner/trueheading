@@ -229,12 +229,6 @@ In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-
 
 - **Fix:** reproduce it with `--repeat`, then wait for the state the test expects, rather than checking it once.
 
-## A database test can be handed a connection to another test's database
-
-`api-database-tests:database-test` sometimes fails while its fixture migrates a new database, with `57P01: terminating connection due to administrator command`. The suite starts a PostgreSQL container for each test, about 150 in all, each on a random host port. When Podman gives a container a port that a deleted one had, its connection string is the same as the old one's, so Npgsql's pool hands over a connection to the server that's gone. In both failures whose output was kept, the container had a port that another of the suite's containers had used, 71 and 77 seconds before. A third was probably the same, but its output was lost. It failed 3 of the 13 full verifies on 2026-12-13.
-
-- **Fix:** have each fixture clear its connection pools when it's disposed of, or give each container's connection string something unique, such as its `Application Name`. Check the other fixtures that start a container for each test.
-
 ## Podman can refuse a command while many start at once
 
 `db-migrator-image-tests:image-test` failed once in `CI=true mise verify`, since a `podman run` printed `Cannot connect to Podman` rather than the migrator's output. On macOS, the `podman` CLI reaches its machine over SSH, and the machine's SSH server refuses connections at random once 10 are being opened (`MaxStartups 10:30`). Its journal shows it refusing several in almost every full verify, as `drop connection … Maxstartups`, so any target that calls `podman` can fail this way.

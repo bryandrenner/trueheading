@@ -56,7 +56,12 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
 
     private const string ApiRoleUsername = "b2c_starter_api";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
+    // With a password of its own, since a container may get the host port of one that's
+    // gone. Their connection strings would otherwise be the same, and Npgsql would hand
+    // this one a pooled connection to the other.
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage)
+        .WithPassword(Guid.NewGuid().ToString("N"))
+        .Build();
 
     // Generated, as the AppHost generates it, so that no password is in the repository.
     private readonly string _apiRolePassword = Guid.NewGuid().ToString("N");

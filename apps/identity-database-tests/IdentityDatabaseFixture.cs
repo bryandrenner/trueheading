@@ -51,7 +51,12 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     private const string PostgresImage =
         "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage).Build();
+    // With a password of its own, since a container may get the host port of one that's
+    // gone. Their connection strings would otherwise be the same, and Npgsql would hand
+    // this one a pooled connection to the other.
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage)
+        .WithPassword(Guid.NewGuid().ToString("N"))
+        .Build();
 
     private WebApplicationFactory<Program>? _identity;
 
