@@ -60,6 +60,13 @@ The web client's BFF keeps each session's tokens in a cookie that data protectio
 - **Effect:** once deployed, a restart or a new instance of the BFF can't read the sessions that another issued, so everyone signed in is signed out. Under `mise start`, sessions survive restarts.
 - **Fix:** when the live epic deploys the web client, persist its keys where every instance shares them, as the identity host does in its database, and protect them at rest.
 
+## The API has no convention for service-only operations
+
+The BFF forwards every path of the API except its health checks, with the signed-in user's token, and the API is to have a public host of its own. So an operation meant only for another of our services would be within a browser's reach. `/internal` doesn't mark such an operation: it holds those for the product's own clients, which call them through their BFFs.
+
+- **Effect:** none yet, since no operation is service-only, and no epic plans one.
+- **Fix, with the first one:** map it under a root of its own, such as `/service`, in a route group that accepts only a service's token, never a user's, and have the BFF's [ApiForwarder.cs](../../apps/web-client/ApiForwarder.cs) answer that root with a `404`, as it does the health checks. The token is what protects the operation, since the BFF's `404` doesn't cover the API's public host. The identity host issues no service tokens yet, only users', through the authorization code flow. Record the convention in [conventions.md](conventions.md#api-operations).
+
 ## `mise tasks` doesn't list the tasks by stage
 
 mise has no field that groups tasks, as just's `[group]` did, and `mise tasks` lists them in alphabetical order, not the order of `mise.toml`. The standard's names start with their verb, such as `prep-deps` and `prep-session`, so they group by verb, not by stage.

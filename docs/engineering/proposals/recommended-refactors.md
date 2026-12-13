@@ -302,9 +302,9 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 #### API-2: Gather and extend the endpoint-convention tests
 
-- **Today:** three tests scan the API's endpoints for conventions, split between AccessTokensTests and ProductAccessTests. Nothing checks that each operation names its OpenAPI document, though ApiDocuments leaves an operation without one out of both documents, so it quietly gets no client type. Nothing checks `WithName` either, which gives the generated `operations` their keys.
-- **Recommend:** move the three scans into EndpointConventionsTests.cs, and add two: every product endpoint has a group name, of ApiDocuments.Public or Internal, and an endpoint name. Leave out `/health` and `/alive`. Each failure names the call to add.
-- **Evidence:** `apps/api/ApiDocuments.cs:34`, `apps/api-tests/AccessTokensTests.cs:118`, `apps/api-tests/ProductAccessTests.cs:117`, `docs/engineering/conventions.md:24`.
+- **Today:** three tests scan the API's endpoints for conventions, split between AccessTokensTests and ProductAccessTests. Nothing checks that each operation names its OpenAPI document, though ApiDocuments leaves an operation without one out of both documents, so it quietly gets no client type. Nothing checks `WithName` either, which gives the generated `operations` their keys. Every `internal` operation's path is under `/internal`, and no `public` one's is, but no doc says so, and nothing checks it.
+- **Recommend:** move the three scans into EndpointConventionsTests.cs, and add three: every product endpoint has a group name, of ApiDocuments.Public or Internal; it has an endpoint name; and its path is under `/internal` exactly when its group is Internal. Leave out `/health` and `/alive`. Each failure names the call to add, or the path to change. Add the path rule to conventions.md.
+- **Evidence:** `apps/api/ApiDocuments.cs:34`, `apps/api/Program.cs:46`, `apps/api-tests/AccessTokensTests.cs:118`, `apps/api-tests/ProductAccessTests.cs:117`, `docs/engineering/conventions.md:24`.
 
 #### API-3: Make keyset paging generic
 
