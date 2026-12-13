@@ -24,17 +24,36 @@ Alongside those, it ships a minimal example feature ("BusinessItem") and the ess
 
 B2C Starter itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
 
-Within a product instance:
+The docs use "account" only as UI language ("account settings", "delete your account"), never as a domain term. As a domain term it would mean a user in one place, a team in another, and a billing account in a third.
 
-- A **user** is a person who can sign into the product: their core identity, and the product org's customer.
+### People
+
+- An **identity** is what a person signs in as: one proven email, kept by the identity host in the identity store, apart from the product's database. Its ID, the OIDC `sub`, stays the same when its email changes, and the code calls it the **subject**.
+- A **user** is a person who has joined the product: the product org's customer. Their record refers to their identity by its subject, and holds what the product knows of them, such as their display name. An identity that hasn't joined has no user. See [User-owned identity](docs/product/product-vision.md#user-owned-identity).
+- To **sign in** is to prove an identity to the identity host, such as with the link or the code that it emails. The first sign-in with an email creates its identity, but not a user.
+- To **join** is to become a user: a signed-in person gives a display name, attests to the minimum age, and accepts the terms and the privacy policy. Joining creates their user, their personal team, and their owner membership in it, all at once.
+- To **sign up** is the whole of a new person's path: signing in for the first time, then joining. No single operation does it. See [Signup](docs/product/product-vision.md#signup).
+- A **caller** is whoever sends a request to the API, as their access token identifies them. A caller may not have joined yet. Once the API has found a joined caller's user and membership, they're the request's **current member**, `CurrentMember` in the code.
+
+### Teams
+
 - A **team** is the tenant: a group of users who share data.
-  - Every customer user has a **personal team**, created at signup. It's opaque (hidden from the user) by default.
-  - A product org may easily implement the ability for users to create **shared teams** and belong to several.
-- A **membership** is a user's place in a team. It carries one of the team roles: **owner**, **member**, or **viewer**. Out-of-the-box, the concept of "membership" is opaque
-- A **personal API key** belongs to a membership and acts as that member, in that team.
+  - A **personal team** is the one that each customer user gets by joining. The GUIs don't show it by default.
+  - A **shared team** is one that several users belong to. The data model allows for them, so that a product org can add them. See [Shared teams](docs/product/product-vision.md#shared-teams).
+- A **membership** is a user's place in a team. It carries one of the team roles: **owner**, **member**, or **viewer**. See [Authorization: roles](docs/product/product-vision.md#authorization-roles).
+- The **acting team** is the team whose data a request reads and changes. The API finds it from the user's memberships, never from the request.
+- A **personal API key** belongs to a membership and acts as that member, in that team. See [API keys](docs/product/product-vision.md#api-keys).
 
-This document uses "account" only as UI language ("account settings", "delete your account"), never as a domain term. As a domain term it would mean a user in one place, a team in another, and a billing account in a third.
+### BusinessItems
 
-**The web client** is the web-based end-user GUI. This document deliberately avoids calling it "the app", because that has too many false friends, and "the workspace", because many consumer products call a team a workspace. By contrast, a **third-party app** would be a product that a user connects to this one via integration.
+- A **BusinessItem** is the exemplar of a business entity: a generic, team-owned record that shows how to build one. A product org copies it to [add an entity of its own](docs/engineering/how-tos/local-development.md#add-an-entity). See [The BusinessItem exemplar](docs/product/product-vision.md#the-businessitem-exemplar) for its properties and rules.
+- A **canonical ID** is the identifier that users choose for an item, and see in its page's URL. It isn't the item's database ID, which is generated, and which other records refer to it by.
+- A **draft** is an item saved before it's finished, so it may leave out fields that a finished one requires.
+- The **trash** holds deleted items, which can be restored from it. See [Soft delete and archive](docs/product/product-vision.md#soft-delete-and-archive).
 
-**Staff** refers to the product org's _internal_ staff, who maintain and provide their distinct product. Staff work through dedicated **staff users**, separate from customer users. The **staff console** is the GUI used by staff to perform instance troubleshooting, customer service, and other internal operations.
+### GUIs and staff
+
+- The **web client** is the web-based end-user GUI. The docs avoid calling it "the app", because that has too many false friends, and "the workspace", because many consumer products call a team a workspace.
+- A **third-party app** is another product that a user connects to this one. See [Third-party apps](docs/product/product-vision.md#third-party-apps).
+- **Staff** are the product org's _internal_ staff, who maintain and provide their distinct product. They work through dedicated **staff users**, separate from customer users. See [Staff identity](docs/product/product-vision.md#staff-identity).
+- The **staff console** is the GUI that staff use for instance troubleshooting, customer service, and other internal operations. See [Staff console](docs/product/product-vision.md#staff-console).

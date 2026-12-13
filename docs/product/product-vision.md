@@ -4,7 +4,6 @@
   - [Tags](#tags)
 - [Introduction](#introduction)
 - [Target products](#target-products)
-- [Disambiguating concepts](#disambiguating-concepts)
 - [Out-of-the-box features](#out-of-the-box-features)
   - [Cross-cutting capabilities](#cross-cutting-capabilities)
     - [Users, teams, and memberships](#users-teams-and-memberships)
@@ -70,6 +69,8 @@
 
 This document provides an aspirational vision of "everything we could ever want". It is a compass direction, not a pass-fail goal. It is expected to evolve over time.
 
+The README's [Disambiguating concepts](../../README.md#disambiguating-concepts) defines the terms used here, such as product org, user, team, and staff.
+
 ### Tags
 
 This document includes light tags to inform later planning efforts.
@@ -110,25 +111,6 @@ Alongside those, it ships a minimal example feature ("BusinessItem") and the ess
 - "B2B or B2C" is a spectrum, not a switch. The most likely product built on this foundation is a prosumer tool that later grows team plans; "consumer first, then sharing, then teams" is a common path (Notion, Figma, Dropbox, and Evernote all took it). So the foundation ships the seam for **teams**: collaborative groups, Notion-style, where a user can belong to several. That also covers families and households. See [Shared teams](#shared-teams).
 - `[out-of-scope]` Social and user-generated-content products, and two-sided marketplaces. They bring trust-and-safety needs the foundation doesn't plan for; see [Trust and safety](#trust-and-safety).
 - What makes a consumer foundation different: B2B has gated signups and contracts; B2C has anonymous attackers at volume, stricter and more self-serve privacy law, and low revenue per user. Those raise the priority of abuse protection, self-serve privacy, billing, and growth, and lower the priority of enterprise identity and administration.
-
-## Disambiguating concepts
-
-B2C Starter itself is a product used to build other products, and it is treated as a product whether or not it is ever sold. To avoid confusion, unless otherwise specified the word **product** refers to the derivative product. **Product org** refers to the organization (typically a startup) that builds upon the foundation to provide their unique product.
-
-Within a product instance:
-
-- A **user** is a person who can sign into the product: their core identity, and the product org's customer.
-- A **team** is the tenant: a group of users who share data.
-  - Every customer user has a **personal team**, created at signup. It's hidden in the MVP.
-  - Later, users can create **shared teams** and belong to several.
-- A **membership** is a user's place in a team. It carries one of the team roles: **owner**, **member**, or **viewer**. See [Authorization: roles](#authorization-roles).
-- A **personal API key** belongs to a membership and acts as that member, in that team. See [API keys](#api-keys).
-
-This document uses "account" only as UI language ("account settings", "delete your account"), never as a domain term. As a domain term it would mean a user in one place, a team in another, and a billing account in a third.
-
-**The web client** is the web-based end-user GUI. This document deliberately avoids calling it "the app", because that has too many false friends, and "the workspace", because many consumer products call a team a workspace. **Third-party apps** are other products that a user connects to this one; see [Third-party apps](#third-party-apps).
-
-**Staff** refers to the product org's _internal_ staff, who maintain and provide their distinct product. Staff work through dedicated **staff users**, separate from customer users; see [Staff identity](#staff-identity). The **staff console** is the GUI used by staff to perform instance troubleshooting, customer service, and other internal operations.
 
 ## Out-of-the-box features
 

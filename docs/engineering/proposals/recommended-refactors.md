@@ -10,7 +10,7 @@ The repository is well documented, and its riskiest rules, tenancy and access, a
 
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
-- **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
+- **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
 - **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
 - **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-1](#spa-1-lint-hooks-and-router-links-in-every-file), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
@@ -38,7 +38,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [DC-5: Keep one glossary](#dc-5-keep-one-glossary) | consolidate | S | high |
 | 0 | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api) | delete | S | high |
 | 0 | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention) | replace | S | high |
 | 0 | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file) | enforce | S | high |
@@ -228,12 +227,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 - **Evidence:** `infra/cost-alerts/teardown_reminder.tf:1`, `docs/engineering/technical-spec.md:233`, `docs/upcoming-epics.md:299`.
 
 ### Docs and agent-readiness
-
-#### DC-5: Keep one glossary
-
-- **Today:** the "Disambiguating concepts" glossary is in both README.md and product-vision.md, and the copies have drifted. It defines a user as "their core identity", but the code separates an identity, a proven email in the identity store, from a user, created when the identity joins. None of identity, join, or sign up is defined, though `join` appears in 60 lines of the API and database code, and the tests say `signUp`.
-- **Recommend:** keep the glossary in README.md alone, with the vision linking to it, and add identity, sign in, join, sign up, acting team, canonical ID, draft, trash, and BusinessItem as the exemplar. The code calls the person by about five names, such as Caller, CurrentMember, JoinedUsers, identity, and User, and the glossary is where each gets its meaning.
-- **Evidence:** `README.md:28`, `docs/product/product-vision.md:120`, `libs/identity-store/IdentityStoreDbContext.cs:62`, `apps/api/Joining/JoinedUsers.cs:80`.
 
 #### DC-6: Make three reference docs easier to navigate
 
