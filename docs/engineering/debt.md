@@ -229,12 +229,6 @@ In [trash-business-item.test.tsx](../../apps/web-client-spa/test/trash-business-
 
 - **Fix:** reproduce it with `--repeat`, then wait for the state the test expects, rather than checking it once.
 
-## Podman can refuse a command while many start at once
-
-`db-migrator-image-tests:image-test` failed once in `CI=true mise verify`, since a `podman run` printed `Cannot connect to Podman` rather than the migrator's output. On macOS, the `podman` CLI reaches its machine over SSH, and the machine's SSH server refuses connections at random once 10 are being opened (`MaxStartups 10:30`). Its journal shows it refusing several in almost every full verify, as `drop connection … Maxstartups`, so any target that calls `podman` can fail this way.
-
-- **Fix:** raise `MaxStartups` in the Podman machine, as part of its setup in [CONTRIBUTING.md](../../CONTRIBUTING.md#workstation-prerequisites), or retry a `podman` command that couldn't connect.
-
 ## The cross-host tests failed once in a full verify
 
 `app-host-tests:cross-host-test` failed once in `CI=true mise verify`, and passed in the run before it and when it ran alone. The full run's output didn't keep the test's error.

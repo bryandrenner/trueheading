@@ -38,6 +38,8 @@ shell = "sh -o errexit -c"
 [env]
 # Runs the repository's own Nx, and the other packages' commands, by name.
 _.path = ["{{config_root}}/node_modules/.bin"]
+# Keeps many `podman` commands at once from overwhelming its machine, on macOS.
+_.source = "{{config_root}}/tools/podman-socket.sh"
 
 [vars]
 # The Nx targets that `check`, `test`, and `verify` run, so that each runs the
