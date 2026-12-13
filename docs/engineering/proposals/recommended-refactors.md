@@ -9,7 +9,7 @@ Ten read-only reviewers each took one slice of the repository at commit `f659f8a
 The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. Most of what follows is cost that has built up around that core in eight weeks of fast work:
 
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
-- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. No checklist lists those files, and several of them should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DC-4](#dc-4-add-an-add-an-entity-checklist), [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
+- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
 - **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-5](#dc-5-keep-one-glossary), [DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
 - **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
@@ -28,6 +28,7 @@ The [index](#index) lists those still open, in a suggested order.
 - **Evidence:** `path:line` at commit `f659f8a`. Lines drift as the code changes, so search near them for what the entry describes.
 - The entries most worth reading in full also give a first changeset, a way to tell it's done, the case for keeping things as they are, and the risk. The rest are compact.
 - An entry that overlaps [debt](../debt.md) or [Faster CI](ci-speedup.md) links the item rather than repeating it.
+- An entry that changes what adding an entity takes, such as [WEB-1](#web-1-forward-all-of-api-to-the-api), also updates the [Add an entity](../how-tos/local-development.md#add-an-entity) steps.
 
 ## Index
 
@@ -37,7 +38,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [DC-4: Add an "Add an entity" checklist](#dc-4-add-an-add-an-entity-checklist) | document | S | high |
 | 0 | [DC-5: Keep one glossary](#dc-5-keep-one-glossary) | consolidate | S | high |
 | 0 | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api) | delete | S | high |
 | 0 | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention) | replace | S | high |
@@ -228,16 +228,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 - **Evidence:** `infra/cost-alerts/teardown_reminder.tf:1`, `docs/engineering/technical-spec.md:233`, `docs/upcoming-epics.md:299`.
 
 ### Docs and agent-readiness
-
-#### DC-4: Add an "Add an entity" checklist
-
-- **Today:** CONTRIBUTING.md says "BusinessItems are the exemplar entity: copy them when you add one." The commit that added them, 89bba21, touched 56 files in 12 projects. What to touch is spread over five conventions.md sections and the "Every story" list, and four steps fail no check when they're forgotten: the BFF's forwarding list, an index for each sortable field, demo data, and the end-to-end journey.
-- **Recommend:** add an "Add an entity" section to local-development.md, beside "Change the API's contract" and "Add a database migration". Make it a numbered list, by layer, of the files to add or change, each linked to the BusinessItems file to copy and to the test that enforces it, where one does. Keep it to paths and links into conventions.md, rather than restated rules, so that `validate-links` catches a renamed file. Point CONTRIBUTING.md's sentence at it, and shorten the list as [WEB-1](#web-1-forward-all-of-api-to-the-api), [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), and [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder) land.
-- **First changeset:** the section and the pointer.
-- **Done when:** `rg -n "^## Add an entity" docs/engineering/how-tos/local-development.md` finds it, and `nx validate-links workspace` passes.
-- **Case for keeping:** the docs give each fact one home, and a checklist can drift from conventions.md.
-- **Risk:** drift, which links rather than restated rules keep small.
-- **Evidence:** `CONTRIBUTING.md:155`, `docs/engineering/conventions.md:28`, `docs/engineering/how-tos/local-development.md:65`, `docs/upcoming-stories.md:32`.
 
 #### DC-5: Keep one glossary
 
@@ -515,7 +505,7 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 | Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list. | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
 | Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
 | Add an API operation | 5 | 10 | Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs) |
-| Add a resource like BusinessItems | 6 | 14 | No checklist, 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list. | [DC-4](#dc-4-add-an-add-an-entity-checklist), [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
+| Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list. | [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
 | Add a team-owned entity, with a migration and demo data | 6 | 9 | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
 | Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck. | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
 | Add an email | 5 | 13 | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs. | [ID-1](#id-1-complete-send-an-email) |

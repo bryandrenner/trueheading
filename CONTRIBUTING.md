@@ -153,7 +153,7 @@ The deployables:
 | DB migrator | `db-migrator` | Applies the database migrations, then exits |
 | DB seeder | `db-seeder` | Seeds the demo data, on workstations only |
 
-[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one.
+[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one, as [Add an entity](docs/engineering/how-tos/local-development.md#add-an-entity) describes.
 
 ## Making a change
 
@@ -195,7 +195,7 @@ Write each paragraph on one line. Prettier joins a paragraph's lines, which keep
 
 | Guide | Read it when you're |
 | --- | --- |
-| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending an email, changing the API's contract, or adding a database migration |
+| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, adding an entity, sending an email, changing the API's contract, or adding a database migration |
 | [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) | running one check or test suite on its own, building and scanning a deployable's image, or handling a scanner's finding |
 | [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
 | [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |
