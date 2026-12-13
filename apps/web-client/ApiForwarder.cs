@@ -1,4 +1,5 @@
 using B2cStarter.ServiceDefaults;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Yarp.ReverseProxy.Transforms;
@@ -15,12 +16,6 @@ internal static class ApiForwarder
 {
     private const string PathPrefix = "/api";
 
-    /// <summary>
-    /// The root of each of the API's paths that the SPA calls: its internal operations,
-    /// and each resource of its public ones. Add a new public resource here.
-    /// </summary>
-    private static readonly IReadOnlyList<string> ForwardedPaths = ["/internal", "/business-items"];
-
     public static void AddApiForwarder(this WebApplicationBuilder builder)
     {
         builder.Services.AddValidatedOptions<ApiOptions>(builder.Configuration.GetSection("Api"));
@@ -31,14 +26,17 @@ internal static class ApiForwarder
     {
         var url = app.Services.GetRequiredService<IOptions<ApiOptions>>().Value.Url;
 
-        // Only the operations that the SPA's clients know, rather than everything under
-        // the API's root, so that the browser can't reach what the API serves only for
-        // its load balancer, such as `/health`.
-        foreach (var path in ForwardedPaths)
-        {
-            app.MapForwarder($"{PathPrefix}{path}/{{**path}}", url, Forward);
-        }
+        // For what runs the API, such as its load balancer, rather than for a browser.
+        // Routing prefers these to the route below, which matches every path.
+        app.Map($"{PathPrefix}{ServiceDefaultsExtensions.HealthPath}", NotFound);
+        app.Map($"{PathPrefix}{ServiceDefaultsExtensions.AlivePath}", NotFound);
+
+        // Every other path, rather than a list of the API's resources, which each new one
+        // would have to join. The API authorizes each call, and answers an unknown path.
+        app.MapForwarder($"{PathPrefix}/{{**path}}", url, Forward);
     }
+
+    private static NotFound NotFound() => TypedResults.NotFound();
 
     private static void Forward(TransformBuilderContext transforms)
     {

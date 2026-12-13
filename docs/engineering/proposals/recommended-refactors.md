@@ -9,7 +9,7 @@ Ten read-only reviewers each took one slice of the repository at commit `f659f8a
 The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. Most of what follows is cost that has built up around that core in eight weeks of fast work:
 
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
-- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, a flat SPA folder, and a hand-kept forwarding list ([DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [WEB-1](#web-1-forward-all-of-api-to-the-api)).
+- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, and a flat SPA folder ([DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder)).
 - **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
 - **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
@@ -28,7 +28,7 @@ The [index](#index) lists those still open, in a suggested order.
 - **Evidence:** `path:line` at commit `f659f8a`. Lines drift as the code changes, so search near them for what the entry describes.
 - The entries most worth reading in full also give a first changeset, a way to tell it's done, the case for keeping things as they are, and the risk. The rest are compact.
 - An entry that overlaps [debt](../debt.md) or [Faster CI](ci-speedup.md) links the item rather than repeating it.
-- An entry that changes what adding an entity takes, such as [WEB-1](#web-1-forward-all-of-api-to-the-api), also updates the [Add an entity](../how-tos/local-development.md#add-an-entity) steps.
+- An entry that changes what adding an entity takes, such as [API-3](#api-3-make-keyset-paging-generic), also updates the [Add an entity](../how-tos/local-development.md#add-an-entity) steps.
 
 ## Index
 
@@ -38,7 +38,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [WEB-1: Forward all of `/api` to the API](#web-1-forward-all-of-api-to-the-api) | delete | S | high |
 | 0 | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention) | replace | S | high |
 | 0 | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file) | enforce | S | high |
 | 0 | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs) | document | S | high |
@@ -406,17 +405,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### Web client, UI library, and public website
 
-#### WEB-1: Forward all of `/api` to the API
-
-- **Today:** the BFF forwards only `/api/internal/**` and `/api/business-items/**`, from a list that conventions.md tells each new resource to extend. A forgotten root isn't an error. Outside Development, SpaBuild's catch-all answers `/api/<root>` with the SPA's index.html and a 200, and in Development Vite's fallback likely does the same, so the SPA's client fails to parse HTML. The forwarding test asserts only that nothing reached the API.
-- **Recommend:** map one `MapForwarder("/api/{**path}", …)` with the same transforms, and answer `/api/health` and `/api/alive` with a 404 problem before it. A new resource then needs no BFF change, and an unknown path gets the API's own 404 problem. Delete the conventions.md sentence, and reword the spec's Forwarding bullet. If the allowlist stays, at least map `/api/{**path}` to a 404 problem, as SpaBuild does for `/assets/{**path}`, and test that every path root in the committed OpenAPI documents is forwarded.
-- **First changeset:** the single forwarder, the two 404 routes, a test that an unlisted root is forwarded, and the doc edits.
-- **Done when:** `git grep -n ForwardedPaths -- apps docs` prints nothing, and `nx test web-client-tests` passes.
-- **Case for keeping:** an allowlist is the safer default, and Microsoft's BFF sample forwards named paths. Anything the API later adds for other callers stays out of the browser's reach.
-- **Revisits:** technical-spec.md, BFF: "Forwarding covers only the API's operations that the SPA calls, so the browser can't reach what the API serves its load balancer." What changed: what the API serves its load balancer is `/health` and `/alive`, which the service defaults call safe to serve to anyone, and the Hostnames door gives the API a public host of its own, so the list guards little.
-- **Risk:** a future endpoint meant only for internal callers would be reachable through the BFF, with the user's token. The API's own authorization still applies.
-- **Evidence:** `apps/web-client/ApiForwarder.cs:22`, `docs/engineering/conventions.md:28`, `libs/spa-hosting/SpaBuild.cs:54`, `apps/web-client-tests/ApiForwarderTests.cs:130`, `docs/engineering/technical-spec.md:168`.
-
 #### WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects
 
 - **Today:** libs/ui's components.json points the `utils` alias at the package's `lib/utils` and `hooks` at its `hooks`, but neither exists, and all 16 components import `cn` from the `cn` package directly. local-development.md says to add components with `npx shadcn@latest add`, whose output imports `cn` through the alias, so each added component needs its imports fixed by hand.
@@ -498,7 +486,7 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 | Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list. | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
 | Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
 | Add an API operation | 5 | 10 | Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs) |
-| Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, the entity's name clash, DeviceLabels in BusinessItems, and the forwarding list. | [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host), [WEB-1](#web-1-forward-all-of-api-to-the-api) |
+| Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, the entity's name clash, and DeviceLabels in BusinessItems. | [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) |
 | Add a team-owned entity, with a migration and demo data | 6 | 9 | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
 | Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck. | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
 | Add an email | 5 | 13 | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs. | [ID-1](#id-1-complete-send-an-email) |

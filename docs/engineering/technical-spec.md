@@ -164,7 +164,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 - **Signing out** needs the session's random ID, which only the BFF's own pages can read, so another site can't sign anyone out.
 - **Refreshing** goes through the OpenID Connect handler's backchannel, rather than Duende's single-vendor token management library. The new ID token's email updates the session, so a change of email in another browser arrives within an access token's lifetime.
 - **Content Security Policy:** only the page's own scripts and styles, with a style nonce per response for React Aria, rather than allowing inline styles.
-- **Forwarding** covers only the API's operations that the SPA calls, so the browser can't reach what the API serves its load balancer. A call that changes state needs an antiforgery token.
+- **Forwarding** covers every path of the API, under `/api`, except its health checks, so a new resource needs no change to the BFF. The API's own authorization decides what a call may do. A call that changes state needs an antiforgery token.
 
 ### Content and localization
 
