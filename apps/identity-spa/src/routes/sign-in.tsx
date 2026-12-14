@@ -3,7 +3,7 @@ import { SignInPage } from '../pages/sign-in-page.tsx'
 import { returnUrlSearchSchema } from '../return-url-search.ts'
 
 // Where the identity host sends a signed-out visitor, through
-// `IdentityStoreExtensions.SignInPath`.
+// `IdentityUiPaths.SignIn`.
 export const Route = createFileRoute('/sign-in')({
   validateSearch: returnUrlSearchSchema,
   component: SignInRoute,

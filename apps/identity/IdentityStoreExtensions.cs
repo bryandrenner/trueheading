@@ -14,13 +14,6 @@ namespace B2cStarter.Identity;
 /// </summary>
 internal static class IdentityStoreExtensions
 {
-    /// <summary>
-    /// Where a signed-out visitor is sent to sign in, with the request to return to in
-    /// <c>ReturnUrl</c>. The sign-in UI serves it, and signs in through
-    /// <c>EmailSignInEndpoints</c>.
-    /// </summary>
-    public const string SignInPath = "/sign-in";
-
     public static WebApplicationBuilder AddIdentityStore(this WebApplicationBuilder builder)
     {
         builder.Services.AddValidatedOptions<IdentityDatabaseOptions>(builder.Configuration);
@@ -56,7 +49,9 @@ internal static class IdentityStoreExtensions
         builder
             .Services.AddAuthentication(IdentityConstants.ApplicationScheme)
             .AddIdentityCookies(cookies =>
-                cookies.ApplicationCookie?.Configure(options => options.LoginPath = SignInPath)
+                cookies.ApplicationCookie?.Configure(options =>
+                    options.LoginPath = IdentityUiPaths.SignIn
+                )
             );
 
         return builder;

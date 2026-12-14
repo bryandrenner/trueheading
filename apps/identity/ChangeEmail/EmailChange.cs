@@ -38,9 +38,6 @@ internal sealed partial class EmailChange(
     ILogger<EmailChange> logger
 )
 {
-    /// <summary>The path of the link's page, in the sign-in UI.</summary>
-    public const string LinkPath = "/change-email/link";
-
     private static readonly TimeSpan EmailLimitWindow = TimeSpan.FromDays(1);
 
     /// <summary>
@@ -516,7 +513,7 @@ internal sealed partial class EmailChange(
     // In the fragment, which a browser never sends, so that the token stays out of every
     // request's URL, and so out of logs, traces, and `Referer` headers.
     private Uri LinkTo(string linkToken) =>
-        new(options.Value.PublicUrl!, $"{LinkPath}#{linkToken}");
+        new(options.Value.PublicUrl!, $"{IdentityUiPaths.ChangeEmailLink}#{linkToken}");
 
     // Counts the wrong code only while there are attempts left, so that guesses at once
     // can't take more than the limit.

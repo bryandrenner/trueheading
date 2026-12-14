@@ -28,9 +28,6 @@ internal sealed partial class EmailSignIn(
     ILogger<EmailSignIn> logger
 )
 {
-    /// <summary>The path of the link's page, in the sign-in UI.</summary>
-    public const string LinkPath = "/sign-in/link";
-
     private static readonly TimeSpan EmailLimitWindow = TimeSpan.FromDays(1);
 
     /// <summary>
@@ -337,7 +334,7 @@ internal sealed partial class EmailSignIn(
     // In the fragment, which a browser never sends, so that the token stays out of every
     // request's URL, and so out of logs, traces, and `Referer` headers.
     private Uri LinkTo(string linkToken) =>
-        new(options.Value.PublicUrl!, $"{LinkPath}#{linkToken}");
+        new(options.Value.PublicUrl!, $"{IdentityUiPaths.SignInLink}#{linkToken}");
 
     [LoggerMessage(
         EventId = 2001,

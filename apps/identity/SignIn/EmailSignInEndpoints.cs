@@ -26,11 +26,6 @@ internal static partial class EmailSignInEndpoints
     public const string LinkEmailPath = GroupPath + LinkEmailRoute;
 
     /// <summary>
-    /// The sign-in UI's page for a browser that's signed in with no client to return to.
-    /// </summary>
-    public const string SignedInPath = "/signed-in";
-
-    /// <summary>
     /// Holds the random value that binds a code to the browser that asked for it.
     /// </summary>
     public const string BrowserBindingCookie = "sign_in_browser";
@@ -212,7 +207,7 @@ internal static partial class EmailSignInEndpoints
                     BrowserBindingCookie,
                     BrowserBindingOptions(context)
                 );
-                return TypedResults.Ok(new SignedIn(proven.ReturnUrl ?? SignedInPath));
+                return TypedResults.Ok(new SignedIn(proven.ReturnUrl ?? IdentityUiPaths.SignedIn));
 
             case SignInProofResult.WrongCode wrongCode:
                 return EmailProofProblems.WrongCode(wrongCode.AttemptsLeft);

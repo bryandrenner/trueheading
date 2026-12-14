@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 using B2cStarter.Identity.EmailProofs;
-using B2cStarter.Identity.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -23,9 +22,6 @@ namespace B2cStarter.Identity.ChangeEmail;
 /// </remarks>
 internal static partial class EmailChangeEndpoints
 {
-    /// <summary>The change-email UI's page, which the sign-in UI serves.</summary>
-    public const string PagePath = "/change-email";
-
     public const string CurrentEmailPath = GroupPath + CurrentEmailRoute;
     public const string RequestPath = GroupPath + RequestRoute;
     public const string CodePath = GroupPath + CodeRoute;
@@ -360,7 +356,7 @@ internal static partial class EmailChangeEndpoints
     ) => signIns.RefreshSignInAsync(identity);
 
     private static string ReturnUrlOrSignedInPage(string? returnUrl) =>
-        returnUrl ?? EmailSignInEndpoints.SignedInPath;
+        returnUrl ?? IdentityUiPaths.SignedIn;
 
     // The identity signed in to the identity host, which, unlike the OIDC endpoints, these
     // don't send to sign in, since the page can't follow a redirect from a script.

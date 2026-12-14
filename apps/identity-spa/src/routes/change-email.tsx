@@ -5,7 +5,7 @@ import { ChangeEmailPage } from '../pages/change-email-page.tsx'
 import { returnUrlSearchSchema } from '../return-url-search.ts'
 
 // Where the identity host sends a signed-in browser whose client asked for the change,
-// through `EmailChangeEndpoints.PagePath`.
+// through `IdentityUiPaths.ChangeEmail`.
 export const Route = createFileRoute('/change-email')({
   validateSearch: returnUrlSearchSchema,
   loader: () => currentEmail(),

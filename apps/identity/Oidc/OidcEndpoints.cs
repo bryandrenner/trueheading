@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using B2cStarter.Identity.ChangeEmail;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -89,7 +88,7 @@ internal static partial class OidcEndpoints
         {
             var withoutAction = parameters.Where(parameter => !IsChangeEmailAction(parameter));
             return Results.Redirect(
-                EmailChangeEndpoints.PagePath
+                IdentityUiPaths.ChangeEmail
                     + QueryString.Create("ReturnUrl", RequestUrl(context, withoutAction))
             );
         }
@@ -171,7 +170,7 @@ internal static partial class OidcEndpoints
         }
 
         return Results.SignOut(
-            new AuthenticationProperties { RedirectUri = IdentityStoreExtensions.SignInPath },
+            new AuthenticationProperties { RedirectUri = IdentityUiPaths.SignIn },
             [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
         );
     }
