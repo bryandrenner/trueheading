@@ -53,12 +53,32 @@ export default defineConfig([
   },
   {
     files: ['**/*.tsx'],
+    extends: [jsxA11y.flatConfigs.strict],
+  },
+  // The React projects. Hooks and queries live in `.ts` files too, so these rules
+  // cover more than the files with JSX.
+  {
+    files: ['apps/*-spa/**/*.{ts,tsx}', 'libs/ui/**/*.{ts,tsx}'],
     extends: [
-      jsxA11y.flatConfigs.strict,
       reactHooks.configs.flat.recommended,
       tanstackQuery.configs['flat/recommended'],
     ],
     languageOptions: { globals: globals.browser },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@tanstack/react-router',
+              importNames: ['Link'],
+              message:
+                "Link to another page with a `RouterLink`, which is `ui`'s `Link`, wrapped with `createLink`, as the web client SPA's router-links.ts does.",
+            },
+          ],
+        },
+      ],
+    },
   },
   prettier,
 ])
