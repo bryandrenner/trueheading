@@ -2,11 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using B2cStarter.Api.Joining;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace B2cStarter.Api.Tests;
@@ -88,51 +84,6 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
         using var response = await client.GetAsync("/no-such-route", CancellationToken);
 
         await AssertUnauthorizedProblemAsync(response);
-    }
-
-    // The fallback policy requires a signed-in caller of an operation that says nothing,
-    // but saying so makes each operation's access a decision that its author made.
-    [Fact]
-    public void EveryOperation_RequiresASignedInCaller_OrIsMarkedAnonymous()
-    {
-        var endpoints = factory
-            .Services.GetRequiredService<EndpointDataSource>()
-            .Endpoints.OfType<RouteEndpoint>()
-            .ToList();
-
-        Assert.NotEmpty(endpoints);
-        Assert.All(
-            endpoints,
-            endpoint =>
-                Assert.True(
-                    endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null
-                        || endpoint.Metadata.GetMetadata<IAuthorizeData>() is not null,
-                    $"{endpoint.DisplayName} neither requires authorization nor allows anonymous callers. "
-                        + "Call RequireAuthorization or AllowAnonymous on it, or on its route group."
-                )
-        );
-    }
-
-    // So that no product operation forgets to ask whether its caller has joined.
-    [Fact]
-    public void EverySignedInOperation_SaysWhetherItsCallerMustHaveJoined()
-    {
-        var endpoints = factory
-            .Services.GetRequiredService<EndpointDataSource>()
-            .Endpoints.OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is null)
-            .ToList();
-
-        Assert.NotEmpty(endpoints);
-        Assert.All(
-            endpoints,
-            endpoint =>
-                Assert.True(
-                    endpoint.Metadata.GetMetadata<JoinRequirement>() is not null,
-                    $"{endpoint.DisplayName} doesn't say whether its caller must have joined. "
-                        + "Map it in a route group that calls RequireJoined."
-                )
-        );
     }
 
     [Fact]

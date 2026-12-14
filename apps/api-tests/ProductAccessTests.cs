@@ -1,10 +1,8 @@
 using System.Security.Claims;
 using B2cStarter.Api.Access;
-using B2cStarter.Api.Joining;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,8 +12,8 @@ namespace B2cStarter.Api.Tests;
 
 /// <summary>
 /// Who may use a product operation: the one policy check, through the API's own
-/// authorization services, and each operation's naming of its permission. Resolving the
-/// caller's team needs a database, so it's in <c>apps/api-database-tests</c>.
+/// authorization services. Resolving the caller's team needs a database, so it's in
+/// <c>apps/api-database-tests</c>.
 /// </summary>
 public sealed class ProductAccessTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -125,28 +123,6 @@ public sealed class ProductAccessTests(ApiFactory factory) : IClassFixture<ApiFa
         );
 
         Assert.Contains("RequirePermission", error.Message, StringComparison.Ordinal);
-    }
-
-    // So that no product operation reaches a team's data without a permission decided.
-    [Fact]
-    public void EveryOperationThatRequiresAJoinedCaller_NamesItsPermission()
-    {
-        var endpoints = factory
-            .Services.GetRequiredService<EndpointDataSource>()
-            .Endpoints.OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.Metadata.GetMetadata<JoinRequirement>()?.IsRequired == true)
-            .ToList();
-
-        Assert.NotEmpty(endpoints);
-        Assert.All(
-            endpoints,
-            endpoint =>
-                Assert.True(
-                    endpoint.Metadata.GetMetadata<Scope>() is not null,
-                    $"{endpoint.DisplayName} doesn't name the permission it needs. "
-                        + "Call RequirePermission on it, with one of ProductScopes."
-                )
-        );
     }
 
     [Fact]

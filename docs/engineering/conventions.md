@@ -38,7 +38,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 [BusinessItemEndpoints.cs](../../apps/api/BusinessItems/BusinessItemEndpoints.cs) is the exemplar of an entity's operations, and [Program.cs](../../apps/api/Program.cs) maps them, with `MapBusinessItems`, in the route group that sets their document and access.
 
-- Map each operation in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`. Return `TypedResults`, so that the documents describe each response. Commit the regenerated documents and clients, as [Change the API's contract](how-tos/local-development.md#change-the-apis-contract) describes.
+- Map each operation in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`, and give it a name, with `WithName`, which the generated clients key it by. An internal operation's path is under `/internal`, and a public one's isn't. Return `TypedResults`, so that the documents describe each response. Commit the regenerated documents and clients, as [Change the API's contract](how-tos/local-development.md#change-the-apis-contract) describes.
 - A contract's XML comments become its schemas' descriptions in the OpenAPI documents, so write them for the API's consumers. Describe an operation with `WithSummary` and `WithDescription`, and keep its handler private, since a public handler's XML comment replaces them.
 - Give a request record's optional parameter a default, such as `string? Notes = null`. Without one, the documents list its field as required, though the API accepts a request without it.
 - Every operation requires a signed-in caller, unless it calls `AllowAnonymous`.
