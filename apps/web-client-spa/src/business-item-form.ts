@@ -3,7 +3,7 @@ import { parseAbsolute, type ZonedDateTime } from '@internationalized/date'
 import type { IntlShape } from 'react-intl'
 import { z } from 'zod'
 
-export type BusinessItem = components['schemas']['BusinessItem']
+export type BusinessItem = components['schemas']['BusinessItemResponse']
 
 // Every field, though the API lets a request leave some out, since one that an update
 // leaves out is emptied. So a field that the form forgets fails to compile.

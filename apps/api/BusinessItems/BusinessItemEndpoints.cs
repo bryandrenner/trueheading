@@ -92,7 +92,9 @@ public static partial class BusinessItemEndpoints
         return endpoints;
     }
 
-    private static async Task<Results<Created<BusinessItem>, ValidationProblem>> CreateAsync(
+    private static async Task<
+        Results<Created<BusinessItemResponse>, ValidationProblem>
+    > CreateAsync(
         BusinessItemRequest request,
         CurrentMember member,
         ProductDbContext database,
@@ -119,7 +121,7 @@ public static partial class BusinessItemEndpoints
         }
 
         var now = clock.GetUtcNow();
-        var item = Database.BusinessItem.Create(
+        var item = BusinessItem.Create(
             Guid.CreateVersion7(now),
             member.Membership.TeamId,
             content,
@@ -132,10 +134,10 @@ public static partial class BusinessItemEndpoints
         }
 
         EntityVersions.Set(http.Response, item.Version);
-        return TypedResults.Created($"{Path}/{item.Id}", BusinessItem.From(item));
+        return TypedResults.Created($"{Path}/{item.Id}", BusinessItemResponse.From(item));
     }
 
-    private static async Task<Results<Ok<BusinessItem>, ProblemHttpResult>> GetAsync(
+    private static async Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> GetAsync(
         Guid id,
         ProductDbContext database,
         HttpContext http,
@@ -151,11 +153,11 @@ public static partial class BusinessItemEndpoints
         }
 
         EntityVersions.Set(http.Response, item.Version);
-        return TypedResults.Ok(BusinessItem.From(item));
+        return TypedResults.Ok(BusinessItemResponse.From(item));
     }
 
     private static async Task<
-        Results<Ok<BusinessItem>, ValidationProblem, ProblemHttpResult>
+        Results<Ok<BusinessItemResponse>, ValidationProblem, ProblemHttpResult>
     > UpdateAsync(
         Guid id,
         [FromHeader(Name = "If-Match")] string? ifMatch,
@@ -227,10 +229,10 @@ public static partial class BusinessItemEndpoints
         }
 
         EntityVersions.Set(http.Response, item.Version);
-        return TypedResults.Ok(BusinessItem.From(item));
+        return TypedResults.Ok(BusinessItemResponse.From(item));
     }
 
-    private static Task<Results<Ok<BusinessItem>, ProblemHttpResult>> DeleteAsync(
+    private static Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> DeleteAsync(
         Guid id,
         [FromHeader(Name = "If-Match")] string? ifMatch,
         CurrentMember member,
@@ -251,7 +253,7 @@ public static partial class BusinessItemEndpoints
             cancellationToken
         );
 
-    private static Task<Results<Ok<BusinessItem>, ProblemHttpResult>> RestoreAsync(
+    private static Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> RestoreAsync(
         Guid id,
         [FromHeader(Name = "If-Match")] string? ifMatch,
         CurrentMember member,
@@ -273,7 +275,7 @@ public static partial class BusinessItemEndpoints
         );
 
     // Moves the item to the trash, or back, as the version that's named.
-    private static async Task<Results<Ok<BusinessItem>, ProblemHttpResult>> MoveAsync(
+    private static async Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> MoveAsync(
         Guid id,
         string? ifMatch,
         bool toTrash,
@@ -329,7 +331,7 @@ public static partial class BusinessItemEndpoints
         }
 
         EntityVersions.Set(http.Response, item.Version);
-        return TypedResults.Ok(BusinessItem.From(item));
+        return TypedResults.Ok(BusinessItemResponse.From(item));
     }
 
     // The web client finds the item at `/business-items/{canonicalId}` by its `canonicalId` filter.
@@ -353,7 +355,7 @@ public static partial class BusinessItemEndpoints
 
         return TypedResults.Ok(
             new BusinessItemPage(
-                [.. items.Select(BusinessItem.From)],
+                [.. items.Select(BusinessItemResponse.From)],
                 found.Count > items.Count ? query.CursorAfter(items[^1]).ToString() : null
             )
         );
@@ -368,7 +370,7 @@ public static partial class BusinessItemEndpoints
     // The field that's taken, if another save took it first, in which case nothing is saved.
     private static async Task<string?> SaveAsync(
         ProductDbContext database,
-        Database.BusinessItem item,
+        BusinessItem item,
         ILoggerFactory loggers,
         CancellationToken cancellationToken
     )

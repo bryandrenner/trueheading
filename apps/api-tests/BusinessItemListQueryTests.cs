@@ -1,6 +1,5 @@
 using B2cStarter.Api.BusinessItems;
 using B2cStarter.Database;
-using Item = B2cStarter.Database.BusinessItem;
 
 namespace B2cStarter.Api.Tests;
 
@@ -140,8 +139,8 @@ public sealed class BusinessItemListQueryTests
         );
     }
 
-    private static Item Widget() =>
-        Item.Create(
+    private static BusinessItem Widget() =>
+        BusinessItem.Create(
             Guid.CreateVersion7(TestTokens.Now),
             Guid.CreateVersion7(TestTokens.Now),
             BusinessItemContent.Parse(

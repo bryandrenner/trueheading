@@ -74,8 +74,64 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A page of the items that a list found, in its order. */
+        BusinessItemPage: {
+            /** @description The items. */
+            items: components["schemas"]["BusinessItemResponse"][];
+            /**
+             * @description What to give as `cursor`, with the same sort and filters, for the next page, or
+             *     none, on the last.
+             */
+            nextCursor: null | string;
+        };
+        /**
+         * @description What a client gives for a BusinessItem. Every field but `notes` is required,
+         *     unless it's a draft, which needs only its `canonicalId`. Whatever is given is
+         *     checked, draft or not, and each mistake is answered by its field, in a validation
+         *     problem's `errors`, with a stable code for each in its `errorCodes`.
+         */
+        BusinessItemRequest: {
+            /**
+             * @description What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and
+             *     `-`, starting with a letter or digit, unique within the team, ignoring case. It
+             *     can't be changed once saved.
+             */
+            canonicalId: null | string;
+            /** @description What it's called: 1 to 200 characters, on one line. */
+            name?: null | string;
+            /**
+             * Format: date-time
+             * @description When it starts.
+             */
+            start?: null | string;
+            /**
+             * Format: date-time
+             * @description When it ends, which isn't before it starts.
+             */
+            end?: null | string;
+            /**
+             * @description A decimal, as text, such as `12.5`, with at most 14 digits before the point,
+             *     and 4 after it.
+             */
+            measure?: null | string;
+            /**
+             * Format: double
+             * @description A whole number, from 1, unique within the team. Saving it doesn't shift another
+             *     item's. Drafts without one don't collide.
+             */
+            rank?: null | number;
+            /** @description `A`, `B`, or `C`. */
+            tier?: null | string;
+            /** @description Anything else, of at most 4,000 characters. */
+            notes?: null | string;
+            /**
+             * @description Whether it's a draft, which may leave out every field but `canonicalId`. Left
+             *     out, it isn't one.
+             */
+            draft?: null | boolean;
+        };
         /** @description A team's BusinessItem. Each field but `notes` is present, unless it's a draft. */
-        BusinessItem: {
+        BusinessItemResponse: {
             /**
              * Format: uuid
              * @description Its ID, which names it in the API, and never changes.
@@ -146,62 +202,6 @@ export interface components {
              *     be changed until it's restored.
              */
             deletedAt: null | string;
-        };
-        /** @description A page of the items that a list found, in its order. */
-        BusinessItemPage: {
-            /** @description The items. */
-            items: components["schemas"]["BusinessItem"][];
-            /**
-             * @description What to give as `cursor`, with the same sort and filters, for the next page, or
-             *     none, on the last.
-             */
-            nextCursor: null | string;
-        };
-        /**
-         * @description What a client gives for a BusinessItem. Every field but `notes` is required,
-         *     unless it's a draft, which needs only its `canonicalId`. Whatever is given is
-         *     checked, draft or not, and each mistake is answered by its field, in a validation
-         *     problem's `errors`, with a stable code for each in its `errorCodes`.
-         */
-        BusinessItemRequest: {
-            /**
-             * @description What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and
-             *     `-`, starting with a letter or digit, unique within the team, ignoring case. It
-             *     can't be changed once saved.
-             */
-            canonicalId: null | string;
-            /** @description What it's called: 1 to 200 characters, on one line. */
-            name?: null | string;
-            /**
-             * Format: date-time
-             * @description When it starts.
-             */
-            start?: null | string;
-            /**
-             * Format: date-time
-             * @description When it ends, which isn't before it starts.
-             */
-            end?: null | string;
-            /**
-             * @description A decimal, as text, such as `12.5`, with at most 14 digits before the point,
-             *     and 4 after it.
-             */
-            measure?: null | string;
-            /**
-             * Format: double
-             * @description A whole number, from 1, unique within the team. Saving it doesn't shift another
-             *     item's. Drafts without one don't collide.
-             */
-            rank?: null | number;
-            /** @description `A`, `B`, or `C`. */
-            tier?: null | string;
-            /** @description Anything else, of at most 4,000 characters. */
-            notes?: null | string;
-            /**
-             * @description Whether it's a draft, which may leave out every field but `canonicalId`. Left
-             *     out, it isn't one.
-             */
-            draft?: null | boolean;
         };
         /** @enum {string} */
         BusinessItemTier: "A" | "B" | "C";
@@ -327,7 +327,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BusinessItem"];
+                    "application/json": components["schemas"]["BusinessItemResponse"];
                 };
             };
             /** @description Bad Request */
@@ -376,7 +376,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BusinessItem"];
+                    "application/json": components["schemas"]["BusinessItemResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -431,7 +431,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BusinessItem"];
+                    "application/json": components["schemas"]["BusinessItemResponse"];
                 };
             };
             /** @description Bad Request */
@@ -518,7 +518,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BusinessItem"];
+                    "application/json": components["schemas"]["BusinessItemResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -596,7 +596,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BusinessItem"];
+                    "application/json": components["schemas"]["BusinessItemResponse"];
                 };
             };
             /** @description Unauthorized */

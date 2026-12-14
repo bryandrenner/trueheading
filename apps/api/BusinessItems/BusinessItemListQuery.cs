@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using B2cStarter.Database;
 using Microsoft.AspNetCore.Mvc;
-using Item = B2cStarter.Database.BusinessItem;
 
 namespace B2cStarter.Api.BusinessItems;
 
@@ -78,7 +77,7 @@ public sealed class BusinessItemListQuery
     private DateTimeOffset? _startFrom;
     private DateTimeOffset? _startBefore;
     private IReadOnlyList<BusinessItemSort> _sorts = [];
-    private Expression<Func<Item, bool>>? _isOnPage;
+    private Expression<Func<BusinessItem, bool>>? _isOnPage;
 
     private BusinessItemListQuery() { }
 
@@ -119,7 +118,7 @@ public sealed class BusinessItemListQuery
     }
 
     /// <summary>The items that the filters match, after the cursor, in the list's order.</summary>
-    public IQueryable<Item> ApplyTo(IQueryable<Item> items)
+    public IQueryable<BusinessItem> ApplyTo(IQueryable<BusinessItem> items)
     {
         // Always, since the trash's items are listed only when asked for, and then alone.
         items = _trashed
@@ -161,10 +160,10 @@ public sealed class BusinessItemListQuery
     }
 
     /// <summary>The cursor of the page after the one that ends with the item.</summary>
-    public BusinessItemCursor CursorAfter(Item item) =>
+    public BusinessItemCursor CursorAfter(BusinessItem item) =>
         BusinessItemCursor.After(item, Fingerprint(), _sorts);
 
-    private Expression<Func<Item, bool>>? ParseCursor(string text, List<FieldError> errors)
+    private Expression<Func<BusinessItem, bool>>? ParseCursor(string text, List<FieldError> errors)
     {
         var cursor = BusinessItemCursor.Parse(text);
         if (cursor is not null && cursor.List != Fingerprint())

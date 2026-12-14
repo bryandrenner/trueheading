@@ -49,7 +49,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessItem"
+                  "$ref": "#/components/schemas/BusinessItemResponse"
                 }
               }
             }
@@ -229,7 +229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessItem"
+                  "$ref": "#/components/schemas/BusinessItemResponse"
                 }
               }
             }
@@ -307,7 +307,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessItem"
+                  "$ref": "#/components/schemas/BusinessItemResponse"
                 }
               }
             }
@@ -415,7 +415,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessItem"
+                  "$ref": "#/components/schemas/BusinessItemResponse"
                 }
               }
             }
@@ -515,7 +515,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BusinessItem"
+                  "$ref": "#/components/schemas/BusinessItemResponse"
                 }
               }
             }
@@ -566,7 +566,106 @@
   },
   "components": {
     "schemas": {
-      "BusinessItem": {
+      "BusinessItemPage": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessItemResponse"
+            },
+            "description": "The items."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What to give as `cursor`, with the same sort and filters, for the next page, or\nnone, on the last."
+          }
+        },
+        "description": "A page of the items that a list found, in its order."
+      },
+      "BusinessItemRequest": {
+        "required": [
+          "canonicalId"
+        ],
+        "type": "object",
+        "properties": {
+          "canonicalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and\n`-`, starting with a letter or digit, unique within the team, ignoring case. It\ncan't be changed once saved."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it's called: 1 to 200 characters, on one line."
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it starts.",
+            "format": "date-time"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it ends, which isn't before it starts.",
+            "format": "date-time"
+          },
+          "measure": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A decimal, as text, such as `12.5`, with at most 14 digits before the point,\nand 4 after it."
+          },
+          "rank": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "A whole number, from 1, unique within the team. Saving it doesn't shift another\nitem's. Drafts without one don't collide.",
+            "format": "double"
+          },
+          "tier": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "`A`, `B`, or `C`."
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Anything else, of at most 4,000 characters."
+          },
+          "draft": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether it's a draft, which may leave out every field but `canonicalId`. Left\nout, it isn't one."
+          }
+        },
+        "description": "What a client gives for a BusinessItem. Every field but `notes` is required,\nunless it's a draft, which needs only its `canonicalId`. Whatever is given is\nchecked, draft or not, and each mistake is answered by its field, in a validation\nproblem's `errors`, with a stable code for each in its `errorCodes`."
+      },
+      "BusinessItemResponse": {
         "required": [
           "id",
           "canonicalId",
@@ -707,105 +806,6 @@
           }
         },
         "description": "A team's BusinessItem. Each field but `notes` is present, unless it's a draft."
-      },
-      "BusinessItemPage": {
-        "required": [
-          "items",
-          "nextCursor"
-        ],
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BusinessItem"
-            },
-            "description": "The items."
-          },
-          "nextCursor": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What to give as `cursor`, with the same sort and filters, for the next page, or\nnone, on the last."
-          }
-        },
-        "description": "A page of the items that a list found, in its order."
-      },
-      "BusinessItemRequest": {
-        "required": [
-          "canonicalId"
-        ],
-        "type": "object",
-        "properties": {
-          "canonicalId": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and\n`-`, starting with a letter or digit, unique within the team, ignoring case. It\ncan't be changed once saved."
-          },
-          "name": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "What it's called: 1 to 200 characters, on one line."
-          },
-          "start": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "When it starts.",
-            "format": "date-time"
-          },
-          "end": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "When it ends, which isn't before it starts.",
-            "format": "date-time"
-          },
-          "measure": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "A decimal, as text, such as `12.5`, with at most 14 digits before the point,\nand 4 after it."
-          },
-          "rank": {
-            "type": [
-              "null",
-              "number"
-            ],
-            "description": "A whole number, from 1, unique within the team. Saving it doesn't shift another\nitem's. Drafts without one don't collide.",
-            "format": "double"
-          },
-          "tier": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "`A`, `B`, or `C`."
-          },
-          "notes": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "Anything else, of at most 4,000 characters."
-          },
-          "draft": {
-            "type": [
-              "null",
-              "boolean"
-            ],
-            "description": "Whether it's a draft, which may leave out every field but `canonicalId`. Left\nout, it isn't one."
-          }
-        },
-        "description": "What a client gives for a BusinessItem. Every field but `notes` is required,\nunless it's a draft, which needs only its `canonicalId`. Whatever is given is\nchecked, draft or not, and each mistake is answered by its field, in a validation\nproblem's `errors`, with a stable code for each in its `errorCodes`."
       },
       "BusinessItemTier": {
         "enum": [

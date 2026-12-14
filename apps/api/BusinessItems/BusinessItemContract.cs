@@ -96,7 +96,7 @@ public sealed record BusinessItemUpdateRequest(
 /// When it was moved to the trash, or none, when it isn't there. An item in the trash can't
 /// be changed until it's restored.
 /// </param>
-public sealed record BusinessItem(
+public sealed record BusinessItemResponse(
     Guid Id,
     string CanonicalId,
     bool Draft,
@@ -117,11 +117,11 @@ public sealed record BusinessItem(
     DateTimeOffset? DeletedAt
 )
 {
-    public static BusinessItem From(Database.BusinessItem item)
+    public static BusinessItemResponse From(BusinessItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return new BusinessItem(
+        return new BusinessItemResponse(
             item.Id,
             item.CanonicalId,
             item.IsDraft,
@@ -150,4 +150,7 @@ public sealed record BusinessItem(
 /// What to give as <c>cursor</c>, with the same sort and filters, for the next page, or
 /// none, on the last.
 /// </param>
-public sealed record BusinessItemPage(IReadOnlyList<BusinessItem> Items, string? NextCursor);
+public sealed record BusinessItemPage(
+    IReadOnlyList<BusinessItemResponse> Items,
+    string? NextCursor
+);
