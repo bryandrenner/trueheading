@@ -128,10 +128,8 @@ public sealed partial class IdentityImageTests(IdentityContainerFixture identity
     [InlineData("SignIn__PublicUrl")]
     public async Task MissingSetting_ExitsNonzero_NamingIt(string missing)
     {
-        var result = await identity.RunToExitAsync(
-            IdentityContainerFixture.RequiredSettings.Where(setting =>
-                !setting.StartsWith(missing + "=", StringComparison.Ordinal)
-            ),
+        var result = await IdentityContainerFixture.RunToExitAsync(
+            IdentityContainerFixture.RequiredSettings.Where(setting => setting.Key != missing),
             CancellationToken
         );
 

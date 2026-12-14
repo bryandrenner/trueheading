@@ -8,6 +8,9 @@ using DotNet.Testcontainers.Images;
 
 namespace B2cStarter.ImageTesting;
 
+/// <summary>How a run of an image ended, and all that it wrote.</summary>
+public sealed record ImageRun(long ExitCode, string Output);
+
 /// <summary>
 /// Runs a deployable's image through Testcontainers, with what Testcontainers lacks.
 /// </summary>
@@ -61,43 +64,46 @@ public static class DeployableImage
     /// Starts the container, and waits until it's ready. If it never is, fails with its
     /// output, which Testcontainers shows only if the container exits.
     /// </summary>
-    public static async Task StartOrExplainAsync(
+    public static Task StartOrExplainAsync(
         this IContainer container,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    ) =>
+        FinishOrExplainAsync(
+            container,
+            container.StartAsync,
+            "wasn't ready",
+            timeout,
+            cancellationToken
+        );
+
+    /// <summary>
+    /// Runs a container until it exits, whether or not it succeeds, and removes it. If it
+    /// never exits, fails with its output.
+    /// </summary>
+    public static async Task<ImageRun> RunToExitAsync(
+        this ContainerBuilder builder,
         TimeSpan timeout,
         CancellationToken cancellationToken
     )
     {
-        ArgumentNullException.ThrowIfNull(container);
+        ArgumentNullException.ThrowIfNull(builder);
 
-        using var starting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        starting.CancelAfter(timeout);
-        try
-        {
-            await container.StartAsync(starting.Token);
-        }
-        catch (DockerImageNotFoundException exception)
-        {
-            var deployable = container.Image.Repository.Replace(
-                RepositoryPrefix,
-                string.Empty,
-                StringComparison.Ordinal
-            );
-            throw new InvalidOperationException(
-                $"There's no image {container.Image.FullName}. Build it with `nx package {deployable}`.",
-                exception
-            );
-        }
-        // Testcontainers may report the cancellation as either.
-        catch (Exception exception)
-            when (exception is OperationCanceledException or TimeoutException
-                && !cancellationToken.IsCancellationRequested
-            )
-        {
-            throw new InvalidOperationException(
-                $"The container of {container.Image.FullName} wasn't ready within {timeout.TotalSeconds} seconds. Its output:\n{await container.OutputAsync(CancellationToken.None)}",
-                exception
-            );
-        }
+        await using var container = builder.Build();
+        var exitCode = 0L;
+        await FinishOrExplainAsync(
+            container,
+            async token =>
+            {
+                await container.StartAsync(token);
+                exitCode = await container.GetExitCodeAsync(token);
+            },
+            "didn't exit",
+            timeout,
+            cancellationToken
+        );
+
+        return new ImageRun(exitCode, await container.OutputAsync(cancellationToken));
     }
 
     /// <summary>All that the container has written so far.</summary>
@@ -143,6 +149,47 @@ public static class DeployableImage
         }
 
         return [.. processes.Processes.Select(process => process[0])];
+    }
+
+    private static async Task FinishOrExplainAsync(
+        IContainer container,
+        Func<CancellationToken, Task> action,
+        string problem,
+        TimeSpan timeout,
+        CancellationToken cancellationToken
+    )
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(timeout);
+        try
+        {
+            await action(limit.Token);
+        }
+        catch (DockerImageNotFoundException exception)
+        {
+            var deployable = container.Image.Repository.Replace(
+                RepositoryPrefix,
+                string.Empty,
+                StringComparison.Ordinal
+            );
+            throw new InvalidOperationException(
+                $"There's no image {container.Image.FullName}. Build it with `nx package {deployable}`.",
+                exception
+            );
+        }
+        // Testcontainers may report the cancellation as either. Until the container's
+        // created, such as during a slow pull, it has no output to show.
+        catch (Exception exception)
+            when (exception is OperationCanceledException or TimeoutException
+                && !cancellationToken.IsCancellationRequested
+                && container.State != TestcontainersStates.Undefined
+            )
+        {
+            throw new InvalidOperationException(
+                $"The container of {container.Image.FullName} {problem} within {timeout.TotalSeconds} seconds. Its output:\n{await container.OutputAsync(CancellationToken.None)}",
+                exception
+            );
+        }
     }
 
     private static string HeadCommit()
