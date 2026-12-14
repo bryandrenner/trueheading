@@ -82,7 +82,7 @@ Each option is a changeset of its own, so that each can be measured on its own.
 
 ### Persist Nx's cache between runs
 
-Save `.nx/cache` at the end of each job with `actions/cache`, and restore it at the start. The `build` targets that `@nx/dotnet` infers are cacheable, and declare their `bin` and `obj` folders as outputs, so a cache hit restores what the build would have made. So do `test`, `lint`, `typecheck`, `check-syntax`, `validate-links`, `tofu-check`, and `tflint`.
+Save `.nx/cache` at the end of each job with `actions/cache`, and restore it at the start. The `build` targets that `@nx/dotnet` infers are cacheable, and declare their `bin` and `obj` folders as outputs, so a cache hit restores what the build would have made. So do `test`, `lint`, `typecheck`, `check-format`, `validate-links`, `tofu-check`, and `tflint`.
 
 - **What it saves:** on a push that changes few projects, most of each .NET job's 41–109 s of building. It also skips the cacheable targets of projects that haven't changed. For example, a push that doesn't touch `infra/` would replay all 20 infrastructure tasks from the cache, rather than spend 239 s on them.
 - **What it doesn't save:** the targets that aren't cacheable still run each time. These are `cross-host-test`, `e2e`, `database-test`, `smtp-test`, `image-test`, `build-release`, `package`, and `scan-image`. So this shortens the cross-host and end-to-end jobs only by their builds.

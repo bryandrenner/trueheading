@@ -12,8 +12,8 @@ The repository is well documented, and its riskiest rules, tenancy and access, a
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied, such as paging typed to one entity, and a flat SPA folder ([API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder)).
 - **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 51 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
-- **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
-- **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
+- **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
+- **Many of the conventions are prose only.** Of the 51 rules in conventions.md, 21 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
 - **The dormant AWS layer sits on the daily path.** It's about 12,800 lines, and every first `mise prep` selects a torn-down environment ([DL-2](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)).
 
 The [index](#index) lists those still open, in a suggested order.
@@ -38,10 +38,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks) | enforce | M | moderate |
-| 0 | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands) | replace | M | moderate |
-| 0 | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate) | restructure | M | moderate |
-| 0 | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms) | consolidate | M | low |
 | 1 | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs) | restructure | M | high |
 | 1 | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once) | consolidate | M | high |
 | 1 | [WS-9: Keep `launch.json` for hosts](#ws-9-keep-launchjson-for-hosts) | delete | M | high |
@@ -76,25 +72,10 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 ### Workspace and tasks
 
-#### WS-3: Turn six prose-only rules into checks
-
-Six rules are stated in the docs and checked by nothing, though each fits a cheap check whose failure names the fix. Each is a changeset of its own.
-
-| Rule | Check |
-| --- | --- |
-| The C# style that the code already follows: file-scoped namespaces (182 of 188 files) and `_camelCase` private fields | `.editorconfig` rules at warning, which `EnforceCodeStyleInBuild` already enforces. Start from `dotnet new editorconfig`, and leave layout to CSharpier. |
-| Every .csproj is in B2cStarter.slnx | A meta-test that compares `git ls-files '*.csproj'` with the solution. Today a missing project still builds, but the solution-wide restore, audit, and upgrade commands skip it without a word. |
-| Never change a migration that has reached `main` | A check that `git diff --diff-filter=MDR` from the merge base with `origin/main` touches no `libs/*/Migrations/2*.cs`, skipped with a notice when there's no `origin`. |
-| Add no avoided package, such as Moq, FluentAssertions, MediatR, Serilog, or Swashbuckle | A test over Directory.Packages.props and every package.json, whose message names the technical spec's alternative. |
-| Code that reaches across teams names the filter it turns off | Ban the parameterless `IgnoreQueryFilters()` in BannedSymbols.txt, as the static clocks are banned. The DB seeder already breaks the rule. Prove the ban with a scratch call, since a wrong documentation ID bans nothing. |
-| Each libs/ui component has a story | Stories for `input`, `label`, and `textarea`, which have none, and a test that compares the components with the stories by glob. |
-
-- **Evidence:** `.editorconfig:14`, `Directory.Build.props:7`, `B2cStarter.slnx:27`, `docs/engineering/conventions.md:40`, `docs/engineering/technical-spec.md:270`, `apps/db-seeder/Upserts.cs:63`, `libs/ui/src/components/input.tsx:8`.
-
 #### WS-5: Give the config tests complete inputs
 
-- **Today:** `commands:test` is cached, with a hand-kept list of inputs. But the tests that police the repository also read AppHost.cs, five test fixtures, four .csproj files, Directory.Packages.props, both workflows, package-lock.json, every tracked .md, .ts, and .cs file, and `mise usage`, and none of those is an input. Bump Mailpit in AppHost.cs alone, or mistype a `mise` command in CONTRIBUTING.md, and `mise verify` replays a cached pass. Only `nx reset` or an uncached run catches it.
-- **Recommend:** move those tests (the seven `*-version-pins` tests, `mise-tasks`, and `nx-targets`) into a Vitest project of their own, run by a `check-config` target whose inputs are `{workspaceRoot}/**/*` and `{"runtime": "mise --version"}`, as Nx's "Inputs and Named Inputs" describes. List it in `check_targets`. The scripts' own unit tests stay in `test`, with today's narrow inputs.
+- **Today:** `commands:test` is cached, with a hand-kept list of inputs. But the tests that police the repository also read AppHost.cs, five test fixtures, both workflows, package-lock.json, every tracked .md, .ts, and .cs file, and `mise usage`, and none of those is an input. Bump Mailpit in AppHost.cs alone, or mistype a `mise` command in CONTRIBUTING.md, and `mise verify` replays a cached pass. Only `nx reset` or an uncached run catches it.
+- **Recommend:** move those tests (the seven `*-version-pins` tests, `solution-projects`, `avoided-packages`, `mise-tasks`, and `nx-targets`) into a Vitest project of their own, run by a `check-config` target whose inputs are `{workspaceRoot}/**/*` and `{"runtime": "mise --version"}`, as Nx's "Inputs and Named Inputs" describes. List it in `check_targets`. The scripts' own unit tests stay in `test`, with today's narrow inputs.
 - **First changeset:** widen `commands:test`'s inputs to the whole workspace and mise's version. It's one file, and it makes a stale pass impossible. Split the target second. This is also a prerequisite of [persisting Nx's cache in CI](ci-speedup.md#persist-nxs-cache-between-runs), which would otherwise replay stale passes there.
 - **Done when:** after a change to only the Mailpit tag in `apps/app-host/AppHost.cs`, the config tests run rather than report a cache hit.
 - **Case for keeping:** with whole-workspace inputs, the config tests rerun after every change, which costs seconds per `mise verify`. The split confines that cost to them.
@@ -140,15 +121,9 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 
 ### Custom tooling
 
-#### TL-2: Replace two homegrown checks with standard commands
-
-- **Today:** `check-syntax` runs Prettier, `tofu fmt`, CSharpier, and `bash -n` only to see whether files parse, and passes unformatted files. It does that with exit-code tables and a match on CSharpier's message (408 lines with tests). So a commit made without the hook, such as Sveltia CMS's or a `--no-verify` one, keeps its drift. `check-deps.ts` (122 lines with tests) checks that one file exists. And `check-runner.ts`, which 9 checks share, has no test of its own, while 8 check tests each retest its behaviour, in about 250 lines.
-- **Recommend:** make `check-syntax` a `check-format` target that runs `prettier --check .`, `dotnet csharpier check .`, `tofu fmt -check -recursive`, and `bash -n` on the tracked scripts, with `mise format` as the named fix, which is how Prettier's and CSharpier's docs expect them to run in CI. Make `check-deps` an inline mise task. Add `check-runner.test.ts` with a fake check and a shared recording terminal, and keep one exit-code test per check. The first run may flag files that have already drifted, so land that reformat in a commit of its own.
-- **Evidence:** `tools/commands/src/check-syntax.ts:4`, `tools/commands/src/check-syntax.ts:28`, `tools/commands/src/check-deps.ts:55`, `tools/commands/src/check-runner.ts:35`, `tools/commands/src/check-host.test.ts:108`.
-
 #### TL-3: Narrow the built-ins-only rule
 
-- **Today:** conventions.md applies the rule to "a script that may run before packages are installed", but bootstrap-scripts.test.ts enforces it on all 29 modules, while only `check-workstation`, `check-deps`, and `nuke` can really run that early. The rule has produced three hand-written parsers: a TOML subset in check-dependency-exceptions.ts, a YAML subset in environment-files.ts, and a 125-line JSON Schema subset, though smol-toml is already a dependency.
+- **Today:** conventions.md applies the rule to "a script that may run before packages are installed", but bootstrap-scripts.test.ts enforces it on all 28 modules, while only `check-workstation` and `nuke` can really run that early. The rule has produced three hand-written parsers: a TOML subset in check-dependency-exceptions.ts, a YAML subset in environment-files.ts, and a 125-line JSON Schema subset, though smol-toml is already a dependency.
 - **Recommend:** name the scripts that run before `fetch-deps`, and the modules they import, in the convention, and limit the import test to them, or replace it with an ESLint `no-restricted-imports` override on those files. Switch `check-dependency-exceptions` to smol-toml's `parse`, and delete its TOML reader. The YAML reader and the schema validator serve only the frozen deploy layer, so leave them until it's revived, then replace them with `yaml` and Zod.
 - **Revisits:** [conventions.md, mise tasks and scripts](../conventions.md#mise-tasks-and-scripts): "A script that may run before packages are installed … imports only Node's built-in modules". What changed: the test applies the rule to every module, which the convention doesn't ask for, and its cost is now three parsers.
 - **Evidence:** `docs/engineering/conventions.md:91`, `tools/commands/src/bootstrap-scripts.test.ts:46`, `tools/commands/src/check-dependency-exceptions.ts:14`, `tools/commands/package.json:6`.
@@ -176,12 +151,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 
 ### Docs and agent-readiness
 
-#### DC-6: Make three reference docs easier to navigate
-
-- **Today:** CONTRIBUTING.md's codebase map describes each deployable, but sums up `libs/` as "Libraries that the apps share", so a newcomer opens each library to find where something lives. technical-spec.md's 15 one-way doors are paragraphs inside table cells, of up to 122 words, on lines of up to 800 characters, so links can only target the whole table. debt.md is a flat list of 32 items in arrival order, with an account-takeover path beside a tooling nit.
-- **Recommend:** add an eight-row libraries table to the codebase map, in place of per-project README files, which would drift. Give each door a heading of its own, with its rule as bullets and its reason last, and retarget the 7 links into the table. Group debt.md under four headings (security and privacy, product behaviour, accessibility, and tooling and operations), keeping each item's title.
-- **Evidence:** `CONTRIBUTING.md:134`, `docs/engineering/technical-spec.md:266`, `docs/engineering/debt.md:36`.
-
 #### DC-7: Give the status one home, and mark what's built
 
 - **Today:** README.md, which every agent reads first, says in the present tense that the repository ships a staff console, controls to hold, ban, or restore a user, per-user feature toggles, a billing seam, and CI/CD "so the first commit deploys". None exists yet. Meanwhile the temporary status (nothing deployed, CI off, `dev` returning on Hetzner) is restated in 11 sentences across 9 files. technical-spec.md's 84 decision rows mix what's built with what later epics add, with one sentence to tell them apart, and at least 15 rows have no trace in the code, such as OpenFeature, Scalar, HybridCache, PostHog, and Weblate.
@@ -194,8 +163,8 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 
 #### DC-8: Mark what enforces each convention
 
-- **Today:** conventions.md says "Where a test or analyzer enforces one, it fails with a message", but not which. Of its 51 rules, 25 are prose only, and 12 are partly checked ([tally](#enforcement-of-the-conventions)). Meanwhile 8 of the 14 "Every story" bullets restate a rule that conventions.md owns, and upcoming-epics.md restates two of them again, so the AppHost, migration, and demo-data rules each have three homes.
-- **Recommend:** mark each conventions.md bullet with what enforces it, such as "(checked by TenancyTests)", "(analyzer: BannedSymbols.txt)", or "(review)". A reviewer's checklist is then the "(review)" bullets. In "Every story", keep only the story process, and one line: "Follows every convention in conventions.md." Add the markers after [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), which turns several prose rules into checks.
+- **Today:** conventions.md says "Where a test or analyzer enforces one, it fails with a message", but not which. Of its 51 rules, 21 are prose only, and 12 are partly checked ([tally](#enforcement-of-the-conventions)). Meanwhile 8 of the 14 "Every story" bullets restate a rule that conventions.md owns, and upcoming-epics.md restates two of them again, so the AppHost, migration, and demo-data rules each have three homes.
+- **Recommend:** mark each conventions.md bullet with what enforces it, such as "(checked by TenancyTests)", "(analyzer: BannedSymbols.txt)", or "(review)". A reviewer's checklist is then the "(review)" bullets. In "Every story", keep only the story process, and one line: "Follows every convention in conventions.md."
 - **Evidence:** `docs/engineering/conventions.md:3`, `docs/upcoming-stories.md:22`, `docs/upcoming-epics.md:10`.
 
 ### Test architecture
@@ -263,12 +232,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### SPAs
 
-#### SPA-3: Adopt three small SPA idioms
-
-- **Today:** the same `<main>` class list appears 23 times in 16 files across both SPAs, and the page heading's 20 times. Four routes write `validateSearch` by hand over `Record<string, unknown>`, while the list route wraps a Zod schema. And `internalApi` and `publicApi` each wrap fetch in their own `withAntiforgery`, so each keeps its own token cache.
-- **Recommend:** add `Page` and `PageHeading` to libs/ui, with stories, as Tailwind's docs suggest when a list of utilities repeats. Pass Zod schemas straight to `validateSearch`, which TanStack Router accepts through Standard Schema. Export one antiforgery-wrapped fetch, and give it to both clients.
-- **Evidence:** `apps/web-client-spa/src/signed-in-layout.tsx:48`, `apps/identity-spa/src/routes/sign-in.tsx:8`, `apps/web-client-spa/src/public-api.ts:6`.
-
 #### SPA-4: Group BusinessItems' SPA code in a feature folder
 
 - **Today:** web-client-spa/src has 39 files at its top level. 10 are named `business-item*`, and 4 more are BusinessItem-only under generic names (`edit-conflict.tsx`, `unsaved-edits.tsx`, `draft-badge.tsx`, and `pages/trash-page.tsx`). The BusinessItem type is exported from the form module, so the queries and the trash hook import it from `business-item-form.ts`. A second entity copied from this adds about 17 more files to the same folders, and collides on `trash-page.tsx` and `edit-conflict.tsx`.
@@ -314,7 +277,7 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 #### WEB-3: Cover every form of the product's name
 
 - **Today:** reskinning.md's "Rename the product" covers only the display name, "B2C Starter", in 49 files, and says to search for the rest. A forker also meets `B2cStarter` in 263 files, `b2c-starter` in 78, `b2c_starter` in 17, and the npm scope in 47, which is the author's handle rather than the product's name. Nothing says which forms reach deployed state. The identity SPA writes the name into its messages' default text, while the web client passes it as an argument.
-- **Recommend:** split the section into the display name, listing each file, and the identifiers, one row per form with its `git grep` command, marked as one-way where it reaches deployed state, such as database names and image repositories, or free, such as namespaces. Rename the npm scope to a neutral `@workspace/`, as shadcn/ui's monorepo template does, so it never needs renaming. Pass the name to the identity SPA's messages as an argument. Rename the scope in a changeset of its own, with a fresh `npm ci`.
+- **Recommend:** split the section into the display name, listing each file, and the identifiers, one row per form with its `git grep` command, marked as one-way where it reaches deployed state, such as database names and image repositories, or free, such as namespaces. Renaming the namespace changes each migration's file, which `check-migrations` refuses until the rename is on `main`, so say to expect that. Rename the npm scope to a neutral `@workspace/`, as shadcn/ui's monorepo template does, so it never needs renaming. Pass the name to the identity SPA's messages as an argument. Rename the scope in a changeset of its own, with a fresh `npm ci`.
 - **Overlaps:** [The product's name is in many places](../debt.md#the-products-name-is-in-many-places).
 - **Evidence:** `docs/engineering/how-tos/reskinning.md:27`, `apps/identity-spa/src/pages/sign-in-page.tsx:84`, `apps/web-client-spa/src/pages/join-page.tsx:91`, `libs/ui/package.json:2`.
 
@@ -348,7 +311,7 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 
 | Task | Docs read | Files touched | What made it harder | Helped by |
 | --- | --- | --- | --- | --- |
-| Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list. | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
+| Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites and launch configurations are copied by hand, and the meta-tests check only the projects they list. | [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
 | Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
 | Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, and DeviceLabels in BusinessItems. | [API-3](#api-3-make-keyset-paging-generic), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) |
 | Add a team-owned entity, with a migration and demo data | 6 | 9 | FieldError is in another entity's file. | [CF-3](#cf-3-build-coded-problems-one-way) |
@@ -379,7 +342,7 @@ The reviewers judged these sound, so they needn't be raised again:
 - husky with lint-staged, running formatters only.
 - `AddValidatedOptions` skipping `ValidateOnStart` under the build-time OpenAPI generator, as ASP.NET Core's docs advise.
 - HostFactory, which works around dotnet/aspnetcore#69684, with the reason recorded.
-- No README file per project. A libraries table ([DC-6](#dc-6-make-three-reference-docs-easier-to-navigate)) covers the gap.
+- No README file per project. The libraries table in [CONTRIBUTING.md](../../../CONTRIBUTING.md#codebase-map) covers the gap.
 - The commands in the docs: every `mise` and `nx` command they mention resolves, and a test checks the `mise` ones.
 - local-development.md and checks-and-tests.md, with numbered steps and exact commands, which suit a junior.
 - Comments that explain why, at 10 to 20% of lines.
@@ -434,7 +397,7 @@ The SPAs:
 
 ### Enforcement of the conventions
 
-The docs reviewer classified each of conventions.md's 51 rules by what enforces it: a test (9), an analyzer (1), the compiler (1), configuration (2), a generator (1), partly (12), or nothing but prose (25). The prose-only rules cluster in the API's operations, such as paging, ETags, trash, and field problems, and in the SPAs, such as messages, router links, signed-in routes, and unsaved-edit guards. [DC-8](#dc-8-mark-what-enforces-each-convention) puts each classification beside its rule.
+The docs reviewer classified each of conventions.md's 51 rules by what enforces it: a test or check (12), an analyzer (2), the compiler (1), configuration (2), a generator (1), partly (12), or nothing but prose (21). The prose-only rules cluster in the API's operations, such as paging, ETags, trash, and field problems, and in the SPAs, such as messages, router links, signed-in routes, and unsaved-edit guards. [DC-8](#dc-8-mark-what-enforces-each-convention) puts each classification beside its rule.
 
 ### Method
 
