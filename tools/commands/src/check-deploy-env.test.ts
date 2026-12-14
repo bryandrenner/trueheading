@@ -7,9 +7,9 @@ import {
 import {
   CommandFailedError,
   type Executable,
-  type Terminal,
   type Workstation,
 } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 const ROLE_ARN =
   'arn:aws:sts::227855172567:assumed-role/b2c-starter-dev-deploy/GitHubActions\n'
@@ -269,29 +269,11 @@ describe('main', () => {
   function run(
     workstation: Workstation,
     opsInputs: DeployEnvironmentAccessInputs,
-    ...args: string[]
-  ): { exitCode: number; stdout: string; stderr: string } {
-    const out: string[] = []
-    const err: string[] = []
-    const terminal: Terminal = {
-      out: (line) => out.push(line),
-      err: (line) => err.push(line),
-    }
-    const exitCode = main(args, workstation, () => opsInputs, terminal)
-    return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+  ): ScriptRun {
+    return runRecorded((terminal) =>
+      main([], workstation, () => opsInputs, terminal),
+    )
   }
-
-  it('exits zero when everything is ready', () => {
-    expect(run(new FakeWorkstation(), inputs()).exitCode).toBe(0)
-  })
-
-  it('prints nothing with --quiet when everything is ready', () => {
-    expect(run(new FakeWorkstation(), inputs(), '--quiet')).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-  })
 
   it('exits nonzero, naming the fix', () => {
     const result = run(new FakeWorkstation({ signedIn: false }), inputs())

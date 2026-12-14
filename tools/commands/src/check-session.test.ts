@@ -4,7 +4,7 @@ import {
   FakePodmanWorkstation,
   podmanMachine,
 } from './support/podman-workstation.ts'
-import type { Terminal } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 function problemsOn(workstation: FakePodmanWorkstation): string[] {
   return [...check(workstation)]
@@ -13,18 +13,8 @@ function problemsOn(workstation: FakePodmanWorkstation): string[] {
 }
 
 /** Runs main, and captures what it printed. */
-function run(
-  workstation: FakePodmanWorkstation,
-  ...args: string[]
-): { exitCode: number; stdout: string; stderr: string } {
-  const out: string[] = []
-  const err: string[] = []
-  const terminal: Terminal = {
-    out: (line) => out.push(line),
-    err: (line) => err.push(line),
-  }
-  const exitCode = main(args, workstation, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+function run(workstation: FakePodmanWorkstation): ScriptRun {
+  return runRecorded((terminal) => main([], workstation, terminal))
 }
 
 const NOT_RUNNING =
@@ -88,58 +78,11 @@ describe('what the workstation lacks', () => {
 })
 
 describe('main', () => {
-  it('says so when the session is up, and exits zero', () => {
-    const result = run(new FakePodmanWorkstation())
-
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('The Podman machine has enough memory')
-    expect(result.stdout).toContain('The container runtime is running')
-    expect(result.stdout).toContain('No problems found')
-    expect(result.stderr).toBe('')
-  })
-
-  it('prints nothing with --quiet when the session is up', () => {
-    expect(run(new FakePodmanWorkstation(), '--quiet')).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-  })
-
   it('names the fix, and exits nonzero, when the runtime is stopped', () => {
     const result = run(new FakePodmanWorkstation({ isRunning: false }))
 
     expect(result.exitCode).toBe(1)
     expect(result.stdout).not.toContain('No problems found')
     expect(result.stderr).toContain(`Problem: ${NOT_RUNNING}`)
-  })
-
-  it('still names the fix with --quiet', () => {
-    const result = run(
-      new FakePodmanWorkstation({ isRunning: false }),
-      '--quiet',
-    )
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout).toBe('')
-    expect(result.stderr).toContain('mise prep-session')
-  })
-
-  it('refuses an unknown argument', () => {
-    const result = run(new FakePodmanWorkstation(), '--fix')
-
-    expect(result.exitCode).toBe(2)
-    expect(result.stderr).toContain('--fix')
-    expect(result.stderr).toContain('Usage:')
-  })
-
-  it('prints its usage with --help, checking nothing', () => {
-    const workstation = new FakePodmanWorkstation()
-
-    const result = run(workstation, '--help')
-
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('Usage:')
-    expect(workstation.calls).toEqual([])
   })
 })

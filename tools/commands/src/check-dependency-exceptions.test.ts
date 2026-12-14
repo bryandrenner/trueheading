@@ -5,7 +5,7 @@ import {
   readExceptions,
   type RepositoryFiles,
 } from './check-dependency-exceptions.ts'
-import { type Terminal } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 interface ManifestEntry {
   package?: string
@@ -209,15 +209,8 @@ function run(
     args = [],
     files = filesFor(testCase),
   }: { args?: string[]; files?: RepositoryFiles } = {},
-): { exitCode: number; stdout: string; stderr: string } {
-  const out: string[] = []
-  const err: string[] = []
-  const terminal: Terminal = {
-    out: (line) => out.push(line),
-    err: (line) => err.push(line),
-  }
-  const exitCode = main(args, files, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+): ScriptRun {
+  return runRecorded((terminal) => main(args, files, terminal))
 }
 
 function setNpmReviewBy(testCase: TestCase, date: string, index = 0): void {

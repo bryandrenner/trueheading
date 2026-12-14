@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { main } from './check-migrations.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 const MERGED = 'libs/database/Migrations/20260101000000_AddUsers.cs'
 const ADDED = 'libs/database/Migrations/20260202000000_AddTeams.cs'
@@ -109,14 +110,8 @@ describe('check-migrations', () => {
     expect(stderr).toContain('git fetch --unshallow')
   })
 
-  function run(): { exitCode: number; stdout: string; stderr: string } {
-    const out: string[] = []
-    const err: string[] = []
-    const exitCode = main(['--quiet'], root, {
-      out: (line) => out.push(line),
-      err: (line) => err.push(line),
-    })
-    return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+  function run(): ScriptRun {
+    return runRecorded((terminal) => main(['--quiet'], root, terminal))
   }
 
   function write(path: string): void {

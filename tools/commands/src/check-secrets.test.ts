@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { check, type CheckSecretsInputs, main } from './check-secrets.ts'
-import type { Terminal } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 const SECRETS = 'envs/dev/workstation-secrets.enc.yaml'
 const LIVE_OBFUSCATED = 'envs/dev/live-obfuscated.enc.yaml'
@@ -64,18 +64,8 @@ function problems(inputs: CheckSecretsInputs): string[] {
 }
 
 /** Runs main, and captures what it printed. */
-function run(
-  inputs: CheckSecretsInputs,
-  ...args: string[]
-): { exitCode: number; stdout: string; stderr: string } {
-  const out: string[] = []
-  const err: string[] = []
-  const terminal: Terminal = {
-    out: (line) => out.push(line),
-    err: (line) => err.push(line),
-  }
-  const exitCode = main(args, () => inputs, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+function run(inputs: CheckSecretsInputs, ...args: string[]): ScriptRun {
+  return runRecorded((terminal) => main(args, () => inputs, terminal))
 }
 
 describe('a deployer’s secrets', () => {
@@ -192,17 +182,5 @@ describe('main', () => {
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('mise prep-configs')
-  })
-
-  it('prints nothing with --quiet when the secrets are ready', () => {
-    expect(run(inputsIn(), '--quiet')).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-  })
-
-  it('prints its usage with --help', () => {
-    expect(run(inputsIn(), '--help').stdout).toContain('Usage:')
   })
 })

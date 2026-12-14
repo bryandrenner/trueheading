@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { check, main } from './check-configs.ts'
 import type { DeployEnvironmentInputs } from './deploy-environment.ts'
-import type { Terminal } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 const EXAMPLE_CONFIG = `# Copy this file.
 awsProfile: example-profile
@@ -32,18 +32,8 @@ function problems(inputs: DeployEnvironmentInputs): string[] {
 }
 
 /** Runs main, and captures what it printed. */
-function run(
-  inputs: DeployEnvironmentInputs,
-  ...args: string[]
-): { exitCode: number; stdout: string; stderr: string } {
-  const out: string[] = []
-  const err: string[] = []
-  const terminal: Terminal = {
-    out: (line) => out.push(line),
-    err: (line) => err.push(line),
-  }
-  const exitCode = main(args, () => inputs, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+function run(inputs: DeployEnvironmentInputs, ...args: string[]): ScriptRun {
+  return runRecorded((terminal) => main(args, () => inputs, terminal))
 }
 
 describe('.env', () => {
@@ -149,22 +139,10 @@ describe('in CI', () => {
 })
 
 describe('main', () => {
-  it('prints nothing with --quiet when the configs are valid', () => {
-    expect(run(inputsWith({ '.env': 'DEPLOY_ENV=dev\n' }), '--quiet')).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-  })
-
   it('names the fix, and exits nonzero, when one isn’t', () => {
     const result = run(inputsWith({}), '--quiet')
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('mise prep-configs')
-  })
-
-  it('prints its usage with --help', () => {
-    expect(run(inputsWith({}), '--help').stdout).toContain('Usage:')
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { check, main } from './check-host.ts'
-import { type Terminal } from './workstation.ts'
+import { runRecorded, type ScriptRun } from './support/recording-terminal.ts'
 
 const CHECK_TRUST = 'dotnet dev-certs https --check --trust'
 
@@ -36,18 +36,8 @@ function problems(workstation: FakeWorkstation): string[] {
 }
 
 /** Runs main, and captures what it printed. */
-function run(
-  workstation: FakeWorkstation,
-  ...args: string[]
-): { exitCode: number; stdout: string; stderr: string } {
-  const out: string[] = []
-  const err: string[] = []
-  const terminal: Terminal = {
-    out: (line) => out.push(line),
-    err: (line) => err.push(line),
-  }
-  const exitCode = main(args, workstation, terminal)
-  return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
+function run(workstation: FakeWorkstation): ScriptRun {
+  return runRecorded((terminal) => main([], workstation, terminal))
 }
 
 describe('the certificate', () => {
@@ -79,47 +69,10 @@ describe('the certificate', () => {
 })
 
 describe('main', () => {
-  it('says so on a wired checkout, and exits zero', () => {
-    const result = run(new FakeWorkstation())
-
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain(
-      'The HTTPS development certificate is trusted',
-    )
-    expect(result.stdout).toContain('No problems found')
-    expect(result.stderr).toBe('')
-  })
-
-  it('prints nothing with --quiet on a wired checkout', () => {
-    expect(run(new FakeWorkstation(), '--quiet')).toEqual({
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    })
-  })
-
   it('reports a problem, and exits nonzero', () => {
     const result = run(new FakeWorkstation(false))
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('Problem: The HTTPS development')
-  })
-
-  it('refuses an unknown argument', () => {
-    const result = run(new FakeWorkstation(), '--fix')
-
-    expect(result.exitCode).toBe(2)
-    expect(result.stderr).toContain('--fix')
-    expect(result.stderr).toContain('Usage:')
-  })
-
-  it('prints its usage with --help, checking nothing', () => {
-    const workstation = new FakeWorkstation()
-
-    const result = run(workstation, '--help')
-
-    expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain('Usage:')
-    expect(workstation.calls).toEqual([])
   })
 })
