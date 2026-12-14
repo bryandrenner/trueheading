@@ -32,7 +32,7 @@ const DEFAULT_SORT: Sort = { field: 'canonicalId', isDescending: false }
 const day = z.string().refine(isDay)
 
 // Anything else is left out, so that an edited URL shows a list, rather than an error.
-const listSearchSchema = z.object({
+export const listSearchSchema = z.object({
   /** Such as `-start,name`, as the API takes it. */
   sort: z
     .string()

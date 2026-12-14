@@ -2,15 +2,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { currentEmail } from '../email-change-api.ts'
 import { isLocalUrl } from '../local-url.ts'
 import { ChangeEmailPage } from '../pages/change-email-page.tsx'
+import { returnUrlSearchSchema } from '../return-url-search.ts'
 
 // Where the identity host sends a signed-in browser whose client asked for the change,
-// with the request to return to, through `EmailChangeEndpoints.PagePath`. Its name is
-// ASP.NET Core's, as the sign-in page's is.
+// through `EmailChangeEndpoints.PagePath`.
 export const Route = createFileRoute('/change-email')({
-  validateSearch: (search: Record<string, unknown>): { ReturnUrl?: string } =>
-    typeof search['ReturnUrl'] === 'string'
-      ? { ReturnUrl: search['ReturnUrl'] }
-      : {},
+  validateSearch: returnUrlSearchSchema,
   loader: () => currentEmail(),
   component: ChangeEmailRoute,
 })

@@ -1,13 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { AccountSettingsPage } from '../pages/account-settings-page.tsx'
 
 // Where the BFF returns the browser from changing the email, through
 // `UserSession.ChangeEmailPath`, with `emailChanged` once it has.
 export const Route = createFileRoute('/_signed-in/account')({
-  validateSearch: (search: Record<string, unknown>): { emailChanged?: true } =>
-    search['emailChanged'] === true || search['emailChanged'] === 'true'
-      ? { emailChanged: true }
-      : {},
+  validateSearch: z.object({
+    emailChanged: z
+      .literal([true, 'true'])
+      .transform(() => true as const)
+      .optional()
+      .catch(undefined),
+  }),
   component: AccountSettingsRoute,
 })
 

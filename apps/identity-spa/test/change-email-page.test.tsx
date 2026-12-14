@@ -368,6 +368,20 @@ describe('the change-email page', () => {
     },
   )
 
+  // As TanStack Router reads them, a number and a list, rather than text.
+  it.each([
+    '/change-email',
+    '/change-email?ReturnUrl=5',
+    '/change-email?ReturnUrl=["/"]',
+  ])('goes to the signed-in page on Cancel at %s', async (path) => {
+    stubSignInApi({ [CURRENT]: signedInAs(CURRENT_EMAIL) })
+    const { leavePage, screen } = await renderRoute(path)
+
+    await screen.getByRole('button', { name: 'Cancel' }).click()
+
+    expect(leavePage).toHaveBeenCalledWith('/signed-in')
+  })
+
   // Going back to the client's request asks to sign in, then comes back here.
   it('offers to sign in again, once the identity host’s sign-in has ended', async () => {
     stubSignInApi({ [CURRENT]: () => problem(401, 'signedOut') })

@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { parseListSearch } from '../business-item-list.ts'
+import { listSearchSchema } from '../business-item-list.ts'
 import { rememberListSearch } from '../last-business-item-list-search.ts'
 import { BusinessItemsPage } from '../pages/business-items-page.tsx'
 
 export const Route = createFileRoute('/_signed-in/business-items/')({
-  validateSearch: parseListSearch,
+  validateSearch: listSearchSchema,
   component: BusinessItemsRoute,
 })
 

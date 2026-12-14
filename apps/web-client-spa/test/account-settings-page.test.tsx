@@ -125,19 +125,27 @@ describe('account settings', () => {
     )
   })
 
-  it('say that the email changed, once it has', async () => {
-    stubApi()
-    const { screen } = await renderRoute('/account?emailChanged=true')
+  // The second is quoted, so TanStack Router reads it as text, rather than a boolean.
+  it.each(['/account?emailChanged=true', '/account?emailChanged="true"'])(
+    'say that the email changed, once it has, at %s',
+    async (path) => {
+      stubApi()
+      const { screen } = await renderRoute(path)
 
-    await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent(`Your email is now ${SIGNED_IN_USER.email}.`)
-    await expectNoAccessibilityViolations(screen.container)
-  })
+      await expect
+        .element(screen.getByRole('status'))
+        .toHaveTextContent(`Your email is now ${SIGNED_IN_USER.email}.`)
+      await expectNoAccessibilityViolations(screen.container)
+    },
+  )
 
-  it('say nothing about the email, unless it changed', async () => {
+  it.each([
+    '/account',
+    '/account?emailChanged=false',
+    '/account?emailChanged=1',
+  ])('say nothing about the email, unless it changed, at %s', async (path) => {
     stubApi()
-    const { screen } = await renderRoute('/account')
+    const { screen } = await renderRoute(path)
 
     await expect
       .element(screen.getByRole('main').getByText(CALLER.displayName))

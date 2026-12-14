@@ -58,6 +58,24 @@ describe('the sign-in page', () => {
     ])
   })
 
+  // As TanStack Router reads them, a number and a list, rather than text.
+  it.each(['/sign-in', '/sign-in?ReturnUrl=5', '/sign-in?ReturnUrl=["/"]'])(
+    'asks for the email with nowhere to return to at %s',
+    async (path) => {
+      const calls = stubSignInApi({ '/api/sign-in/email': noContent })
+      const { screen } = await renderRoute(path)
+
+      await continueWith(screen, 'ada@example.test')
+
+      await expect
+        .element(screen.getByRole('heading', { name: 'Check your email' }))
+        .toBeVisible()
+      expect(calls).toEqual([
+        { path: '/api/sign-in/email', body: { email: 'ada@example.test' } },
+      ])
+    },
+  )
+
   it('has no accessibility violations once it asks for the code', async () => {
     stubSignInApi({ '/api/sign-in/email': noContent })
     const { screen } = await renderRoute(SIGN_IN_PATH)

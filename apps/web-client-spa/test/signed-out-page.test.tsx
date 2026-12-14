@@ -28,16 +28,35 @@ describe('the signed-out page', () => {
     expect(leavePage).toHaveBeenCalledWith('/bff/sign-in?returnUrl=%2F')
   })
 
-  it('says when signing in failed', async () => {
-    stubApi()
+  // The second is quoted, so TanStack Router reads it as text, rather than a boolean.
+  it.each(['/signed-out?signInFailed=true', '/signed-out?signInFailed="true"'])(
+    'says when signing in failed, at %s',
+    async (path) => {
+      stubApi()
 
-    const { screen } = await renderRoute('/signed-out?signInFailed=true')
+      const { screen } = await renderRoute(path)
 
-    await expect
-      .element(screen.getByRole('heading', { name: 'We couldn’t sign you in' }))
-      .toBeVisible()
-    await expect.element(screen.getByText('Please try again.')).toBeVisible()
-  })
+      await expect
+        .element(
+          screen.getByRole('heading', { name: 'We couldn’t sign you in' }),
+        )
+        .toBeVisible()
+      await expect.element(screen.getByText('Please try again.')).toBeVisible()
+    },
+  )
+
+  it.each(['/signed-out?signInFailed=false', '/signed-out?signInFailed=1'])(
+    'says only that the browser is signed out at %s',
+    async (path) => {
+      stubApi()
+
+      const { screen } = await renderRoute(path)
+
+      await expect
+        .element(screen.getByRole('heading', { name: 'You’re signed out' }))
+        .toBeVisible()
+    },
+  )
 
   it('has no accessibility violations', async () => {
     stubApi()
