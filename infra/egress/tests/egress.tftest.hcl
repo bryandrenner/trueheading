@@ -64,16 +64,6 @@ run "looks_up_the_network_by_name" {
   }
 }
 
-# The cost alerts look for the NAT gateway by this name.
-run "names_the_nat_gateway_for_the_environment" {
-  command = plan
-
-  assert {
-    condition     = aws_nat_gateway.main.tags.Name == "b2c-starter-dev"
-    error_message = "The NAT gateway should be named for the environment, so that the cost alerts can find it."
-  }
-}
-
 run "routes_the_private_subnets_through_one_nat_gateway" {
   command = apply
 

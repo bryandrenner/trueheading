@@ -105,14 +105,14 @@ run "looks_up_the_network_by_name" {
   }
 }
 
-# The cost alerts look for the instance by its identifier, and each deployable
-# that uses the database looks up the security group by its name.
+# Each deployable that uses the database looks up the security group by its name,
+# and infrastructure.md's steps look for the instance by its identifier.
 run "names_what_others_look_up_for_the_environment" {
   command = plan
 
   assert {
     condition     = aws_db_instance.main.identifier == "b2c-starter-dev"
-    error_message = "The instance should be named for the environment, so that the cost alerts can find it."
+    error_message = "The instance should be named for the environment, so that an operator can find it."
   }
 
   assert {

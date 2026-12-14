@@ -54,21 +54,6 @@ variable "region" {
   type        = string
 }
 
-variable "reminder_hour" {
-  description = "The hour of the day, from 0 to 23, in `reminder_time_zone`, at which the environment is checked, and a reminder emailed if its NAT gateway or load balancer is still up."
-  type        = number
-
-  validation {
-    condition     = var.reminder_hour >= 0 && var.reminder_hour <= 23 && floor(var.reminder_hour) == var.reminder_hour
-    error_message = "The reminder hour must be a whole number from 0 to 23."
-  }
-}
-
-variable "reminder_time_zone" {
-  description = "The IANA time zone of `reminder_hour`, such as `America/Chicago`. The check follows daylight saving time."
-  type        = string
-}
-
 variable "state_bucket" {
   description = "The name of the S3 bucket that holds the environment's OpenTofu state, from its `live-config.yaml`."
   type        = string

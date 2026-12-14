@@ -1,7 +1,6 @@
-# The environment's cost alerts: a nightly email while its most expensive
-# layers are still up, and a daily budget as a backstop. It's its own
-# configuration because it must outlive teardowns of those layers. See
-# docs/engineering/how-tos/infrastructure.md.
+# The environment's cost alerts: a daily budget, which emails an alert when the
+# project's costs pass it. It's its own configuration because it must outlive
+# teardowns of the costly layers. See docs/engineering/how-tos/infrastructure.md.
 
 terraform {
   required_version = "~> 1.13"

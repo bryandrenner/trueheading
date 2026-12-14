@@ -11,7 +11,7 @@ Each configuration is a layer with its own lifecycle and state. Apply them in th
 | Order | Configuration | What it holds |
 | --- | --- | --- |
 | 1 | [infra/bootstrap](../../../infra/bootstrap) | CI's deploy role (see [bootstrap.md](bootstrap.md)) |
-| 2 | [infra/cost-alerts](../../../infra/cost-alerts) | A nightly teardown reminder, and a daily budget |
+| 2 | [infra/cost-alerts](../../../infra/cost-alerts) | A daily budget |
 | 3 | [infra/dns](../../../infra/dns) | The base domain's zone and certificate |
 | 4 | [infra/network](../../../infra/network) | The VPC and its subnets |
 | 5 | [infra/database](../../../infra/database) | The RDS instance, and its roles' secrets |
@@ -66,7 +66,7 @@ mise tofu apps/api/infra apply
 
 ## Setting up the cost alerts
 
-`cost-alerts` emails a list of addresses each evening while the NAT gateway or the load balancer is up, and when a day's costs pass the daily budget. Set it up right after the bootstrap, before anything costly exists.
+`cost-alerts` emails a list of addresses when a day's costs pass the daily budget. Set it up right after the bootstrap, before anything costly exists.
 
 1. Add up to 10 addresses to the environment's obfuscated file (see [Secrets](deploying.md#secrets)), with `sops edit envs/dev/live-obfuscated.enc.yaml`:
 
@@ -75,23 +75,11 @@ mise tofu apps/api/infra apply
    ```
 
 2. Apply it, with `nx provision-infra infra-cost-alerts --no-tui`.
-3. Have each address confirm the email from `AWS Notifications` within 3 days. To resend one, replace its subscription:
-
-   ```sh
-   mise tofu infra/cost-alerts apply '-replace=aws_sns_topic_subscription.teardown_reminder["alice@example.com"]'
-   ```
-
-4. Turn on the `Project` cost allocation tag, without which the budget counts nothing. It's an organization-wide billing setting, so no configuration owns it. The tag is listed, as `Inactive`, within 24 hours of a tagged resource's first charge.
+3. Turn on the `Project` cost allocation tag, without which the budget counts nothing. It's an organization-wide billing setting, so no configuration owns it. The tag is listed, as `Inactive`, within 24 hours of a tagged resource's first charge.
 
    ```sh
    aws ce list-cost-allocation-tags --tag-keys Project
    aws ce update-cost-allocation-tags-status --cost-allocation-tags-status TagKey=Project,Status=Active
-   ```
-
-5. Test the reminder. If the NAT gateway or the load balancer is up, each address gets an email within a minute. Otherwise, the execution ends in `AllTornDown`.
-
-   ```sh
-   aws stepfunctions start-execution --state-machine-arn "$(mise tofu infra/cost-alerts output -raw teardown_reminder_state_machine_arn)"
    ```
 
 ## Setting up DNS for the first time
@@ -155,7 +143,7 @@ mise prep
 mise destroy-deploy-env
 ```
 
-`dns`, `cost-alerts`, `database`, and the `network` it sits in stay up, so the delegation, the reminders, and the data survive. To bring the rest back, with empty registries, run `mise provision-deploy-env`, then roll out `main`.
+`dns`, `cost-alerts`, `database`, and the `network` it sits in stay up, so the delegation, the budget, and the data survive. To bring the rest back, with empty registries, run `mise provision-deploy-env`, then roll out `main`.
 
 To destroy anything else, go in the reverse of [the configurations' order](#the-configurations), with `nx destroy-infra <project> --no-tui` or `mise tofu <configuration> destroy`.
 
@@ -175,7 +163,6 @@ While it's up, `dev` costs about $115 a month. The NAT gateway costs $33, plus $
 - **OpenTofu asks for `var.aws_account_id`:** you ran `tofu` directly. Use `mise tofu`.
 - **A plan can't find a resource:** apply the configuration that creates it, or wait for the certificate. If it's applied, check the names in `lookups.tf`, since the tests mock the other configurations.
 - **The certificate isn't issued:** check the delegation. If its status is `VALIDATION_TIMED_OUT` or `FAILED`, ACM gave up after 72 hours, so then run `mise tofu infra/dns apply -replace=aws_acm_certificate.base_domain`.
-- **No reminder comes:** check the address's subscription, the state machine's latest execution, and the schedule's `TargetErrorCount` metric.
 - **The deploy workflow fails with `AccessDenied`:** [apply the bootstrap](bootstrap.md#changing-the-bootstrap-later).
 - **The deploy workflow finds no service, task definition, or security group:** apply that deployable's configuration.
 - **A rollout fails, and ECS rolls back:** the previous version keeps serving. The workflow's log shows the service's events. Each task's output is in `/ecs/<service>`, such as with `aws logs tail /ecs/b2c-starter-dev-api --since 1h`. The images have no shell, so reproduce a failure locally (see [Publish and roll out by hand](deploying.md#publish-and-roll-out-by-hand)).

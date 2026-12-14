@@ -1,7 +1,6 @@
-# A backstop for the nightly reminder: AWS Budgets emails the alert addresses
-# when the project's costs for a day pass the daily budget, whatever caused
-# them. Billing data arrives 8 to 24 hours late, so the alert can come the day
-# after.
+# AWS Budgets emails the alert addresses when the project's costs for a day pass
+# the daily budget, whatever caused them. Billing data arrives 8 to 24 hours late,
+# so the alert can come the day after.
 #
 # It counts only resources tagged with the project, so it needs `Project`
 # turned on as a cost allocation tag, by hand (see docs/engineering/how-tos/infrastructure.md).
