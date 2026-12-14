@@ -1,5 +1,5 @@
+import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import { badGateway, calls, me, stubApi } from './support/stub-api.ts'
 

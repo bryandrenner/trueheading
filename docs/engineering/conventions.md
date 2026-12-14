@@ -91,8 +91,8 @@ Each kind of test has its own place, name, and Nx target. `mise verify` runs the
 | Kind | Where | Nx target |
 | --- | --- | --- |
 | .NET unit and component tests | A sibling project with a `-tests` suffix, such as `apps/api-tests/`, named `*.Tests` | `test` |
-| TypeScript unit tests | A `.test.ts` file, beside the code in `tools/commands/`, or in the project's `test/` folder | `test` |
-| SPA component tests, in a browser | A `.test.tsx` file in the SPA's `test/` folder | `component-test` |
+| TypeScript unit tests, in Node | A `.test.ts` file, beside the code in `tools/commands/`, or in the project's `test/` folder | `test` |
+| SPA and UI component tests, in a browser | A `.test.tsx` file in the project's `test/` folder | `component-test` |
 | UI stories, in a browser | A `.stories.tsx` file beside the component | `story-test` |
 | Tests against a real database | A sibling project with a `-database-tests` suffix, named `*.Database.Tests` | `database-test` |
 | Tests against a real SMTP server | A sibling project with an `-smtp-tests` suffix, named `*.Smtp.Tests` | `smtp-test` |
@@ -104,8 +104,9 @@ Each kind of test has its own place, name, and Nx target. `mise verify` runs the
 - A suite in its own project has the real target, and runs by that project's name, such as `nx test api-tests`. The project it tests gets no target that depends on it, since Nx wouldn't pass the arguments that run one test. The exception is `image-test`, which a deployable's `publish` depends on: a deployable whose image tests are in a project of their own gets an `image-test` target, with the `nx:noop` executor, which depends on that project, as [apps/api/project.json](../../apps/api/project.json) does.
 - A .NET test's name separates its subject, scenario, and outcome with underscores, such as `UnknownRoute_GetsANotFoundProblem`.
 - A .NET component test hosts its deployable with [HostFactory](../../libs/host-testing/HostFactory.cs), or a factory that derives from it, such as [ApiFactory](../../apps/api-tests/ApiFactory.cs). An API component test calls as a signed-in user with `ApiFactory.CreateSignedInClient`.
-- A SPA component test stands in for the BFF with [stubApi](../../apps/web-client-spa/test/support/stub-api.ts), and checks each screen with axe. It runs at a phone's viewport, unless it sets another with `page.viewport`.
-- An end-to-end test finds elements by their role and accessible name, checks each page with `expectNoAccessibilityViolations`, and signs in as an email that no other test uses, as [sign-in.test.ts](../../apps/web-client-e2e/src/sign-in.test.ts) does. Each story that adds to what a user can do extends a journey.
+- A project whose tests run in a browser takes its Vitest projects from [browser-testing](../../libs/browser-testing/src/vitest-projects.ts), so that each runs the same files, in the same browser.
+- A SPA component test stands in for the BFF with [stubApi](../../apps/web-client-spa/test/support/stub-api.ts), and checks each screen with `expectNoAccessibilityViolations`, from [browser-testing](../../libs/browser-testing/src/accessibility.ts). It runs at a phone's viewport, unless it sets another with `page.viewport`.
+- An end-to-end test finds elements by their role and accessible name, checks each page with its own [`expectNoAccessibilityViolations`](../../apps/web-client-e2e/src/support/accessibility.ts), and signs in as an email that no other test uses, as [sign-in.test.ts](../../apps/web-client-e2e/src/sign-in.test.ts) does. Each story that adds to what a user can do extends a journey.
 - A cross-host test starts the AppHost through [AppHostFixture](../../apps/app-host-tests/AppHostFixture.cs), and calls each host's `http` endpoint, since the HTTPS development certificate isn't trusted on Linux.
 
 ## mise tasks and scripts

@@ -24,7 +24,7 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 | `lint workspace` | ESLint's rules |  |
 | `test` | Unit and component tests |  |
 | `story-test ui` | Each UI story, as a test | A browser |
-| `component-test <spa>` | A SPA's component tests | A browser |
+| `component-test <spa>`, `component-test ui` | Component tests | A browser |
 | `database-test <test project>` | Tests against PostgreSQL | Podman |
 | `smtp-test email-smtp-tests` | Tests against Mailpit | Podman |
 | `image-test <deployable>` | Tests of a deployable's image | Podman |

@@ -158,6 +158,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | Library | Used by | What it holds |
 | --- | --- | --- |
 | [api-client](libs/api-client) | The web client's SPA | Typed clients for the API's public and internal operations, generated from its OpenAPI documents |
+| [browser-testing](libs/browser-testing) | The SPAs, ui, and the end-to-end tests | The Vitest projects that run unit and component tests, and the accessibility check that browser tests share |
 | [database](libs/database) | API, DB migrator, DB seeder | The product's entities, such as users, teams, and BusinessItems, the rules that their values obey, tenancy, and the product database's migrations |
 | [email](libs/email) | Identity | Rendering an email from its Razor template, in a shared layout, and sending it through SMTP |
 | [host-testing](libs/host-testing) | The .NET hosts' component tests | `HostFactory`, which hosts a deployable in a test |

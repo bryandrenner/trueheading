@@ -17,8 +17,14 @@
       "outputs": ["{projectRoot}/storybook-static"]
     },
     "clean": {},
+    "component-test": {
+      "command": "vitest run --project component",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["browsers"],
+      "cache": true
+    },
     "story-test": {
-      "command": "vitest run",
+      "command": "vitest run --project 'storybook*'",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": ["browsers"],
       "cache": true
@@ -28,6 +34,10 @@
       "options": { "cwd": "{projectRoot}" },
       "cache": false,
       "continuous": true
+    },
+    "test": {
+      "command": "vitest run --project unit",
+      "options": { "cwd": "{projectRoot}" }
     },
     "typecheck": {
       "command": "tsc --project tsconfig.json",

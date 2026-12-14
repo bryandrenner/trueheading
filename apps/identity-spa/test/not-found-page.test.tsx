@@ -1,5 +1,5 @@
+import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
 import { describe, expect, it } from 'vitest'
-import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 
 describe('a route the identity host does not have', () => {

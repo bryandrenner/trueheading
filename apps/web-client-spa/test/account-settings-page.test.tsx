@@ -1,6 +1,6 @@
+import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
   ANTIFORGERY_TOKEN,

@@ -1,6 +1,6 @@
+import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Locator, page, userEvent } from 'vitest/browser'
-import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import { businessItems, stubApi } from './support/stub-api.ts'
 

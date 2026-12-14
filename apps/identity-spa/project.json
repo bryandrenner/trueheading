@@ -55,6 +55,12 @@
       "cache": false,
       "continuous": true
     },
+    "test": {
+      "command": "vitest run --project unit",
+      "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["generate-routes"],
+      "inputs": ["default", "^production"]
+    },
     "typecheck": {
       "command": "tsc --project tsconfig.json",
       "options": { "cwd": "{projectRoot}" },

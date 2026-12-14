@@ -364,9 +364,12 @@ describe('testing', () => {
 
   // So that a fresh clone gets the browser that these need, rather than failing
   // partway through the suite.
-  it('installs the browser before the story tests', () => {
-    expect(target('ui', 'story-test').dependsOn).toContain('browsers')
-  })
+  it.each(['story-test', 'component-test'])(
+    'installs the browser before the UI library’s %s',
+    (name) => {
+      expect(target('ui', name).dependsOn).toContain('browsers')
+    },
+  )
 
   it.each(['identity-spa', 'web-client-spa'])(
     'installs the browser before the %s component tests',
