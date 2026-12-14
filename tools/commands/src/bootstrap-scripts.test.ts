@@ -1,6 +1,6 @@
 /**
- * Tests that the scripts run directly on Node, and that those that run when no
- * package may be installed, `mise prep`'s first check and `mise nuke`, need none.
+ * Tests that the scripts run directly on Node, and that the one that runs before any
+ * package is installed, `mise prep`'s first check, needs none.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 const SOURCE = new URL('./', import.meta.url)
 
-const RUN_WITHOUT_PACKAGES = ['./check-workstation.ts', './nuke.ts']
+const RUN_WITHOUT_PACKAGES = ['./check-workstation.ts']
 
 const SCRIPTS = [
   ...RUN_WITHOUT_PACKAGES,

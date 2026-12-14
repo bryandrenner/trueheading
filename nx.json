@@ -40,11 +40,6 @@
     "check-format": {
       "cache": true
     },
-    "clean": {
-      "command": "rm -rf .astro .local/image.tar .local/messages.json TestResults artifacts bin dist obj storybook-static test-results node_modules/.astro node_modules/.vite node_modules/.vite-temp node_modules/.vitest-cache",
-      "options": { "cwd": "{projectRoot}" },
-      "cache": false
-    },
     "cross-host-test": {
       "dependsOn": [
         "build",
@@ -185,6 +180,7 @@
         "libs/*-smtp-tests/**"
       ],
       "options": {
+        "clean": false,
         "pack": false,
         "publish": false,
         "restore": true,
@@ -195,6 +191,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/app-host-tests/**"],
       "options": {
+        "clean": false,
         "pack": false,
         "publish": false,
         "restore": true,
@@ -206,6 +203,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/*-database-tests/**"],
       "options": {
+        "clean": false,
         "pack": false,
         "publish": false,
         "restore": true,
@@ -217,6 +215,7 @@
       "plugin": "@nx/dotnet",
       "include": ["libs/*-smtp-tests/**"],
       "options": {
+        "clean": false,
         "pack": false,
         "publish": false,
         "restore": true,
@@ -228,6 +227,7 @@
       "plugin": "@nx/dotnet",
       "include": ["apps/*-image-tests/**"],
       "options": {
+        "clean": false,
         "pack": false,
         "publish": false,
         "restore": true,

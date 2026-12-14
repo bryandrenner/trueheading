@@ -16,7 +16,6 @@
       "cache": true,
       "outputs": ["{projectRoot}/storybook-static"]
     },
-    "clean": {},
     "component-test": {
       "command": "vitest run --project component",
       "options": { "cwd": "{projectRoot}" },

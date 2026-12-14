@@ -10,6 +10,8 @@ import { parse } from 'smol-toml'
 /** The parts of mise.toml that the tests read. */
 export interface MiseConfig {
   readonly min_version: string
+  readonly settings: { readonly task: Readonly<Record<string, unknown>> }
+  readonly task_config: Readonly<Record<string, unknown>>
   readonly tools: Readonly<Record<string, string>>
   readonly vars: Readonly<Record<string, string>>
   readonly tasks: Readonly<Record<string, MiseTask>>
@@ -20,6 +22,7 @@ export interface MiseTask {
   readonly alias?: string | readonly string[]
   readonly hide?: boolean
   readonly run?: string | readonly unknown[]
+  readonly confirm?: unknown
 }
 
 /** The parts of mise.lock that the tests read. */

@@ -20,7 +20,6 @@
       "command": "node {projectRoot}/src/check-session.ts --quiet",
       "cache": false
     },
-    "clean": {},
     "lint": {
       "command": "eslint {projectRoot}",
       "configurations": {

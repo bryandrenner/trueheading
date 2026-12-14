@@ -1,7 +1,4 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "name": "email-tests",
-  "targets": {
-    "clean": {}
-  }
+  "name": "email-tests"
 }

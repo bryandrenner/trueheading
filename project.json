@@ -28,7 +28,6 @@
       "command": "node tools/commands/src/check-migrations.ts --quiet",
       "cache": false
     },
-    "clean": {},
     "lint": {
       "command": "eslint",
       "inputs": [

@@ -5,7 +5,6 @@
 import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import {
   copyFileSync,
-  existsSync,
   globSync,
   mkdirSync,
   mkdtempSync,
@@ -32,7 +31,6 @@ interface NxJson {
   targetDefaults: {
     build: (Target & { filter: unknown; outputs: unknown[] })[]
     'build-release': Target
-    clean: { command: string }
     deploy: Target
     publish: Target
   }
@@ -583,61 +581,6 @@ describe('the infrastructure targets', () => {
       )
     },
   )
-})
-
-describe('the clean target', () => {
-  // `mise clean` runs this target in every project, and `nx run-many` silently
-  // skips a project without it, which would leave its output.
-  it.each([...PROJECTS.keys()])('%s can be cleaned', (project) => {
-    expect(Object.keys(PROJECTS.get(project) ?? {})).toContain('clean')
-  })
-
-  const GENERATED = [
-    '.astro/types.d.ts',
-    '.local/image.tar',
-    '.local/messages.json',
-    'TestResults/results.trx',
-    'artifacts/api.nupkg',
-    'bin/Debug/api.dll',
-    'bin/Release/api.dll',
-    'dist/index.html',
-    'obj/project.assets.json',
-    'storybook-static/index.html',
-    'test-results/trace.zip',
-    'node_modules/.astro/cache',
-    'node_modules/.vite/cache',
-    'node_modules/.vite-temp/cache',
-    'node_modules/.vitest-cache/cache',
-  ]
-  const KEPT = [
-    '.env',
-    '.local/notes.md',
-    '.terraform/providers/provider',
-    'node_modules/nx/index.js',
-    'openapi/api_public.json',
-    'envs/dev/workstation-secrets.enc.yaml',
-    'src/index.ts',
-    'terraform.tfstate',
-  ]
-
-  it('deletes only generated files, through its real command', () => {
-    const root = mkdtempSync(join(tmpdir(), 'nx-clean-'))
-    try {
-      for (const path of [...GENERATED, ...KEPT]) {
-        mkdirSync(dirname(join(root, path)), { recursive: true })
-        writeFileSync(join(root, path), '')
-      }
-
-      execSync(NX_JSON.targetDefaults.clean.command, { cwd: root })
-
-      expect(GENERATED.filter((path) => existsSync(join(root, path)))).toEqual(
-        [],
-      )
-      expect(KEPT.filter((path) => !existsSync(join(root, path)))).toEqual([])
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
-  })
 })
 
 describe('the link check', () => {

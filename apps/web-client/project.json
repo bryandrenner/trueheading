@@ -3,7 +3,6 @@
   "name": "web-client",
   "implicitDependencies": ["web-client-spa"],
   "targets": {
-    "clean": {},
     "debug": {},
     "image-test": {
       "executor": "nx:noop",

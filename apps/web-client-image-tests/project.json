@@ -2,7 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "web-client-image-tests",
   "targets": {
-    "clean": {},
     "image-test": {
       "dependsOn": ["...", { "projects": ["web-client"], "target": "package" }]
     }

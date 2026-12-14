@@ -7,7 +7,6 @@
       "dependsOn": ["build"],
       "cache": false
     },
-    "clean": {},
     "debug": {},
     "deploy": {},
     "image-test": {

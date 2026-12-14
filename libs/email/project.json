@@ -2,7 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "email",
   "targets": {
-    "build-release": {},
-    "clean": {}
+    "build-release": {}
   }
 }

@@ -1,7 +1,4 @@
 {
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "name": "db-seeder-database-tests",
-  "targets": {
-    "clean": {}
-  }
+  "name": "db-seeder-database-tests"
 }

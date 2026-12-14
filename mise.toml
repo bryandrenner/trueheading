@@ -435,15 +435,29 @@ run = "node tools/commands/src/aws-command.ts"
 
 # --- Cleanup ---
 
+# In the folder of each project.json that Git tracks or would, so that it reaches
+# a new project, but no other checkout inside this one, such as a worktree, nor a
+# copy that .NET made in `bin/`. To clean a new kind of generated file, add it here.
+# It needs no packages, and has no prerequisites, so that a failing restore, which
+# this could fix, can't stop it.
+#
 # Nx trusts NX_WORKSPACE_ROOT_PATH over its working directory, and a shell can
-# inherit that from a process that Nx started, so setting it here keeps this from
-# deleting another checkout's output. It has no prerequisites, so that a failing
-# restore, which this could fix, can't stop it.
+# inherit that, and a PATH that finds another checkout's Nx, from a process that Nx
+# started. So this names its own of each, to leave any other checkout's Nx alone.
 [tasks.clean]
-description = "Deletes build output, through each project's `clean` Nx target, and clears caches."
+description = "Deletes each project's build output, and clears the Nx cache."
 run = [
-  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx run-many -t clean --output-style=static',
-  'NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" nx reset',
+  '''
+  projects="$(git ls-files --cached --others --exclude-standard ':(glob)**/project.json')"
+  for project in $projects; do
+    [ ! -e "$project" ] || (
+      cd "$(dirname "$project")" && rm -rf \
+        .astro .local/image.tar .local/messages.json TestResults artifacts bin dist obj storybook-static test-results \
+        node_modules/.astro node_modules/.vite node_modules/.vite-temp node_modules/.vitest-cache
+    )
+  done
+  ''',
+  '[ ! -e node_modules/.bin/nx ] || NX_WORKSPACE_ROOT_PATH="$MISE_CONFIG_ROOT" node_modules/.bin/nx reset',
 ]
 
 # Every node_modules and .terraform folder in the checkout, wherever it is, and
@@ -455,6 +469,20 @@ description = "Deletes the fetched dependencies: every node_modules and .terrafo
 hide = true
 run = 'find . -path ./.git -prune -o \( -name node_modules -o -name .terraform \) -type d -prune -exec rm -rf {} +'
 
+# mise asks before it runs anything here, with "No" selected, unless `CI` is
+# `true`, or you've told it to accept every question, such as with MISE_YES. With
+# no terminal to ask on, it fails. The links in .vscode/mise-tools are ones that
+# mise's VS Code extension makes, and makes again.
 [tasks.nuke]
 description = "Deletes everything that `mise clean` does, and every dependency, once you confirm, then lists what Git still ignores, such as your local configs and secrets, which it never deletes. With CI=true, it doesn't ask."
-run = "node tools/commands/src/nuke.ts"
+confirm = { message = "Delete the build output, the caches, and every dependency in the checkout?", default = "no" }
+run = [
+  { task = "clean" },
+  { task = "delete-deps" },
+  "rm -rf .vscode/mise-tools",
+  '''
+  echo "==> Deleted the build output, the caches, and the dependencies"
+  echo "==> Git still ignores what's below, if anything, which this leaves, since some, such as your local configs and secrets, can't be made again. Delete any that you choose by hand:"
+  git status --porcelain --ignored | sed -n 's/^!! /  /p'
+  ''',
+]

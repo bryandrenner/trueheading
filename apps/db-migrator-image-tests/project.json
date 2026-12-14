@@ -2,7 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "db-migrator-image-tests",
   "targets": {
-    "clean": {},
     "image-test": {
       "dependsOn": ["...", { "projects": ["db-migrator"], "target": "package" }]
     }
