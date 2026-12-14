@@ -79,6 +79,9 @@
   <Folder Name="/libs/identity-store/">
     <Project Path="libs/identity-store/B2cStarter.IdentityStore.csproj" />
   </Folder>
+  <Folder Name="/libs/image-testing/">
+    <Project Path="libs/image-testing/B2cStarter.ImageTesting.csproj" />
+  </Folder>
   <Folder Name="/libs/postgres-testing/">
     <Project Path="libs/postgres-testing/B2cStarter.PostgresTesting.csproj" />
   </Folder>

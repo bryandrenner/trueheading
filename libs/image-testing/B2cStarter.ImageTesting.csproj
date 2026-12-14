@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    What the tests of the .NET deployables' images share, beyond what Testcontainers
+    does itself.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+</Project>

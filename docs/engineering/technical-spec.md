@@ -205,7 +205,7 @@ The vision's three homes for content, each with its own tool:
 | Level | Status | Choice | License · governance |
 | --- | --- | --- | --- |
 | .NET unit and component tests | In use, though no test needs NSubstitute yet | xUnit (`xunit.v3`) on Microsoft.Testing.Platform, with built-in `Assert`; NSubstitute for mocks | Apache-2.0 · .NET Foundation; BSD-3-Clause |
-| .NET tests with real PostgreSQL or Mailpit | In use | `WebApplicationFactory` and Testcontainers, in projects of their own, so `mise verify` starts no container | MIT · .NET Foundation; MIT · Docker Inc. |
+| .NET tests with real PostgreSQL or Mailpit, or of an image | In use | `WebApplicationFactory` and Testcontainers, in projects of their own, so `mise verify` starts no container | MIT · .NET Foundation; MIT · Docker Inc. |
 | Cross-host tests | In use | `Aspire.Hosting.Testing` | MIT · Microsoft |
 | JS unit and component tests | In use | Vitest, with browser mode (Playwright provider) and `vitest-browser-react` for components | MIT · VoidZero |
 | Component catalog | In use | Storybook, with `addon-a11y`, and `addon-vitest` to run stories as tests that fail on an accessibility violation | MIT · Chromatic |
