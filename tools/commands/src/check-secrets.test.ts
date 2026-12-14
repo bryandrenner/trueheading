@@ -181,6 +181,6 @@ describe('main', () => {
     const result = run(inputsIn({ missing: ['.env'] }), '--quiet')
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result.stderr).toContain('mise select-deploy-env <name>')
   })
 })

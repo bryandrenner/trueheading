@@ -1,8 +1,8 @@
 /**
  * Signs in to the deploy environment's AWS profile, or out of AWS, for `mise
- * start-session` and `mise stop-session`. A contributor with no
- * workstation-config.yaml for the environment doesn't deploy, so this does nothing
- * for them.
+ * start-session` and `mise stop-session`. A contributor who has selected no deploy
+ * environment, or has no workstation-config.yaml for it, doesn't deploy, so this
+ * does nothing for them.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -22,7 +22,10 @@ import {
   reportShellAwsProfile,
   workstationConfigPath,
 } from './environment-files.ts'
-import { resolveDeployEnvironment } from './deploy-environment.ts'
+import {
+  isDeployEnvironmentSelected,
+  resolveDeployEnvironment,
+} from './deploy-environment.ts'
 import {
   CommandFailedError,
   hostTerminal,
@@ -65,14 +68,13 @@ export function main(
     return 2
   }
 
-  const inputs = loadInputs()
-  const target = resolveDeployEnvironment({
-    ...inputs,
-    isContinuousIntegration: false,
-  })
+  const inputs = { ...loadInputs(), isContinuousIntegration: false }
+  if (!isDeployEnvironmentSelected(inputs)) {
+    return 0
+  }
+  const target = resolveDeployEnvironment(inputs)
   if (target.status === 'unavailable') {
-    // Signing out needs no selection. Signing in does, and `mise prep-configs`
-    // has already selected one, unless what's selected is wrong, which this says.
+    // Signing out needs no valid selection. Signing in does.
     if (command === 'sign-out') {
       return 0
     }

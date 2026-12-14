@@ -51,7 +51,7 @@ nx tofu-check infra-dns
 
 Apply a configuration the first time, and after each change to it lands on `main`. For `dns`:
 
-1. Check that the environment's folder in `envs/` has your `workstation-config.yaml` (see [Deploy environments](deploying.md#deploy-environments)). Then run `mise prep`, which selects the environment, checks your secrets, and signs you in.
+1. Select the environment, with `mise select-deploy-env dev`. Then run `mise check-deploy-env`, and do what it says, until it finds nothing missing. [Get operator access](deploying.md#get-operator-access) describes each step.
 2. Preview the change, with `nx preview-infra infra-dns`.
 3. Apply it, with `nx provision-infra infra-dns --no-tui`. Type the environment's name, review the plan, then answer `yes`. Without `--no-tui`, Nx's terminal UI holds your keys.
 
@@ -139,7 +139,7 @@ The web ACL answers an IP address with a `429` while its requests in the last 5 
 To cut cost while no one's using the environment, destroy what's charged by the hour: each deployable's configuration, the platform, and egress. `mise destroy-deploy-env` confirms the environment once, then OpenTofu asks before each destroy.
 
 ```sh
-mise prep
+mise prep-session
 mise destroy-deploy-env
 ```
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isDeployEnvironmentSelected,
   main,
   resolveDeployEnvironment,
   type DeployEnvironmentHost,
 } from './deploy-environment.ts'
+import { readRepositoryFile } from './environment-files.ts'
 import type { Terminal } from './workstation.ts'
 
 const KNOWN = ['dev', 'staging']
@@ -66,17 +68,8 @@ describe('resolveDeployEnvironment', () => {
     ).toMatchObject({ name: 'dev' })
   })
 
-  it('fails without a file, naming what creates it, and never defaults', () => {
-    expect(
-      resolveDeployEnvironment({ ...local, read: inFile(undefined) }),
-    ).toEqual({
-      status: 'unavailable',
-      problem:
-        "No deploy environment is selected, since there's no .env. Create it with: mise prep-configs, which selects dev. Or select another with: mise select-deploy-env <name>.",
-    })
-  })
-
   it.each([
+    ['no file', undefined],
     ['an empty file', ''],
     ['other lines only', 'A=1\n'],
     ['an empty value', 'DEPLOY_ENV=\n'],
@@ -168,6 +161,34 @@ describe('resolveDeployEnvironment', () => {
   })
 })
 
+describe('isDeployEnvironmentSelected', () => {
+  it.each([
+    ['the file selects one', { read: inFile('DEPLOY_ENV=dev\n') }, true],
+    ['the variable does', { deployEnv: 'dev', read: inFile(undefined) }, true],
+    ['one that doesn’t exist is', { read: inFile('DEPLOY_ENV=prod\n') }, true],
+    ['there’s no file', { read: inFile(undefined) }, false],
+    ['the file selects none', { read: inFile('DEPLOY_ENV=\n') }, false],
+    [
+      'only the file does, in CI',
+      { isContinuousIntegration: true, read: inFile('DEPLOY_ENV=dev\n') },
+      false,
+    ],
+  ])('when %s', (_case, inputs, expected) => {
+    expect(isDeployEnvironmentSelected({ ...local, ...inputs })).toBe(expected)
+  })
+})
+
+describe('example.env', () => {
+  it('selects none, since only deploying needs one', () => {
+    const example = readRepositoryFile('example.env')
+
+    expect(example).toContain('DEPLOY_ENV=')
+    expect(
+      isDeployEnvironmentSelected({ ...local, read: inFile(example) }),
+    ).toBe(false)
+  })
+})
+
 function hostWith(
   file: string | undefined,
   overrides: Partial<DeployEnvironmentHost> = {},
@@ -218,7 +239,7 @@ describe('show', () => {
     const result = run(['show'], hostWith(undefined))
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result.stderr).toContain('mise select-deploy-env <name>')
   })
 })
 
@@ -229,6 +250,14 @@ describe('select', () => {
     expect(run(['select', 'staging'], host).exitCode).toBe(0)
 
     expect(host.written()).toBe('A=1\nDEPLOY_ENV=staging\nB=2\n')
+  })
+
+  it('fills in the empty selection that example.env has', () => {
+    const host = hostWith('# Why.\nDEPLOY_ENV=\n')
+
+    run(['select', 'dev'], host)
+
+    expect(host.written()).toBe('# Why.\nDEPLOY_ENV=dev\n')
   })
 
   it('creates the file', () => {

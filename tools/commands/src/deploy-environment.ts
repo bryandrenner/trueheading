@@ -5,8 +5,8 @@
  * that ran it. It names a folder in envs/, which holds what the environment needs.
  * See Deploy environments, in docs/engineering/how-tos/deploying.md.
  *
- * `mise prep-configs` creates .env from the checked-in example.env, which selects
- * dev. CI has no .env file, so there it comes only from DEPLOY_ENV.
+ * None is selected until `mise select-deploy-env` selects one, since only deploying
+ * needs one. CI has no .env file, so there it comes only from DEPLOY_ENV.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -49,10 +49,9 @@ const SELECTION_LINE = /^(?:export\s+)?DEPLOY_ENV=(.*)$/m
 // Also keeps the name safe to put in a path.
 const ENVIRONMENT_NAME = /^[a-z][a-z0-9]*$/
 
-// Say how to select an environment, for a command that needs one. A fresh clone
-// has no .env, which `mise prep-configs` creates.
-const NO_SELECTION_FILE = `No deploy environment is selected, since there's no ${SELECTION_FILE}. Create it with: mise prep-configs, which selects dev. Or select another with: mise select-deploy-env <name>.`
-const NO_SELECTION_IN_FILE = `No deploy environment is selected in ${SELECTION_FILE}. Select one with: mise select-deploy-env <name>, such as dev.`
+// Says how to select an environment, for a command that needs one. Selecting one
+// creates the file, if it's missing, as in a fresh clone.
+const NO_SELECTION = `No deploy environment is selected in ${SELECTION_FILE}. Select one with: mise select-deploy-env <name>, such as dev.`
 
 export type DeployEnvironment =
   | {
@@ -70,28 +69,33 @@ export interface DeployEnvironmentInputs {
   readonly read: ReadFile
 }
 
-export function resolveDeployEnvironment({
-  deployEnv,
-  isContinuousIntegration,
-  knownEnvironments: known,
-  read,
-}: DeployEnvironmentInputs): DeployEnvironment {
-  if (deployEnv !== undefined && deployEnv !== '') {
-    return selected(deployEnv, true, known)
-  }
-  if (isContinuousIntegration) {
-    return unavailable(
-      'In CI, DEPLOY_ENV must name the environment, such as dev.',
+/** Returns the selected deploy environment, or what's wrong with the selection. */
+export function resolveDeployEnvironment(
+  inputs: DeployEnvironmentInputs,
+): DeployEnvironment {
+  const selection = findSelection(inputs)
+  if (selection !== undefined) {
+    return selected(
+      selection.name,
+      selection.isFromDeployEnv,
+      inputs.knownEnvironments,
     )
   }
-  const file = read(SELECTION_FILE)
-  if (file === undefined) {
-    return unavailable(NO_SELECTION_FILE)
-  }
-  const inFile = selectionIn(file)
-  return inFile === undefined
-    ? unavailable(NO_SELECTION_IN_FILE)
-    : selected(inFile, false, known)
+  return unavailable(
+    inputs.isContinuousIntegration
+      ? 'In CI, DEPLOY_ENV must name the environment, such as dev.'
+      : NO_SELECTION,
+  )
+}
+
+/**
+ * Whether anything selects a deploy environment, even one that doesn't exist. For
+ * a command that's also for those who don't deploy, who need to select none.
+ */
+export function isDeployEnvironmentSelected(
+  inputs: Omit<DeployEnvironmentInputs, 'knownEnvironments'>,
+): boolean {
+  return findSelection(inputs) !== undefined
 }
 
 /**
@@ -205,6 +209,22 @@ function write(name: string, host: DeployEnvironmentHost): void {
   }
   const separator = existing === '' || existing.endsWith('\n') ? '' : '\n'
   host.writeSelectionFile(`${existing}${separator}${line}\n`)
+}
+
+function findSelection({
+  deployEnv,
+  isContinuousIntegration,
+  read,
+}: Omit<DeployEnvironmentInputs, 'knownEnvironments'>):
+  { readonly name: string; readonly isFromDeployEnv: boolean } | undefined {
+  if (deployEnv !== undefined && deployEnv !== '') {
+    return { name: deployEnv, isFromDeployEnv: true }
+  }
+  if (isContinuousIntegration) {
+    return undefined
+  }
+  const name = selectionIn(read(SELECTION_FILE) ?? '')
+  return name === undefined ? undefined : { name, isFromDeployEnv: false }
 }
 
 function selectionIn(text: string): string | undefined {

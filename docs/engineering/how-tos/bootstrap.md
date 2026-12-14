@@ -165,7 +165,9 @@ The `ManagedBy` tag says that no configuration owns the bucket. Versioning, with
 ## 8. Apply the deploy role
 
 ```sh
-mise prep
+mise prep-configs
+mise prep-secrets
+mise prep-session
 nx provision-infra infra-bootstrap --no-tui
 mise tofu infra/bootstrap output deploy_role_arn
 ```
@@ -185,7 +187,7 @@ It exits with `0`. Exit code `2` means the bootstrap isn't idempotent, which is 
 CI can't change its own permissions. So merge a change to the deploy role on its own, and apply it before merging what needs it, or the deploy workflow fails with `AccessDenied`:
 
 ```sh
-mise prep
+mise prep-session
 nx preview-infra infra-bootstrap
 nx provision-infra infra-bootstrap --no-tui
 ```

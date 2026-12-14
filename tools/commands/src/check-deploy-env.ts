@@ -21,6 +21,7 @@ import {
   loadWorkstationConfig,
   type ReadFile,
   readRepositoryFile,
+  workstationConfigPath,
   workstationSecretsPath,
 } from './environment-files.ts'
 import { resolveDeployEnvironment } from './deploy-environment.ts'
@@ -71,32 +72,36 @@ export function* check(
   inputs: DeployEnvironmentAccessInputs,
 ): Generator<Finding> {
   const isContinuousIntegration = workstation.isContinuousIntegration()
+  const tools = isContinuousIntegration ? CI_TOOLS : LOCAL_TOOLS
   const target = resolveDeployEnvironment({
     ...inputs,
     isContinuousIntegration,
   })
   if (target.status === 'unavailable') {
     yield problem(target.problem)
+    // Every environment needs these, so name them now, rather than next time.
+    yield* checkTools(workstation, tools)
     return
   }
   yield fine(`The deploy environment is ${target.name}`)
   yield checkLiveConfig(inputs, target.name)
+  yield* checkTools(workstation, tools)
 
   if (isContinuousIntegration) {
-    yield* checkTools(workstation, CI_TOOLS)
     if (workstation.hasCommand('aws')) {
       yield checkRole(workstation, target.name)
     }
     return
   }
 
-  yield* checkTools(workstation, LOCAL_TOOLS)
-  yield checkSecretsFile(inputs, target.name)
-
+  // In the order to fix them, since `mise prep-secrets` and `mise prep-session` do
+  // nothing for someone with no config.
   const config = loadWorkstationConfig(target.name, inputs.read)
-  if (config.status === 'unavailable') {
-    yield problem(config.problem)
-  } else if (workstation.hasCommand('aws')) {
+  yield config.status === 'unavailable'
+    ? problem(config.problem)
+    : fine(`${workstationConfigPath(target.name)} is valid`)
+  yield checkSecretsFile(inputs, target.name)
+  if (config.status === 'loaded' && workstation.hasCommand('aws')) {
     yield checkSignedIn(workstation, config.values.awsProfile)
   }
 }

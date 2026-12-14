@@ -1,8 +1,8 @@
 # Scratch space
 .local
 
-# Each contributor's local config, which `mise prep-configs` creates from
-# example.env, such as the selected deploy environment
+# Each contributor's local config, which holds the deploy environment that
+# `mise select-deploy-env` selects
 /.env
 
 # OS detritus

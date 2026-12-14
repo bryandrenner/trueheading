@@ -35,7 +35,7 @@ This guide gets you from a fresh clone to running, checking, and changing B2C St
    mise prep
    ```
 
-   This installs the tools and dependencies, creates your local `.env` from [example.env](example.env), and trusts the HTTPS development certificate, which on macOS asks for your password once. It stops at anything that needs you, and says what to do.
+   This installs the tools and dependencies, trusts the HTTPS development certificate, which on macOS asks for your password once, and starts Podman's machine. It stops at anything that needs you, and says what to do.
 
    > [!NOTE]
    >

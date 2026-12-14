@@ -67,16 +67,17 @@ ci_test_targets = "story-test component-test database-test smtp-test cross-host-
 
 # Each object in turn, as the standard orders them, since each relies on those
 # before it. So a missing Podman, or an incompatible Node, stops it before
-# anything asks you to sign in.
+# anything asks for your password. The standard's `prep` also readies the local
+# configs and the secrets, and signs in. Only deploying needs those here, so
+# whoever deploys runs `prep-configs`, `prep-secrets`, and `prep-session`, as
+# docs/engineering/how-tos/deploying.md says.
 [tasks.prep]
-description = "Gets everything ready to work, each in its turn: the dependencies, the local configs, your secrets, if you deploy, the HTTPS certificate's trust, and the session. Run it after cloning, after switching commits, and at the start of each day. It stops at anything that needs you, saying what to do. --quiet prints only what it changes."
+description = "Gets everything ready to work, each in its turn: the dependencies, the HTTPS certificate's trust, and the Podman machine. Run it after cloning, after switching commits, and at the start of each day. It stops at anything that needs you, saying what to do. --quiet prints only what it changes."
 usage = 'flag "--quiet" help="Print only what it changes"'
 run = [
   { task = "prep-deps", args = ["--quiet"] },
-  { task = "prep-configs", args = ["--quiet"] },
-  { task = "prep-secrets", args = ["--quiet"] },
   { task = "prep-host", args = ["--quiet"] },
-  { task = "prep-session", args = ["--quiet"] },
+  { task = "prep-session", args = ["--quiet", "--no-aws"] },
   '[ -n "${usage_quiet:-}" ] || echo "==> Ready"',
 ]
 
@@ -187,8 +188,9 @@ run = [
 
 # --- Configs ---
 
+# Only deploying needs these, so `prep` leaves them out.
 [tasks.prep-configs]
-description = "Creates any missing local config file from its example, then checks them all, saying what to fix. --quiet prints only what it changes."
+description = "If you deploy, creates .env, if it's missing, then checks your local config files, saying what to fix. --quiet prints only what it changes."
 usage = 'flag "--quiet" help="Print only what it changes"'
 run = [
   { task = "init-configs" },
@@ -197,21 +199,22 @@ run = [
 
 # CI has no local files, and sets what it needs as environment variables.
 [tasks.init-configs]
-description = "Creates .env from example.env, if it's missing, which selects the dev deploy environment. With CI=true, it does nothing."
+description = "Creates .env from example.env, if it's missing, which selects no deploy environment. With CI=true, it does nothing."
 hide = true
 run = '''
 [ "${CI:-}" != true ] || exit 0
-[ -e .env ] || { cp example.env .env && echo "==> Created .env from example.env, which selects the dev deploy environment"; }
+[ -e .env ] || { cp example.env .env && echo "==> Created .env from example.env. To select a deploy environment: mise select-deploy-env <name>"; }
 '''
 
 [tasks.check-configs]
-description = "Checks that .env selects a deploy environment that envs/ defines, and that your workstation-config.yaml for it, if you deploy to it, has your own values. With CI=true, it checks DEPLOY_ENV instead, if it's set. It changes nothing. --quiet prints only what's wrong."
+description = "Checks that the deploy environment that .env selects, if any, is one that envs/ defines, and that your workstation-config.yaml for it, if you deploy to it, has your own values. With CI=true, it checks DEPLOY_ENV instead, if it's set. It changes nothing. --quiet prints only what's wrong."
 hide = true
 usage = 'flag "--quiet" help="Print only what is wrong"'
 run = 'node tools/commands/src/check-configs.ts ${usage_quiet:+--quiet}'
 
 # --- Secrets ---
 
+# Only deploying needs these, so `prep` leaves them out.
 [tasks.prep-secrets]
 description = "If you deploy to the deploy environment, creates your secrets file for it, encrypted, if it's missing, then checks your secrets, saying what to fill in. --quiet prints only what it changes."
 usage = 'flag "--quiet" help="Print only what it changes"'
@@ -260,10 +263,13 @@ run = 'node tools/commands/src/check-host.ts ${usage_quiet:+--quiet}'
 
 # In CI, the pipeline provides the session, so this only checks it.
 [tasks.prep-session]
-description = "Starts the Podman machine, on macOS, and signs in to AWS, if you deploy, unless they're already up, then checks that containers can run. With CI=true, it only checks. --quiet prints only what it changes."
-usage = 'flag "--quiet" help="Print only what it changes"'
+description = "Starts the Podman machine, on macOS, and signs in to AWS, if you deploy, unless they're already up, then checks that containers can run. With CI=true, it only checks. --no-aws skips the AWS sign-in. --quiet prints only what it changes."
+usage = '''
+flag "--quiet" help="Print only what it changes"
+flag "--no-aws" help="Skip the AWS sign-in, which only deploying needs"
+'''
 run = [
-  '[ "${CI:-}" = true ] || mise run start-session',
+  '[ "${CI:-}" = true ] || mise run start-session ${usage_no_aws:+--no-aws}',
   'mise run check-session ${usage_quiet:+--quiet}',
 ]
 
@@ -274,8 +280,9 @@ run = [
 # deploy environment, and says how to set AWS_PROFILE, unless your shell has the
 # right one.
 [tasks.start-session]
-description = "Starts the Podman machine, on macOS, and signs in to the deploy environment's AWS profile, if you deploy to it, unless they're already up."
+description = "Starts the Podman machine, on macOS, and signs in to the deploy environment's AWS profile, if you deploy to it, unless they're already up. --no-aws skips the AWS sign-in."
 hide = true
+usage = 'flag "--no-aws" help="Skip the AWS sign-in, which only deploying needs"'
 run = [
   '''
   [ "$(uname)" != Darwin ] \
@@ -284,7 +291,7 @@ run = [
     || [ "$(podman machine inspect --format '{% raw %}{{.State}}{% endraw %}')" = running ] \
     || { echo "==> Starting the Podman machine"; podman machine start --quiet; }
   ''',
-  "node tools/commands/src/aws-session.ts sign-in",
+  '[ -n "${usage_no_aws:-}" ] || node tools/commands/src/aws-session.ts sign-in',
 ]
 
 [tasks.check-session]

@@ -1,12 +1,13 @@
 /**
  * Reports whether the local config files hold valid values, changing nothing:
- * that .env selects a deploy environment that envs/ defines, and that your
- * workstation-config.yaml for it, if you deploy to it, is valid, and has your own
- * values, rather than the example's. Each problem names its fix. Exits nonzero if
- * it finds a problem.
+ * that the deploy environment that .env selects, if any, is one that envs/
+ * defines, and that your workstation-config.yaml for it, if you deploy to it, is
+ * valid, and has your own values, rather than the example's. Selecting none is
+ * fine, since only deploying needs one. Each problem names its fix. Exits nonzero
+ * if it finds a problem.
  *
  * CI has no local files, so there it checks only the DEPLOY_ENV variable, if it's
- * set, since only deploying needs it.
+ * set.
  *
  * This runs before any packages are installed, so it imports only Node's
  * built-in modules.
@@ -19,6 +20,7 @@
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
 import {
   type DeployEnvironmentInputs,
+  isDeployEnvironmentSelected,
   resolveDeployEnvironment,
 } from './deploy-environment.ts'
 import {
@@ -57,8 +59,8 @@ export function main(
 
 /** Yields what it finds about each local config file. */
 export function* check(inputs: DeployEnvironmentInputs): Generator<Finding> {
-  if (inputs.isContinuousIntegration && (inputs.deployEnv ?? '') === '') {
-    yield fine('CI selects no deploy environment, which only deploying needs')
+  if (!isDeployEnvironmentSelected(inputs)) {
+    yield fine('No deploy environment is selected, which only deploying needs')
     return
   }
 

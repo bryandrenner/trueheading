@@ -113,8 +113,39 @@ describe('on a workstation', () => {
     const found = problems(workstation, inputs({ read: without('.env') }))
 
     expect(found).toHaveLength(1)
-    expect(found[0]).toContain('mise prep-configs')
+    expect(found[0]).toContain('mise select-deploy-env <name>')
     expect(workstation.calls).toEqual([])
+  })
+
+  it('names the tools that are missing too, without a selection', () => {
+    const found = problems(
+      new FakeWorkstation({ commands: [] }),
+      inputs({ read: without('.env') }),
+    )
+
+    expect(found).toEqual([
+      expect.stringContaining('mise select-deploy-env <name>'),
+      expect.stringContaining('aws is unavailable'),
+      expect.stringContaining('sops is unavailable'),
+    ])
+  })
+
+  // `mise prep-secrets` creates the secrets file only for someone who has the config.
+  it('names the config before the secrets, which need it', () => {
+    const found = problems(
+      new FakeWorkstation(),
+      inputs({
+        read: without(
+          'envs/dev/workstation-config.yaml',
+          'envs/dev/workstation-secrets.enc.yaml',
+        ),
+      }),
+    )
+
+    expect(found).toEqual([
+      expect.stringContaining('envs/example/workstation-config.yaml'),
+      expect.stringContaining('mise prep-secrets'),
+    ])
   })
 
   it.each(['aws', 'sops'])('names %s when it is missing', (tool) => {

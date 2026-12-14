@@ -41,15 +41,16 @@ describe('.env', () => {
     expect(problems(inputsWith({ '.env': 'DEPLOY_ENV=dev\n' }))).toEqual([])
   })
 
-  it('names what creates it, if it’s missing', () => {
-    expect(problems(inputsWith({}))).toEqual([
-      expect.stringContaining('mise prep-configs') as string,
-    ])
-  })
-
-  it('names how to select one, if it selects none', () => {
-    expect(problems(inputsWith({ '.env': 'OTHER=1\n' }))).toEqual([
-      expect.stringContaining('mise select-deploy-env <name>') as string,
+  it.each([
+    ['it’s missing', {}],
+    ['it selects none', { '.env': 'DEPLOY_ENV=\n' }],
+  ])('is fine when %s, since only deploying needs one', (_case, files) => {
+    expect([...check(inputsWith(files))]).toEqual([
+      {
+        message:
+          'No deploy environment is selected, which only deploying needs',
+        isProblem: false,
+      },
     ])
   })
 
@@ -140,9 +141,9 @@ describe('in CI', () => {
 
 describe('main', () => {
   it('names the fix, and exits nonzero, when one isn’t', () => {
-    const result = run(inputsWith({}), '--quiet')
+    const result = run(inputsWith({ '.env': 'DEPLOY_ENV=prod\n' }), '--quiet')
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result.stderr).toContain('These exist: dev, staging.')
   })
 })

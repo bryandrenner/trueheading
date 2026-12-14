@@ -300,7 +300,7 @@ describe('an action, on a workstation', () => {
     const result = run(['plan', 'infra/dns'], host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result.stderr).toContain('mise select-deploy-env <name>')
     expect(runs).toEqual([])
   })
 

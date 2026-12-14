@@ -181,13 +181,12 @@ describe('sign-in', () => {
     expect(aws.calls).toEqual([])
   })
 
-  it('fails without a selection', () => {
+  it('does nothing without a selection, which only deploying needs', () => {
     const aws = new FakeAws()
 
     const result = run(['sign-in'], aws, { read: without('.env') })
 
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result).toEqual({ exitCode: 0, stdout: '', stderr: '' })
     expect(aws.calls).toEqual([])
   })
 })

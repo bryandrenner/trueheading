@@ -21,22 +21,24 @@ This guide, [Infrastructure](infrastructure.md), and [Bootstrap](bootstrap.md) d
 1. Follow the handbook's [SOPS post-clone steps](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/technologies/sops/post-clone-steps.md).
 1. Have an operator who already deploys give you access to each environment's shared secrets, as [Secrets](#secrets) describes.
 1. Create an AWS CLI profile for the environment, through IAM Identity Center, as [Bootstrap](bootstrap.md) describes.
-1. For each environment you'll deploy to, copy `workstation-config.yaml` from [envs/example/](../../../envs/example) into its folder, and change its values. Then select the environment and run `mise prep`, which creates your secrets file for it, and says what to fill in:
+1. For each environment you'll deploy to, copy `workstation-config.yaml` from [envs/example/](../../../envs/example) into its folder, and change its values. Then select the environment, check your config, create your secrets file, and sign in to AWS. Each command says what to fix or fill in:
 
    ```sh
    mise select-deploy-env dev
-   mise prep
+   mise prep-configs
+   mise prep-secrets
+   mise prep-session
    ```
 
-Once you have a `workstation-config.yaml`, `mise prep` also signs you in to the environment's AWS profile when your session has expired. `mise stop-session` signs you out. To run an AWS CLI command as that profile, use `mise aws`, such as `mise aws sts get-caller-identity`. `mise check-deploy-env` checks that you can act on the selected environment, and names the fix for each problem. Every command that acts on an environment runs it first.
+`mise prep` does none of this, since only deploying needs it. When your AWS session expires, run `mise prep-session` again. `mise stop-session` signs you out. To run an AWS CLI command as that profile, use `mise aws`, such as `mise aws sts get-caller-identity`. `mise check-deploy-env` checks that you can act on the selected environment, and names the fix for each problem. Every command that acts on an environment runs it first.
 
 ## Deploy environments
 
-Commands that act on deployed infrastructure act on the selected deploy environment. It's `DEPLOY_ENV`, in your `.env`, which selects `dev` until you change it:
+Commands that act on deployed infrastructure act on the selected deploy environment. It's `DEPLOY_ENV`, in your `.env`. None is selected until you select one:
 
 ```sh
+mise select-deploy-env dev
 mise show-deploy-env
-mise select-deploy-env prod
 ```
 
 A `DEPLOY_ENV` that you export overrides `.env` for that shell. In CI, the variable is required.

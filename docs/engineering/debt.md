@@ -262,5 +262,5 @@ Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.t
 
 The AWS layer is [frozen](how-tos/deploying.md#whats-deployed), rather than deleted, since [epic 21](../upcoming-epics.md#epic-21-production-on-aws) builds `prod` from it. Its 10 OpenTofu configurations each keep their `tofu-check` and `tflint`, and the scripts that deploy keep their tests.
 
-- **Effect:** `CI=true mise verify` runs 20 tasks for code that nothing uses, and an upgrade can need a change to it.
-- **Fix:** when [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live) starts, if epic 21 doesn't follow it, tag the commit, and delete the layer, so that epic 21 can start from the tag.
+- **Effect:** `CI=true mise verify` runs 20 tasks for code that nothing uses, and an upgrade can need a change to it. Nor does `mise prep` ready anyone to deploy, so nothing shows whether [Get operator access](how-tos/deploying.md#get-operator-access) still works.
+- **Fix:** when [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live) starts, if epic 21 doesn't follow it, tag the commit, and delete the layer, so that epic 21 can start from the tag. Otherwise, follow Get operator access, and fix what `mise check-deploy-env` misses.

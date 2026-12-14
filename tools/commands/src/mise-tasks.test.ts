@@ -150,6 +150,22 @@ describe('each task', () => {
   )
 })
 
+describe('prep', () => {
+  // So that a contributor who doesn't deploy never has to select a deploy
+  // environment, or sign in to AWS.
+  it('leaves out what only deploying needs', () => {
+    const steps = miseTasks['prep']?.run
+
+    expect(steps).toContainEqual(
+      expect.objectContaining({
+        task: 'prep-session',
+        args: expect.arrayContaining(['--no-aws']) as string[],
+      }),
+    )
+    expect(JSON.stringify(steps)).not.toMatch(/-configs|-secrets|deploy/)
+  })
+})
+
 describe('delete-deps', () => {
   const DELETED = [
     'node_modules/nx/index.js',

@@ -132,7 +132,7 @@ describe('main', () => {
     const result = run(host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('mise prep-configs')
+    expect(result.stderr).toContain('mise select-deploy-env <name>')
     expect(changes).toEqual([])
   })
 
