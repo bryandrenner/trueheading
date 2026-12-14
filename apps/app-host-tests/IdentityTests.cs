@@ -10,7 +10,7 @@ namespace B2cStarter.AppHost.Tests;
 /// identity database that the DB migrator created, in front of its sign-in UI's Vite dev
 /// server, and sending its email to Mailpit.
 /// </summary>
-public sealed partial class IdentityTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
+public sealed partial class IdentityTests(AppHostFixture appHost)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

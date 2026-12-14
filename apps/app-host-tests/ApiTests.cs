@@ -5,7 +5,7 @@ namespace B2cStarter.AppHost.Tests;
 /// <summary>
 /// The API, as the AppHost runs it beside the other hosts.
 /// </summary>
-public sealed class ApiTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
+public sealed class ApiTests(AppHostFixture appHost)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

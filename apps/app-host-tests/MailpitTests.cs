@@ -5,7 +5,7 @@ namespace B2cStarter.AppHost.Tests;
 /// <summary>
 /// Mailpit, which keeps every email the hosts send locally, as the AppHost runs it.
 /// </summary>
-public sealed class MailpitTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
+public sealed class MailpitTests(AppHostFixture appHost)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

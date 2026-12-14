@@ -7,7 +7,7 @@ namespace B2cStarter.AppHost.Tests;
 /// that use it. The DB migrator's image tests cover what the migrations do, and the DB
 /// seeder's database tests what the seeds do.
 /// </summary>
-public sealed class DatabaseTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
+public sealed class DatabaseTests(AppHostFixture appHost)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

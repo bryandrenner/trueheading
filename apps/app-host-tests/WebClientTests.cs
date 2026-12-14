@@ -8,7 +8,7 @@ namespace B2cStarter.AppHost.Tests;
 /// The web client, as the AppHost runs it: the BFF, in front of the Vite dev server and
 /// the API.
 /// </summary>
-public sealed class WebClientTests(AppHostFixture appHost) : IClassFixture<AppHostFixture>
+public sealed class WebClientTests(AppHostFixture appHost)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

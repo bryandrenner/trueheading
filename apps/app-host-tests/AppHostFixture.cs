@@ -1,15 +1,19 @@
 using Aspire.Hosting.ApplicationModel;
+using B2cStarter.AppHost.Tests;
+
+[assembly: AssemblyFixture(typeof(AppHostFixture))]
 
 namespace B2cStarter.AppHost.Tests;
 
 /// <summary>
-/// Starts the AppHost, and every host it runs, once for a test class, and
-/// stops them after its last test. A cross-host test takes it through
-/// <c>IClassFixture</c>, waits for the hosts it calls, then calls them.
+/// Starts the AppHost, and every host it runs, once for all the cross-host tests, and stops
+/// them after the last. A test class takes it through its constructor, waits for the hosts
+/// it calls, then calls them. The classes run in parallel against the one system, so a test
+/// signs in as an email that no other uses, and asserts nothing that another may change.
 /// </summary>
 /// <example>
 /// <code>
-/// public sealed class MyTests(AppHostFixture appHost) : IClassFixture&lt;AppHostFixture&gt;
+/// public sealed class MyTests(AppHostFixture appHost)
 /// {
 ///     [Fact]
 ///     public async Task MyTest()
