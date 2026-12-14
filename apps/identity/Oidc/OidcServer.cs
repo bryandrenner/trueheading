@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Server;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace B2cStarter.Identity;
+namespace B2cStarter.Identity.Oidc;
 
 /// <summary>
 /// The OIDC provider, through OpenIddict: discovery, the signing keys, and the

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace B2cStarter.Identity;
+namespace B2cStarter.Identity.Oidc;
 
 /// <summary>
 /// The OIDC clients that the identity host registers when it starts, each keyed by its

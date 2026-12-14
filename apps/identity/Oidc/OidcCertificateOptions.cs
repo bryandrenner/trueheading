@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace B2cStarter.Identity;
+namespace B2cStarter.Identity.Oidc;
 
 /// <summary>
 /// The certificates whose keys sign and encrypt the tokens that the identity host

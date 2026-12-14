@@ -1,6 +1,7 @@
 using B2cStarter.Identity;
 using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.EmailProofs;
+using B2cStarter.Identity.Oidc;
 using B2cStarter.Identity.SignIn;
 using B2cStarter.ServiceDefaults;
 using B2cStarter.SpaHosting;

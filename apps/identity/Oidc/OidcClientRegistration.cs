@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace B2cStarter.Identity;
+namespace B2cStarter.Identity.Oidc;
 
 /// <summary>
 /// Creates each configured OIDC client, or brings it up to date, as the host starts,

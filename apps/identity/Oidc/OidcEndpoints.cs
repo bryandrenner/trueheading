@@ -8,7 +8,7 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace B2cStarter.Identity;
+namespace B2cStarter.Identity.Oidc;
 
 /// <summary>
 /// The authorization, token, and end-session endpoints' own handlers, which OpenIddict
