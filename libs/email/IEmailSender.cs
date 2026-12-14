@@ -10,9 +10,9 @@ namespace B2cStarter.Email;
 ///     new SignInEmail.Content(link, code),
 ///     cancellationToken
 /// );
-/// if (result is EmailSendResult.NotSent notSent)
+/// if (result is EmailSendResult.NotSent)
 /// {
-///     return TypedResults.Problem(notSent.Problem);
+///     // Tell whoever waits for it to try again later.
 /// }
 /// </code>
 /// </example>

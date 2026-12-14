@@ -157,8 +157,8 @@ internal static partial class EmailChangeEndpoints
                     "This address has been sent too many emails to change to it. Try again later."
                 );
 
-            case EmailChangeRequestResult.NotSent notSent:
-                return TypedResults.Problem(notSent.Problem);
+            case EmailChangeRequestResult.NotSent:
+                return EmailProofProblems.NotSent();
 
             default:
                 throw new InvalidOperationException(

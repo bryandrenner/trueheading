@@ -2,8 +2,6 @@ using System.Collections.Concurrent;
 using B2cStarter.Email;
 using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.SignIn;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 
 namespace B2cStarter.Identity.Database.Tests;
 
@@ -70,15 +68,7 @@ public sealed class SentEmails : IEmailSender
         if (_refuseNext)
         {
             _refuseNext = false;
-            return Task.FromResult<EmailSendResult>(
-                new EmailSendResult.NotSent(
-                    new ProblemDetails
-                    {
-                        Status = StatusCodes.Status503ServiceUnavailable,
-                        Extensions = { ["code"] = EmailSendResult.NotSentCode },
-                    }
-                )
-            );
+            return Task.FromResult<EmailSendResult>(new EmailSendResult.NotSent());
         }
 
         _sent.Enqueue((recipientAddress, model));

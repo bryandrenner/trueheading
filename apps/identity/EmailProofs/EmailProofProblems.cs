@@ -15,9 +15,20 @@ internal static class EmailProofProblems
     /// </summary>
     public static class Codes
     {
+        public const string NotSent = "emailNotSent";
         public const string WrongCode = "wrongCode";
         public const string TooManyWrongCodes = "tooManyWrongCodes";
     }
+
+    /// <summary>
+    /// The email couldn't be sent. It says nothing about why, since that's for the log.
+    /// </summary>
+    public static ProblemHttpResult NotSent() =>
+        CodedProblems.Of(
+            StatusCodes.Status503ServiceUnavailable,
+            Codes.NotSent,
+            "The email couldn't be sent. Try again in a few minutes."
+        );
 
     public static ProblemHttpResult WrongCode(int attemptsLeft) =>
         CodedProblems.Of(

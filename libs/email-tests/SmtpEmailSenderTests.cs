@@ -1,5 +1,4 @@
 using B2cStarter.Email.Tests.Templates;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -28,19 +27,19 @@ public sealed class SmtpEmailSenderTests
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Send_NothingListening_IsNotSent_WithAProblemToShow()
+    public async Task Send_NothingListening_IsNotSent()
     {
         var (sender, logs) = SenderFor(MisbehavingSmtpServer.ClosedPort());
 
         var result = await SendAsync(sender);
 
-        AssertNotSent(result);
+        Assert.IsType<EmailSendResult.NotSent>(result);
         Assert.Equal(6002, logs.LatestRecord.Id.Id);
         Assert.Equal(LogLevel.Warning, logs.LatestRecord.Level);
     }
 
     [Fact]
-    public async Task Send_ServerRefusesService_IsNotSent_WithAProblemToShow()
+    public async Task Send_ServerRefusesService_IsNotSent()
     {
         await using var server = MisbehavingSmtpServer.Start();
         var (sender, logs) = SenderFor(server.Port);
@@ -49,7 +48,7 @@ public sealed class SmtpEmailSenderTests
         await server.AcceptAsync("554 5.3.2 No service here", CancellationToken);
         var result = await sending;
 
-        AssertNotSent(result);
+        Assert.IsType<EmailSendResult.NotSent>(result);
         Assert.Equal(6002, logs.LatestRecord.Id.Id);
         Assert.NotNull(logs.LatestRecord.Exception);
     }
@@ -65,7 +64,7 @@ public sealed class SmtpEmailSenderTests
         _time.Advance(Timeout);
         var result = await sending;
 
-        AssertNotSent(result);
+        Assert.IsType<EmailSendResult.NotSent>(result);
         Assert.Equal(6003, logs.LatestRecord.Id.Id);
         Assert.Equal(LogLevel.Warning, logs.LatestRecord.Level);
     }
@@ -103,13 +102,6 @@ public sealed class SmtpEmailSenderTests
 
     private static Task<EmailSendResult> SendAsync(IEmailSender sender) =>
         sender.SendAsync<ExampleEmail, ExampleEmail.Content>(Recipient, Content, CancellationToken);
-
-    private static void AssertNotSent(EmailSendResult result)
-    {
-        var notSent = Assert.IsType<EmailSendResult.NotSent>(result);
-        Assert.Equal(StatusCodes.Status503ServiceUnavailable, notSent.Problem.Status);
-        Assert.Equal(EmailSendResult.NotSentCode, notSent.Problem.Extensions["code"]);
-    }
 
     private (IEmailSender Sender, FakeLogCollector Logs) SenderFor(int port)
     {

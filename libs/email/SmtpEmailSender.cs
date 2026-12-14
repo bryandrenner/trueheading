@@ -66,17 +66,17 @@ internal sealed partial class SmtpEmailSender(
             when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             LogTimedOut(logger, template, settings.Timeout);
-            return EmailSendResult.NotSentNow();
+            return new EmailSendResult.NotSent();
         }
         catch (TimeoutException exception)
         {
             LogTimedOut(logger, template, settings.Timeout, exception);
-            return EmailSendResult.NotSentNow();
+            return new EmailSendResult.NotSent();
         }
         catch (Exception exception) when (IsRefusal(exception))
         {
             LogRefused(logger, template, settings.SmtpHost, settings.SmtpPort, exception);
-            return EmailSendResult.NotSentNow();
+            return new EmailSendResult.NotSent();
         }
 
         LogSent(logger, template, message.MessageId);

@@ -111,8 +111,8 @@ internal static partial class EmailSignInEndpoints
                     "This address has been sent too many sign-in emails. Try again later."
                 );
 
-            case SignInRequestResult.NotSent notSent:
-                return TypedResults.Problem(notSent.Problem);
+            case SignInRequestResult.NotSent:
+                return EmailProofProblems.NotSent();
 
             default:
                 throw new InvalidOperationException("A sign-in request ended in a way it can't.");

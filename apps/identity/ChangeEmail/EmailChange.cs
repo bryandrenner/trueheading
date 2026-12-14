@@ -2,7 +2,6 @@ using B2cStarter.Email;
 using B2cStarter.Identity.EmailProofs;
 using B2cStarter.IdentityStore;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -109,9 +108,9 @@ internal sealed partial class EmailChange(
             ),
             cancellationToken
         );
-        if (sent is EmailSendResult.NotSent notSent)
+        if (sent is EmailSendResult.NotSent)
         {
-            return new EmailChangeRequestResult.NotSent(notSent.Problem);
+            return new EmailChangeRequestResult.NotSent();
         }
 
         await transaction.CommitAsync(cancellationToken);
@@ -632,7 +631,7 @@ internal abstract record EmailChangeRequestResult
     /// <param name="RetryAfter">How long until the address may be sent another.</param>
     public sealed record TooManyEmails(TimeSpan RetryAfter) : EmailChangeRequestResult;
 
-    public sealed record NotSent(ProblemDetails Problem) : EmailChangeRequestResult;
+    public sealed record NotSent : EmailChangeRequestResult;
 }
 
 /// <summary>What becomes of a link or a code that's brought back.</summary>
