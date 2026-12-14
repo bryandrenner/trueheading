@@ -24,6 +24,10 @@
       "command": "node tools/commands/src/check-dependency-reviews.ts --quiet",
       "cache": false
     },
+    "check-migrations": {
+      "command": "node tools/commands/src/check-migrations.ts --quiet",
+      "cache": false
+    },
     "clean": {},
     "lint": {
       "command": "eslint",

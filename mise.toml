@@ -46,7 +46,7 @@ _.source = "{{config_root}}/tools/podman-socket.sh"
 # same ones. Each runs the fast ones, and with CI=true, adds those that are slow,
 # or need containers or a browser. A test keeps the CI workflow's targets the
 # same as these.
-check_targets = "check-syntax check-dependency-exceptions validate-links typecheck lint build"
+check_targets = "check-syntax check-dependency-exceptions check-migrations validate-links typecheck lint build"
 ci_check_targets = "check-generated scan-image tofu-check tflint scan-secrets scan-dependencies check-dependency-reviews"
 test_targets = "test"
 ci_test_targets = "story-test component-test database-test smtp-test cross-host-test e2e-test image-test"
