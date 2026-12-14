@@ -195,6 +195,7 @@ Each kind of fact has one home. Link to it rather than restating it.
 | The principles the code leans on, and how to weigh a trade-off | The [engineering principles](docs/engineering/engineering-principles.md). Start with its [In this repository](docs/engineering/engineering-principles.md#in-this-repository). |
 | What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md). Each story follows the stories' "Every story" list. |
 | Known shortcomings, to revisit | [Debt](docs/engineering/debt.md) |
+| Refactors considered, and decided against | [Rejected refactors](docs/engineering/proposals/rejected-refactors.md) |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
 
