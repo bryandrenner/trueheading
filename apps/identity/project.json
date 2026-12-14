@@ -3,7 +3,6 @@
   "name": "identity",
   "implicitDependencies": ["identity-spa"],
   "targets": {
-    "debug": {},
     "image-test": {
       "executor": "nx:noop",
       "dependsOn": [

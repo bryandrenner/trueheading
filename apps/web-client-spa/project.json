@@ -25,7 +25,6 @@
       "cache": true,
       "inputs": ["default", "^production"]
     },
-    "debug": {},
     "extract-messages": {
       "command": "formatjs extract 'src/**/*.ts' 'src/**/*.tsx' --ignore src/routeTree.gen.ts --out-file .local/messages.json --throws",
       "options": { "cwd": "{projectRoot}" },

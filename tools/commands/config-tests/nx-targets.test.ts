@@ -129,10 +129,8 @@ describe('each host', () => {
     'public-website',
     'web-client',
     'web-client-spa',
-  ])('%s can start alone, and be debugged', (host) => {
-    expect(Object.keys(PROJECTS.get(host) ?? {})).toEqual(
-      expect.arrayContaining(['start', 'debug']),
-    )
+  ])('%s can start alone', (host) => {
+    expect(Object.keys(PROJECTS.get(host) ?? {})).toContain('start')
   })
 
   // So that it fails naming the fix, rather than partway through starting.

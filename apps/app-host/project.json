@@ -2,7 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "app-host",
   "targets": {
-    "debug": {},
     "dev-cert": {
       "command": "dotnet dev-certs https",
       "cache": false

@@ -23,6 +23,7 @@
         "env": { "NODE_OPTIONS": "--inspect" }
       },
       "dependsOn": [{ "projects": ["commands"], "target": "check-host" }],
+      "cache": false,
       "continuous": true
     },
     "deploy": {},
