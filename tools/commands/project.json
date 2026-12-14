@@ -27,22 +27,7 @@
     "test": {
       "command": "vitest run",
       "options": { "cwd": "{projectRoot}" },
-      "inputs": [
-        "default",
-        "{workspaceRoot}/.remarkrc.json",
-        "{workspaceRoot}/**/package.json",
-        "{workspaceRoot}/**/project.json",
-        "{workspaceRoot}/**/*.csproj",
-        "{workspaceRoot}/B2cStarter.slnx",
-        "{workspaceRoot}/Directory.Packages.props",
-        "{workspaceRoot}/.github/actions/setup/action.yml",
-        "{workspaceRoot}/mise.toml",
-        "{workspaceRoot}/tools/podman-socket.sh",
-        "{workspaceRoot}/docs/engineering/technical-spec.md",
-        "{workspaceRoot}/envs/**/*.yaml",
-        "{workspaceRoot}/**/*Containerfile*",
-        "{workspaceRoot}/**/*Dockerfile*"
-      ]
+      "inputs": ["{workspaceRoot}/**/*", { "runtime": "mise --version" }]
     },
     "typecheck": {
       "command": "tsc",
