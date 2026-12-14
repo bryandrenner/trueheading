@@ -6,13 +6,7 @@ Ten read-only reviewers each took one slice of the repository at commit `f659f8a
 
 ## Summary
 
-The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. What's still open is custom code where a tool or a framework's own API fits, most of it in the SPAs, and each piece gets copied as the product grows:
-
-- **The SPAs do by hand what their libraries do.** The web client's SPA writes outside TanStack Query's mutations, gates and loads outside TanStack Router, and validates its forms in three ways ([SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-9](#spa-9-gate-and-load-in-the-router), [SPA-8](#spa-8-validate-forms-through-react-arias-form)). CONTRIBUTING.md says to copy BusinessItems for a new entity, so the next one copies these too.
-- **Shared code knows about one entity.** The web client's shared problem handling words generic problems as "This business item …", and the two SPAs each model the same problem ([SPA-7](#spa-7-keep-problem-handling-neutral-and-shared)).
-- **Homegrown tooling stands where a standard tool may fit:** Podman CLI fixtures beside Testcontainers, and a script that upgrades .NET packages ([TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [TL-4](#tl-4-try-dotnet-outdated-for-net-upgrades)).
-
-The [index](#index) lists each, in a suggested order.
+The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. One recommendation is still open, and it waits for the staff console, the third SPA: the two SPAs each model the same problem details, which a third would copy again ([SPA-7](#spa-7-share-the-model-of-a-problem)).
 
 ## How to read this
 
@@ -20,7 +14,7 @@ The [index](#index) lists each, in a suggested order.
 - **Value:** low is cosmetic, or code changed less than monthly. Moderate removes a recurring surprise or duplication in code changed monthly, or simplifies one contributor task. High removes a trap for agents and juniors, makes a weekly task cheaper, or deletes 500 or more lines of custom code. Extra high touches nearly every change, or unblocks two or more high ones. Value weighs how often the code changes, from git history, as well as how bad the problem is.
 - **Wave:** 0 is quick wins: small, low risk, and needing nothing else first. An entry made of several such changesets counts. 1 is consolidations that later work builds on. 2 is larger changes, spikes, and changes that wait for a trigger, such as a third SPA.
 - **Kind:** delete, replace (with an off-the-shelf tool or a framework API), consolidate, rename, restructure, enforce (with a check), or document.
-- **Evidence:** `path:line` at commit `6dff287`. Lines drift as the code changes, so search near them for what the entry describes.
+- **Evidence:** `path:line`. Lines drift as the code changes, so search near them for what the entry describes.
 
 ## Index
 
@@ -30,60 +24,17 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 2 | [SPA-6: Read and write through TanStack Query's own APIs](#spa-6-read-and-write-through-tanstack-querys-own-apis) | replace | L | high |
-| 2 | [TS-6: Build the image-test fixtures on Testcontainers](#ts-6-build-the-image-test-fixtures-on-testcontainers) | replace | L | high |
-| 2 | [TL-4: Try dotnet-outdated for .NET upgrades](#tl-4-try-dotnet-outdated-for-net-upgrades) | replace | M | moderate |
-| 2 | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared) | consolidate | M | moderate |
-| 2 | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form) | replace | M | moderate |
-| 2 | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router) | replace | L | moderate |
-
-## Repository-wide
-
-### Custom tooling
-
-#### TL-4: Try dotnet-outdated for .NET upgrades
-
-- **Today:** `upgrade-dotnet-deps.ts` (311 lines, plus 308 of tests) lists outdated packages, replaces versions in Directory.Packages.props as strings, and holds back Aspire, ASP.NET Core, and EF Core through a hard-coded list that restates dependencies.md. It avoids `dotnet package update`, which crashes on a GlobalPackageReference.
-- **Recommend:** spike dotnet-outdated (MIT, a local dotnet tool), whose README documents Central Package Management support, `--version-lock Major`, `--upgrade`, and `--exclude`. If it handles the GlobalPackageReference, make `upgrade-deps` one command and delete the script. When Renovate lands, keep the held groups there, as `packageRules`.
-- **Evidence:** `tools/commands/src/upgrade-dotnet-deps.ts:7`, `tools/commands/src/upgrade-dotnet-deps.ts:39`, `docs/engineering/how-tos/dependencies.md:42`.
-
-### Test architecture
-
-The split of .NET tests into one project per kind per subject, such as `api-tests`, `api-database-tests`, and `api-image-tests`, is sound, and stays ([Kept as is](#kept-as-is)). This entry changes what sits around it.
-
-#### TS-6: Build the image-test fixtures on Testcontainers
-
-- **Today:** each of the 4 .NET image-test projects shells out to `podman` through its own copy of ExternalCommand.cs (68 lines, identical but for the namespace), and each fixture reimplements the same steps: run, find the port, poll `/alive`, read the logs on failure, and remove. That's 1,327 lines, beside database tests and a MailpitFixture that already use Testcontainers.
-- **Recommend:** build the fixtures on Testcontainers' `ContainerBuilder`, with a random host port and `Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(…)`, as MailpitFixture does, and use `Testcontainers.PostgreSql` for the API's database, as [libs/postgres-testing](../../../libs/postgres-testing) does. Keep one small helper for what Testcontainers lacks, such as the non-root check through `podman top`. Convert one fixture per changeset: the web client's first, and the API's and the DB migrator's last, since they share PostgreSQL's network namespace, which takes `WithCreateParameterModifier`.
-- **Evidence:** `apps/api-image-tests/ExternalCommand.cs:5`, `apps/web-client-image-tests/WebClientContainerFixture.cs:161`, `libs/email-smtp-tests/MailpitFixture.cs:31`, `Directory.Packages.props:51`.
+| 2 | [SPA-7: Share the model of a problem](#spa-7-share-the-model-of-a-problem) | consolidate | M | moderate |
 
 ## Projects
 
 ### SPAs
 
-#### SPA-6: Read and write through TanStack Query's own APIs
+#### SPA-7: Share the model of a problem
 
-- **Today:** no component uses `useMutation`. Each write calls `attempt()`, keeps its own pending flag in `useState` (6 flags in 6 components), and updates the cache where it's called: create and edit set the item, trash and restore also invalidate the list, and joining invalidates two keys. The list's key is written out 3 times in 2 files, two queries repeat a 15-line page fetcher, and five repeat the same "The API answered" check.
-- **Recommend:** give each resource one module of queries and writes. A `businessItemQueries` object, built from `queryOptions` and `infiniteQueryOptions`, shares each key with its fetcher, so an invalidation names `businessItemQueries.lists().queryKey`. Each write is a `useMutation` hook, such as `useTrashBusinessItem`, whose `mutationFn` returns `attempt()`'s Result, so refusals stay values, and whose `onSuccess` updates the cache, once. Components read `isPending` from it. These are TanStack Query's documented patterns, in its "Query Options", "Mutations", and "Invalidations from Mutations" guides. Start with the key factory, then trash and restore, and convert one resource at a time, with the component tests unchanged.
-- **Evidence:** `apps/web-client-spa/src/business-items/business-item-trash.ts:24`, `apps/web-client-spa/src/business-items/business-items-query.ts:17`, `apps/web-client-spa/src/business-items/new-business-item-page.tsx:42`, `apps/web-client-spa/src/account/display-name-setting.tsx:83`.
-
-#### SPA-7: Keep problem handling neutral and shared
-
-- **Today:** the web client's shared `api/problem.ts` words generic codes as "This business item …", so a second entity's form would inherit that text. And the two SPAs model the same RFC 9457 problem twice, each with a Problem type, a Result shaped `{ok, data}` or `{ok, value}`, and a parser, with the same fallbacks.
-- **Recommend:** first, move the three BusinessItem wordings into a `businessItemProblemMessage` beside the form, falling back to `problemMessage`. That can land any time. Then, when the staff console makes a third SPA, export one Problem, `Result<T>`, and parser from api-client, since the error shape is a recorded one-way door that the API and the identity host share. Each SPA keeps its own wording.
-- **Evidence:** `apps/web-client-spa/src/api/problem.ts:80`, `apps/web-client-spa/src/api/problem.ts:17`, `apps/identity-spa/src/json-api.ts:19`.
-
-#### SPA-8: Validate forms through React Aria's Form
-
-- **Today:** the web client validates forms three ways. BusinessItemForm hand-builds touched fields, a tried-to-save flag, per-field server codes, a `bind()` helper, focus on the first invalid field, and an imperative save handle, in about 150 lines. The join page uses React Aria's `Form` with `validationErrors`, and the display-name form keeps a refused flag of its own. The identity SPA's four forms all use `validationErrors`.
-- **Recommend:** stay within the recorded "React Aria Components forms and Zod". Give each field a `validate` derived from the Zod schema, let React Aria's native validation decide when to show errors and focus the first invalid field, and pass the API's field errors through `Form`'s `validationErrors`, which it clears as the user edits. Prove it on the one-field display-name form first. When errors appear and where focus lands could change for screen reader users, so the form's component tests are the guard.
-- **Evidence:** `apps/web-client-spa/src/business-items/business-item-form-view.tsx:89`, `apps/web-client-spa/src/account/join-page.tsx:112`, `apps/web-client-spa/src/account/display-name-setting.tsx:82`.
-
-#### SPA-9: Gate and load in the router
-
-- **Today:** SignedInLayout fetches the user with `useQuery`, sends a signed-out browser to sign in from a `useEffect`, and passes the user down through a React context. Nothing uses router context, `beforeLoad`, or loaders, so 7 pages and gates each render their own loading, failure, and retry block. The identity SPA already loads its pages' data in route loaders.
-- **Recommend:** follow TanStack Router's documented pattern, from its "Authenticated Routes" and "External Data Loading" guides: `createRootRouteWithContext<{ queryClient }>()`, a `beforeLoad` on `_signed-in` that ensures the user query and redirects when no one is signed in, loaders that call `ensureQueryData`, and components on `useSuspenseQuery` with default pending and error components. Start with the router context and one page.
-- **Evidence:** `apps/web-client-spa/src/shell/signed-in-layout.tsx:29`, `apps/web-client-spa/src/routes/__root.tsx:3`, `apps/identity-spa/src/routes/change-email.tsx:11`, `apps/web-client-spa/src/business-items/business-item-page.tsx:99`.
+- **Today:** the two SPAs model the same RFC 9457 problem twice, each with a Problem type, a Result shaped `{ok, data}` or `{ok, value}`, and a parser, with the same fallbacks.
+- **Recommend:** when the staff console makes a third SPA, export one Problem, `Result<T>`, and parser from api-client, since the error shape is a recorded one-way door that the API and the identity host share. Each SPA keeps its own wording.
+- **Evidence:** `apps/web-client-spa/src/api/problem.ts:4`, `apps/identity-spa/src/json-api.ts:9`.
 
 ## Kept as is
 
@@ -128,7 +79,7 @@ These ideas are too large for this proposal, or not worth their cost now:
 - **A domain library split from libs/database.** Revisit when the worker needs the rules without EF Core.
 - **Service defaults split so that the DB migrator can use a smaller image.** It revisits a recorded image decision, for little value while nothing is deployed.
 - **An OpenAPI document for the identity host, so its SPA can use openapi-fetch.** It crosses ecosystems for a surface that rarely changes.
-- **TanStack Form or React Hook Form.** One complex form is weak grounds to revisit the forms decision, and [SPA-8](#spa-8-validate-forms-through-react-arias-form) simplifies it within that decision.
+- **TanStack Form or React Hook Form.** One complex form is weak grounds to revisit the forms decision, and React Aria's own validation simplifies it within that decision.
 - **TanStack Query in the identity SPA, to poll the email change's status.** It adds Query to the sign-in pages for one tested loop. Revisit if the identity SPA gains more server state.
 
 ## Appendix
@@ -137,11 +88,11 @@ These ideas are too large for this proposal, or not worth their cost now:
 
 | Concern | Web client SPA | Identity SPA |
 | --- | --- | --- |
-| Reading data | TanStack Query, with `queryOptions` | Route loaders over hand-typed fetch helpers |
-| Writes | `attempt()`, with `useState` | Helper calls, with `useState` |
+| Reading data | TanStack Query, with `queryOptions`, and a route loader for an item's page | Route loaders over hand-typed fetch helpers |
+| Writes | `useMutation`, over `attempt()` | Helper calls, with `useState` |
 | Problem and Result | `Result` shaped `{ok, data}` | `Result` shaped `{ok, value}` |
-| Sign-in gate | A `useEffect` in a layout | None, since the host decides |
-| Forms | Three styles | React Aria's `Form` with `validationErrors` |
+| Sign-in gate | `beforeLoad`, on the route that needs it | None, since the host decides |
+| Forms | `ApiForm`, over React Aria's `Form` | React Aria's `Form` with `validationErrors` |
 
 ### Method
 

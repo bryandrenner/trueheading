@@ -47,6 +47,8 @@ To upgrade mise itself, update `version` in [the setup action](../../../.github/
 
 Update the image's tag and digest, together, in [PinnedImages.cs](../../../apps/app-host/PinnedImages.cs), which the AppHost and the tests share. PostgreSQL's major version is also in [dev.tfvars](../../../infra/database/dev.tfvars), for RDS.
 
+A new PostgreSQL major version can't read the old one's data, so then [rebuild the local databases](../../../CONTRIBUTING.md#rebuild-the-local-databases).
+
 ## Add or update a NuGet package
 
 1. Set its version with a `PackageVersion` item in [Directory.Packages.props](../../../Directory.Packages.props).
@@ -94,9 +96,3 @@ npm install --save-dev --save-exact prettier@latest
 dotnet tool update --local csharpier
 mise format
 ```
-
-## Upgrade PostgreSQL or Mailpit
-
-Each image is pinned by tag and digest, in [the AppHost](../../../apps/app-host/AppHost.cs), and in the test fixtures that run it. Search the repository for the current tag, and update every match together. For PostgreSQL, also update `postgres_major_version` in [infra/database/dev.tfvars](../../../infra/database/dev.tfvars).
-
-A new PostgreSQL major version can't read the old one's data, so then [rebuild the local databases](../../../CONTRIBUTING.md#rebuild-the-local-databases).

@@ -234,9 +234,9 @@ CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-
 
 ### Pointing `DOCKER_HOST` at Podman's socket fails the Testcontainers suites
 
-If Testcontainers can't find a Docker endpoint, [CONTRIBUTING.md](../../CONTRIBUTING.md#workstation-prerequisites) suggests running `podman-mac-helper`, or pointing `DOCKER_HOST` at the socket that `podman machine inspect` gives. On a Mac that has the helper's `/var/run/docker.sock`, setting `DOCKER_HOST` that way failed all four suites that use Testcontainers, and unsetting it fixed them.
+If Testcontainers can't find a Docker endpoint, [CONTRIBUTING.md](../../CONTRIBUTING.md#workstation-prerequisites) suggests running `podman-mac-helper`, or pointing `DOCKER_HOST` at the socket that `podman machine inspect` gives. On a Mac that has the helper's `/var/run/docker.sock`, setting `DOCKER_HOST` that way failed all four suites that used Testcontainers at the time, and unsetting it fixed them. The .NET image tests use it now too.
 
-- **Effect:** every database and SMTP test fails with `DockerContainerNotFoundException`, as the resource reaper, the container that Testcontainers starts first, is gone before it's ready. Nothing in the error names `DOCKER_HOST`.
+- **Effect:** every database, SMTP, and .NET image test fails with `DockerContainerNotFoundException`, as the resource reaper, the container that Testcontainers starts first, is gone before it's ready. Nothing in the error names `DOCKER_HOST`.
 - **Likely cause, unconfirmed:** Testcontainers mounts the socket at `DOCKER_HOST`'s path into the reaper, and that path exists on the Mac, but not in Podman's machine.
 - **Fix:** confirm the cause, then either drop the suggestion for macOS, or add the `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` that makes it work.
 
@@ -264,6 +264,14 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
 
 - **Fix:** fail the Markdown check on a line that starts with an alert's marker and goes on with text, with a message that names the blank `>` line. Drop the check if Prettier learns to keep an alert's marker on its own line.
+
+### In a worktree, `nx` can run against another checkout
+
+Nx trusts `NX_WORKSPACE_ROOT_PATH` over its working directory, and a shell that an Nx process or an editor started can inherit it, with that checkout's `node_modules/.bin` first on its `PATH`. Only `mise clean`, in [mise.toml](../../mise.toml), sets its own.
+
+- **Effect:** in a Git worktree, `mise verify` can check, and write its output to, the main checkout, without saying so. It happened to both of the agents that last worked in one.
+- **Workaround:** `unset NX_WORKSPACE_ROOT_PATH`, and put the worktree's `node_modules/.bin` first on the `PATH`.
+- **Fix:** set the variable to mise's `config_root` for every task, in mise.toml's `[env]`, if that doesn't stop Nx from finding its root elsewhere.
 
 ### The dormant AWS layer is still checked
 
