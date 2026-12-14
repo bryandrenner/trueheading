@@ -1,5 +1,3 @@
-using B2cStarter.Api.BusinessItems;
-
 namespace B2cStarter.Api.Tests;
 
 /// <summary>The coarse label of the device that wrote something, from its user agent.</summary>

@@ -20,6 +20,9 @@ public static partial class ProductAccess
     /// <summary>The <c>code</c> of each problem that a client branches on.</summary>
     public static class Codes
     {
+        /// <summary>The caller must join, or accept a newer version, first.</summary>
+        public const string JoinRequired = "joinRequired";
+
         /// <summary>
         /// The caller's role, in the team they act in, doesn't permit the operation.
         /// </summary>
@@ -60,14 +63,14 @@ public static partial class ProductAccess
                     var logger = services
                         .GetRequiredService<ILoggerFactory>()
                         .CreateLogger(typeof(ProductAccess));
-                    var subject = JoinEndpoints.SubjectOf(http.User);
+                    var subject = AccessTokens.SubjectOf(http.User);
                     var user = await services
                         .GetRequiredService<JoinedUsers>()
                         .FindJoinedAsync(subject, http.RequestAborted);
                     if (user is null)
                     {
                         LogJoinRequired(logger, subject);
-                        return JoinEndpoints.JoinRequiredProblem();
+                        return JoinRequiredProblem();
                     }
 
                     // One transaction for the whole operation, since the team is set
@@ -141,6 +144,17 @@ public static partial class ProductAccess
         );
         return PermissionDeniedProblem(scope);
     }
+
+    /// <summary>The problem that tells a caller to join, or accept a newer version, first.</summary>
+    public static ProblemHttpResult JoinRequiredProblem() =>
+        TypedResults.Problem(
+            statusCode: StatusCodes.Status403Forbidden,
+            title: "Join, and accept the current terms and privacy policy, first.",
+            extensions: new Dictionary<string, object?>
+            {
+                [ProblemCodes.ExtensionKey] = Codes.JoinRequired,
+            }
+        );
 
     private static ProblemHttpResult PermissionDeniedProblem(Scope scope) =>
         TypedResults.Problem(

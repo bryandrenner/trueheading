@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
+using OpenIddict.Abstractions;
 using OpenIddict.Validation;
 using OpenIddict.Validation.AspNetCore;
+using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace B2cStarter.Api;
 
@@ -53,4 +56,11 @@ public static class AccessTokens
 
         return builder;
     }
+
+    /// <summary>The subject of the caller's access token: their identity's ID.</summary>
+    // The identity host gives every access token a subject, and OpenIddict refuses one
+    // without, so its absence is a bug.
+    public static string SubjectOf(ClaimsPrincipal caller) =>
+        caller.GetClaim(Claims.Subject)
+        ?? throw new InvalidOperationException("The access token names no subject.");
 }

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using B2cStarter.Api.Access;
+using B2cStarter.Api.Callers;
 using B2cStarter.Database;
 
 namespace B2cStarter.Api.Tests;
@@ -47,7 +48,7 @@ public sealed class CallersTests
             )
         );
 
-        var result = Callers.Get(caller, Member);
+        var result = CallerEndpoints.Get(caller, Member);
 
         Assert.Equal(new Caller(TestTokens.Subject, TestTokens.Email, "Ada", Team), result.Value);
     }
@@ -59,7 +60,7 @@ public sealed class CallersTests
             new ClaimsIdentity([new Claim("sub", TestTokens.Subject)], "test")
         );
 
-        var result = Callers.Get(caller, Member);
+        var result = CallerEndpoints.Get(caller, Member);
 
         Assert.Equal(new Caller(TestTokens.Subject, null, "Ada", Team), result.Value);
     }

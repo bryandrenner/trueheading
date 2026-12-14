@@ -7,30 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace B2cStarter.Api;
-
-/// <summary>Who's calling, as their access token, their user, and their membership say.</summary>
-/// <param name="Subject">
-/// The ID of their identity, at the identity host, which their user refers to it by.
-/// </param>
-/// <param name="Email">
-/// Their proven email, if their client was granted the <c>email</c> scope, as every
-/// first-party client is.
-/// </param>
-/// <param name="DisplayName">What they asked to be called, as they last saved it.</param>
-/// <param name="Team">The team they act in, and their role in it.</param>
-public sealed record Caller(string Subject, string? Email, string DisplayName, CallerTeam Team);
-
-/// <summary>The team that the caller acts in.</summary>
-/// <param name="Id">The team's ID.</param>
-/// <param name="Role">The caller's role in it.</param>
-public sealed record CallerTeam(Guid Id, TeamRole Role);
-
-/// <summary>A new display name for the caller.</summary>
-/// <param name="DisplayName">
-/// What they ask to be called, on one line, which is stored trimmed, and normalized to NFC.
-/// </param>
-public sealed record DisplayNameRequest(string? DisplayName);
+namespace B2cStarter.Api.Callers;
 
 /// <summary>
 /// The internal operations on the caller themselves. One says who's calling, so that the web
@@ -39,7 +16,7 @@ public sealed record DisplayNameRequest(string? DisplayName);
 /// changes their display name, as the example of an operation that changes the signed-in
 /// user's own details.
 /// </summary>
-public static class Callers
+public static class CallerEndpoints
 {
     // The request's field, as its JSON names it, so that a client's error lands on it.
     private const string DisplayNameField = "displayName";
@@ -115,7 +92,7 @@ public static class Callers
         ArgumentNullException.ThrowIfNull(membership);
 
         return new Caller(
-            JoinEndpoints.SubjectOf(caller),
+            AccessTokens.SubjectOf(caller),
             caller.GetClaim(Claims.Email),
             user.DisplayName,
             new CallerTeam(membership.TeamId, membership.Role)

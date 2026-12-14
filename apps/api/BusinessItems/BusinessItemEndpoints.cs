@@ -5,7 +5,6 @@ using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace B2cStarter.Api.BusinessItems;
 
@@ -115,7 +114,12 @@ public static partial class BusinessItemEndpoints
 
         // Each that's taken, together, though the unique indexes are what decide, below,
         // when another save takes one first.
-        var taken = await TakenAsync(database, content, exceptId: null, cancellationToken);
+        var taken = await BusinessItemUniqueness.TakenAsync(
+            database,
+            content,
+            exceptId: null,
+            cancellationToken
+        );
         if (taken.Count > 0)
         {
             return FieldProblems.Of(taken);
@@ -131,7 +135,7 @@ public static partial class BusinessItemEndpoints
         database.BusinessItems.Add(item);
         if (await SaveAsync(database, item, loggers, cancellationToken) is { } takenField)
         {
-            return FieldProblems.Of([TakenError(takenField)]);
+            return FieldProblems.Of([BusinessItemUniqueness.TakenError(takenField)]);
         }
 
         EntityVersions.Set(http.Response, item.Version);
@@ -206,7 +210,12 @@ public static partial class BusinessItemEndpoints
             return FieldProblems.Of(errors);
         }
 
-        var taken = await TakenAsync(database, content, exceptId: id, cancellationToken);
+        var taken = await BusinessItemUniqueness.TakenAsync(
+            database,
+            content,
+            exceptId: id,
+            cancellationToken
+        );
         if (taken.Count > 0)
         {
             return FieldProblems.Of(taken);
@@ -217,7 +226,7 @@ public static partial class BusinessItemEndpoints
         {
             if (await SaveAsync(database, item, loggers, cancellationToken) is { } takenField)
             {
-                return FieldProblems.Of([TakenError(takenField)]);
+                return FieldProblems.Of([BusinessItemUniqueness.TakenError(takenField)]);
             }
         }
         catch (DbUpdateConcurrencyException)
@@ -380,7 +389,8 @@ public static partial class BusinessItemEndpoints
             await database.SaveChangesAsync(cancellationToken);
             return null;
         }
-        catch (DbUpdateException exception) when (TakenBy(exception) is { } takenField)
+        catch (DbUpdateException exception)
+            when (BusinessItemUniqueness.TakenBy(exception) is { } takenField)
         {
             var logger = loggers.CreateLogger(typeof(BusinessItemEndpoints));
             LogValueRaceLost(logger, item.TeamId, item.Id, takenField);
@@ -388,100 +398,6 @@ public static partial class BusinessItemEndpoints
             return takenField;
         }
     }
-
-    // Of what the content has, what an item other than the one with the ID has too.
-    private static async Task<List<FieldError>> TakenAsync(
-        ProductDbContext database,
-        BusinessItemContent content,
-        Guid? exceptId,
-        CancellationToken cancellationToken
-    )
-    {
-        // Only a rank that's given, since EF would compare a missing one with `IS NULL`,
-        // and drafts without a rank don't collide.
-        var rank = content.Rank;
-        var others = await database
-            .BusinessItems.AsNoTracking()
-            .Where(i => i.Id != exceptId)
-            .Where(i => i.CanonicalId == content.CanonicalId || (rank != null && i.Rank == rank))
-            .Select(i => new
-            {
-                i.CanonicalId,
-                i.Rank,
-                i.DeletedAt,
-            })
-            .ToListAsync(cancellationToken);
-
-        var taken = new List<FieldError>();
-        var withCanonicalId = others.FirstOrDefault(other =>
-            string.Equals(
-                other.CanonicalId,
-                content.CanonicalId,
-                StringComparison.OrdinalIgnoreCase
-            )
-        );
-        if (withCanonicalId is not null)
-        {
-            taken.Add(
-                TakenError(
-                    BusinessItemFields.CanonicalIdField,
-                    withCanonicalId.DeletedAt is not null
-                )
-            );
-        }
-
-        var withRank = rank is null ? null : others.FirstOrDefault(other => other.Rank == rank);
-        if (withRank is not null)
-        {
-            taken.Add(TakenError(BusinessItemFields.RankField, withRank.DeletedAt is not null));
-        }
-
-        return taken;
-    }
-
-    // The field whose unique index refused the save, if one did.
-    private static string? TakenBy(DbUpdateException exception) =>
-        exception.InnerException switch
-        {
-            PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: BusinessItemIndexes.TeamCanonicalId,
-            } => BusinessItemFields.CanonicalIdField,
-            PostgresException
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation,
-                ConstraintName: BusinessItemIndexes.TeamRank,
-            } => BusinessItemFields.RankField,
-            _ => null,
-        };
-
-    // When a unique index decides, it isn't known whether the item that took it is in the
-    // trash, so it's as if it isn't.
-    private static FieldError TakenError(string field, bool isInTrash = false) =>
-        (field == BusinessItemFields.CanonicalIdField, isInTrash) switch
-        {
-            (true, false) => new(
-                field,
-                BusinessItemErrorCodes.Taken,
-                "Another item in your team has this canonical ID."
-            ),
-            (false, false) => new(
-                field,
-                BusinessItemErrorCodes.Taken,
-                "Another item in your team has this rank."
-            ),
-            (true, true) => new(
-                field,
-                BusinessItemErrorCodes.TakenInTrash,
-                "An item in your team's trash has this canonical ID. Restore it, or choose another."
-            ),
-            (false, true) => new(
-                field,
-                BusinessItemErrorCodes.TakenInTrash,
-                "An item in your team's trash has this rank. Restore it, or choose another."
-            ),
-        };
 
     private static ProblemHttpResult ConflictProblem(string code) =>
         TypedResults.Problem(

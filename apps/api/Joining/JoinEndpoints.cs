@@ -1,11 +1,10 @@
 using System.Security.Claims;
 using B2cStarter.Api.Access;
+using B2cStarter.Api.Callers;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
-using OpenIddict.Abstractions;
-using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace B2cStarter.Api.Joining;
 
@@ -24,9 +23,6 @@ public static partial class JoinEndpoints
     /// <summary>The <c>code</c> of each problem that a client branches on.</summary>
     public static class Codes
     {
-        /// <summary>The caller must join, or accept a newer version, first.</summary>
-        public const string JoinRequired = "joinRequired";
-
         /// <summary>
         /// The caller accepted a version that's no longer current, so must read the
         /// current one first.
@@ -73,18 +69,12 @@ public static partial class JoinEndpoints
         return endpoints;
     }
 
-    /// <summary>The subject of the caller's access token: their identity's ID.</summary>
-    // The identity host gives every access token a subject, and OpenIddict refuses one
-    // without, so its absence is a bug.
-    public static string SubjectOf(ClaimsPrincipal caller) =>
-        caller.GetClaim(Claims.Subject)
-        ?? throw new InvalidOperationException("The access token names no subject.");
-
     private static async Task<Ok<JoinStatus>> GetStatusAsync(
         ClaimsPrincipal caller,
         JoinedUsers users,
         CancellationToken cancellationToken
-    ) => TypedResults.Ok(await users.StatusAsync(SubjectOf(caller), cancellationToken));
+    ) =>
+        TypedResults.Ok(await users.StatusAsync(AccessTokens.SubjectOf(caller), cancellationToken));
 
     private static async Task<
         Results<Created<Caller>, Ok<Caller>, ValidationProblem, ProblemHttpResult>
@@ -112,7 +102,7 @@ public static partial class JoinEndpoints
                 )
                 {
                     var (user, created) = await users.JoinAsync(
-                        SubjectOf(caller),
+                        AccessTokens.SubjectOf(caller),
                         displayName,
                         cancellationToken
                     );
@@ -124,7 +114,7 @@ public static partial class JoinEndpoints
                         LogJoined(logger, user.Id, membership.TeamId);
                     }
 
-                    var joined = Callers.Describe(caller, user, membership);
+                    var joined = CallerEndpoints.Describe(caller, user, membership);
                     return created
                         ? TypedResults.Created("/internal/me", joined)
                         : TypedResults.Ok(joined);
@@ -149,24 +139,17 @@ public static partial class JoinEndpoints
             case JoinRules.Check.Invalid invalid:
                 return TypedResults.ValidationProblem(invalid.Errors);
             case JoinRules.Check.Valid valid:
-                return await users.AcceptAsync(SubjectOf(caller), valid.Accepted, cancellationToken)
+                return await users.AcceptAsync(
+                    AccessTokens.SubjectOf(caller),
+                    valid.Accepted,
+                    cancellationToken
+                )
                     ? TypedResults.NoContent()
-                    : JoinRequiredProblem();
+                    : ProductAccess.JoinRequiredProblem();
             default:
                 return LegalDocumentsChangedProblem();
         }
     }
-
-    /// <summary>The problem that tells a caller to join, or accept a newer version, first.</summary>
-    public static ProblemHttpResult JoinRequiredProblem() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            title: "Join, and accept the current terms and privacy policy, first.",
-            extensions: new Dictionary<string, object?>
-            {
-                [ProblemCodes.ExtensionKey] = Codes.JoinRequired,
-            }
-        );
 
     private static ProblemHttpResult LegalDocumentsChangedProblem() =>
         TypedResults.Problem(
@@ -184,19 +167,4 @@ public static partial class JoinEndpoints
         Message = "User {UserId} joined, with personal team {TeamId}."
     )]
     private static partial void LogJoined(ILogger logger, Guid userId, Guid teamId);
-}
-
-/// <summary>
-/// Whether an operation needs a caller who has joined, which each signed-in operation
-/// declares, through <see cref="ProductAccess.RequireJoined"/> or
-/// <see cref="JoinEndpoints.MapJoining"/>, and a test enforces.
-/// </summary>
-public sealed class JoinRequirement
-{
-    public static readonly JoinRequirement Required = new(true);
-    public static readonly JoinRequirement NotRequired = new(false);
-
-    private JoinRequirement(bool isRequired) => IsRequired = isRequired;
-
-    public bool IsRequired { get; }
 }

@@ -1,4 +1,4 @@
-namespace B2cStarter.Api.BusinessItems;
+namespace B2cStarter.Api;
 
 /// <summary>
 /// A coarse label of the device that wrote something, such as "iPhone · Safari", from
