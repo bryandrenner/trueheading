@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { type EnvironmentCommands, main } from './environment-up-down.ts'
@@ -256,17 +255,6 @@ describe('main', () => {
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Usage:')
     expect(runs).toEqual([])
-  })
-})
-
-describe('the configurations', () => {
-  it.each(APPLY_ORDER)('%s is an OpenTofu configuration', (configuration) => {
-    const versions = new URL(
-      `../../../${configuration}/versions.tf`,
-      import.meta.url,
-    )
-
-    expect(existsSync(versions)).toBe(true)
   })
 })
 

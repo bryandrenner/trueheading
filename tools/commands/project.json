@@ -2,6 +2,12 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "commands",
   "targets": {
+    "check-config": {
+      "command": "vitest run --project config",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": true,
+      "inputs": ["{workspaceRoot}/**/*", { "runtime": "mise --version" }]
+    },
     "check-deploy-env": {
       "command": "node {projectRoot}/src/check-deploy-env.ts --quiet",
       "cache": false
@@ -25,9 +31,9 @@
       }
     },
     "test": {
-      "command": "vitest run",
+      "command": "vitest run --project unit",
       "options": { "cwd": "{projectRoot}" },
-      "inputs": ["{workspaceRoot}/**/*", { "runtime": "mise --version" }]
+      "inputs": ["default", "{workspaceRoot}/tools/podman-socket.sh"]
     },
     "typecheck": {
       "command": "tsc",

@@ -135,7 +135,7 @@ nx show project <project>
 | [libs/](libs) | Libraries that the apps share, laid out the same way |
 | [infra/](infra) | OpenTofu configurations that the deployables share. What only one deployable needs is in an `infra/` folder beside its code. All of it is dormant for now: see [What's deployed](docs/engineering/how-tos/deploying.md#whats-deployed). |
 | [envs/](envs) | Each deploy environment's settings and encrypted secrets, which are dormant for now too. See [Deploying](docs/engineering/how-tos/deploying.md). |
-| [tools/](tools) | Scripts behind the Nx targets and mise tasks. [tools/commands/](tools/commands) holds the TypeScript scripts, and their tests. |
+| [tools/](tools) | Scripts behind the Nx targets and mise tasks. [tools/commands/](tools/commands) holds the TypeScript scripts, and their tests, and the tests of the repository's configuration. |
 | [docs/](docs) | Product and engineering docs. See [Docs](#docs). |
 | [mise.toml](mise.toml) | The pinned tools, and the mise tasks |
 | [nx.json](nx.json), [project.json](project.json) | Nx's settings, and the checks that cover the whole repository |

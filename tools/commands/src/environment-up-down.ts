@@ -44,7 +44,7 @@ changing anything.`
 // The database is charged by the hour too, but it isn't here, since destroying it
 // would delete its data. It keeps the network's VPC and subnets in use, so the
 // network isn't here either.
-const HOURLY_CHARGED_CONFIGURATIONS: readonly string[] = [
+export const HOURLY_CHARGED_CONFIGURATIONS: readonly string[] = [
   'infra/egress',
   'infra/platform',
   'apps/db-migrator/infra',

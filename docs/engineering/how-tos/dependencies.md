@@ -1,6 +1,6 @@
 # Dependencies
 
-How to add and upgrade the repository's tools, packages, and pinned images. Where a version is pinned in more than one place, a `*-version-pins.test.ts` test in [tools/commands/src/](../../../tools/commands/src) fails, naming each place, until they agree. So run `nx test commands` after moving a pin.
+How to add and upgrade the repository's tools, packages, and pinned images. Where a version is pinned in more than one place, a `*-version-pins.test.ts` test in [tools/commands/config-tests/](../../../tools/commands/config-tests) fails, naming each place, until they agree. So run `nx check-config commands` after moving a pin.
 
 ## Upgrade within the allowed ranges
 

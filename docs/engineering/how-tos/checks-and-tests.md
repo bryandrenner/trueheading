@@ -16,6 +16,7 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 | Target | Checks | Needs |
 | --- | --- | --- |
 | `check-format workspace` | That every file is formatted, through Prettier, CSharpier, and `tofu fmt`, and that Bash can parse each shell script. `mise format` formats them. |  |
+| `check-config commands` | That the repository's configuration agrees with itself, such as that each copy of a pinned version is the same, that each `mise` command the docs name exists, and that CI runs what `CI=true mise verify` does. It runs again after any change, since it reads files from everywhere. It isn't `mise check-configs`, which checks your local config files. |  |
 | `check-dependency-exceptions workspace` | That each npm override and NuGet transitive pin is recorded, and that it, and each vulnerability that OSV-Scanner ignores, has a reason and a review date. See [Override or pin a dependency](dependencies.md#override-or-pin-a-dependency). |  |
 | `check-migrations workspace` | That no database migration that has reached `origin/main`, as last fetched, is changed or deleted. Without an `origin` remote, it says so, and passes. It isn't cached, since the remote changes outside the working tree. See [Add a database migration](local-development.md#add-a-database-migration). |  |
 | `validate-links workspace` | That every Markdown link to a file or heading in the repository resolves. It skips external URLs. | An `origin` remote |

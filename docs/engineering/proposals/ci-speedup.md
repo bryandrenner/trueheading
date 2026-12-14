@@ -150,7 +150,7 @@ Each job pays 40–64 s of setup, and most rebuild the same .NET projects. Mergi
 
 - **What it saves:** about 1–2 runner minutes for each pair merged.
 - **Trade-off:** the merged job runs both groups' targets on one runner, so it may take longer than either did, which could lengthen the run. A failure is also harder to place, by its job's name.
-- **To change:** the `check` job's matrix, in `.github/workflows/ci.yml`. A test in `tools/commands/src/nx-targets.test.ts` keeps the matrix's targets the same as `CI=true mise verify`'s, so it still passes, as long as no target is dropped.
+- **To change:** the `check` job's matrix, in `.github/workflows/ci.yml`. A test in `tools/commands/config-tests/nx-targets.test.ts` keeps the matrix's targets the same as `CI=true mise verify`'s, so it still passes, as long as no target is dropped.
 
 ### Install only the tools that CI needs
 

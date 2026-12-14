@@ -20,8 +20,8 @@ concurrency:
 
 jobs:
   # Runs what `CI=true mise verify` runs, split across runners, so that the
-  # groups run at once. A test in tools/commands keeps these targets the same
-  # as that task's.
+  # groups run at once. A test in tools/commands/config-tests keeps these
+  # targets the same as that task's.
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -32,7 +32,7 @@ jobs:
       matrix:
         include:
           - name: Static checks
-            targets: check-format check-dependency-exceptions check-migrations validate-links extract-messages typecheck lint build check-generated
+            targets: check-format check-config check-dependency-exceptions check-migrations validate-links extract-messages typecheck lint build check-generated
           - name: Fast tests
             targets: test
           - name: Browser tests

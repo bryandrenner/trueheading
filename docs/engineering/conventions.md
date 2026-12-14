@@ -89,12 +89,13 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 ## Tests
 
-Each kind of test has its own place, name, and Nx target. `mise verify` runs the `test` target. `CI=true mise verify` runs every target but `smoke-test`.
+Each kind of test has its own place, name, and Nx target. `mise verify` runs the `test` and `check-config` targets. `CI=true mise verify` runs every target but `smoke-test`.
 
 | Kind | Where | Nx target |
 | --- | --- | --- |
 | .NET unit and component tests | A sibling project with a `-tests` suffix, such as `apps/api-tests/`, named `*.Tests` | `test` |
 | TypeScript unit tests, in Node | A `.test.ts` file, beside the code in `tools/commands/`, or in the project's `test/` folder | `test` |
+| Tests that police the repository, rather than one script, such as that each copy of a pinned version agrees | A `.test.ts` file in [tools/commands/config-tests/](../../tools/commands/config-tests) | `check-config` |
 | SPA and UI component tests, in a browser | A `.test.tsx` file in the project's `test/` folder | `component-test` |
 | UI stories, in a browser | A `.stories.tsx` file beside the component | `story-test` |
 | Tests against a real database | A sibling project with a `-database-tests` suffix, named `*.Database.Tests` | `database-test` |
