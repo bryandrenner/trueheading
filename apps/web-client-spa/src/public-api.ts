@@ -1,9 +1,5 @@
 import { createPublicApiClient } from '@bryandrenner/api-client/public'
-import { withAntiforgery } from './antiforgery.ts'
-
-// `fetch` is looked up on each call, rather than once here, so that a component test can
-// stub it.
-const send = withAntiforgery((input) => fetch(input))
+import { apiFetch } from './api-fetch.ts'
 
 /**
  * The API's public operations, which the BFF forwards from under `/api`, as it does the
@@ -11,5 +7,5 @@ const send = withAntiforgery((input) => fetch(input))
  */
 export const publicApi = createPublicApiClient({
   baseUrl: '/api',
-  fetch: send,
+  fetch: apiFetch,
 })

@@ -1,9 +1,5 @@
 import { createInternalApiClient } from '@bryandrenner/api-client/internal'
-import { withAntiforgery } from './antiforgery.ts'
-
-// `fetch` is looked up on each call, rather than once here, so that a component test can
-// stub it.
-const send = withAntiforgery((input) => fetch(input))
+import { apiFetch } from './api-fetch.ts'
 
 /**
  * The API's internal operations, which the BFF forwards from under `/api`. Each call that
@@ -11,5 +7,5 @@ const send = withAntiforgery((input) => fetch(input))
  */
 export const internalApi = createInternalApiClient({
   baseUrl: '/api',
-  fetch: send,
+  fetch: apiFetch,
 })
