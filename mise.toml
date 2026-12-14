@@ -174,16 +174,36 @@ dotnet list B2cStarter.slnx package --outdated --no-restore || true
 
 # Stays within what's allowed: `npm update` follows each range in package.json,
 # and leaves exact versions alone, such as Nx's, which moves only through `nx
-# migrate`. .NET has no ranges in use, and no command to stay within a major
-# version, so a script does that. To move past any of this, such as to a new major
+# migrate`. .NET has no ranges in use, so dotnet-outdated stays within each
+# package's major version. To move past any of this, such as to a new major
 # version, change the version by hand, as
 # docs/engineering/how-tos/dependencies.md describes.
+#
+# dotnet-outdated only edits Directory.Packages.props, through `--no-restore`.
+# Without that, 4.9.0 fails on a GlobalPackageReference, restores once for each
+# project and package, and leaves some lockfiles stale.
+#
+# It also finds nothing outdated, and succeeds, when it can't reach NuGet's
+# source. So `dotnet list` comes last, since it fails then, with its error on
+# stdout. What it still finds outdated is what's held back.
 [tasks.upgrade-deps]
 description = "Upgrades dependencies to the newest versions within their allowed ranges, and updates the lockfiles. Review what changed in git."
 depends = ["check-deps --quiet"]
 run = [
   "npm update --no-audit --no-fund",
-  "node tools/commands/src/upgrade-dotnet-deps.ts",
+  '''
+# Packages that move only together with something else: the Aspire SDK, the .NET
+# runtime in the base images, and the dotnet-ef tool.
+aspire='--exclude Aspire.'
+runtime='--exclude Microsoft.AspNetCore. --exclude Microsoft.Extensions.ApiDescription.Server --exclude Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore'
+ef_core='--exclude Microsoft.EntityFrameworkCore.'
+dotnet outdated B2cStarter.slnx --version-lock Major $aspire $runtime $ef_core --upgrade --no-restore
+dotnet restore B2cStarter.slnx --force-evaluate --verbosity quiet
+outdated=$(dotnet list B2cStarter.slnx package --outdated --highest-minor --no-restore) \
+  || { printf '%s\n' "$outdated" >&2; exit 1; }
+held=$(printf '%s\n' "$outdated" | awk '$1 == ">" { print "  " $2 ": " $(NF-1) " -> " $NF }' | sort -u)
+[ -z "$held" ] || printf '%s\n' "==> Held back, since each moves with something else. See Upgrade .NET, Aspire, or EF Core, in docs/engineering/how-tos/dependencies.md:" "$held"
+''',
 ]
 
 # --- Configs ---

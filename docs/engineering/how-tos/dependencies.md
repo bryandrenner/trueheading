@@ -12,7 +12,7 @@ Then review what changed in Git, and run `mise verify`.
 
 - npm packages move within the ranges in each `package.json`. A package pinned to an exact version, such as Prettier or Nx, doesn't move.
 - NuGet packages move to the newest version in their major version. A version in [Directory.Packages.props](../../../Directory.Packages.props) is a minimum, which NuGet resolves to exactly, so it acts as a pin until this command changes it.
-- Aspire's, ASP.NET Core's, and EF Core's packages are held, since each moves with something else, as [Upgrade .NET, Aspire, or EF Core](#upgrade-net-aspire-or-ef-core) describes. The command says when one has a newer version.
+- Aspire's, ASP.NET Core's, and EF Core's packages are held, since each moves with something else, as [Upgrade .NET, Aspire, or EF Core](#upgrade-net-aspire-or-ef-core) describes. The `upgrade-deps` task, in [mise.toml](../../../mise.toml), lists them, and ends by naming each that has a newer version.
 
 `mise show-outdated-deps` lists what has a newer version, including past the allowed ranges, and `mise audit-deps` lists the known vulnerabilities. Neither changes anything. In `CI=true mise verify`, the `scan-dependencies` target fails on a vulnerability.
 
@@ -40,7 +40,7 @@ To upgrade mise itself, update `version` in [the setup action](../../../.github/
 
 - **The .NET SDK:** update [global.json](../../../global.json), which mise reads too, and run `mise lock`.
 - **Aspire:** update `Aspire.AppHost.Sdk` in [the AppHost's project file](../../../apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](../../../Directory.Packages.props), together.
-- **The .NET runtime:** update the tag and digest of both base images in [Directory.Build.props](../../../Directory.Build.props), and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages, together, so that the packages and the runtime they ship on stay at one patch. The `-extra` variant, which has ICU, has a digest of its own.
+- **The .NET runtime:** update the tag and digest of both base images in [Directory.Build.props](../../../Directory.Build.props), and the packages that the `upgrade-deps` task, in [mise.toml](../../../mise.toml), lists as `runtime`, together, so that the packages and the runtime they ship on stay at one patch. The `-extra` variant, which has ICU, has a digest of its own.
 - **EF Core:** update every `Microsoft.EntityFrameworkCore.*` package, and `dotnet-ef` in [dotnet-tools.json](../../../dotnet-tools.json), together.
 
 ## Upgrade PostgreSQL or Mailpit
