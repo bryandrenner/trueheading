@@ -57,7 +57,9 @@ Nx passes what follows `--` to the test runner, so add the runner's filter there
 
 ## Debug a test
 
-In VS Code's **Run and Debug** view, each suite has a configuration named for its project and kind, such as **api: database tests**, and some have another for the test file open in the editor. To run or debug the test at the cursor, use the gutter icons from the Vitest, Playwright, or C# Dev Kit extension.
+In VS Code's **Testing** view, debug a project, a file, or one test. The C# Dev Kit, Vitest, and Playwright extensions, which the repository recommends, list their tests there, and put an icon beside each in the editor. A suite needs what its target [needs](#run-one-check-or-suite), such as Podman. A browser suite also needs the browser, which `nx browsers ui` installs.
+
+A suite that needs a task or a setting first has a configuration in the **Run and Debug** view too, such as **api: image tests**, which packages the image. These are the image, end-to-end, and smoke tests. To debug one of their tests from the Testing view, run what the configuration runs first, such as `nx package api`.
 
 ## Run the cross-host and end-to-end tests
 

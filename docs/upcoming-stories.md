@@ -20,7 +20,7 @@ Besides its own acceptance scenarios, each story:
 - Updates the docs where it changes how to set up, run, check, or deploy, or changes a [convention](engineering/conventions.md), as [Docs](../CONTRIBUTING.md#docs), in `CONTRIBUTING.md`, describes. It explains how its code works in the code itself, rather than in the docs.
 - Updates the [technical spec](engineering/technical-spec.md) if it changes a decision recorded there, or its status, such as from planned to in use, and the [vision](product/product-vision.md) if it settles one of its open questions.
 - Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.
-- Makes each new test suite runnable through Nx, with VS Code configurations to debug the suite and a focused test.
+- Makes each new test suite runnable through Nx, and debuggable from VS Code's Testing view. It adds a VS Code configuration only for a suite that needs a task or a setting first, as an image's tests do.
 - Puts each check in the right command. `mise verify` runs static analysis and the tests that start no container or browser. `CI=true mise verify` runs everything.
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `mise start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true mise verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
 - Adds a new migration, rather than changing one that has landed on `main`, since contributors' databases already have it.

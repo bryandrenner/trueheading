@@ -1,5 +1,8 @@
 {
   "version": "0.2.0",
+  // Only what VS Code can't launch otherwise: the hosts, and the suites that need a
+  // task or a setting first. Debug any other suite, file, or test from the Testing
+  // view. See Debug a test, in docs/engineering/how-tos/checks-and-tests.md.
   "configurations": [
     {
       // Debug with F5, or run without debugging with Ctrl+F5.
@@ -19,22 +22,6 @@
       "projectPath": "${workspaceFolder}/apps/api/B2cStarter.Api.csproj"
     },
     {
-      // To debug the test at the cursor, or the tests in the file open in the
-      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
-      "name": "api: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/api-tests/B2cStarter.Api.Tests.csproj"
-    },
-    {
-      // Starts PostgreSQL in a container, through Testcontainers. To debug the
-      // test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "api: database tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/api-database-tests/B2cStarter.Api.Database.Tests.csproj"
-    },
-    {
       // Builds the image first, with Podman. To debug the test at the cursor,
       // use C# Dev Kit's gutter icons, after `nx package api`.
       "name": "api: image tests",
@@ -42,15 +29,6 @@
       "request": "launch",
       "preLaunchTask": "api: package",
       "projectPath": "${workspaceFolder}/apps/api-image-tests/B2cStarter.Api.Image.Tests.csproj"
-    },
-    {
-      // Starts the AppHost, and every host it runs, as `nx cross-host-test
-      // app-host-tests` does. To debug a host's own code, attach to its
-      // process, too.
-      "name": "app-host: cross-host tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/app-host-tests/B2cStarter.AppHost.Tests.csproj"
     },
     {
       // The DB migrator alone, without the AppHost. It stops at once unless
@@ -61,13 +39,6 @@
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/apps/db-migrator/B2cStarter.DbMigrator.csproj"
-    },
-    {
-      // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "database: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/database-tests/B2cStarter.Database.Tests.csproj"
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
@@ -90,40 +61,16 @@
       "projectPath": "${workspaceFolder}/apps/db-seeder/B2cStarter.DbSeeder.csproj"
     },
     {
-      // Starts PostgreSQL in a container, through Testcontainers. To debug the
-      // test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "db-seeder: database tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/db-seeder-database-tests/B2cStarter.DbSeeder.Database.Tests.csproj"
-    },
-    {
       // The identity host alone, without the AppHost, at http://localhost:5300. It
       // stops at once unless `ConnectionStrings__identityDatabase` is set, such as to
       // the connection string that the Aspire dashboard shows for the
       // `identity-database` resource, while `mise start` runs. It forwards its
       // sign-in UI to the Vite dev server at port 5174, so start the identity-spa
-      // configuration too.
+      // configuration too, or the compound that starts both.
       "name": "identity",
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/apps/identity/B2cStarter.Identity.csproj"
-    },
-    {
-      // To debug the test at the cursor, or the tests in the file open in the
-      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
-      "name": "identity: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/identity-tests/B2cStarter.Identity.Tests.csproj"
-    },
-    {
-      // Starts PostgreSQL in a container, through Testcontainers. To debug the
-      // test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "identity: database tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/identity-database-tests/B2cStarter.Identity.Database.Tests.csproj"
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
@@ -154,100 +101,12 @@
       "webRoot": "${workspaceFolder}/apps/identity-spa"
     },
     {
-      // In a headless browser, which `nx browsers ui` installs. To debug the
-      // test at the cursor, use the Vitest extension's gutter icons instead.
-      "name": "identity-spa: component tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "--project", "component"],
-      "cwd": "${workspaceFolder}/apps/identity-spa",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // Runs the test file open in the editor. To debug the test at the cursor,
-      // use the Vitest extension's gutter icons instead.
-      "name": "identity-spa: tests in current file",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "${file}"],
-      "cwd": "${workspaceFolder}/apps/identity-spa",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "email: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/email-tests/B2cStarter.Email.Tests.csproj"
-    },
-    {
-      // Starts Mailpit in a container, through Testcontainers. To debug the test at
-      // the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "email: SMTP tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/email-smtp-tests/B2cStarter.Email.Smtp.Tests.csproj"
-    },
-    {
-      // To debug the test at the cursor, use C# Dev Kit's gutter icons instead.
-      "name": "identity-store: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/identity-store-tests/B2cStarter.IdentityStore.Tests.csproj"
-    },
-    {
-      "name": "service-defaults: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/service-defaults-tests/B2cStarter.ServiceDefaults.Tests.csproj"
-    },
-    {
-      // To debug the test at the cursor, or the tests in the file open in the
-      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
-      "name": "spa-hosting: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/libs/spa-hosting-tests/B2cStarter.SpaHosting.Tests.csproj"
-    },
-    {
       // The component catalog, at http://localhost:6006.
       "name": "ui: Storybook",
       "type": "node-terminal",
       "request": "launch",
       "command": "npx storybook dev --port 6006",
       "cwd": "${workspaceFolder}/libs/ui"
-    },
-    {
-      // Each story, as a test, in a headless browser, which `nx browsers ui`
-      // installs. To debug the test at the cursor, use the Vitest extension's
-      // gutter icons instead.
-      "name": "ui: story tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run"],
-      "cwd": "${workspaceFolder}/libs/ui",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // Runs the story file open in the editor.
-      "name": "ui: story tests in current file",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "${file}"],
-      "cwd": "${workspaceFolder}/libs/ui",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
     },
     {
       // The Astro dev server alone, without the AppHost. Debugs the pages'
@@ -265,17 +124,6 @@
       "request": "attach",
       "port": 9229,
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
-    },
-    {
-      "name": "public-website: tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "--project", "unit"],
-      "cwd": "${workspaceFolder}/apps/public-website",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
     },
     {
       // Builds the image first, with Podman.
@@ -305,35 +153,13 @@
       "console": "integratedTerminal"
     },
     {
-      // Runs the test file open in the editor. To debug the test at the
-      // cursor, use the Vitest extension's gutter icons instead. An image
-      // test needs the image built first, by `nx package public-website`.
-      "name": "public-website: tests in current file",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "${file}"],
-      "cwd": "${workspaceFolder}/apps/public-website",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
       // The BFF alone, without the AppHost. It forwards to the Vite dev server at
       // Vite's default port, and to the API at its launch profile's port, so start the
-      // web-client-spa and api configurations too. Its URL is http://localhost:5200.
+      // web-client-spa and api configurations too, or the compound that starts them all. Its URL is http://localhost:5200.
       "name": "web-client",
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/apps/web-client/B2cStarter.WebClient.csproj"
-    },
-    {
-      // To debug the test at the cursor, or the tests in the file open in the
-      // editor, use C# Dev Kit's gutter icons, or the Testing view, instead.
-      "name": "web-client: tests",
-      "type": "dotnet",
-      "request": "launch",
-      "projectPath": "${workspaceFolder}/apps/web-client-tests/B2cStarter.WebClient.Tests.csproj"
     },
     {
       // Builds the image first, with Podman. To debug the test at the cursor,
@@ -386,56 +212,19 @@
       "request": "launch",
       "url": "http://localhost:5200",
       "webRoot": "${workspaceFolder}/apps/web-client-spa"
+    }
+  ],
+  // The hosts that need each other, when they run without the AppHost.
+  "compounds": [
+    {
+      "name": "identity and its SPA",
+      "configurations": ["identity", "identity-spa"],
+      "stopAll": true
     },
     {
-      "name": "web-client-spa: tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "--project", "unit"],
-      "cwd": "${workspaceFolder}/apps/web-client-spa",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // In a headless browser, which `nx browsers ui` installs. To debug the
-      // test at the cursor, use the Vitest extension's gutter icons instead.
-      "name": "web-client-spa: component tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "--project", "component"],
-      "cwd": "${workspaceFolder}/apps/web-client-spa",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // Runs the test file open in the editor. To debug the test at the cursor,
-      // use the Vitest extension's gutter icons instead.
-      "name": "web-client-spa: tests in current file",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run", "${file}"],
-      "cwd": "${workspaceFolder}/apps/web-client-spa",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
-    },
-    {
-      // To debug the test at the cursor, use the Vitest extension's gutter
-      // icons instead.
-      "name": "commands: tests",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/node_modules/vitest/vitest.mjs",
-      "args": ["run"],
-      "cwd": "${workspaceFolder}/tools/commands",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
-      "console": "integratedTerminal"
+      "name": "web-client, its SPA, and api",
+      "configurations": ["web-client", "web-client-spa", "api"],
+      "stopAll": true
     }
   ]
 }

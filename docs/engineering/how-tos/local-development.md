@@ -57,7 +57,7 @@ ConnectionStrings__database='<connection string>' nx start api
 | DB migrator | `nx run db-migrator:run` |  | Both connection strings, and each database role's `…DatabaseRole__Username` and `…DatabaseRole__Password` |
 | DB seeder | `nx run db-seeder:run` |  | Both connection strings, and `Seed__DataSets__0=demo` |
 
-To debug a host, run its configuration in VS Code's **Run and Debug** view, which has the host's name, such as **api**. To debug the public website from a shell, run `nx debug public-website`, then attach with the **public-website: attach** configuration, on port 9229.
+To debug a host, run its configuration in VS Code's **Run and Debug** view, which has the host's name, such as **api**. **identity and its SPA** and **web-client, its SPA, and api** each start the hosts that need each other. To debug the public website from a shell, run `nx debug public-website`, then attach with the **public-website: attach** configuration, on port 9229.
 
 > [!NOTE]
 >
