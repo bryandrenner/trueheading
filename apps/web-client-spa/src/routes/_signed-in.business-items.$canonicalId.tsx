@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { BusinessItemPage } from '../pages/business-item-page.tsx'
+import { BusinessItemPage } from '../business-items/business-item-page.tsx'
 
 export const Route = createFileRoute('/_signed-in/business-items/$canonicalId')(
   {

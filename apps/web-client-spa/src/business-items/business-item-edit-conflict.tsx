@@ -7,7 +7,7 @@ import {
 } from '@internationalized/date'
 import { useEffect, useRef } from 'react'
 import { useIntl } from 'react-intl'
-import type { BusinessItem } from './business-item-form.ts'
+import type { BusinessItem } from './business-item.ts'
 
 /**
  * Says that a save was refused because the item changed meanwhile, where and when, so
@@ -15,7 +15,7 @@ import type { BusinessItem } from './business-item-form.ts'
  * the newer version, or to overwrite it. It's announced, and takes the focus, since the
  * user has to choose before saving again.
  */
-export function EditConflict({
+export function BusinessItemEditConflict({
   newer,
   isOverwriting,
   onReload,

@@ -12,7 +12,10 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import type { BusinessItem } from '../business-item-form.ts'
+import { RouterLink, RouterLinkButton } from '../router-links.ts'
+import type { BusinessItem } from './business-item.ts'
+import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
+import { BusinessItemFilters } from './business-item-filters.tsx'
 import {
   type BusinessItemListSearch,
   hasFilters,
@@ -20,11 +23,8 @@ import {
   SORT_FIELDS,
   type SortField,
   sortBy,
-} from '../business-item-list.ts'
-import { BusinessItemFilters } from '../business-item-filters.tsx'
-import { businessItemsQuery } from '../business-items-query.ts'
-import { DraftBadge } from '../draft-badge.tsx'
-import { RouterLink, RouterLinkButton } from '../router-links.ts'
+} from './business-item-list.ts'
+import { businessItemsQuery } from './business-items-query.ts'
 
 /**
  * The team's BusinessItems, in a table, which a user sorts by a column, filters, and loads
@@ -222,7 +222,9 @@ function ItemsTable({
               {item.rank === null ? notSet(intl) : intl.formatNumber(item.rank)}
             </TableCell>
             <TableCell>{item.tier ?? notSet(intl)}</TableCell>
-            <TableCell>{item.draft ? <DraftBadge /> : null}</TableCell>
+            <TableCell>
+              {item.draft ? <BusinessItemDraftBadge /> : null}
+            </TableCell>
           </TableRow>
         )}
       </TableBody>

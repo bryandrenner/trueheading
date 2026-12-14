@@ -4,9 +4,12 @@ import { getLocalTimeZone } from '@internationalized/date'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { attempt, type Problem } from '../problem.ts'
+import { publicApi } from '../public-api.ts'
+import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import { BusinessItemEditConflict } from './business-item-edit-conflict.tsx'
 import {
-  type BusinessItem,
   type BusinessItemValues,
   type EditableField,
   editedFields,
@@ -18,10 +21,7 @@ import {
   type BusinessItemFormHandle,
 } from './business-item-form-view.tsx'
 import { businessItemQueryKey } from './business-item-query.ts'
-import { EditConflict } from './edit-conflict.tsx'
-import { attempt, type Problem } from './problem.ts'
-import { publicApi } from './public-api.ts'
-import { UnsavedEdits } from './unsaved-edits.tsx'
+import { BusinessItemUnsavedEdits } from './business-item-unsaved-edits.tsx'
 
 /** A save that was refused because the item changed meanwhile. */
 interface Conflict {
@@ -140,7 +140,7 @@ export function BusinessItemEditor({
       </PageHeading>
       {unsaved === undefined ? null : (
         // So that it takes the focus again after each reload.
-        <UnsavedEdits
+        <BusinessItemUnsavedEdits
           key={base.version}
           values={unsaved.values}
           fields={unsaved.fields}
@@ -156,7 +156,7 @@ export function BusinessItemEditor({
         onRefused={showConflict}
         notice={
           conflict === undefined ? null : (
-            <EditConflict
+            <BusinessItemEditConflict
               newer={conflict.newer}
               isOverwriting={isOverwriting}
               onReload={() => {

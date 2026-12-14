@@ -7,7 +7,7 @@ import type { BusinessItemValues, EditableField } from './business-item-form.ts'
  * the item, so that they can enter again what they still want. It takes the focus, since
  * the conflict's buttons, which had it, are gone.
  */
-export function UnsavedEdits({
+export function BusinessItemUnsavedEdits({
   values,
   fields,
 }: {

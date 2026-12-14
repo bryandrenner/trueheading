@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { BusinessItem } from './business-item-form.ts'
-import { publicApi } from './public-api.ts'
+import { publicApi } from '../public-api.ts'
+import type { BusinessItem } from './business-item.ts'
 
 /**
  * The team's BusinessItem with the canonical ID, ignoring case, whether or not it's in

@@ -6,7 +6,7 @@ import {
   primarySort,
   sortBy,
   toListQuery,
-} from '../src/business-item-list.ts'
+} from '../src/business-items/business-item-list.ts'
 
 describe('the list’s search params', () => {
   it('keep each that the list takes', () => {

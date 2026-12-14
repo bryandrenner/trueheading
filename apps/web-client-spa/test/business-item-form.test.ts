@@ -1,7 +1,7 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import { describe, expect, it } from 'vitest'
+import type { BusinessItem } from '../src/business-items/business-item.ts'
 import {
-  type BusinessItem,
   type BusinessItemValues,
   EMPTY_VALUES,
   editedFields,
@@ -10,7 +10,7 @@ import {
   toRequest,
   toUpdateRequest,
   toValues,
-} from '../src/business-item-form.ts'
+} from '../src/business-items/business-item-form.ts'
 
 const VALID: BusinessItemValues = {
   draft: false,

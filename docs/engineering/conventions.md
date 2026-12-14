@@ -49,7 +49,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 - A list pages by a keyset cursor, over an index for each field it sorts by, as [BusinessItemCursor.cs](../../apps/api/BusinessItems/BusinessItemCursor.cs) does.
 - An operation that answers with an entity gives its version as the `ETag`, with `EntityVersions.Set`. One that changes the entity checks `If-Match`, with `EntityVersions.Check`.
 - Deleting an entity that users may delete by mistake moves it to the trash, by setting its `deleted_at`. A list leaves out the trash unless it's asked for it. A trashed entity keeps its unique values, so that restoring it can't conflict, and saving another entity with one of them is that field's `takenInTrash` error. Changing a trashed entity is a `409` problem whose `code` is `inTrash`.
-- An operation that refuses fields answers with `FieldProblems.Of`, which gives each field's error a stable code, such as `taken`. The client words it in the user's language, as [business-item-form.ts](../../apps/web-client-spa/src/business-item-form.ts) does.
+- An operation that refuses fields answers with `FieldProblems.Of`, which gives each field's error a stable code, such as `taken`. The client words it in the user's language, as [business-item-form.ts](../../apps/web-client-spa/src/business-items/business-item-form.ts) does.
 
 ## Database and tenancy
 
@@ -63,7 +63,8 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 ## SPAs
 
-- Each file in `src/routes/` is a route, whose page is in `src/pages/`. TanStack Router writes `src/routeTree.gen.ts`, through its Vite plugin, or `nx generate-routes <spa>`, which `typecheck` runs first, so commit it with the change.
+- In the web client's SPA, an entity's modules, with its pages, are in a folder of their own in `src/`, such as [business-items/](../../apps/web-client-spa/src/business-items). Each module's name includes the entity's, so that another entity's can't be mistaken for it, and the entity's type is in a module named for it alone, as [business-item.ts](../../apps/web-client-spa/src/business-items/business-item.ts) is.
+- Each file in `src/routes/` is a route, which holds only what the router needs. Its page is in its feature's folder, or in `src/pages/` if no feature owns it. TanStack Router writes `src/routeTree.gen.ts`, through its Vite plugin, or `nx generate-routes <spa>`, which `typecheck` runs first, so commit it with the change.
 - In the web client's SPA, a route that needs sign-in is in a file named `_signed-in.*`, as [\_signed-in.index.tsx](../../apps/web-client-spa/src/routes/_signed-in.index.tsx) is. Its page reads the user with `useSignedInUser`.
 - A page is a `Page`, and its `<h1>` a `PageHeading`, from `ui`'s [page.tsx](../../libs/ui/src/components/page.tsx).
 - A route that reads search params passes a Zod schema to `validateSearch`, whose every param ends in `.catch(undefined)`, so that an edited URL shows the page, rather than an error.

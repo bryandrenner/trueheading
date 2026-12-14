@@ -13,8 +13,10 @@ import {
 } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
+import { type Problem, problemMessage, type Result } from '../problem.ts'
+import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
+import type { BusinessItem } from './business-item.ts'
 import {
-  type BusinessItem,
   type BusinessItemField,
   type BusinessItemValues,
   CANONICAL_ID_MAX_LENGTH,
@@ -26,8 +28,6 @@ import {
   NOTES_MAX_LENGTH,
   TIERS,
 } from './business-item-form.ts'
-import { type Problem, problemMessage, type Result } from './problem.ts'
-import { UnsavedEditsGuard } from './unsaved-edits-guard.tsx'
 
 type Codes = Partial<Record<BusinessItemField, string>>
 

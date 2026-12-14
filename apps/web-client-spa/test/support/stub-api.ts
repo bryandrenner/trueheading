@@ -1,7 +1,7 @@
 import type { components } from '@bryandrenner/api-client/internal'
 import type { components as publicComponents } from '@bryandrenner/api-client/public'
 import { vi } from 'vitest'
-import type { BusinessItem } from '../../src/business-item-form.ts'
+import type { BusinessItem } from '../../src/business-items/business-item.ts'
 import type { JoinStatus } from '../../src/join-query.ts'
 import type { User } from '../../src/user-query.ts'
 

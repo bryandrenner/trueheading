@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import type { BusinessItem } from '../src/business-item-form.ts'
+import type { BusinessItem } from '../src/business-items/business-item.ts'
 import { expectNoAccessibilityViolations } from './support/accessibility.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {

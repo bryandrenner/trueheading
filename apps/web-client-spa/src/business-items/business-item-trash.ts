@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-import type { BusinessItem } from './business-item-form.ts'
+import { attempt, type Result } from '../problem.ts'
+import { publicApi } from '../public-api.ts'
+import { useToasts } from '../toasts.ts'
+import type { BusinessItem } from './business-item.ts'
 import { businessItemQueryKey } from './business-item-query.ts'
-import { attempt, type Result } from './problem.ts'
-import { publicApi } from './public-api.ts'
-import { useToasts } from './toasts.ts'
 
 /**
  * Moves a BusinessItem to the trash, and back, each naming the version that it was given,

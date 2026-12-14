@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   lastListSearch,
   rememberListSearch,
-} from '../src/last-business-item-list-search.ts'
+} from '../src/business-items/last-business-item-list-search.ts'
 
 const KEY = 'businessItems.listSearch'
 

@@ -10,17 +10,17 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
+import { type Problem, problemMessage } from '../problem.ts'
+import { RouterLinkButton } from '../router-links.ts'
+import type { BusinessItem } from './business-item.ts'
 import {
   BackToBusinessItemsLink,
   BackToTrashLink,
-} from '../business-item-back-links.tsx'
-import { BusinessItemEditor } from '../business-item-editor.tsx'
-import type { BusinessItem } from '../business-item-form.ts'
-import { businessItemQuery } from '../business-item-query.ts'
-import { useBusinessItemTrash } from '../business-item-trash.ts'
-import { DraftBadge } from '../draft-badge.tsx'
-import { type Problem, problemMessage } from '../problem.ts'
-import { RouterLinkButton } from '../router-links.ts'
+} from './business-item-back-links.tsx'
+import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
+import { BusinessItemEditor } from './business-item-editor.tsx'
+import { businessItemQuery } from './business-item-query.ts'
+import { useBusinessItemTrash } from './business-item-trash.ts'
 
 /**
  * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
@@ -269,7 +269,7 @@ function ItemDetails({
         <PageHeading ref={heading} tabIndex={-1}>
           {item.name ?? item.canonicalId}
         </PageHeading>
-        {item.draft ? <DraftBadge /> : null}
+        {item.draft ? <BusinessItemDraftBadge /> : null}
       </div>
       {item.deletedAt === null ? null : (
         <p>

@@ -12,12 +12,12 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { BackToBusinessItemsLink } from '../business-item-back-links.tsx'
-import type { BusinessItem } from '../business-item-form.ts'
-import { useBusinessItemTrash } from '../business-item-trash.ts'
-import { trashQuery } from '../business-items-query.ts'
 import { problemMessage } from '../problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
+import type { BusinessItem } from './business-item.ts'
+import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import { useBusinessItemTrash } from './business-item-trash.ts'
+import { trashQuery } from './business-items-query.ts'
 
 /** What the page last said about restoring an item, if anything. */
 type Outcome =
@@ -29,7 +29,7 @@ type Outcome =
  * when each was deleted, each of which a user restores as it was. Nothing purges the trash
  * yet, so it promises no date.
  */
-export function TrashPage() {
+export function BusinessItemTrashPage() {
   const intl = useIntl()
   const list = useInfiniteQuery(trashQuery())
   const { restore } = useBusinessItemTrash()
