@@ -1,4 +1,5 @@
 using B2cStarter.Identity.EmailProofs;
+using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -104,7 +105,7 @@ internal static partial class EmailSignInEndpoints
 
             case SignInRequestResult.TooManyEmails tooMany:
                 EmailProofLimits.SetRetryAfter(context.Response, tooMany.RetryAfter);
-                return EmailProofProblems.Coded(
+                return CodedProblems.Of(
                     StatusCodes.Status429TooManyRequests,
                     Codes.TooManyEmails,
                     "This address has been sent too many sign-in emails. Try again later."
@@ -224,7 +225,7 @@ internal static partial class EmailSignInEndpoints
     }
 
     private static ProblemHttpResult ExpiredProblem() =>
-        EmailProofProblems.Coded(
+        CodedProblems.Of(
             StatusCodes.Status400BadRequest,
             Codes.Expired,
             "This link or code has expired, been used, or been replaced by a newer email. Ask for a new email."

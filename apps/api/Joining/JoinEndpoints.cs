@@ -152,13 +152,10 @@ public static partial class JoinEndpoints
     }
 
     private static ProblemHttpResult LegalDocumentsChangedProblem() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: "The terms or the privacy policy has a newer version. Read it, then accept it.",
-            extensions: new Dictionary<string, object?>
-            {
-                [ProblemCodes.ExtensionKey] = Codes.LegalDocumentsChanged,
-            }
+        CodedProblems.Of(
+            StatusCodes.Status409Conflict,
+            Codes.LegalDocumentsChanged,
+            "The terms or the privacy policy has a newer version. Read it, then accept it."
         );
 
     [LoggerMessage(

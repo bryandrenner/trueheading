@@ -147,24 +147,18 @@ public static partial class ProductAccess
 
     /// <summary>The problem that tells a caller to join, or accept a newer version, first.</summary>
     public static ProblemHttpResult JoinRequiredProblem() =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            title: "Join, and accept the current terms and privacy policy, first.",
-            extensions: new Dictionary<string, object?>
-            {
-                [ProblemCodes.ExtensionKey] = Codes.JoinRequired,
-            }
+        CodedProblems.Of(
+            StatusCodes.Status403Forbidden,
+            Codes.JoinRequired,
+            "Join, and accept the current terms and privacy policy, first."
         );
 
     private static ProblemHttpResult PermissionDeniedProblem(Scope scope) =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status403Forbidden,
-            title: "Your role in this team doesn't permit this.",
-            extensions: new Dictionary<string, object?>
-            {
-                [ProblemCodes.ExtensionKey] = Codes.PermissionDenied,
-                [PermissionExtensionKey] = scope.Name,
-            }
+        CodedProblems.Of(
+            StatusCodes.Status403Forbidden,
+            Codes.PermissionDenied,
+            "Your role in this team doesn't permit this.",
+            new Dictionary<string, object?> { [PermissionExtensionKey] = scope.Name }
         );
 
     [LoggerMessage(

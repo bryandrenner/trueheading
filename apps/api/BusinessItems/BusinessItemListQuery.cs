@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using B2cStarter.Api.Paging;
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace B2cStarter.Api.BusinessItems;
@@ -53,12 +54,12 @@ public sealed class BusinessItemListRequest
     public string? Cursor { get; init; }
 }
 
-/// <summary>The code of each error that a list's parameter can have.</summary>
+/// <summary>
+/// The code of each error that a list's parameter can have, besides those that any field
+/// can, in <see cref="FieldErrorCodes"/>.
+/// </summary>
 public static class BusinessItemListErrorCodes
 {
-    /// <summary>It isn't what the parameter takes, such as a sort by no field.</summary>
-    public const string Invalid = "invalid";
-
     /// <summary>The cursor is from a list with another sort, or other filters.</summary>
     public const string Mismatched = "mismatched";
 }
@@ -267,5 +268,5 @@ public sealed class BusinessItemListQuery
     }
 
     private static FieldError Invalid(string parameter, string message) =>
-        new(parameter, BusinessItemListErrorCodes.Invalid, message);
+        new(parameter, FieldErrorCodes.Invalid, message);
 }

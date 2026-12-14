@@ -1,7 +1,7 @@
-using B2cStarter.Database;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace B2cStarter.Api;
+namespace B2cStarter.ServiceDefaults;
 
 /// <summary>
 /// A validation problem whose <c>errors</c> say what's wrong with each field, in English,

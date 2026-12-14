@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using B2cStarter.Identity.EmailProofs;
+using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -142,7 +143,7 @@ internal static partial class EmailChangeEndpoints
                 return TypedResults.NoContent();
 
             case EmailChangeRequestResult.CurrentEmail:
-                return EmailProofProblems.Coded(
+                return CodedProblems.Of(
                     StatusCodes.Status400BadRequest,
                     Codes.CurrentEmail,
                     "That's your email already. Enter a different one."
@@ -150,7 +151,7 @@ internal static partial class EmailChangeEndpoints
 
             case EmailChangeRequestResult.TooManyEmails tooMany:
                 EmailProofLimits.SetRetryAfter(context.Response, tooMany.RetryAfter);
-                return EmailProofProblems.Coded(
+                return CodedProblems.Of(
                     StatusCodes.Status429TooManyRequests,
                     Codes.TooManyEmails,
                     "This address has been sent too many emails to change to it. Try again later."
@@ -371,21 +372,21 @@ internal static partial class EmailChangeEndpoints
     }
 
     private static ProblemHttpResult SignedOutProblem() =>
-        EmailProofProblems.Coded(
+        CodedProblems.Of(
             StatusCodes.Status401Unauthorized,
             Codes.SignedOut,
             "Sign in again to change your email."
         );
 
     private static ProblemHttpResult ExpiredProblem() =>
-        EmailProofProblems.Coded(
+        CodedProblems.Of(
             StatusCodes.Status400BadRequest,
             Codes.Expired,
             "This link or code has expired, been used, or been replaced by a newer email. Ask for a new email."
         );
 
     private static ProblemHttpResult TakenProblem() =>
-        EmailProofProblems.Coded(
+        CodedProblems.Of(
             StatusCodes.Status409Conflict,
             Codes.Taken,
             "Another account has that email, so yours is unchanged. Enter a different one."

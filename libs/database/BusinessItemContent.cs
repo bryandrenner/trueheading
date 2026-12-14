@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using B2cStarter.ServiceDefaults;
 
 namespace B2cStarter.Database;
 
@@ -45,24 +46,12 @@ public sealed record BusinessItemFields(
     public const string DraftField = "draft";
 }
 
-/// <summary>What's wrong with one field, as a stable code, and in English.</summary>
-/// <param name="Field">The field's name, such as <c>canonicalId</c>.</param>
-/// <param name="Code">
-/// What's wrong, which a client words in its user's language, such as
-/// <see cref="BusinessItemErrorCodes.Taken"/>.
-/// </param>
-/// <param name="Message">What's wrong, in English.</param>
-public sealed record FieldError(string Field, string Code, string Message);
-
-/// <summary>The code of each error that a BusinessItem's field can have.</summary>
+/// <summary>
+/// The code of each error that a BusinessItem's field can have, besides those that any
+/// field can, in <see cref="FieldErrorCodes"/>. A draft's empty field isn't an error.
+/// </summary>
 public static class BusinessItemErrorCodes
 {
-    /// <summary>It's required, and was left out, for an item that isn't a draft.</summary>
-    public const string Required = "required";
-
-    /// <summary>It isn't what the field takes, such as a rank that isn't a whole number.</summary>
-    public const string Invalid = "invalid";
-
     /// <summary>Another item in the team has it, such as its canonical ID or rank.</summary>
     public const string Taken = "taken";
 
@@ -374,10 +363,10 @@ public sealed partial record BusinessItemContent
     }
 
     private static FieldError Required(string field, string message) =>
-        new(field, BusinessItemErrorCodes.Required, message);
+        new(field, FieldErrorCodes.Required, message);
 
     private static FieldError Invalid(string field, string message) =>
-        new(field, BusinessItemErrorCodes.Invalid, message);
+        new(field, FieldErrorCodes.Invalid, message);
 
     // A letter or digit, then letters, digits, `.`, `_`, and `-`, as the epic decided.
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", RegexOptions.CultureInvariant)]

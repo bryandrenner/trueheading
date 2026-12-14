@@ -5,7 +5,7 @@ namespace B2cStarter.Identity.EmailProofs;
 
 /// <summary>
 /// The problems that every email proof answers with, whatever it's for. Each flow adds
-/// its own, with <see cref="Coded"/>.
+/// its own.
 /// </summary>
 internal static class EmailProofProblems
 {
@@ -19,22 +19,8 @@ internal static class EmailProofProblems
         public const string TooManyWrongCodes = "tooManyWrongCodes";
     }
 
-    /// <summary>A problem with a <c>code</c> that the UI branches on.</summary>
-    public static ProblemHttpResult Coded(
-        int status,
-        string code,
-        string title,
-        Dictionary<string, object?>? extensions = null
-    )
-    {
-        extensions ??= [];
-        extensions[ProblemCodes.ExtensionKey] = code;
-
-        return TypedResults.Problem(statusCode: status, title: title, extensions: extensions);
-    }
-
     public static ProblemHttpResult WrongCode(int attemptsLeft) =>
-        Coded(
+        CodedProblems.Of(
             StatusCodes.Status400BadRequest,
             Codes.WrongCode,
             "That code isn't right. Check the email, and try again.",
@@ -42,7 +28,7 @@ internal static class EmailProofProblems
         );
 
     public static ProblemHttpResult TooManyWrongCodes() =>
-        Coded(
+        CodedProblems.Of(
             StatusCodes.Status400BadRequest,
             Codes.TooManyWrongCodes,
             "Too many wrong codes were entered. Ask for a new email."

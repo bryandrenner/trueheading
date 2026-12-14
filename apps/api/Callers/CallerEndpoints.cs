@@ -2,6 +2,7 @@ using System.Security.Claims;
 using B2cStarter.Api.Access;
 using B2cStarter.Api.Joining;
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
@@ -63,7 +64,7 @@ public static class CallerEndpoints
         if (!DisplayName.TryParse(request.DisplayName, out var displayName))
         {
             return FieldProblems.Of([
-                new FieldError(DisplayNameField, DisplayName.InvalidCode, DisplayName.Refusal),
+                new FieldError(DisplayNameField, FieldErrorCodes.Invalid, DisplayName.Refusal),
             ]);
         }
 

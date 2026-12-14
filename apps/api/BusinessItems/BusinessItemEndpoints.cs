@@ -400,12 +400,12 @@ public static partial class BusinessItemEndpoints
     }
 
     private static ProblemHttpResult ConflictProblem(string code) =>
-        TypedResults.Problem(
-            statusCode: StatusCodes.Status409Conflict,
-            title: code == Codes.InTrash
+        CodedProblems.Of(
+            StatusCodes.Status409Conflict,
+            code,
+            code == Codes.InTrash
                 ? "The item is in the trash. Restore it to change it."
-                : "The item isn't in the trash.",
-            extensions: new Dictionary<string, object?> { [ProblemCodes.ExtensionKey] = code }
+                : "The item isn't in the trash."
         );
 
     [LoggerMessage(

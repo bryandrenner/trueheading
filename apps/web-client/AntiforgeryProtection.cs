@@ -1,3 +1,4 @@
+using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -68,11 +69,11 @@ internal static partial class AntiforgeryProtection
             context.Request.Method,
             context.Request.Path
         );
-        await TypedResults
-            .Problem(
-                statusCode: StatusCodes.Status400BadRequest,
-                title: "The request's antiforgery token is missing or invalid.",
-                extensions: new Dictionary<string, object?> { ["code"] = InvalidTokenCode }
+        await CodedProblems
+            .Of(
+                StatusCodes.Status400BadRequest,
+                InvalidTokenCode,
+                "The request's antiforgery token is missing or invalid."
             )
             .ExecuteAsync(context);
     }

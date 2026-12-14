@@ -11,7 +11,7 @@ namespace B2cStarter.ServiceDefaults;
 /// <remarks>
 /// A code is part of the API's contract: never rename one. An endpoint that
 /// returns a problem with a more specific cause sets its own code, such as
-/// <c>teamNameTaken</c>, in the problem's <c>Extensions</c>, and this doesn't
+/// <c>teamNameTaken</c>, with <see cref="CodedProblems"/>, and this doesn't
 /// overwrite it.
 /// </remarks>
 public static class ProblemCodes

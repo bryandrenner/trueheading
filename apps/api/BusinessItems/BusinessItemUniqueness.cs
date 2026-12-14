@@ -1,4 +1,5 @@
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
