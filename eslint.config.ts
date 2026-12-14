@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import js from '@eslint/js'
 import globals from 'globals'
 import prettier from 'eslint-config-prettier/flat'
+import formatjs from 'eslint-plugin-formatjs'
 import tanstackQuery from '@tanstack/eslint-plugin-query'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -78,6 +79,19 @@ export default defineConfig([
           ],
         },
       ],
+    },
+  },
+  // All text that users see is a FormatJS message, or given to `ui` as a prop. Tests and
+  // stories hold text of their own.
+  {
+    files: ['apps/*-spa/src/**/*.{ts,tsx}', 'libs/ui/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.stories.tsx'],
+    plugins: { formatjs },
+    rules: {
+      'formatjs/enforce-default-message': ['error', 'literal'],
+      'formatjs/enforce-placeholders': 'error',
+      'formatjs/no-invalid-icu': 'error',
+      'formatjs/no-literal-string-in-jsx': 'error',
     },
   },
   prettier,

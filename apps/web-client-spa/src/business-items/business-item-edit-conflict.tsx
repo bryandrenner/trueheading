@@ -54,16 +54,16 @@ export function BusinessItemEditConflict({
           },
           { device: newer.updatedDevice, when },
         )
+  const choose = intl.formatMessage({
+    id: 'businessItems.conflict.choose',
+    defaultMessage:
+      'Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.',
+  })
 
   return (
     <div className="flex w-full flex-col gap-3 rounded-md border border-destructive p-4">
       <p ref={message} role="alert" tabIndex={-1} className="text-sm">
-        {changed}{' '}
-        {intl.formatMessage({
-          id: 'businessItems.conflict.choose',
-          defaultMessage:
-            'Your edits aren’t saved. Reload to edit the newer version, with your edits listed beside it, or overwrite it with your edits.',
-        })}
+        {changed} {choose}
       </p>
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" onPress={onReload} isDisabled={isOverwriting}>

@@ -64,17 +64,15 @@ export function WebClientFooter() {
 // the footer's few words say it to no one else.
 function FooterLink({ href, children }: { href: string; children: string }) {
   const intl = useIntl()
+  const opensInNewTab = intl.formatMessage({
+    id: 'shell.footer.opensInNewTab',
+    defaultMessage: '(opens in a new tab)',
+  })
 
   return (
     <li>
       <Link href={href} target="_blank" rel="noopener noreferrer">
-        {children}{' '}
-        <span className="sr-only">
-          {intl.formatMessage({
-            id: 'shell.footer.opensInNewTab',
-            defaultMessage: '(opens in a new tab)',
-          })}
-        </span>
+        {children} <span className="sr-only">{opensInNewTab}</span>
       </Link>
     </li>
   )
