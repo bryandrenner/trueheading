@@ -9,7 +9,7 @@ Ten read-only reviewers each took one slice of the repository at commit `f659f8a
 The repository is well documented, and its riskiest rules, tenancy and access, are enforced by tests that name the fix. Most of what follows is cost that has built up around that core in eight weeks of fast work:
 
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
-- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied: names mapped one by one, paging typed to one entity, and a flat SPA folder ([DATA-1](#data-1-name-the-product-databases-columns-by-convention), [API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder)).
+- **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied, such as paging typed to one entity, and a flat SPA folder ([API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder)).
 - **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-8](#dc-8-mark-what-enforces-each-convention)).
 - **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
 - **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
@@ -38,7 +38,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [DATA-1: Name the product database's columns by convention](#data-1-name-the-product-databases-columns-by-convention) | replace | S | high |
 | 0 | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file) | enforce | S | high |
 | 0 | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs) | document | S | high |
 | 0 | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents) | document | S | high |
@@ -420,17 +419,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### Data and runtime
 
-#### DATA-1: Name the product database's columns by convention
-
-- **Today:** ProductDbContext names every column, key, foreign key, and index by hand, in 40 `HasColumnName`, 15 `HasDatabaseName`, 6 `HasConstraintName`, and 5 `HasName` calls, each spelling what EFCore.NamingConventions' `UseSnakeCaseNamingConvention()` would produce. The identity store gets the same names from that one call. The naming test checks only tables and columns, and one key has already escaped: the product's `PK_data_protection_keys`, beside the identity store's `pk_data_protection_keys`. Each new entity copies another block of these calls.
-- **Recommend:** call `UseSnakeCaseNamingConvention()` in ProductDbContext, as IdentityStoreDbContext does, and delete every naming call whose value equals the convention's. Keep the explicit table names, the check constraints' names, and the two index constants that the API maps unique violations by. Extend the naming test to keys, foreign keys, and indexes. Reword the Database names door to say that both contexts name through the convention. The package is already an accepted risk.
-- **First changeset:** the call, the deletions, the extended test, and a migration whose only operation is the key's rename, or a pin of the old name and no migration.
-- **Done when:** `grep -c HasColumnName libs/database/ProductDbContext.cs` prints 0, and `nx test database-tests` passes. `Model_MatchesItsMigrations` proves that no other name changed.
-- **Case for keeping:** a hand-mapped name can't change when someone renames a C# property, and the convention widens reliance on a package with one maintainer. A rename would still surface as a migration to review.
-- **Revisits:** technical-spec.md, Database names: "Lowercase with underscores, such as `team_id`, so queries needn't quote them, and mapped explicitly." No reason is recorded for "explicitly". What changed: the identity store already uses the convention, the hand mapping has produced an inconsistent name, and a second entity, Subitem, is next.
-- **Risk:** the generated migration shows any unexpected rename, and must hold only the key's. Land it before Subitem.
-- **Evidence:** `libs/database/ProductDbContext.cs:104`, `libs/identity-store/IdentityStoreDbContext.cs:49`, `libs/database/Migrations/20261105133806_AddDataProtectionKeys.cs:29`, `libs/database-tests/ProductDbContextTests.cs:41`.
-
 #### DATA-2: Cover every table in the seeder's idempotency test
 
 - **Today:** `SeedingAgain_WritesNothing` compares each row's `xmin` before and after reseeding, over a UNION that names five product tables and one identity table by hand, so a new entity's table isn't covered until someone edits that SQL. The class also starts a container for a test that reads no database.
@@ -440,7 +428,7 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 #### DATA-3: Configure each entity in its own class
 
 - **Today:** one 407-line ProductDbContext holds every entity's table, keys, indexes, check constraints, relationships, and value converters, and BusinessItem's block alone is about 150 lines. Copying BusinessItems means copying an entity file plus a slice of a shared method.
-- **Recommend:** after [DATA-1](#data-1-name-the-product-databases-columns-by-convention), give each entity an `IEntityTypeConfiguration<T>` beside it, and call `ApplyConfigurationsFromAssembly`, the grouping that EF Core's docs describe. Keep in the context only what needs its instance, the collation and the tenancy filters, with a comment that says why.
+- **Recommend:** give each entity an `IEntityTypeConfiguration<T>` beside it, and call `ApplyConfigurationsFromAssembly`, the grouping that EF Core's docs describe. Keep in the context only what needs its instance, the collation and the tenancy filters, with a comment that says why.
 - **Evidence:** `libs/database/ProductDbContext.cs:201`, `libs/database/ProductDbContext.cs:355`.
 
 #### DATA-4: Register each DbContext in its library
@@ -487,7 +475,7 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 | Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
 | Add an API operation | 5 | 10 | Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs) |
 | Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, the entity's name clash, and DeviceLabels in BusinessItems. | [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) |
-| Add a team-owned entity, with a migration and demo data | 6 | 9 | A naming call per column and key, the idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-1](#data-1-name-the-product-databases-columns-by-convention), [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
+| Add a team-owned entity, with a migration and demo data | 6 | 9 | The idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
 | Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck. | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
 | Add an email | 5 | 13 | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs. | [ID-1](#id-1-complete-send-an-email) |
 | Rename the product | 4 | 10 | The guide covers the display name only, leaving over 400 files with its other forms. | [WEB-3](#web-3-cover-every-form-of-the-products-name) |

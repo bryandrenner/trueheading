@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace B2cStarter.Database;
@@ -72,6 +73,16 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
         ActingTeamId = teamId;
     }
 
+    // Names each column, key, foreign key, and index as PostgreSQL's own names are, in
+    // lowercase with underscores, such as `team_id`, so that a query needn't quote them.
+    // Here, rather than where each host configures the context, so that the DB migrator,
+    // the API, and `dotnet ef` all see the same names. Renaming a property renames its
+    // column, as the migration for it shows.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder
+            .UseSnakeCaseNamingConvention()
+            .ReplaceService<IHistoryRepository, ProductMigrationsHistory>();
+
     // Every ID is a UUIDv7, which the code that adds a row generates, with
     // `Guid.CreateVersion7`, from the injected clock, as the technical spec says.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -86,43 +97,26 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             deterministic: false
         );
 
-        // Named as PostgreSQL's own names are, in lowercase with underscores, so
-        // that a query needn't quote them, as with `team_id` in the technical spec.
         modelBuilder.Entity<DataProtectionKey>(entity =>
         {
             entity.ToTable("data_protection_keys");
-            entity.Property(key => key.Id).HasColumnName("id");
-            entity.Property(key => key.FriendlyName).HasColumnName("friendly_name");
-            entity.Property(key => key.Xml).HasColumnName("xml");
         });
 
         modelBuilder.Entity<User>(user =>
         {
             user.ToTable("users");
-            user.HasKey(u => u.Id).HasName("pk_users");
             user.Property(u => u.Id).ValueGeneratedNever();
-            user.Property(u => u.Id).HasColumnName("id");
-            user.Property(u => u.Subject)
-                .HasColumnName("subject")
-                .HasMaxLength(User.SubjectMaxLength);
-            user.Property(u => u.DisplayName)
-                .HasColumnName("display_name")
-                .HasMaxLength(User.DisplayNameMaxLength);
-            user.Property(u => u.AttestedMinimumAge).HasColumnName("attested_minimum_age");
-            user.Property(u => u.AgeAttestedAt).HasColumnName("age_attested_at");
-            user.Property(u => u.JoinedAt).HasColumnName("joined_at");
+            user.Property(u => u.Subject).HasMaxLength(User.SubjectMaxLength);
+            user.Property(u => u.DisplayName).HasMaxLength(User.DisplayNameMaxLength);
 
             // How each call finds its user, and what makes joining twice create nothing.
-            user.HasIndex(u => u.Subject).IsUnique().HasDatabaseName("ix_users_subject");
+            user.HasIndex(u => u.Subject).IsUnique();
         });
 
         modelBuilder.Entity<Team>(team =>
         {
             team.ToTable("teams");
-            team.HasKey(t => t.Id).HasName("pk_teams");
             team.Property(t => t.Id).ValueGeneratedNever();
-            team.Property(t => t.Id).HasColumnName("id");
-            team.Property(t => t.CreatedAt).HasColumnName("created_at");
 
             // A team is its own tenant, so it's limited by its own ID.
             team.HasQueryFilter(Tenancy.TeamFilter, t => t.Id == ActingTeamId);
@@ -131,60 +125,34 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
         modelBuilder.Entity<Membership>(membership =>
         {
             membership.ToTable("memberships");
-            membership.HasKey(m => m.Id).HasName("pk_memberships");
             membership.Property(m => m.Id).ValueGeneratedNever();
-            membership.Property(m => m.Id).HasColumnName("id");
-            membership.Property(m => m.TeamId).HasColumnName("team_id");
-            membership.Property(m => m.UserId).HasColumnName("user_id");
-            membership
-                .Property(m => m.Role)
-                .HasColumnName("role")
-                .HasMaxLength(16)
-                .HasConversion(TeamRoleNames);
-            membership.Property(m => m.CreatedAt).HasColumnName("created_at");
+            membership.Property(m => m.Role).HasMaxLength(16).HasConversion(TeamRoleNames);
 
             membership
                 .HasOne(m => m.Team)
                 .WithMany(t => t.Memberships)
-                .HasForeignKey(m => m.TeamId)
-                .HasConstraintName("fk_memberships_teams_team_id");
+                .HasForeignKey(m => m.TeamId);
             membership
                 .HasOne(m => m.User)
                 .WithMany(u => u.Memberships)
-                .HasForeignKey(m => m.UserId)
-                .HasConstraintName("fk_memberships_users_user_id");
+                .HasForeignKey(m => m.UserId);
 
             // A user has one place in a team.
-            membership
-                .HasIndex(m => new { m.TeamId, m.UserId })
-                .IsUnique()
-                .HasDatabaseName("ix_memberships_team_id_user_id");
-            membership.HasIndex(m => m.UserId).HasDatabaseName("ix_memberships_user_id");
+            membership.HasIndex(m => new { m.TeamId, m.UserId }).IsUnique();
+            membership.HasIndex(m => m.UserId);
         });
 
         modelBuilder.Entity<LegalAcceptance>(acceptance =>
         {
             acceptance.ToTable("legal_acceptances");
-            acceptance.HasKey(a => a.Id).HasName("pk_legal_acceptances");
             acceptance.Property(a => a.Id).ValueGeneratedNever();
-            acceptance.Property(a => a.Id).HasColumnName("id");
-            acceptance.Property(a => a.UserId).HasColumnName("user_id");
-            acceptance
-                .Property(a => a.Document)
-                .HasColumnName("document")
-                .HasMaxLength(32)
-                .HasConversion(LegalDocumentNames);
-            acceptance
-                .Property(a => a.Version)
-                .HasColumnName("version")
-                .HasMaxLength(LegalAcceptance.VersionMaxLength);
-            acceptance.Property(a => a.AcceptedAt).HasColumnName("accepted_at");
+            acceptance.Property(a => a.Document).HasMaxLength(32).HasConversion(LegalDocumentNames);
+            acceptance.Property(a => a.Version).HasMaxLength(LegalAcceptance.VersionMaxLength);
 
             acceptance
                 .HasOne(a => a.User)
                 .WithMany(u => u.LegalAcceptances)
-                .HasForeignKey(a => a.UserId)
-                .HasConstraintName("fk_legal_acceptances_users_user_id");
+                .HasForeignKey(a => a.UserId);
 
             // Accepting a version again records nothing more.
             acceptance
@@ -194,8 +162,7 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                     a.Document,
                     a.Version,
                 })
-                .IsUnique()
-                .HasDatabaseName("ix_legal_acceptances_user_id_document_version");
+                .IsUnique();
         });
 
         modelBuilder.Entity<BusinessItem>(item =>
@@ -216,67 +183,36 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
                     );
                 }
             );
-            item.HasKey(i => i.Id).HasName("pk_business_items");
             item.Property(i => i.Id).ValueGeneratedNever();
-            item.Property(i => i.Id).HasColumnName("id");
-            item.Property(i => i.TeamId).HasColumnName("team_id");
             item.Property(i => i.CanonicalId)
-                .HasColumnName("canonical_id")
                 .HasMaxLength(BusinessItemContent.CanonicalIdMaxLength)
                 .UseCollation(CaseInsensitiveCollation);
-            item.Property(i => i.IsDraft).HasColumnName("is_draft");
-            item.Property(i => i.Name)
-                .HasColumnName("name")
-                .HasMaxLength(BusinessItemContent.NameMaxLength);
-            item.Property(i => i.StartsAt).HasColumnName("starts_at");
-            item.Property(i => i.EndsAt).HasColumnName("ends_at");
+            item.Property(i => i.Name).HasMaxLength(BusinessItemContent.NameMaxLength);
             item.Property(i => i.Measure)
-                .HasColumnName("measure")
                 .HasPrecision(
                     BusinessItemContent.MeasurePrecision,
                     BusinessItemContent.MeasureScale
                 );
-            item.Property(i => i.Rank).HasColumnName("rank");
-            item.Property(i => i.Tier)
-                .HasColumnName("tier")
-                .HasMaxLength(1)
-                .HasConversion(BusinessItemTierNames);
-            item.Property(i => i.Notes)
-                .HasColumnName("notes")
-                .HasMaxLength(BusinessItemContent.NotesMaxLength);
+            item.Property(i => i.Tier).HasMaxLength(1).HasConversion(BusinessItemTierNames);
+            item.Property(i => i.Notes).HasMaxLength(BusinessItemContent.NotesMaxLength);
             // Every item that's there already is in its first version.
             item.Property(i => i.Version)
-                .HasColumnName("version")
                 .HasDefaultValue(1)
                 .ValueGeneratedNever()
                 .IsConcurrencyToken();
-            item.Property(i => i.DeletedAt).HasColumnName("deleted_at");
-            item.Property(i => i.CreatedAt).HasColumnName("created_at");
-            item.Property(i => i.CreatedBy).HasColumnName("created_by");
-            item.Property(i => i.CreatedDevice)
-                .HasColumnName("created_device")
-                .HasMaxLength(BusinessItem.DeviceMaxLength);
-            item.Property(i => i.UpdatedAt).HasColumnName("updated_at");
-            item.Property(i => i.UpdatedBy).HasColumnName("updated_by");
-            item.Property(i => i.UpdatedDevice)
-                .HasColumnName("updated_device")
-                .HasMaxLength(BusinessItem.DeviceMaxLength);
+            item.Property(i => i.CreatedDevice).HasMaxLength(BusinessItem.DeviceMaxLength);
+            item.Property(i => i.UpdatedDevice).HasMaxLength(BusinessItem.DeviceMaxLength);
 
-            item.HasOne<Team>()
-                .WithMany()
-                .HasForeignKey(i => i.TeamId)
-                .HasConstraintName("fk_business_items_teams_team_id");
+            item.HasOne<Team>().WithMany().HasForeignKey(i => i.TeamId);
             // A team's items outlive the user who wrote them, such as in a shared team, so
             // deleting a user must first decide what becomes of what they wrote.
             item.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(i => i.CreatedBy)
-                .HasConstraintName("fk_business_items_users_created_by")
                 .OnDelete(DeleteBehavior.Restrict);
             item.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(i => i.UpdatedBy)
-                .HasConstraintName("fk_business_items_users_updated_by")
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Unique within a team, enforced here, so that concurrent saves can't both
@@ -292,58 +228,51 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
             // What a team's items can be sorted by, besides the two above, each then by its
             // ID, as a page's cursor breaks ties, so that the database reads them in order.
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.Name,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_name_id");
+            {
+                i.TeamId,
+                i.Name,
+                i.Id,
+            });
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.StartsAt,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_starts_at_id");
+            {
+                i.TeamId,
+                i.StartsAt,
+                i.Id,
+            });
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.EndsAt,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_ends_at_id");
+            {
+                i.TeamId,
+                i.EndsAt,
+                i.Id,
+            });
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.Measure,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_measure_id");
+            {
+                i.TeamId,
+                i.Measure,
+                i.Id,
+            });
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.Tier,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_tier_id");
+            {
+                i.TeamId,
+                i.Tier,
+                i.Id,
+            });
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.IsDraft,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_is_draft_id");
+            {
+                i.TeamId,
+                i.IsDraft,
+                i.Id,
+            });
             // How the trash is listed, with the latest first.
             item.HasIndex(i => new
-                {
-                    i.TeamId,
-                    i.DeletedAt,
-                    i.Id,
-                })
-                .HasDatabaseName("ix_business_items_team_id_deleted_at_id");
+            {
+                i.TeamId,
+                i.DeletedAt,
+                i.Id,
+            });
 
-            item.HasIndex(i => i.CreatedBy).HasDatabaseName("ix_business_items_created_by");
-            item.HasIndex(i => i.UpdatedBy).HasDatabaseName("ix_business_items_updated_by");
+            item.HasIndex(i => i.CreatedBy);
+            item.HasIndex(i => i.UpdatedBy);
         });
 
         foreach (

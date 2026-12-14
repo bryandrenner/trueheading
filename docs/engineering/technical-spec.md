@@ -256,7 +256,7 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 | API paths | A path starts with its resource: plural, lowercase, with hyphens between words, such as `/business-items`. It names one entity by its `id`, which never changes, such as `/business-items/{id}`. An identifier that users choose, such as a canonical ID, is a list filter, such as `?canonicalId=…`, not a path, so links survive if changing one arrives. Internal operations are under `/internal`. A path has no version segment, since the product vision leaves versioning out of scope. |
 | Web client paths | An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`. Its resource's other pages are under `~`, such as `/business-items/~/new`. A canonical ID starts with a letter or a digit, so it's never `~`, and none is reserved for a page. `~` is unreserved in URLs (RFC 3986), so it needs no encoding. Users keep links, so a path, once given, stays. |
 | Time | `timestamptz`, always UTC; RFC 3339 in the API. Time zones affect display only. |
-| Database names | Lowercase with underscores, such as `team_id`, so queries needn't quote them, and mapped explicitly. The identity store names its tables in the domain's terms, such as `identities`, and maps Identity's and OpenIddict's columns through **EFCore.NamingConventions** (Apache-2.0). |
+| Database names | Lowercase with underscores, such as `team_id`, so queries needn't quote them. Both databases' contexts name their tables explicitly, in the domain's terms, such as `identities`, and their columns, keys, foreign keys, and indexes through **EFCore.NamingConventions** (Apache-2.0). |
 | Text | UTF-8, normalized to NFC at the boundary. That needs ICU, so a host that takes text runs on the chiseled `-extra` image, and refuses to start without ICU. Case-insensitive columns, such as canonical IDs, use the ICU nondeterministic collation `case_insensitive`, so comparisons and unique indexes ignore case. |
 | Decimals | PostgreSQL `numeric` and .NET `decimal`. JSON strings, so they survive JavaScript losslessly. |
 | Errors | RFC 9457 problem details, with a stable `code` and a `traceId`. Codes are camelCase, such as `notFound`, so a client can use one as a message key's last segment, such as `errors.notFound`. A problem with no more specific cause takes its status's code. Field problems are in `errors`, each with a stable code in `errorCodes`, such as `taken`, which the client words in its user's language. |
@@ -308,7 +308,7 @@ Single-vendor projects, single-maintainer projects, and proprietary services, ea
 | Sveltia CMS | Single maintainer | Decap CMS (compatible configuration) |
 | CSharpier | Single maintainer | `dotnet format` |
 | mise | Effectively a single maintainer | Each tool's own installer, at the versions in `mise.toml`, and `actions/setup-*` in CI |
-| EFCore.NamingConventions | Maintained by Npgsql's maintainer, with releases that follow EF Core's | Name each column in `IdentityStoreDbContext` |
+| EFCore.NamingConventions | Maintained by Npgsql's maintainer, with releases that follow EF Core's | Name each column, key, foreign key, and index in `ProductDbContext` and `IdentityStoreDbContext` |
 | `cn`, CVA | Single maintainers. Both shape shadcn/ui's classes, not its behavior. | `clsx` and `tailwind-merge`; tailwind-variants |
 | jsx-a11y | Last released in 2024, and declares support only up to ESLint 9 | axe-core's checks, in stories, component tests, and end-to-end tests |
 | vanilla-cookieconsent | Single maintainer | Klaro |
