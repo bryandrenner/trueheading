@@ -109,7 +109,7 @@ Do this too if the DB migrator fails with `password authentication failed`.
 | Delete build output, and clear the Nx cache | `mise clean` |  |
 | Also delete every fetched dependency, to start over | `mise nuke`, then `mise prep` |  |
 
-`CI=true mise verify` adds the slow checks and tests, which need Podman or a browser, and fails on any warning. CI is turned off for now, so it's the check to run before you push. The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
+`CI=true mise verify` adds the slow checks and tests, which need Podman or a browser, and fails on any warning. It's the check to run before you push, since [no CI run follows](README.md#status). The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
 
 You rarely need `mise format`: your editor and the commit hook format what you change. A commit made without the hook may need it, and `mise check` says so.
 
@@ -213,6 +213,6 @@ Write each paragraph on one line. Prettier joins a paragraph's lines, which keep
 | [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
 | [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |
 | [Cloud sessions](docs/engineering/how-tos/cloud-sessions.md) | changing how a Claude Code on the web session is set up |
-| [Deploying](docs/engineering/how-tos/deploying.md) | getting operator access, or working on deploy environments, secrets, the CI or deploy workflows, or publishing and rolling out by hand. Nothing is deployed for now. |
+| [Deploying](docs/engineering/how-tos/deploying.md) | getting operator access, or working on deploy environments, secrets, the CI or deploy workflows, or publishing and rolling out by hand |
 | [Infrastructure](docs/engineering/how-tos/infrastructure.md) | adding to, changing, checking, applying, or tearing down an environment's infrastructure, in `infra/`, other than the bootstrap, or in a deployable's `infra/` folder |
 | [Bootstrap](docs/engineering/how-tos/bootstrap.md) | changing `infra/bootstrap/`, or the deploy role's permissions, or preparing an environment's AWS account |

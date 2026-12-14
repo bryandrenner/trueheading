@@ -1,6 +1,6 @@
 # Bootstrapping an environment
 
-How an operator prepares an environment's AWS account for OpenTofu and CI. Nothing runs on AWS now. `prod` follows these steps with [epic 21](../../upcoming-epics.md#epic-21-production-on-aws). The examples use `dev`.
+How an operator prepares an environment's AWS account for OpenTofu and CI. [Status](../../../README.md#status), in the README, says when that's next needed. The examples use `dev`.
 
 ## What the bootstrap creates
 

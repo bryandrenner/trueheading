@@ -1,6 +1,6 @@
 # Applying an environment's infrastructure
 
-How an operator checks, applies, and tears down an environment's OpenTofu configurations on AWS, after its [bootstrap](bootstrap.md). Nothing is deployed now. `prod` comes to AWS with [epic 21](../../upcoming-epics.md#epic-21-production-on-aws).
+How an operator checks, applies, and tears down an environment's OpenTofu configurations on AWS, after its [bootstrap](bootstrap.md). [Status](../../../README.md#status), in the README, says when that's next needed.
 
 The examples use `dev`, at `b2cstarter.drenner.tech`. Run the `aws` commands through `mise aws`, or with the environment's profile in `AWS_PROFILE`.
 

@@ -20,7 +20,7 @@ This file points to the repository's docs. They're written for every contributor
 
 > [!IMPORTANT]
 >
-> One developer is building this repository for now. When a story or changeset is dev-done, merge it to `main` and push, without a pull request, and say that you've merged and pushed. GitHub CI is turned off, so there's no run to wait for.
+> One developer is building this repository for now. When a story or changeset is dev-done, merge it to `main` and push, without a pull request, and say that you've merged and pushed. There's no GitHub CI run to wait for, as [Status](README.md#status) says.
 
 ## Keeping the docs current
 

@@ -4,7 +4,7 @@ How deployment works, and how to get access to deploy. You don't need any of thi
 
 ## What's deployed
 
-Nothing, for now. [Status](../../../README.md#status), in the README, says why, and what comes next.
+[Status](../../../README.md#status), in the README, says what's deployed now, and what comes next.
 
 The AWS layer is frozen until [epic 21](../../upcoming-epics.md#epic-21-production-on-aws) builds `prod` from it. These change only to keep their checks passing, such as when a tool is upgraded, or to revive them:
 
@@ -81,7 +81,7 @@ sops rotate --in-place --add-age <their-public-key> envs/dev/live-obfuscated.enc
 
 ## CI and deploy workflows
 
-Both workflows are turned off for now, so run `CI=true mise verify` before you push. To turn CI back on, run `gh workflow enable ci.yml`.
+[Status](../../../README.md#status), in the README, says whether the workflows are on. To turn one on, run `gh workflow enable ci.yml`, or `deploy.yml`.
 
 - The [CI workflow](../../../.github/workflows/ci.yml) runs what `CI=true mise verify` runs, on every pull request and every commit to `main`. It splits the Nx targets into groups that run at once, on runners of their own. When you add a target to `mise verify`, add it to a group in the workflow too, or [a test](../../../tools/commands/src/nx-targets.test.ts) fails. The **Verify** check passes once every group does, so it's the check to require.
 - The [deploy workflow](../../../.github/workflows/deploy.yml) runs when CI passes for a commit on `main`. It publishes each deployable's image, runs the DB migrator, rolls out the other deployables, and smoke-tests the public website. Rollouts run one at a time, in the order the commits landed. If the DB migrator fails, nothing rolls out. If a rollout's tasks keep failing, ECS rolls back to the previous version, and the workflow fails. To roll out `main` again, such as after `mise provision-deploy-env`, run `gh workflow run deploy.yml --ref main`.

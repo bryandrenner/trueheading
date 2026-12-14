@@ -2,7 +2,7 @@
 
 The tools, technologies, and libraries this repository uses, and why. It records decisions, applying the [product vision](../product/product-vision.md) and the [engineering principles](engineering-principles.md) without restating them.
 
-It describes the target architecture. Nothing is deployed yet. `dev` will run on Hetzner-based infrastructure from an external repository, reachable only over Tailscale (epic 9). `prod` will run on AWS (epic 21), so the AWS choices below are `prod`'s.
+It describes the target architecture, and the AWS choices below are `prod`'s. [Status](../../README.md#status), in the README, says what's deployed now, and where `dev` runs.
 
 - [Version policy](#version-policy)
 - [Deployables](#deployables)

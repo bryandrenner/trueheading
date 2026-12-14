@@ -17,7 +17,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
-    - While the local epics run, nothing is deployed: `dev` is torn down, and the deploy workflow is turned off. The live epic deploys to `dev` again, on Hetzner-based infrastructure that an external repository provides. Bringing it back sooner would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
+    - While the local epics run, `dev` stays down (see [Status](../README.md#status)). Bringing it back before the live epic would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
 ## Epic 6: Drafts, the trash, and uniqueness (local)
 
@@ -125,7 +125,7 @@ Contributing developers, human or agent:
 
 ### Goal
 
-From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing is deployed, email never leaves the workstation, and nothing turns bots away, since those wait for the [live epic](#epic-9-sign-up-and-businessitems-live) and [production on AWS](#epic-21-production-on-aws). A recipe then lets a contributor add an entity of their own.
+From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing leaves the workstation, email included, and nothing turns bots away, since those wait for the [live epic](#epic-9-sign-up-and-businessitems-live) and [production on AWS](#epic-21-production-on-aws). A recipe then lets a contributor add an entity of their own.
 
 Why last: the demo and the recipe cover what each epic before them changes, so each is proven once, rather than again after every epic.
 
@@ -169,7 +169,7 @@ Plan it in detail from the external repository's interface: how it takes images,
 - **Deploy to `dev` on Hetzner.** Each commit on `main` whose checks pass rolls out to `dev`, through what the external repository offers. The DB migrator runs first, and its failure stops the rollout. The first rollout creates `dev`'s databases.
   - CI reaches `dev` over the tailnet, joining it for the length of a job as a tagged, ephemeral node, such as through Tailscale's GitHub Action.
   - Each image is still built once per commit, tagged with its full SHA, and scanned. Choose a registry that `dev` pulls from, such as GHCR, and from which `prod` can later copy the same images into ECR, unchanged, rather than rebuilding them (see [Build once, deploy many](engineering/engineering-principles.md#build-once-deploy-many)).
-  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner: `git mv envs/dev envs/prod`, and rename each `dev.tfvars` to `prod.tfvars`. Nothing runs on AWS, so the rename destroys nothing. The workflow's `DEPLOY_ENV` and role ARN change when [production on AWS](#epic-21-production-on-aws) bootstraps `prod`'s account.
+  - `envs/dev/`, each OpenTofu configuration's `dev.tfvars`, and the deploy workflow hold `dev`'s AWS settings. Move them to `prod`, so that `dev`'s settings describe Hetzner: `git mv envs/dev envs/prod`, and rename each `dev.tfvars` to `prod.tfvars`. No AWS environment is up, so the rename destroys nothing. The workflow's `DEPLOY_ENV` and role ARN change when [production on AWS](#epic-21-production-on-aws) bootstraps `prod`'s account.
   - Secrets stay out of this repository, in what `dev`'s infrastructure provides for them. What `dev` needs from its infrastructure is asked of the external repository, rather than built here.
 - **Publish the web client** at `app.`.
   - The BFF's image includes the SPA's production build.
