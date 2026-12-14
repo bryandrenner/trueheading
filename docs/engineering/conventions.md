@@ -8,6 +8,7 @@ How to write code in this repository. Each convention links an example to copy. 
 - A type in a .NET executable is `internal`, since nothing but its own tests can use it, and those see it through `InternalsVisibleTo`, as [the API's project](../../apps/api/B2cStarter.Api.csproj) grants. CA1515 fails the build on a public one. A test project's types are exempt, since xUnit needs its test classes and fixtures to be public.
 - A JavaScript project is an npm workspace with its own `package.json`. Its Nx targets are in a `project.json` beside it, rather than inferred from its scripts.
 - Every Nx project declares `"clean": {}`, which takes the default in [nx.json](../../nx.json), so that `mise clean` reaches it. To clean a new kind of generated file, add it to that default.
+- What every target of a kind runs first, such as `check-session` before a suite that starts containers, is in that kind's `dependsOn`, in [nx.json](../../nx.json)'s `targetDefaults`. A project's own `dependsOn` replaces it, so start that with `"..."`, which stands for the default, as [apps/api-image-tests/project.json](../../apps/api-image-tests/project.json) does.
 - A .NET library that a packaged host references declares `"build-release": {}`, and the host's `package` target depends on `^build-release` and passes `-p:BuildProjectReferences=false`. Nx packages the hosts in parallel, so each library is built in Release once, before them, rather than by each host at the same time. `dotnet publish` accepts `--no-dependencies` too, but ignores it.
 
 ## Hosts

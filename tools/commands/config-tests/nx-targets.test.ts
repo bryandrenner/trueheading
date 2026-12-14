@@ -2,7 +2,7 @@
  * Tests of the Nx targets that the commands rely on, by convention.
  */
 
-import { execSync, spawnSync } from 'node:child_process'
+import { execFileSync, execSync, spawnSync } from 'node:child_process'
 import {
   copyFileSync,
   existsSync,
@@ -61,6 +61,49 @@ const PROJECTS = new Map(
 )
 
 const NX_JSON = readJson('nx.json') as NxJson
+
+// Each project's targets as Nx runs them, once it has merged what its plugins infer,
+// nx.json's `targetDefaults`, and the project's own project.json. So what's true of
+// every target of a kind can be asserted, whichever of those says it.
+const RESOLVED_PROJECTS = resolvedProjects()
+
+function resolvedProjects(): ReadonlyMap<string, Record<string, Target>> {
+  const { graph } = JSON.parse(
+    execFileSync(
+      join(REPOSITORY_ROOT, 'node_modules/.bin/nx'),
+      ['graph', '--print'],
+      {
+        cwd: REPOSITORY_ROOT,
+        encoding: 'utf8',
+        // Nx trusts this over its working directory, and a shell can inherit another
+        // checkout's. Nx's daemon refuses a path that ends in a slash.
+        env: {
+          ...process.env,
+          NX_WORKSPACE_ROOT_PATH: REPOSITORY_ROOT.replace(/\/$/, ''),
+        },
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    ),
+  ) as {
+    graph: {
+      nodes: Record<string, { data: { targets?: Record<string, Target> } }>
+    }
+  }
+  return new Map(
+    Object.entries(graph.nodes).map(([name, { data }]) => [
+      name,
+      data.targets ?? {},
+    ]),
+  )
+}
+
+/** Every project's target of a name, by its project. */
+function targetsNamed(name: string): [project: string, target: Target][] {
+  return [...RESOLVED_PROJECTS].flatMap(([project, targets]) => {
+    const found = targets[name]
+    return found === undefined ? [] : [[project, found]]
+  })
+}
 
 function target(project: string, name: string): Target {
   const found = PROJECTS.get(project)?.[name]
@@ -348,18 +391,22 @@ describe('testing', () => {
 
   // So that it fails naming the fix, rather than partway through the suite.
   it.each([
-    ['api-database-tests', 'database-test', ['check-session']],
-    ['api-image-tests', 'image-test', ['check-session']],
-    ['email-smtp-tests', 'smtp-test', ['check-session']],
-    ['app-host-tests', 'cross-host-test', ['check-host', 'check-session']],
-    ['db-migrator-image-tests', 'image-test', ['check-session']],
-    ['public-website', 'image-test', ['check-session']],
-    ['web-client-image-tests', 'image-test', ['check-session']],
-    ['web-client-e2e', 'e2e-test', ['check-host', 'check-session']],
-  ])('%s runs the checks that its %s needs', (project, name, needed) => {
-    expect(target(project, name).dependsOn).toEqual(
-      expect.arrayContaining(checks(...needed)),
+    ['database-test', ['check-session']],
+    ['image-test', ['check-session']],
+    ['smtp-test', ['check-session']],
+    ['cross-host-test', ['check-host', 'check-session']],
+    ['e2e-test', ['check-host', 'check-session']],
+  ])('every %s runs the checks that it needs', (name, needed) => {
+    const suites = targetsNamed(name).filter(
+      ([, { executor }]) => executor !== 'nx:noop',
     )
+
+    expect(suites).not.toHaveLength(0)
+    for (const [project, { dependsOn }] of suites) {
+      expect(dependsOn, project).toEqual(
+        expect.arrayContaining(checks(...needed)),
+      )
+    }
   })
 
   // So that a fresh clone gets the browser that these need, rather than failing
@@ -382,15 +429,17 @@ describe('testing', () => {
   )
 
   // Each starts the AppHost, and needs its HTTPS development certificate.
-  it.each([
-    ['app-host-tests', 'cross-host-test'],
-    ['web-client-e2e', 'e2e-test'],
-  ])('%s creates the certificate before its %s', (project, name) => {
-    expect(target(project, name).dependsOn).toContainEqual({
-      projects: ['app-host'],
-      target: 'dev-cert',
-    })
-  })
+  it.each(['cross-host-test', 'e2e-test'])(
+    'every %s creates the certificate first',
+    (name) => {
+      for (const [project, { dependsOn }] of targetsNamed(name)) {
+        expect(dependsOn, project).toContainEqual({
+          projects: ['app-host'],
+          target: 'dev-cert',
+        })
+      }
+    },
+  )
 
   // So that it runs the AppHost that it tests, and its browser is there.
   it('builds the AppHost, and installs the browser, before the end-to-end tests', () => {

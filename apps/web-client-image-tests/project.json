@@ -4,11 +4,7 @@
   "targets": {
     "clean": {},
     "image-test": {
-      "dependsOn": [
-        "build",
-        { "projects": ["web-client"], "target": "package" },
-        { "projects": ["commands"], "target": "check-session" }
-      ]
+      "dependsOn": ["...", { "projects": ["web-client"], "target": "package" }]
     }
   }
 }

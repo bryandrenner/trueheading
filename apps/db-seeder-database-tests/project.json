@@ -2,12 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "db-seeder-database-tests",
   "targets": {
-    "clean": {},
-    "database-test": {
-      "dependsOn": [
-        "build",
-        { "projects": ["commands"], "target": "check-session" }
-      ]
-    }
+    "clean": {}
   }
 }

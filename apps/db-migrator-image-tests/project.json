@@ -4,11 +4,7 @@
   "targets": {
     "clean": {},
     "image-test": {
-      "dependsOn": [
-        "build",
-        { "projects": ["db-migrator"], "target": "package" },
-        { "projects": ["commands"], "target": "check-session" }
-      ]
+      "dependsOn": ["...", { "projects": ["db-migrator"], "target": "package" }]
     }
   }
 }

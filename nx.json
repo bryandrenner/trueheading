@@ -45,6 +45,20 @@
       "options": { "cwd": "{projectRoot}" },
       "cache": false
     },
+    "cross-host-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["app-host"], "target": "dev-cert" },
+        { "projects": ["commands"], "target": "check-host" },
+        { "projects": ["commands"], "target": "check-session" }
+      ]
+    },
+    "database-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "check-session" }
+      ]
+    },
     "debug": {
       "command": "echo \"A shell can't attach a debugger to {projectName} without another tool. In VS Code's Run and Debug view, start the {projectName} configuration.\" >&2; exit 1",
       "cache": false
@@ -61,6 +75,15 @@
       "command": "node tools/commands/src/tofu.ts destroy {projectRoot}",
       "cache": false
     },
+    "image-test": [
+      {
+        "filter": { "plugin": "@nx/dotnet" },
+        "dependsOn": [
+          "build",
+          { "projects": ["commands"], "target": "check-session" }
+        ]
+      }
+    ],
     "lint": {
       "cache": true
     },
@@ -92,6 +115,12 @@
       "command": "tools/osv-scanner.sh image {projectName} {projectRoot}",
       "dependsOn": ["package"],
       "cache": false
+    },
+    "smtp-test": {
+      "dependsOn": [
+        "build",
+        { "projects": ["commands"], "target": "check-session" }
+      ]
     },
     "test": {
       "cache": true

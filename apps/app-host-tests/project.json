@@ -2,14 +2,6 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "app-host-tests",
   "targets": {
-    "clean": {},
-    "cross-host-test": {
-      "dependsOn": [
-        "build",
-        { "projects": ["app-host"], "target": "dev-cert" },
-        { "projects": ["commands"], "target": "check-host" },
-        { "projects": ["commands"], "target": "check-session" }
-      ]
-    }
+    "clean": {}
   }
 }
