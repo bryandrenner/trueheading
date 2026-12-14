@@ -16,15 +16,17 @@ namespace B2cStarter.SpaHosting;
 /// </summary>
 internal static class ViteDevServer
 {
-    public static void AddViteDevServer(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddViteDevServer(this WebApplicationBuilder builder)
     {
         builder.Services.AddValidatedOptions<ViteDevServerOptions>(
-            builder.Configuration.GetSection("ViteDevServer")
+            builder.Configuration.GetSection(ViteDevServerOptions.SectionName)
         );
         builder.Services.AddHttpForwarder();
+
+        return builder;
     }
 
-    public static void MapViteDevServer(this WebApplication app)
+    public static WebApplication MapViteDevServer(this WebApplication app)
     {
         var url = app.Services.GetRequiredService<IOptions<ViteDevServerOptions>>().Value.Url;
 
@@ -50,5 +52,7 @@ internal static class ViteDevServer
                     return ValueTask.CompletedTask;
                 })
         );
+
+        return app;
     }
 }

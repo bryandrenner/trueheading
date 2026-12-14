@@ -9,6 +9,8 @@ namespace B2cStarter.SpaHosting;
 /// </summary>
 public sealed class ViteDevServerOptions
 {
+    public const string SectionName = "ViteDevServer";
+
     [Required(ErrorMessage = "Set ViteDevServer__Url to the Vite dev server's URL.")]
     [Url(ErrorMessage = "Set ViteDevServer__Url to an absolute URL.")]
     public string Url { get; set; } = "";

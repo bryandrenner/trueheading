@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Primitives;
 using OpenIddict.Abstractions;
@@ -76,7 +77,7 @@ internal static partial class OidcEndpoints
         if (identity is null)
         {
             // Keeping the action, so that its page follows signing in.
-            return Results.Challenge(
+            return TypedResults.Challenge(
                 new AuthenticationProperties { RedirectUri = RequestUrl(context, parameters) },
                 [IdentityConstants.ApplicationScheme]
             );
@@ -87,7 +88,7 @@ internal static partial class OidcEndpoints
         if (parameters.Any(IsChangeEmailAction))
         {
             var withoutAction = parameters.Where(parameter => !IsChangeEmailAction(parameter));
-            return Results.Redirect(
+            return TypedResults.Redirect(
                 IdentityUiPaths.ChangeEmail
                     + QueryString.Create("ReturnUrl", RequestUrl(context, withoutAction))
             );
@@ -122,7 +123,7 @@ internal static partial class OidcEndpoints
         if (identity is null)
         {
             LogIdentityGone(loggers.CreateLogger(typeof(OidcEndpoints)), subject);
-            return Results.Forbid(
+            return TypedResults.Forbid(
                 new AuthenticationProperties(
                     new Dictionary<string, string?>
                     {
@@ -146,7 +147,7 @@ internal static partial class OidcEndpoints
     // with an ID token of its own. Either way, OpenIddict then sends the browser back to
     // the client's `post_logout_redirect_uri`, if the client registered it, or to the
     // sign-in page.
-    private static async Task<IResult> EndSessionAsync(
+    private static async Task<SignOutHttpResult> EndSessionAsync(
         HttpContext context,
         UserManager<IdentityUser<Guid>> identities,
         ILoggerFactory loggers
@@ -169,7 +170,7 @@ internal static partial class OidcEndpoints
             LogSignOutWithoutHint(loggers.CreateLogger(typeof(OidcEndpoints)));
         }
 
-        return Results.SignOut(
+        return TypedResults.SignOut(
             new AuthenticationProperties { RedirectUri = IdentityUiPaths.SignIn },
             [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]
         );
@@ -190,7 +191,7 @@ internal static partial class OidcEndpoints
     // The `sub` is the identity's ID, which the product's users refer to it by. The
     // email goes only to a client granted the `email` scope. Every client is first-party,
     // and calls the API, so every access token is for it.
-    private static IResult SignIn(IdentityUser<Guid> identity, IEnumerable<string> scopes)
+    private static SignInHttpResult SignIn(IdentityUser<Guid> identity, IEnumerable<string> scopes)
     {
         var claims = new ClaimsIdentity(
             OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
@@ -210,7 +211,7 @@ internal static partial class OidcEndpoints
         claims.SetAudiences(OidcServer.ApiAudience);
         claims.SetDestinations(_ => [Destinations.AccessToken, Destinations.IdentityToken]);
 
-        return Results.SignIn(
+        return TypedResults.SignIn(
             new ClaimsPrincipal(claims),
             properties: null,
             OpenIddictServerAspNetCoreDefaults.AuthenticationScheme

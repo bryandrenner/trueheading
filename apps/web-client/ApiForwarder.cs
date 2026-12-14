@@ -16,13 +16,17 @@ internal static class ApiForwarder
 {
     private const string PathPrefix = "/api";
 
-    public static void AddApiForwarder(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddApiForwarder(this WebApplicationBuilder builder)
     {
-        builder.Services.AddValidatedOptions<ApiOptions>(builder.Configuration.GetSection("Api"));
+        builder.Services.AddValidatedOptions<ApiOptions>(
+            builder.Configuration.GetSection(ApiOptions.SectionName)
+        );
         builder.Services.AddHttpForwarder();
+
+        return builder;
     }
 
-    public static void MapApiForwarder(this WebApplication app)
+    public static WebApplication MapApiForwarder(this WebApplication app)
     {
         var url = app.Services.GetRequiredService<IOptions<ApiOptions>>().Value.Url;
 
@@ -34,6 +38,8 @@ internal static class ApiForwarder
         // Every other path, rather than a list of the API's resources, which each new one
         // would have to join. The API authorizes each call, and answers an unknown path.
         app.MapForwarder($"{PathPrefix}/{{**path}}", url, Forward);
+
+        return app;
     }
 
     private static NotFound NotFound() => TypedResults.NotFound();

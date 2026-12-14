@@ -94,7 +94,7 @@ internal static partial class UserSession
     private const string AccountActionParameter = "account_action";
     private const string ChangeEmailAction = "change_email";
 
-    public static void AddUserSession(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddUserSession(this WebApplicationBuilder builder)
     {
         builder.Services.AddValidatedOptions<OidcOptions>(
             builder.Configuration.GetSection(OidcOptions.SectionName)
@@ -170,14 +170,18 @@ internal static partial class UserSession
                     options.ClientSecret = oidc.Value.ClientSecret;
                 }
             );
+
+        return builder;
     }
 
-    public static void MapUserSession(this WebApplication app)
+    public static WebApplication MapUserSession(this WebApplication app)
     {
         app.MapGet(SignInPath, SignIn);
         app.MapGet(SignOutPath, SignOut);
         app.MapGet(ChangeEmailPath, ChangeEmail);
         app.MapGet(UserPath, GetUser);
+
+        return app;
     }
 
     // So that signing in can't send a browser to another site. ASP.NET Core counts `~/`,

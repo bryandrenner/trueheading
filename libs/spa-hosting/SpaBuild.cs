@@ -23,7 +23,7 @@ internal static class SpaBuild
     private const string HashedAssetCacheControl = "public, max-age=31536000, immutable";
 
     /// <exception cref="InvalidOperationException">The build isn't in the web root.</exception>
-    public static void MapSpaBuild(this WebApplication app)
+    public static WebApplication MapSpaBuild(this WebApplication app)
     {
         var document = ReadDocument(app.Environment);
 
@@ -53,6 +53,8 @@ internal static class SpaBuild
             [HttpMethods.Get, HttpMethods.Head],
             (HttpResponse response) => ServeDocument(document, response)
         );
+
+        return app;
     }
 
     private static ContentHttpResult ServeDocument(string document, HttpResponse response)

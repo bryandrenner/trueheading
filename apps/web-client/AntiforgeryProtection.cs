@@ -21,7 +21,7 @@ internal static partial class AntiforgeryProtection
     // Clients branch on it to ask for a new token, such as once the session has changed.
     public const string InvalidTokenCode = "invalidAntiforgeryToken";
 
-    public static void AddAntiforgeryProtection(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddAntiforgeryProtection(this WebApplicationBuilder builder)
     {
         var isDevelopment = builder.Environment.IsDevelopment();
 
@@ -40,10 +40,16 @@ internal static partial class AntiforgeryProtection
             // So that the service defaults' stricter `DENY` applies, rather than `SAMEORIGIN`.
             options.SuppressXFrameOptionsHeader = true;
         });
+
+        return builder;
     }
 
-    public static void MapAntiforgeryToken(this WebApplication app) =>
+    public static WebApplication MapAntiforgeryToken(this WebApplication app)
+    {
         app.MapGet(TokenPath, GetToken);
+
+        return app;
+    }
 
     /// <summary>
     /// Answers a request that changes state, and has no valid token, with a problem, which

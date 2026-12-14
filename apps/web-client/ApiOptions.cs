@@ -8,6 +8,8 @@ namespace B2cStarter.WebClient;
 /// </summary>
 public sealed class ApiOptions
 {
+    public const string SectionName = "Api";
+
     [Required(ErrorMessage = "Set Api__Url to the API's URL.")]
     [Url(ErrorMessage = "Set Api__Url to an absolute URL.")]
     public string Url { get; set; } = "";
