@@ -28,6 +28,7 @@ import {
   NOTES_MAX_LENGTH,
   TIERS,
 } from './business-item-form.ts'
+import { businessItemMessages } from './business-item-messages.ts'
 
 type Codes = Partial<Record<BusinessItemField, string>>
 
@@ -217,10 +218,7 @@ export function BusinessItemForm({
           isRequired
           maxLength={CANONICAL_ID_MAX_LENGTH}
           autoComplete="off"
-          label={intl.formatMessage({
-            id: 'businessItems.canonicalId.label',
-            defaultMessage: 'Canonical ID',
-          })}
+          label={intl.formatMessage(businessItemMessages.canonicalId)}
           description={intl.formatMessage({
             id: 'businessItems.canonicalId.description',
             defaultMessage:
@@ -233,10 +231,7 @@ export function BusinessItemForm({
         isRequired={!values.draft}
         maxLength={NAME_MAX_LENGTH}
         autoComplete="off"
-        label={intl.formatMessage({
-          id: 'businessItems.name.label',
-          defaultMessage: 'Name',
-        })}
+        label={intl.formatMessage(businessItemMessages.name)}
       />
       <DateTimeField
         {...bind('start')}
@@ -246,10 +241,7 @@ export function BusinessItemForm({
           second: 0,
           millisecond: 0,
         })}
-        label={intl.formatMessage({
-          id: 'businessItems.start.label',
-          defaultMessage: 'Start',
-        })}
+        label={intl.formatMessage(businessItemMessages.start)}
       />
       <DateTimeField
         {...bind('end')}
@@ -259,20 +251,14 @@ export function BusinessItemForm({
           values.start ??
           now(getLocalTimeZone()).set({ second: 0, millisecond: 0 })
         }
-        label={intl.formatMessage({
-          id: 'businessItems.end.label',
-          defaultMessage: 'End',
-        })}
+        label={intl.formatMessage(businessItemMessages.end)}
       />
       <TextField
         {...bind('measure')}
         isRequired={!values.draft}
         inputMode="decimal"
         autoComplete="off"
-        label={intl.formatMessage({
-          id: 'businessItems.measure.label',
-          defaultMessage: 'Measure',
-        })}
+        label={intl.formatMessage(businessItemMessages.measure)}
         description={intl.formatMessage({
           id: 'businessItems.measure.description',
           defaultMessage: 'A number, such as 12.5.',
@@ -283,10 +269,7 @@ export function BusinessItemForm({
         isRequired={!values.draft}
         inputMode="numeric"
         autoComplete="off"
-        label={intl.formatMessage({
-          id: 'businessItems.rank.label',
-          defaultMessage: 'Rank',
-        })}
+        label={intl.formatMessage(businessItemMessages.rank)}
         description={intl.formatMessage({
           id: 'businessItems.rank.description',
           defaultMessage:
@@ -298,10 +281,7 @@ export function BusinessItemForm({
         isRequired={!values.draft}
         orientation="horizontal"
         options={TIERS.map((tier) => ({ value: tier, label: tier }))}
-        label={intl.formatMessage({
-          id: 'businessItems.tier.label',
-          defaultMessage: 'Tier',
-        })}
+        label={intl.formatMessage(businessItemMessages.tier)}
       />
       <TextField
         {...bind('notes')}

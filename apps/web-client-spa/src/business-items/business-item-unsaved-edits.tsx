@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItemValues, EditableField } from './business-item-form.ts'
+import { businessItemMessages } from './business-item-messages.ts'
 
 /**
  * What a user entered, in each field they edited, before reloading a newer version of
@@ -68,40 +69,19 @@ function labelOf(intl: IntlShape, field: EditableField): string {
         defaultMessage: 'Draft',
       })
     case 'name':
-      return intl.formatMessage({
-        id: 'businessItems.name.label',
-        defaultMessage: 'Name',
-      })
+      return intl.formatMessage(businessItemMessages.name)
     case 'start':
-      return intl.formatMessage({
-        id: 'businessItems.start.label',
-        defaultMessage: 'Start',
-      })
+      return intl.formatMessage(businessItemMessages.start)
     case 'end':
-      return intl.formatMessage({
-        id: 'businessItems.end.label',
-        defaultMessage: 'End',
-      })
+      return intl.formatMessage(businessItemMessages.end)
     case 'measure':
-      return intl.formatMessage({
-        id: 'businessItems.measure.label',
-        defaultMessage: 'Measure',
-      })
+      return intl.formatMessage(businessItemMessages.measure)
     case 'rank':
-      return intl.formatMessage({
-        id: 'businessItems.rank.label',
-        defaultMessage: 'Rank',
-      })
+      return intl.formatMessage(businessItemMessages.rank)
     case 'tier':
-      return intl.formatMessage({
-        id: 'businessItems.tier.label',
-        defaultMessage: 'Tier',
-      })
+      return intl.formatMessage(businessItemMessages.tier)
     case 'notes':
-      return intl.formatMessage({
-        id: 'businessItems.notes.term',
-        defaultMessage: 'Notes',
-      })
+      return intl.formatMessage(businessItemMessages.notes)
   }
 }
 

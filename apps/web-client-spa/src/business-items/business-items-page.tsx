@@ -24,6 +24,10 @@ import {
   type SortField,
   sortBy,
 } from './business-item-list.ts'
+import {
+  businessItemCountMessages,
+  businessItemMessages,
+} from './business-item-messages.ts'
 import { businessItemsQuery } from './business-items-query.ts'
 
 /**
@@ -62,10 +66,7 @@ export function BusinessItemsPage({
         {/* A link, rather than a button, since it goes to a page, and changes nothing. */}
         <RouterLink to="/business-items/~/trash">
           <TrashIcon />
-          {intl.formatMessage({
-            id: 'businessItems.trash.heading',
-            defaultMessage: 'Trash',
-          })}
+          {intl.formatMessage(businessItemMessages.trashHeading)}
         </RouterLink>
       </div>
       <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
@@ -121,10 +122,7 @@ export function BusinessItemsPage({
             void list.refetch()
           }}
         >
-          {intl.formatMessage({
-            id: 'businessItems.list.retry',
-            defaultMessage: 'Try again',
-          })}
+          {intl.formatMessage(businessItemMessages.retry)}
         </Button>
       ) : list.hasNextPage && !list.isPlaceholderData ? (
         <Button
@@ -134,10 +132,7 @@ export function BusinessItemsPage({
             void loadMore()
           }}
         >
-          {intl.formatMessage({
-            id: 'businessItems.list.loadMore',
-            defaultMessage: 'Load more',
-          })}
+          {intl.formatMessage(businessItemMessages.loadMore)}
         </Button>
       ) : null}
     </Page>
@@ -149,10 +144,7 @@ function AddItemLink() {
   return (
     <RouterLinkButton to="/business-items/~/new">
       <AddIcon />
-      {intl.formatMessage({
-        id: 'businessItems.addItem',
-        defaultMessage: 'Add a business item',
-      })}
+      {intl.formatMessage(businessItemMessages.add)}
     </RouterLinkButton>
   )
 }
@@ -233,10 +225,7 @@ function ItemsTable({
 }
 
 function listHeading(intl: IntlShape): string {
-  return intl.formatMessage({
-    id: 'businessItems.list.heading',
-    defaultMessage: 'Business items',
-  })
+  return intl.formatMessage(businessItemMessages.listHeading)
 }
 
 function statusMessage(
@@ -257,61 +246,26 @@ function statusMessage(
     return ''
   }
   return hasMore
-    ? intl.formatMessage(
-        {
-          id: 'businessItems.list.countWithMore',
-          defaultMessage:
-            '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
-        },
-        { count },
-      )
-    : intl.formatMessage(
-        {
-          id: 'businessItems.list.count',
-          defaultMessage:
-            '{count, plural, one {# business item shown.} other {# business items shown.}}',
-        },
-        { count },
-      )
+    ? intl.formatMessage(businessItemCountMessages.countWithMore, { count })
+    : intl.formatMessage(businessItemCountMessages.count, { count })
 }
 
 function columnLabel(intl: IntlShape, field: SortField): string {
   switch (field) {
     case 'canonicalId':
-      return intl.formatMessage({
-        id: 'businessItems.canonicalId.label',
-        defaultMessage: 'Canonical ID',
-      })
+      return intl.formatMessage(businessItemMessages.canonicalId)
     case 'name':
-      return intl.formatMessage({
-        id: 'businessItems.name.label',
-        defaultMessage: 'Name',
-      })
+      return intl.formatMessage(businessItemMessages.name)
     case 'start':
-      return intl.formatMessage({
-        id: 'businessItems.start.label',
-        defaultMessage: 'Start',
-      })
+      return intl.formatMessage(businessItemMessages.start)
     case 'end':
-      return intl.formatMessage({
-        id: 'businessItems.end.label',
-        defaultMessage: 'End',
-      })
+      return intl.formatMessage(businessItemMessages.end)
     case 'measure':
-      return intl.formatMessage({
-        id: 'businessItems.measure.label',
-        defaultMessage: 'Measure',
-      })
+      return intl.formatMessage(businessItemMessages.measure)
     case 'rank':
-      return intl.formatMessage({
-        id: 'businessItems.rank.label',
-        defaultMessage: 'Rank',
-      })
+      return intl.formatMessage(businessItemMessages.rank)
     case 'tier':
-      return intl.formatMessage({
-        id: 'businessItems.tier.label',
-        defaultMessage: 'Tier',
-      })
+      return intl.formatMessage(businessItemMessages.tier)
     case 'draft':
       return intl.formatMessage({
         id: 'businessItems.draft.column',
@@ -322,10 +276,7 @@ function columnLabel(intl: IntlShape, field: SortField): string {
 
 // Only a draft leaves a field out.
 function notSet(intl: IntlShape): string {
-  return intl.formatMessage({
-    id: 'businessItems.item.notSet',
-    defaultMessage: 'Not set',
-  })
+  return intl.formatMessage(businessItemMessages.notSet)
 }
 
 function dateTime(intl: IntlShape, value: string | null): string {

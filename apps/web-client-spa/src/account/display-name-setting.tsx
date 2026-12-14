@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl'
 import { internalApi } from '../api/internal-api.ts'
 import { attempt, type Problem, problemMessage } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
+import { accountMessages } from './account-messages.ts'
 import {
   DISPLAY_NAME_MAX_LENGTH,
   displayNameRefusal,
@@ -136,10 +137,7 @@ function DisplayNameForm({
       <UnsavedEditsGuard hasEdits={value.trim() !== name} />
       <TextField
         name={DISPLAY_NAME}
-        label={intl.formatMessage({
-          id: 'account.displayName',
-          defaultMessage: 'Display name',
-        })}
+        label={intl.formatMessage(accountMessages.displayName)}
         // The term beside it, in account settings, shows what it's for.
         isLabelHidden
         autoComplete="name"

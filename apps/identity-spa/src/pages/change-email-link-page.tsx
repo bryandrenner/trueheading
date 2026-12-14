@@ -2,6 +2,7 @@ import { Button } from '@bryandrenner/ui/components/button'
 import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { changeEmailMessages } from '../change-email-messages.ts'
 import { redeemEmailChangeLink } from '../email-change-api.ts'
 import type { Problem, Result } from '../json-api.ts'
 import { useLeavePage } from '../leave-page.ts'
@@ -31,10 +32,7 @@ export function ChangeEmailLinkPage({
 
   // `index.html`'s title is the sign-in page's.
   useEffect(() => {
-    document.title = intl.formatMessage({
-      id: 'changeEmail.title',
-      defaultMessage: 'Change your email · B2C Starter',
-    })
+    document.title = intl.formatMessage(changeEmailMessages.title)
   }, [intl])
 
   if (!newEmail.ok) {
@@ -80,10 +78,7 @@ function Confirm({
   return (
     <Page>
       <PageHeading>
-        {intl.formatMessage({
-          id: 'changeEmail.heading',
-          defaultMessage: 'Change your email',
-        })}
+        {intl.formatMessage(changeEmailMessages.heading)}
       </PageHeading>
       <p>
         {intl.formatMessage(
@@ -118,10 +113,7 @@ function ChangedHere({ email }: { email: string }) {
       {/* Focused as it appears, in place of the button that was pressed, so that
           assistive technology reads from here. */}
       <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
-        {intl.formatMessage({
-          id: 'changeEmail.changed.heading',
-          defaultMessage: 'Your email has changed',
-        })}
+        {intl.formatMessage(changeEmailMessages.changed)}
       </PageHeading>
       <p>
         {intl.formatMessage(

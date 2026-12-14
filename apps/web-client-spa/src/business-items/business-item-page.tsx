@@ -19,6 +19,7 @@ import {
 } from './business-item-back-links.tsx'
 import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
 import { BusinessItemEditor } from './business-item-editor.tsx'
+import { businessItemMessages } from './business-item-messages.ts'
 import { businessItemQuery } from './business-item-query.ts'
 import { useBusinessItemTrash } from './business-item-trash.ts'
 
@@ -153,10 +154,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
         </p>
         <RouterLinkButton to="/business-items/~/new">
           <AddIcon />
-          {intl.formatMessage({
-            id: 'businessItems.addItem',
-            defaultMessage: 'Add a business item',
-          })}
+          {intl.formatMessage(businessItemMessages.add)}
         </RouterLinkButton>
       </ItemPage>
     )
@@ -246,10 +244,7 @@ function ItemDetails({
   const dateTime = (value: string) =>
     intl.formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
   // Only a draft leaves a field out.
-  const notSet = intl.formatMessage({
-    id: 'businessItems.item.notSet',
-    defaultMessage: 'Not set',
-  })
+  const notSet = intl.formatMessage(businessItemMessages.notSet)
   const written = (at: string, device: string | null) =>
     device === null
       ? dateTime(at)
@@ -300,61 +295,26 @@ function ItemDetails({
       ) : null}
       {refusal === undefined ? null : <p role="alert">{refusal}</p>}
       <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.canonicalId.label',
-            defaultMessage: 'Canonical ID',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.canonicalId)}>
           {item.canonicalId}
         </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.start.label',
-            defaultMessage: 'Start',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.start)}>
           {item.start === null ? notSet : dateTime(item.start)}
         </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.end.label',
-            defaultMessage: 'End',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.end)}>
           {item.end === null ? notSet : dateTime(item.end)}
         </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.measure.label',
-            defaultMessage: 'Measure',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.measure)}>
           {item.measure ?? notSet}
         </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.rank.label',
-            defaultMessage: 'Rank',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.rank)}>
           {item.rank === null ? notSet : intl.formatNumber(item.rank)}
         </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.tier.label',
-            defaultMessage: 'Tier',
-          })}
-        >
+        <Detail term={intl.formatMessage(businessItemMessages.tier)}>
           {item.tier ?? notSet}
         </Detail>
         {item.notes === null ? null : (
-          <Detail
-            term={intl.formatMessage({
-              id: 'businessItems.notes.term',
-              defaultMessage: 'Notes',
-            })}
-          >
+          <Detail term={intl.formatMessage(businessItemMessages.notes)}>
             <span className="whitespace-pre-line">{item.notes}</span>
           </Detail>
         )}
@@ -379,10 +339,7 @@ function ItemDetails({
         {isInTrash ? (
           <Button isPending={isMoving} onPress={onRestore}>
             <RestoreIcon />
-            {intl.formatMessage({
-              id: 'businessItems.trash.restore',
-              defaultMessage: 'Restore',
-            })}
+            {intl.formatMessage(businessItemMessages.restore)}
           </Button>
         ) : (
           <>

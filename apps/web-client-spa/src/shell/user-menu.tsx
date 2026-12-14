@@ -19,6 +19,7 @@ import {
 } from '@bryandrenner/ui/lib/color-scheme'
 import { useNavigate } from '@tanstack/react-router'
 import { type IntlShape, useIntl } from 'react-intl'
+import { accountMessages } from '../account/account-messages.ts'
 import { useSignedInUser } from '../account/signed-in-user.ts'
 import { useLeavePage } from '../leave-page.ts'
 
@@ -79,10 +80,7 @@ export function UserMenu({
               }}
             >
               <AccountSettingsIcon />
-              {intl.formatMessage({
-                id: 'account.heading',
-                defaultMessage: 'Account settings',
-              })}
+              {intl.formatMessage(accountMessages.heading)}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>

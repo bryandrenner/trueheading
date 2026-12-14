@@ -12,6 +12,7 @@ import { useIntl } from 'react-intl'
 import { meQuery } from '../account/me-query.ts'
 import { useSignedInUser } from '../account/signed-in-user.ts'
 import { useUserReloadedAfterMe } from '../account/user-query.ts'
+import { businessItemMessages } from '../business-items/business-item-messages.ts'
 import { PRODUCT_NAME } from '../product.ts'
 import { UserMenu } from './user-menu.tsx'
 import { WebClientFooter } from './web-client-footer.tsx'
@@ -94,10 +95,7 @@ function Navigation() {
       <RouterAppNavLink
         to="/business-items"
         icon={<BusinessItemsIcon />}
-        label={intl.formatMessage({
-          id: 'businessItems.list.heading',
-          defaultMessage: 'Business items',
-        })}
+        label={intl.formatMessage(businessItemMessages.listHeading)}
       />
     </AppNav>
   )

@@ -1,0 +1,87 @@
+import { defineMessages } from 'react-intl'
+
+/** What more than one module says about BusinessItems, so that each says it the same. */
+export const businessItemMessages = defineMessages({
+  listHeading: {
+    id: 'businessItems.list.heading',
+    defaultMessage: 'Business items',
+  },
+  trashHeading: {
+    id: 'businessItems.trash.heading',
+    defaultMessage: 'Trash',
+  },
+  canonicalId: {
+    id: 'businessItems.canonicalId.label',
+    defaultMessage: 'Canonical ID',
+  },
+  name: {
+    id: 'businessItems.name.label',
+    defaultMessage: 'Name',
+  },
+  start: {
+    id: 'businessItems.start.label',
+    defaultMessage: 'Start',
+  },
+  end: {
+    id: 'businessItems.end.label',
+    defaultMessage: 'End',
+  },
+  measure: {
+    id: 'businessItems.measure.label',
+    defaultMessage: 'Measure',
+  },
+  rank: {
+    id: 'businessItems.rank.label',
+    defaultMessage: 'Rank',
+  },
+  tier: {
+    id: 'businessItems.tier.label',
+    defaultMessage: 'Tier',
+  },
+  // The form's own label for them says that they're optional.
+  notes: {
+    id: 'businessItems.notes.term',
+    defaultMessage: 'Notes',
+  },
+  // Only a draft leaves a field out.
+  notSet: {
+    id: 'businessItems.item.notSet',
+    defaultMessage: 'Not set',
+  },
+  add: {
+    id: 'businessItems.addItem',
+    defaultMessage: 'Add a business item',
+  },
+  restore: {
+    id: 'businessItems.trash.restore',
+    defaultMessage: 'Restore',
+  },
+  loadMore: {
+    id: 'businessItems.list.loadMore',
+    defaultMessage: 'Load more',
+  },
+  retry: {
+    id: 'businessItems.list.retry',
+    defaultMessage: 'Try again',
+  },
+})
+
+/**
+ * How many BusinessItems a list shows. Apart from the others, since each of these takes
+ * a value, whose type only `defineMessages`' type argument can give.
+ */
+export const businessItemCountMessages = defineMessages<{
+  count: { count: number }
+  countWithMore: { count: number }
+}>({
+  count: {
+    id: 'businessItems.list.count',
+    defaultMessage:
+      '{count, plural, one {# business item shown.} other {# business items shown.}}',
+  },
+  countWithMore: {
+    id: 'businessItems.list.countWithMore',
+    defaultMessage:
+      '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
+  },
+})

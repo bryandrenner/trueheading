@@ -3,6 +3,7 @@ import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
+import { accountMessages } from './account-messages.ts'
 import { DisplayNameSetting } from './display-name-setting.tsx'
 import { meQuery } from './me-query.ts'
 import { useSignedInUser } from './signed-in-user.ts'
@@ -29,12 +30,7 @@ export function AccountSettingsPage({
 
   return (
     <Page>
-      <PageHeading>
-        {intl.formatMessage({
-          id: 'account.heading',
-          defaultMessage: 'Account settings',
-        })}
-      </PageHeading>
+      <PageHeading>{intl.formatMessage(accountMessages.heading)}</PageHeading>
       {emailChanged ? (
         <p role="status">
           {intl.formatMessage(
@@ -51,10 +47,7 @@ export function AccountSettingsPage({
       ) : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="font-medium">
-          {intl.formatMessage({
-            id: 'account.displayName',
-            defaultMessage: 'Display name',
-          })}
+          {intl.formatMessage(accountMessages.displayName)}
         </dt>
         <dd>
           {me.isError ? (

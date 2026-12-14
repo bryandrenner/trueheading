@@ -1,6 +1,7 @@
 import { BackIcon } from '@bryandrenner/ui/components/icons'
 import { useIntl } from 'react-intl'
 import { RouterLink } from '../router-links.ts'
+import { businessItemMessages } from './business-item-messages.ts'
 import { useLastListSearch } from './last-business-item-list-search.ts'
 
 // Each page below the list has one, above its heading, which names the page above it,
@@ -15,10 +16,7 @@ export function BackToBusinessItemsLink() {
   return (
     <RouterLink to="/business-items" search={search}>
       <BackIcon />
-      {intl.formatMessage({
-        id: 'businessItems.list.heading',
-        defaultMessage: 'Business items',
-      })}
+      {intl.formatMessage(businessItemMessages.listHeading)}
     </RouterLink>
   )
 }
@@ -30,10 +28,7 @@ export function BackToTrashLink() {
   return (
     <RouterLink to="/business-items/~/trash">
       <BackIcon />
-      {intl.formatMessage({
-        id: 'businessItems.trash.heading',
-        defaultMessage: 'Trash',
-      })}
+      {intl.formatMessage(businessItemMessages.trashHeading)}
     </RouterLink>
   )
 }

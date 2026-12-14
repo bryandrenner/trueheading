@@ -16,6 +16,10 @@ import { problemMessage } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import {
+  businessItemCountMessages,
+  businessItemMessages,
+} from './business-item-messages.ts'
 import { useBusinessItemTrash } from './business-item-trash.ts'
 import { trashQuery } from './business-items-query.ts'
 
@@ -135,10 +139,7 @@ export function BusinessItemTrashPage() {
             void list.refetch()
           }}
         >
-          {intl.formatMessage({
-            id: 'businessItems.list.retry',
-            defaultMessage: 'Try again',
-          })}
+          {intl.formatMessage(businessItemMessages.retry)}
         </Button>
       ) : list.hasNextPage ? (
         <Button
@@ -148,10 +149,7 @@ export function BusinessItemTrashPage() {
             void loadMore()
           }}
         >
-          {intl.formatMessage({
-            id: 'businessItems.list.loadMore',
-            defaultMessage: 'Load more',
-          })}
+          {intl.formatMessage(businessItemMessages.loadMore)}
         </Button>
       ) : null}
     </Page>
@@ -173,16 +171,10 @@ function TrashTable({
     <Table aria-label={trashHeading(intl)}>
       <TableHeader>
         <TableHead id="canonicalId" isRowHeader>
-          {intl.formatMessage({
-            id: 'businessItems.canonicalId.label',
-            defaultMessage: 'Canonical ID',
-          })}
+          {intl.formatMessage(businessItemMessages.canonicalId)}
         </TableHead>
         <TableHead id="name">
-          {intl.formatMessage({
-            id: 'businessItems.name.label',
-            defaultMessage: 'Name',
-          })}
+          {intl.formatMessage(businessItemMessages.name)}
         </TableHead>
         <TableHead id="deletedAt">
           {intl.formatMessage({
@@ -211,11 +203,7 @@ function TrashTable({
               </RouterLinkButton>
             </TableCell>
             <TableCell className="max-w-64 truncate">
-              {item.name ??
-                intl.formatMessage({
-                  id: 'businessItems.item.notSet',
-                  defaultMessage: 'Not set',
-                })}
+              {item.name ?? intl.formatMessage(businessItemMessages.notSet)}
             </TableCell>
             <TableCell>
               {item.deletedAt === null
@@ -244,10 +232,7 @@ function TrashTable({
                 }}
               >
                 <RestoreIcon />
-                {intl.formatMessage({
-                  id: 'businessItems.trash.restore',
-                  defaultMessage: 'Restore',
-                })}
+                {intl.formatMessage(businessItemMessages.restore)}
               </Button>
             </TableCell>
           </TableRow>
@@ -258,10 +243,7 @@ function TrashTable({
 }
 
 function trashHeading(intl: IntlShape): string {
-  return intl.formatMessage({
-    id: 'businessItems.trash.heading',
-    defaultMessage: 'Trash',
-  })
+  return intl.formatMessage(businessItemMessages.trashHeading)
 }
 
 function statusMessage(
@@ -289,22 +271,8 @@ function statusMessage(
     count === undefined
       ? ''
       : hasMore
-        ? intl.formatMessage(
-            {
-              id: 'businessItems.list.countWithMore',
-              defaultMessage:
-                '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
-            },
-            { count },
-          )
-        : intl.formatMessage(
-            {
-              id: 'businessItems.list.count',
-              defaultMessage:
-                '{count, plural, one {# business item shown.} other {# business items shown.}}',
-            },
-            { count },
-          )
+        ? intl.formatMessage(businessItemCountMessages.countWithMore, { count })
+        : intl.formatMessage(businessItemCountMessages.count, { count })
   return restored === undefined
     ? shown
     : intl.formatMessage(

@@ -11,6 +11,7 @@ import {
   type BusinessItemListSearch,
   parseListSearch,
 } from './business-item-list.ts'
+import { businessItemMessages } from './business-item-messages.ts'
 
 // What a group's choice of no filter submits.
 const ANY = 'any'
@@ -91,10 +92,7 @@ export function BusinessItemFilters({
             },
             ...TIERS.map((value) => ({ value, label: value })),
           ]}
-          label={intl.formatMessage({
-            id: 'businessItems.tier.label',
-            defaultMessage: 'Tier',
-          })}
+          label={intl.formatMessage(businessItemMessages.tier)}
         />
         <RadioGroup
           orientation="horizontal"

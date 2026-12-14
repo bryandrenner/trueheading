@@ -4,6 +4,7 @@ import { TextField } from '@bryandrenner/ui/components/text-field'
 import { useEffect, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
+import { changeEmailMessages } from '../change-email-messages.ts'
 import {
   checkEmailChange,
   redeemEmailChangeCode,
@@ -43,10 +44,7 @@ export function ChangeEmailPage({
 
   // `index.html`'s title is the sign-in page's.
   useEffect(() => {
-    document.title = intl.formatMessage({
-      id: 'changeEmail.title',
-      defaultMessage: 'Change your email · B2C Starter',
-    })
+    document.title = intl.formatMessage(changeEmailMessages.title)
   }, [intl])
 
   if (!current.ok) {
@@ -122,10 +120,7 @@ function EmailStep({
   return (
     <Page>
       <PageHeading>
-        {intl.formatMessage({
-          id: 'changeEmail.heading',
-          defaultMessage: 'Change your email',
-        })}
+        {intl.formatMessage(changeEmailMessages.heading)}
       </PageHeading>
       <p>
         {intl.formatMessage(
@@ -362,10 +357,7 @@ function ContinuedElsewhere({ email }: { email: string }) {
   return (
     <Page>
       <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
-        {intl.formatMessage({
-          id: 'changeEmail.changed.heading',
-          defaultMessage: 'Your email has changed',
-        })}
+        {intl.formatMessage(changeEmailMessages.changed)}
       </PageHeading>
       <p>
         {intl.formatMessage(
@@ -396,10 +388,7 @@ function CantChange({
   return (
     <Page>
       <PageHeading>
-        {intl.formatMessage({
-          id: 'changeEmail.heading',
-          defaultMessage: 'Change your email',
-        })}
+        {intl.formatMessage(changeEmailMessages.heading)}
       </PageHeading>
       <p>{problemMessage(intl, problem)}</p>
       <Button
