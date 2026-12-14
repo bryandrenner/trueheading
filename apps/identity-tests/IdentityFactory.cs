@@ -8,8 +8,8 @@ namespace B2cStarter.Identity.Tests;
 /// would give it, except that nothing listens at its database's, its SMTP server's, or
 /// its Vite dev server's address, and it has no clients to register, so that these tests
 /// start no container.
-/// Its web root is a small stand-in for the sign-in UI's production build, for a test
-/// that runs it outside Development. A test that needs other settings derives a factory
+/// Its web root is a <see cref="StandInSpaBuild"/>, rather than the sign-in UI's, for a
+/// test that runs it outside Development. A test that needs other settings derives a factory
 /// from it with <c>WithWebHostBuilder</c>. A test that needs a real database goes in
 /// <c>apps/identity-database-tests</c>.
 /// </summary>
@@ -19,21 +19,13 @@ namespace B2cStarter.Identity.Tests;
 /// </remarks>
 public sealed class IdentityFactory : HostFactory<Program>
 {
-    public const string SpaBuildTitle = "Stand-in for the sign-in UI";
-
     // Port 1 refuses a connection at once, rather than timing out.
     public const string UnreachableUrl = "http://127.0.0.1:1";
 
     /// <summary>Where sign-in links point.</summary>
     public const string PublicUrl = "https://auth.example.test";
 
-    private readonly DirectoryInfo _webRoot = Directory.CreateTempSubdirectory("identity-spa-");
-
-    public IdentityFactory() =>
-        File.WriteAllText(
-            Path.Combine(_webRoot.FullName, "index.html"),
-            $"<!doctype html><html lang=\"en\"><head><title>{SpaBuildTitle}</title></head><body></body></html>"
-        );
+    private readonly StandInSpaBuild _spaBuild = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder
@@ -49,11 +41,11 @@ public sealed class IdentityFactory : HostFactory<Program>
             .UseSetting("Email:SenderAddress", "sign-in@example.test")
             .UseSetting("Email:SenderName", "B2C Starter")
             .UseSetting("SignIn:PublicUrl", PublicUrl)
-            .UseWebRoot(_webRoot.FullName);
+            .UseWebRoot(_spaBuild.WebRoot);
 
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        _webRoot.Delete(recursive: true);
+        _spaBuild.Dispose();
     }
 }

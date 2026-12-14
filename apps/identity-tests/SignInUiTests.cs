@@ -1,4 +1,5 @@
 using System.Net;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -76,7 +77,7 @@ public sealed class SignInUiTests(IdentityFactory factory)
         using var response = await client.GetAsync("/sign-in", CancellationToken);
 
         Assert.Contains(
-            IdentityFactory.SpaBuildTitle,
+            $"<title>{StandInSpaBuild.Title}</title>",
             await response.Content.ReadAsStringAsync(CancellationToken)
         );
         var policy = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));

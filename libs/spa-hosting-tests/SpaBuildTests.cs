@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using B2cStarter.HostTesting;
 
 namespace B2cStarter.SpaHosting.Tests;
 
@@ -25,7 +26,7 @@ public sealed partial class SpaBuildTests(SpaBuildFixture spaBuild) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains(
-            "<title>Stand-in</title>",
+            $"<title>{StandInSpaBuild.Title}</title>",
             await response.Content.ReadAsStringAsync(CancellationToken)
         );
     }
@@ -134,7 +135,7 @@ public sealed partial class SpaBuildTests(SpaBuildFixture spaBuild) : IClassFixt
         using var client = spaBuild.CreateClient();
 
         using var response = await client.GetAsync(
-            SpaBuildFixture.HashedAssetPath,
+            StandInSpaBuild.HashedAssetPath,
             CancellationToken
         );
 

@@ -37,7 +37,7 @@ public sealed class SpaHostingTests : IAsyncLifetime
         using var response = await client.GetAsync("/items/new", CancellationToken);
 
         Assert.Contains(
-            "<title>Stand-in</title>",
+            $"<title>{StandInSpaBuild.Title}</title>",
             await response.Content.ReadAsStringAsync(CancellationToken)
         );
     }
@@ -78,13 +78,8 @@ public sealed class SpaHostingTests : IAsyncLifetime
     }
 
     private WebApplicationFactory<Program> InDevelopment() =>
-        new HostFactory<Program>().WithWebHostBuilder(host =>
+        _spaBuild.WithWebHostBuilder(host =>
             host.UseEnvironment(Environments.Development)
-                .UseSetting("OTEL_SERVICE_NAME", "web-client-tests")
-                .UseSetting("Api:Url", SpaBuildFactory.UnreachableApiUrl)
-                .UseSetting("Oidc:Authority", StandInIdentityProvider.Authority)
-                .UseSetting("Oidc:ClientId", StandInIdentityProvider.ClientId)
-                .UseSetting("Oidc:ClientSecret", StandInIdentityProvider.ClientSecret)
                 .UseSetting("ViteDevServer:Url", _viteDevServer!.Urls.Single())
         );
 }
