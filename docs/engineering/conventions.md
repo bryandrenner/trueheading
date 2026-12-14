@@ -53,7 +53,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 ## Database and tenancy
 
-- An entity, and the rules that its values obey, live in [libs/database](../../libs/database), beside its EF Core mapping. An operation parses its request into the entity's types with their `TryParse`, as [BusinessItemContent.cs](../../libs/database/BusinessItemContent.cs) does.
+- An entity, and the rules that its values obey, live in [libs/database](../../libs/database), beside the `IEntityTypeConfiguration` that maps it to its table, as [BusinessItemConfiguration.cs](../../libs/database/BusinessItemConfiguration.cs) does. [ProductDbContext.cs](../../libs/database/ProductDbContext.cs) finds each configuration, and holds only what needs the context itself, such as the team filters. An operation parses its request into the entity's types with their `TryParse`, as [BusinessItemContent.cs](../../libs/database/BusinessItemContent.cs) does.
 - A table that holds a team's data is team-owned. Its entity implements `ITeamOwned`, with a non-null `team_id`, and the migration that adds it enables row-level security with a policy, as [IsolateTeams](../../libs/database/Migrations/20261117144806_IsolateTeams.cs) does.
 - A table whose rows belong to no team, such as `users`, has no `team_id`, and is listed, with the reason, in `Tenancy.TeamIndependentTables`, in [Tenancy.cs](../../libs/database/Tenancy.cs).
 - An insert takes its `team_id` from `CurrentMember.Membership.TeamId`, never from the request.
