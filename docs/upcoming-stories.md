@@ -19,19 +19,8 @@ Besides its own acceptance scenarios, each story:
 - Updates tests for what it changes, and passes all checks, in `CI=true mise verify`, and in CI while it's on. Each treats warnings as errors.
 - Updates the docs where it changes how to set up, run, check, or deploy, or changes a [convention](engineering/conventions.md), as [Docs](../CONTRIBUTING.md#docs), in `CONTRIBUTING.md`, describes. It explains how its code works in the code itself, rather than in the docs.
 - Updates the [technical spec](engineering/technical-spec.md) if it changes a decision recorded there, or its status, such as from planned to in use, and the [vision](product/product-vision.md) if it settles one of its open questions.
-- Registers each new host in the Aspire AppHost, and adds VS Code configurations to debug the host and to run it without debugging.
-- Makes each new test suite runnable through Nx, and debuggable from VS Code's Testing view. It adds a VS Code configuration only for a suite that needs a task or a setting first, as an image's tests do.
-- Puts each check in the right command. `mise verify` runs static analysis and the tests that start no container or browser. `CI=true mise verify` runs everything.
+- Follows every convention in [conventions.md](engineering/conventions.md). A review looks for those that no check enforces, which it marks.
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `mise start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true mise verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
-- Adds a new migration, rather than changing one that has landed on `main`, since contributors' databases already have it.
-- Keeps secrets out of the repository. Under `mise start`, the AppHost generates any that a host needs, as it does each database role's password.
-- Words each piece of user-facing text as a FormatJS message, with a stable, dotted key and an English `defaultMessage`, and checks each new or changed screen with axe in its component tests.
-- Extends the end-to-end journeys, in [apps/web-client-e2e](../apps/web-client-e2e), to cover what it adds for visitors or users.
-- Gives each new table in the product's database a `team_id` and a row-level security policy, or a place on the team-independent allowlist, `Tenancy.TeamIndependentTables`.
-- Decides each new operation's access through the one policy check, and allows anonymous callers only where the operation says so.
-- Gives each new entity demo data, in the DB seeder's `demo` data set.
-
-The [conventions](engineering/conventions.md) say how to do each.
 
 ## Epic 8: The local demo
 

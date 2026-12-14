@@ -6,9 +6,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
 
 - The vision's tags decide what's in the MVP. Each epic delivers the `[mvp]`, `[mvp-non-deferrable]`, `[mvp-seam]`, and `[mvp-restraint]` items in its area. Untagged items wait until [after the MVP](#after-the-mvp).
 - Each epic lands as a series of small, working, end-to-end slices (see [Lean](engineering/engineering-principles.md#lean)). `main` keeps working throughout: every check passes, and `mise start` runs everything. Once rollouts resume, with [sign-up and BusinessItems (live)](#epic-9-sign-up-and-businessitems-live), `main` stays deployable too, and unfinished user-facing work stays behind a feature flag. Until the [feature flag epic](#epic-14-feature-flags-entitlements-and-the-billing-seam) lands, flags are environment variables.
-- Every epic keeps two promises from the walking skeleton on:
-  - `mise start` runs everything. A new host is registered in the Aspire AppHost in the same changeset that adds it.
-  - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
 - Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections is the order of the work. A new epic takes the next unused number.
 - Epics 5 to 10 are firm, in their order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
 - Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary, and update [Status](../README.md#status), in the README.
