@@ -8,7 +8,7 @@ import { RouterLinkButton } from '../router-links.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import { EMPTY_VALUES, toRequest } from './business-item-form.ts'
 import { BusinessItemForm } from './business-item-form-view.tsx'
-import { businessItemQueryKey } from './business-item-query.ts'
+import { businessItemQueries } from './business-item-queries.ts'
 import { useLastListSearch } from './last-business-item-list-search.ts'
 
 /**
@@ -39,7 +39,10 @@ export function NewBusinessItemPage() {
           )
         }
         onSaved={(item) => {
-          queryClient.setQueryData(businessItemQueryKey(item.canonicalId), item)
+          queryClient.setQueryData(
+            businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
+            item,
+          )
           void navigate({
             to: '/business-items/$canonicalId',
             params: { canonicalId: item.canonicalId },

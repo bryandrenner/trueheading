@@ -1,9 +1,9 @@
-import { QueryClient } from '@tanstack/react-query'
 import { createMemoryHistory } from '@tanstack/react-router'
 import { vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { App } from '../../src/app.tsx'
 import { LeavePageContext } from '../../src/leave-page.ts'
+import { createQueryClient } from '../../src/query-client.ts'
 import { createAppRouter } from '../../src/router.ts'
 
 /**
@@ -22,9 +22,7 @@ export async function renderRoute(path: string) {
 
   // With nothing cached between tests. Without retries, unlike what users get, so that
   // a test of a failure needn't wait out their backoff.
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+  const queryClient = createQueryClient({ retry: false })
 
   return {
     queryClient,

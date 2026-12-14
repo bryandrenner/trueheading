@@ -1,5 +1,6 @@
 import type { components } from '@workspace/api-client/internal'
 import { queryOptions } from '@tanstack/react-query'
+import { dataOf } from '../api/data-of.ts'
 import { internalApi } from '../api/internal-api.ts'
 
 export type JoinStatus = components['schemas']['JoinStatus']
@@ -11,15 +12,8 @@ export type JoinStatus = components['schemas']['JoinStatus']
  */
 export const joinQuery = queryOptions({
   queryKey: ['join'],
-  queryFn: async ({ signal }) => {
-    const { data, response } = await internalApi.GET('/internal/join', {
-      signal,
-    })
-    if (data === undefined) {
-      throw new Error(`The API answered ${String(response.status)}.`)
-    }
-    return data
-  },
+  queryFn: ({ signal }) =>
+    dataOf(internalApi.GET('/internal/join', { signal })),
 })
 
 /** Whether the user may use the product, or must join, or accept a newer version, first. */

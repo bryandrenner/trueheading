@@ -1,4 +1,5 @@
 import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
+import { onlineManager } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
@@ -122,6 +123,30 @@ describe('trashing a BusinessItem', () => {
     await expect
       .poll(() => router.state.location.pathname)
       .toBe('/business-items/~/trash')
+  })
+
+  // Rather than waiting to send it until the browser is online again.
+  it('fails at once while the browser is offline, and says so', async () => {
+    stubTrash(ITEM, {
+      [DELETE]: () => Promise.reject(new TypeError('Failed to fetch')),
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await expect
+      .element(screen.getByRole('button', { name: 'Delete' }))
+      .toBeVisible()
+
+    onlineManager.setOnline(false)
+    try {
+      await screen.getByRole('button', { name: 'Delete' }).click()
+
+      await expect
+        .element(screen.getByRole('alert'))
+        .toHaveTextContent(
+          'You seem to be offline. Check your connection, and try again.',
+        )
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('says that the item changed, rather than deleting a newer version, and shows it', async () => {

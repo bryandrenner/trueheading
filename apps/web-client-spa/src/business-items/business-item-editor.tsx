@@ -20,7 +20,7 @@ import {
   BusinessItemForm,
   type BusinessItemFormHandle,
 } from './business-item-form-view.tsx'
-import { businessItemQueryKey } from './business-item-query.ts'
+import { businessItemQueries } from './business-item-queries.ts'
 import { BusinessItemUnsavedEdits } from './business-item-unsaved-edits.tsx'
 
 /** A save that was refused because the item changed meanwhile. */
@@ -101,7 +101,10 @@ export function BusinessItemEditor({
   }
 
   function reload({ newer, values }: Conflict) {
-    queryClient.setQueryData(businessItemQueryKey(newer.canonicalId), newer)
+    queryClient.setQueryData(
+      businessItemQueries.byCanonicalId(newer.canonicalId).queryKey,
+      newer,
+    )
     // A user who edited nothing since an earlier reload still sees what they edited
     // before it.
     const fields = editedFields(values, base, getLocalTimeZone())
@@ -170,7 +173,7 @@ export function BusinessItemEditor({
         }
         onSaved={(saved) => {
           queryClient.setQueryData(
-            businessItemQueryKey(saved.canonicalId),
+            businessItemQueries.byCanonicalId(saved.canonicalId).queryKey,
             saved,
           )
           onSaved()

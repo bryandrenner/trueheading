@@ -20,8 +20,12 @@ import {
 import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
 import { BusinessItemEditor } from './business-item-editor.tsx'
 import { businessItemMessages } from './business-item-messages.ts'
-import { businessItemQuery } from './business-item-query.ts'
-import { useBusinessItemTrash } from './business-item-trash.ts'
+import {
+  useRestoreBusinessItem,
+  useTrashBusinessItem,
+} from './business-item-mutations.ts'
+import { businessItemQueries } from './business-item-queries.ts'
+import { useTrashToast } from './business-item-trash-toast.ts'
 
 /**
  * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
@@ -34,23 +38,22 @@ import { useBusinessItemTrash } from './business-item-trash.ts'
 export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const intl = useIntl()
   const navigate = useNavigate()
-  const item = useQuery(businessItemQuery(canonicalId))
-  const { trash, restore, offerUndo } = useBusinessItemTrash()
+  const item = useQuery(businessItemQueries.byCanonicalId(canonicalId))
+  const trash = useTrashBusinessItem()
+  const restore = useRestoreBusinessItem()
+  const showTrashToast = useTrashToast()
   // The item as it was when editing started, rather than as it's fetched, so that saving
   // can't overwrite a newer version unknowingly, and nothing fetched takes the form away.
   // The editor follows any newer version that the user reloads.
   const [editing, setEditing] = useState<BusinessItem>()
   const [lastChange, setLastChange] = useState<LastChange>()
-  const [isMoving, setMoving] = useState(false)
   const [refusal, setRefusal] = useState<string>()
 
   async function moveToTrash(current: BusinessItem) {
-    setMoving(true)
     setRefusal(undefined)
-    const result = await trash(current)
-    setMoving(false)
+    const result = await trash.mutateAsync(current)
     if (result.ok) {
-      offerUndo(result.data)
+      showTrashToast(result.data)
       void navigate({ to: '/business-items' })
       return
     }
@@ -58,10 +61,8 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   }
 
   async function bringBack(current: BusinessItem) {
-    setMoving(true)
     setRefusal(undefined)
-    const result = await restore(current)
-    setMoving(false)
+    const result = await restore.mutateAsync(current)
     if (result.ok) {
       setLastChange('restored')
       return
@@ -166,7 +167,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
       item={current}
       lastChange={lastChange}
       refusal={refusal}
-      isMoving={isMoving}
+      isMoving={trash.isPending || restore.isPending}
       onEdit={() => {
         setRefusal(undefined)
         setEditing(current)

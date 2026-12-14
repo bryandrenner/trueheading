@@ -1,7 +1,7 @@
-import { QueryClient } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app.tsx'
+import { createQueryClient } from './query-client.ts'
 import { createAppRouter } from './router.ts'
 import './styles.css'
 
@@ -12,6 +12,6 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App queryClient={new QueryClient()} router={createAppRouter()} />
+    <App queryClient={createQueryClient()} router={createAppRouter()} />
   </StrictMode>,
 )

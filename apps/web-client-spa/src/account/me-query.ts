@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { dataOf } from '../api/data-of.ts'
 import { internalApi } from '../api/internal-api.ts'
 
 /**
@@ -7,13 +8,5 @@ import { internalApi } from '../api/internal-api.ts'
  */
 export const meQuery = queryOptions({
   queryKey: ['me'],
-  queryFn: async ({ signal }) => {
-    const { data, response } = await internalApi.GET('/internal/me', {
-      signal,
-    })
-    if (data === undefined) {
-      throw new Error(`The API answered ${String(response.status)}.`)
-    }
-    return data
-  },
+  queryFn: ({ signal }) => dataOf(internalApi.GET('/internal/me', { signal })),
 })

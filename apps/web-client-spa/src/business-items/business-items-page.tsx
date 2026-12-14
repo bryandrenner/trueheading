@@ -28,7 +28,7 @@ import {
   businessItemCountMessages,
   businessItemMessages,
 } from './business-item-messages.ts'
-import { businessItemsQuery } from './business-items-query.ts'
+import { businessItemQueries } from './business-item-queries.ts'
 
 /**
  * The team's BusinessItems, in a table, which a user sorts by a column, filters, and loads
@@ -43,7 +43,7 @@ export function BusinessItemsPage({
   onSearchChange: (search: BusinessItemListSearch) => void
 }) {
   const intl = useIntl()
-  const list = useInfiniteQuery(businessItemsQuery(search))
+  const list = useInfiniteQuery(businessItemQueries.list(search))
   const status = useRef<HTMLParagraphElement>(null)
   const items = list.data?.pages.flatMap((page) => page.items)
   // Not of another search's items, which it shows until this one's arrive.

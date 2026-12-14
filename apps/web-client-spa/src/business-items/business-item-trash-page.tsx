@@ -20,8 +20,8 @@ import {
   businessItemCountMessages,
   businessItemMessages,
 } from './business-item-messages.ts'
-import { useBusinessItemTrash } from './business-item-trash.ts'
-import { trashQuery } from './business-items-query.ts'
+import { useRestoreBusinessItem } from './business-item-mutations.ts'
+import { businessItemQueries } from './business-item-queries.ts'
 
 /** What the page last said about restoring an item, if anything. */
 type Outcome =
@@ -35,10 +35,9 @@ type Outcome =
  */
 export function BusinessItemTrashPage() {
   const intl = useIntl()
-  const list = useInfiniteQuery(trashQuery())
-  const { restore } = useBusinessItemTrash()
+  const list = useInfiniteQuery(businessItemQueries.trash())
+  const restore = useRestoreBusinessItem()
   const status = useRef<HTMLParagraphElement>(null)
-  const [restoring, setRestoring] = useState<string>()
   const [outcome, setOutcome] = useState<Outcome>()
   const items = list.data?.pages.flatMap((page) => page.items)
 
@@ -51,9 +50,7 @@ export function BusinessItemTrashPage() {
   }
 
   async function bringBack(item: BusinessItem) {
-    setRestoring(item.id)
-    const result = await restore(item)
-    setRestoring(undefined)
+    const result = await restore.mutateAsync(item)
     if (result.ok) {
       setOutcome({ kind: 'restored', canonicalId: item.canonicalId })
       // Its row, and the button that had the focus, are gone.
@@ -111,7 +108,7 @@ export function BusinessItemTrashPage() {
       {items !== undefined && items.length > 0 ? (
         <TrashTable
           items={items}
-          restoring={restoring}
+          restoring={restore.isPending ? restore.variables.id : undefined}
           onRestore={(item) => {
             void bringBack(item)
           }}

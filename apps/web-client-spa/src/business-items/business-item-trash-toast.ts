@@ -1,58 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-import { attempt, type Result } from '../api/problem.ts'
-import { publicApi } from '../api/public-api.ts'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
-import { businessItemQueryKey } from './business-item-query.ts'
+import { useRestoreBusinessItem } from './business-item-mutations.ts'
 
 /**
- * Moves a BusinessItem to the trash, and back, each naming the version that it was given,
- * so that neither changes a newer one unknowingly. Each keeps what the web client has of
- * the item, and of the lists, up to date.
+ * Shows the toast that says a BusinessItem is in the trash, with an Undo, which restores
+ * it.
  */
-export function useBusinessItemTrash() {
+export function useTrashToast(): (trashed: BusinessItem) => void {
   const intl = useIntl()
-  const queryClient = useQueryClient()
   const toasts = useToasts()
   const navigate = useNavigate()
-
-  function remember(item: BusinessItem) {
-    queryClient.setQueryData(businessItemQueryKey(item.canonicalId), item)
-    // The list, and the trash, which each now have it, or not.
-    void queryClient.invalidateQueries({ queryKey: ['businessItems', 'list'] })
-  }
-
-  async function trash(item: BusinessItem): Promise<Result<BusinessItem>> {
-    const result = await attempt(() =>
-      publicApi.DELETE('/business-items/{id}', {
-        params: {
-          path: { id: item.id },
-          header: { 'If-Match': `"${String(item.version)}"` },
-        },
-      }),
-    )
-    if (result.ok) {
-      remember(result.data)
-    }
-    return result
-  }
-
-  async function restore(item: BusinessItem): Promise<Result<BusinessItem>> {
-    const result = await attempt(() =>
-      publicApi.POST('/business-items/{id}/restore', {
-        params: {
-          path: { id: item.id },
-          header: { 'If-Match': `"${String(item.version)}"` },
-        },
-      }),
-    )
-    if (result.ok) {
-      remember(result.data)
-    }
-    return result
-  }
+  const { mutateAsync: restore } = useRestoreBusinessItem()
 
   /**
    * Restores an item that the user has just deleted, from the toast that says so, which
@@ -97,8 +57,7 @@ export function useBusinessItemTrash() {
     })
   }
 
-  /** Says that the item is in the trash, with an Undo, which restores it. */
-  function offerUndo(trashed: BusinessItem) {
+  return (trashed) => {
     toasts.add({
       title: intl.formatMessage(
         {
@@ -120,6 +79,4 @@ export function useBusinessItemTrash() {
       },
     })
   }
-
-  return { trash, restore, offerUndo }
 }
