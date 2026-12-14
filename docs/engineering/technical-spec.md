@@ -135,7 +135,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | Server state | In use | TanStack Query | MIT · TanStack (community) | The de facto standard. |
 | API client | In use | openapi-typescript and openapi-fetch | MIT · community | Generated from the committed OpenAPI documents, so a change to the API's contract fails typechecking. The generated types are committed. `nx typecheck` regenerates them first, which builds the API. |
 | Forms and validation | In use | React Aria Components forms and Zod | MIT · community | Client schemas give quick feedback. The server stays authoritative, and its field [errors](#errors) map onto fields. |
-| Messages (i18n) | In use; CLI extraction planned (no epic) | FormatJS (`react-intl`) | MIT · community | ICU MessageFormat (a Unicode standard), with `defaultMessage` in code and CLI extraction. |
+| Messages (i18n) | In use | FormatJS (`react-intl`) | MIT · community | ICU MessageFormat (a Unicode standard), with `defaultMessage` in code and CLI extraction. |
 | Dates and numbers | In use | `Intl` and `@internationalized/date` | Apache-2.0 · Adobe | Comes with React Aria. |
 | Cookie consent | Planned (epic 20) | vanilla-cookieconsent | MIT · single maintainer | Gates analytics. Wrapped so it can be replaced. |
 | Bot protection | Planned (epic 21) | ALTCHA, behind an `IBotChallenge` interface | MIT · ALTCHA | Self-hosted proof of work: no puzzles, no third-party tracking. Alternative: Cloudflare Turnstile (proprietary). |
