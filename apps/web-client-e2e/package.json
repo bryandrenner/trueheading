@@ -1,10 +1,10 @@
 {
-  "name": "@bryandrenner/web-client-e2e",
+  "name": "@workspace/web-client-e2e",
   "private": true,
   "type": "module",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@bryandrenner/browser-testing": "*",
+    "@workspace/browser-testing": "*",
     "@playwright/test": "^1.64.1"
   },
   "nx": {

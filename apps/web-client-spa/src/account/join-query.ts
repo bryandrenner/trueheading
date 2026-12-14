@@ -1,4 +1,4 @@
-import type { components } from '@bryandrenner/api-client/internal'
+import type { components } from '@workspace/api-client/internal'
 import { queryOptions } from '@tanstack/react-query'
 import { internalApi } from '../api/internal-api.ts'
 

@@ -1,5 +1,5 @@
 {
-  "name": "@bryandrenner/ui",
+  "name": "@workspace/ui",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,7 +21,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@bryandrenner/browser-testing": "*",
+    "@workspace/browser-testing": "*",
     "@internationalized/date": "^3.12.4",
     "@storybook/addon-a11y": "^10.6.5",
     "@storybook/addon-vitest": "^10.6.5",

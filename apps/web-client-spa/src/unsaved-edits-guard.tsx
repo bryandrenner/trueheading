@@ -5,8 +5,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@bryandrenner/ui/components/alert-dialog'
-import { Button } from '@bryandrenner/ui/components/button'
+} from '@workspace/ui/components/alert-dialog'
+import { Button } from '@workspace/ui/components/button'
 import { useBlocker } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 

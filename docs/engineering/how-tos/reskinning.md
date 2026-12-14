@@ -54,6 +54,7 @@ Each form is used where its platform's naming rules call for it. "One-way" means
 | `b2c-starter` | Image repositories, cloud resources, and their `Project` tag, the OpenTofu state's bucket, the deploy role, the GitHub repository, and the local PostgreSQL volume | `git grep -n b2c-starter` | One-way. OpenTofu creates most renamed resources anew, and deletes the old ones. |
 | `b2cstarter` | Each environment's base domain, `baseDomain` in its `live-config.yaml` | `git grep -n 'b2cstarter\.' -- ':!*.lock.json'` | One-way. [Hostnames](../technical-spec.md#hostnames) says what holds it. |
 
+- **The npm packages** are named under `@workspace/`, a scope that names no product, so leave it.
 - **The .NET namespace:** rename the files with `git mv`, then run `dotnet restore B2cStarter.slnx`, by its new name, to rewrite each `packages.lock.json`. Each migration names the namespace, so `check-migrations` fails, and says that migrations changed, until the rename is on `main`. Expect that, and check that nothing else in the migrations changed. Give the rename a commit of its own.
 - **The local volume:** a renamed one starts empty, and `mise start` migrates and seeds it. Run `mise drop-db` before the rename, or the old volume stays.
 - **The GitHub repository:** `github_subject_prefix`, in [infra/bootstrap/dev.tfvars](../../../infra/bootstrap/dev.tfvars), names it, with its owner, and decides which repository may deploy.

@@ -1,5 +1,5 @@
 {
-  "name": "@bryandrenner/api-client",
+  "name": "@workspace/api-client",
   "private": true,
   "type": "module",
   "exports": {

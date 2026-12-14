@@ -1,4 +1,4 @@
-import { Link } from '@bryandrenner/ui/components/link'
+import { Link } from '@workspace/ui/components/link'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { joinQuery } from '../account/join-query.ts'

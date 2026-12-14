@@ -1,5 +1,5 @@
-import { LinkButton } from '@bryandrenner/ui/components/button'
-import { Link } from '@bryandrenner/ui/components/link'
+import { LinkButton } from '@workspace/ui/components/button'
+import { Link } from '@workspace/ui/components/link'
 import { createLink } from '@tanstack/react-router'
 
 // `ui`'s links, wrapped with the router's, so that following one stays in the SPA, and

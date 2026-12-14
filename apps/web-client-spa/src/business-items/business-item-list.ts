@@ -1,4 +1,4 @@
-import type { operations } from '@bryandrenner/api-client/public'
+import type { operations } from '@workspace/api-client/public'
 import { parseDate } from '@internationalized/date'
 import { z } from 'zod'
 import { TIERS } from './business-item-form.ts'

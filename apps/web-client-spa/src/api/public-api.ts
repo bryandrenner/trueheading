@@ -1,4 +1,4 @@
-import { createPublicApiClient } from '@bryandrenner/api-client/public'
+import { createPublicApiClient } from '@workspace/api-client/public'
 import { apiFetch } from './api-fetch.ts'
 
 /**

@@ -1,5 +1,5 @@
-import { Button } from '@bryandrenner/ui/components/button'
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { Button } from '@workspace/ui/components/button'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { useIntl } from 'react-intl'
 import { signInUrl } from '../account/user-query.ts'
 import { useLeavePage } from '../leave-page.ts'

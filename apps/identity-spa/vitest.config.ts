@@ -1,7 +1,7 @@
 import {
   componentProject,
   unitProject,
-} from '@bryandrenner/browser-testing/vitest-projects'
+} from '@workspace/browser-testing/vitest-projects'
 import { defineConfig, mergeConfig } from 'vitest/config'
 import viteConfig from './vite.config.ts'
 

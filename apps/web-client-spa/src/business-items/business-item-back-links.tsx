@@ -1,4 +1,4 @@
-import { BackIcon } from '@bryandrenner/ui/components/icons'
+import { BackIcon } from '@workspace/ui/components/icons'
 import { useIntl } from 'react-intl'
 import { RouterLink } from '../router-links.ts'
 import { businessItemMessages } from './business-item-messages.ts'

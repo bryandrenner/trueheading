@@ -278,6 +278,7 @@ Decisions that are expensive to reverse (see [One-Way Doors](engineering-princip
 - The .NET root namespace is `B2cStarter`, such as `B2cStarter.Api`.
 - `b2c-starter` prefixes images, cloud resources, and AWS profiles and accounts.
 - Nx projects take the deployable's or library's name alone, such as `api` and `web-client`.
+- npm packages are under `@workspace/`, such as `@workspace/ui`. They're never published, so the scope names no owner or product, and a product built on this foundation keeps it.
 
 **Why:** the namespace capitalizes only the first letter of "B2C", as .NET's [capitalization conventions](https://learn.microsoft.com/dotnet/standard/design-guidelines/capitalization-conventions) do for acronyms of three or more letters.
 

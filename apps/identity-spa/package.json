@@ -1,12 +1,12 @@
 {
-  "name": "@bryandrenner/identity-spa",
+  "name": "@workspace/identity-spa",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite"
   },
   "dependencies": {
-    "@bryandrenner/ui": "*",
+    "@workspace/ui": "*",
     "@tanstack/react-router": "^1.170.46",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
-    "@bryandrenner/browser-testing": "*",
+    "@workspace/browser-testing": "*",
     "@formatjs/cli": "^6.23.4",
     "@rolldown/plugin-babel": "^0.3.0",
     "@tailwindcss/vite": "^4.3.4",

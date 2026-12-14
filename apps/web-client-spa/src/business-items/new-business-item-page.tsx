@@ -1,4 +1,4 @@
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'

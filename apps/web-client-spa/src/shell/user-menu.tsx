@@ -1,4 +1,4 @@
-import { Button } from '@bryandrenner/ui/components/button'
+import { Button } from '@workspace/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -6,17 +6,17 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@bryandrenner/ui/components/dropdown-menu'
+} from '@workspace/ui/components/dropdown-menu'
 import {
   AccountIcon,
   AccountSettingsIcon,
   SignOutIcon,
-} from '@bryandrenner/ui/components/icons'
+} from '@workspace/ui/components/icons'
 import {
   COLOR_SCHEMES,
   type ColorScheme,
   useColorScheme,
-} from '@bryandrenner/ui/lib/color-scheme'
+} from '@workspace/ui/lib/color-scheme'
 import { useNavigate } from '@tanstack/react-router'
 import { type IntlShape, useIntl } from 'react-intl'
 import { accountMessages } from '../account/account-messages.ts'

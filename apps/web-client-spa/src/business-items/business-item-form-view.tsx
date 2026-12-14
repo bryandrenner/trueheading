@@ -1,8 +1,8 @@
-import { Button } from '@bryandrenner/ui/components/button'
-import { Checkbox } from '@bryandrenner/ui/components/checkbox'
-import { DateTimeField } from '@bryandrenner/ui/components/date-time-field'
-import { RadioGroup } from '@bryandrenner/ui/components/radio-group'
-import { TextField } from '@bryandrenner/ui/components/text-field'
+import { Button } from '@workspace/ui/components/button'
+import { Checkbox } from '@workspace/ui/components/checkbox'
+import { DateTimeField } from '@workspace/ui/components/date-time-field'
+import { RadioGroup } from '@workspace/ui/components/radio-group'
+import { TextField } from '@workspace/ui/components/text-field'
 import { getLocalTimeZone, now } from '@internationalized/date'
 import {
   type ReactNode,

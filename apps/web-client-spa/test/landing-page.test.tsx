@@ -1,4 +1,4 @@
-import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
+import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderRoute } from './support/render-route.tsx'
 import { badGateway, calls, me, stubApi } from './support/stub-api.ts'

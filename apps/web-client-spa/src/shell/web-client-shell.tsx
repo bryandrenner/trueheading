@@ -3,8 +3,8 @@ import {
   AppNavLink,
   AppShell,
   BrandLink,
-} from '@bryandrenner/ui/components/app-shell'
-import { BusinessItemsIcon, HomeIcon } from '@bryandrenner/ui/components/icons'
+} from '@workspace/ui/components/app-shell'
+import { BusinessItemsIcon, HomeIcon } from '@workspace/ui/components/icons'
 import { useQuery } from '@tanstack/react-query'
 import { createLink } from '@tanstack/react-router'
 import type { ReactNode } from 'react'

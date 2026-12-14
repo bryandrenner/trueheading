@@ -1,5 +1,5 @@
-import { Button } from '@bryandrenner/ui/components/button'
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { Button } from '@workspace/ui/components/button'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { getLocalTimeZone } from '@internationalized/date'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'

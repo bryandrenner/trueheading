@@ -1,9 +1,9 @@
 {
-  "name": "@bryandrenner/public-website",
+  "name": "@workspace/public-website",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@bryandrenner/ui": "*"
+    "@workspace/ui": "*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

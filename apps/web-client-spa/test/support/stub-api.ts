@@ -1,5 +1,5 @@
-import type { components } from '@bryandrenner/api-client/internal'
-import type { components as publicComponents } from '@bryandrenner/api-client/public'
+import type { components } from '@workspace/api-client/internal'
+import type { components as publicComponents } from '@workspace/api-client/public'
 import { vi } from 'vitest'
 import type { JoinStatus } from '../../src/account/join-query.ts'
 import type { User } from '../../src/account/user-query.ts'

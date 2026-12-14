@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@bryandrenner/ui/components",
-    "utils": "@bryandrenner/ui/lib/utils",
-    "ui": "@bryandrenner/ui/components",
-    "lib": "@bryandrenner/ui/lib",
-    "hooks": "@bryandrenner/ui/hooks"
+    "components": "@workspace/ui/components",
+    "utils": "@workspace/ui/lib/utils",
+    "ui": "@workspace/ui/components",
+    "lib": "@workspace/ui/lib",
+    "hooks": "@workspace/ui/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

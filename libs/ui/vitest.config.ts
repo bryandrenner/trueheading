@@ -3,7 +3,7 @@ import {
   browser,
   componentProject,
   unitProject,
-} from '@bryandrenner/browser-testing/vitest-projects'
+} from '@workspace/browser-testing/vitest-projects'
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'

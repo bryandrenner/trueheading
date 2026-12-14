@@ -19,7 +19,7 @@ npx shadcn@latest add <component>
 
 Review what it changes, since it may also add dependencies and tokens, and give the component a story. The registry's `aria-vega` style doesn't fit every component to React Aria's current API, so check each in its story. Where it falls short, compose React Aria's parts with the registry's classes, as [checkbox.tsx](../../../libs/ui/src/components/checkbox.tsx) and [text-field.tsx](../../../libs/ui/src/components/text-field.tsx) do.
 
-A GUI imports `@bryandrenner/ui/globals.css` once, from its own stylesheet, and each component from `@bryandrenner/ui/components/<component>`.
+A GUI imports `@workspace/ui/globals.css` once, from its own stylesheet, and each component from `@workspace/ui/components/<component>`.
 
 ## Work on a SPA
 

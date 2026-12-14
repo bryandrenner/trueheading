@@ -1,13 +1,13 @@
 {
-  "name": "@bryandrenner/web-client-spa",
+  "name": "@workspace/web-client-spa",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite"
   },
   "dependencies": {
-    "@bryandrenner/api-client": "*",
-    "@bryandrenner/ui": "*",
+    "@workspace/api-client": "*",
+    "@workspace/ui": "*",
     "@internationalized/date": "^3.12.4",
     "@tanstack/react-query": "^5.106.1",
     "@tanstack/react-router": "^1.170.46",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
-    "@bryandrenner/browser-testing": "*",
+    "@workspace/browser-testing": "*",
     "@formatjs/cli": "^6.23.4",
     "@rolldown/plugin-babel": "^0.3.0",
     "@tailwindcss/vite": "^4.3.4",

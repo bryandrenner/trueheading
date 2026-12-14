@@ -1,6 +1,6 @@
-import { Button } from '@bryandrenner/ui/components/button'
-import { RestoreIcon } from '@bryandrenner/ui/components/icons'
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { Button } from '@workspace/ui/components/button'
+import { RestoreIcon } from '@workspace/ui/components/icons'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import {
   Table,
   TableBody,
@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@bryandrenner/ui/components/table'
+} from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'

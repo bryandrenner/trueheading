@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import {
   describeViolations,
   waitForTransitions,
-} from '@bryandrenner/browser-testing/axe'
+} from '@workspace/browser-testing/axe'
 import { expect, type Page } from '@playwright/test'
 
 // React Aria announces a change, such as a button's pending state ending, by adding an

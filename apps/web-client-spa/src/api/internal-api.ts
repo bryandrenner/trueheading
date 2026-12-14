@@ -1,4 +1,4 @@
-import { createInternalApiClient } from '@bryandrenner/api-client/internal'
+import { createInternalApiClient } from '@workspace/api-client/internal'
 import { apiFetch } from './api-fetch.ts'
 
 /**

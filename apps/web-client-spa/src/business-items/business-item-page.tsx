@@ -1,11 +1,11 @@
-import { Button } from '@bryandrenner/ui/components/button'
+import { Button } from '@workspace/ui/components/button'
 import {
   AddIcon,
   DeleteIcon,
   EditIcon,
   RestoreIcon,
-} from '@bryandrenner/ui/components/icons'
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+} from '@workspace/ui/components/icons'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'

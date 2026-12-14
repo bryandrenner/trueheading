@@ -1,5 +1,5 @@
-import { LinkButton } from '@bryandrenner/ui/components/button'
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { LinkButton } from '@workspace/ui/components/button'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { createLink } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 

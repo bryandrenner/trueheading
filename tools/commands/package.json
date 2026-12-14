@@ -1,5 +1,5 @@
 {
-  "name": "@bryandrenner/commands",
+  "name": "@workspace/commands",
   "private": true,
   "type": "module",
   "devDependencies": {

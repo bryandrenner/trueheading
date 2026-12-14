@@ -1,5 +1,5 @@
-import { Button } from '@bryandrenner/ui/components/button'
-import { Page } from '@bryandrenner/ui/components/page'
+import { Button } from '@workspace/ui/components/button'
+import { Page } from '@workspace/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'

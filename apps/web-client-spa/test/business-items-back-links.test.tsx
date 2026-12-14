@@ -1,4 +1,4 @@
-import { expectNoAccessibilityViolations } from '@bryandrenner/browser-testing/accessibility'
+import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
 import { renderRoute } from './support/render-route.tsx'

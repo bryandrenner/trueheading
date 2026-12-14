@@ -1,4 +1,4 @@
-import type { components } from '@bryandrenner/api-client/public'
+import type { components } from '@workspace/api-client/public'
 import { parseAbsolute, type ZonedDateTime } from '@internationalized/date'
 import type { IntlShape } from 'react-intl'
 import { z } from 'zod'

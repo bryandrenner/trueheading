@@ -1,4 +1,4 @@
-import type { ToastQueue } from '@bryandrenner/ui/components/toast'
+import type { ToastQueue } from '@workspace/ui/components/toast'
 import { createContext, use } from 'react'
 
 /**

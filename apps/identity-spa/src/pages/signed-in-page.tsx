@@ -1,4 +1,4 @@
-import { Page, PageHeading } from '@bryandrenner/ui/components/page'
+import { Page, PageHeading } from '@workspace/ui/components/page'
 import { useIntl } from 'react-intl'
 
 /**
