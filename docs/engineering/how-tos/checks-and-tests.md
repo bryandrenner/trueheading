@@ -109,7 +109,7 @@ nx scan-dependencies workspace
 - `scan-secrets` runs [gitleaks](https://github.com/gitleaks/gitleaks) over every commit, so it catches a secret that was committed, then deleted. It doesn't scan uncommitted changes.
 - `scan-dependencies` runs [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile.
 
-Neither is cached, since the history and the advisory database change outside the working tree. Each scanner's image is pinned by digest in [project.json](../../../project.json), and OSV-Scanner's again in the `scan-image` target's defaults, in [nx.json](../../../nx.json), so update them together.
+Neither is cached, since the history and the advisory database change outside the working tree. Each scanner's image is pinned by tag and digest in its script, [tools/gitleaks.sh](../../../tools/gitleaks.sh) or [tools/osv-scanner.sh](../../../tools/osv-scanner.sh).
 
 ## Handle a scanner's false positive
 

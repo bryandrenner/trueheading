@@ -109,6 +109,7 @@ Each kind of test has its own place, name, and Nx target. `mise verify` runs the
 
 - A task's name is the one that the dev handbook's [dev commands standard](https://github.com/bryandrenner/dev-handbook/blob/main/handbook/engineering/topics/dev-commands.md) gives it: a verb, then what it acts on, such as `prep-deps`. A task that the standard discourages running directly has `hide = true`.
 - A task stays inline, in [mise.toml](../../mise.toml), until it needs real control flow. Then it calls a TypeScript script in [tools/commands/src/](../../tools/commands/src), which Node runs directly by stripping its types. So a script uses only syntax that Node can erase, such as no enums, and names the `.ts` file in a relative import.
+- A check that runs a tool from its image, through Podman, calls a Bash script in [tools/](../../tools), named for the tool, such as [tflint.sh](../../tools/tflint.sh). The script pins the image once, by tag and digest, under a `# renovate:` comment, and explains each flag whose reason isn't obvious. Add the script to the target's `inputs`, if it's cached.
 - A script that may run before packages are installed, such as [check-deps.ts](../../tools/commands/src/check-deps.ts), imports only Node's built-in modules and its sibling scripts.
 - A script's tests use Vitest, in a `.test.ts` file beside it, and replace the workstation with a fake.
 - A task that others depend on accepts `--quiet`, through a `usage` spec. Its prerequisites are in `depends`. Where their order matters, as in `prep`, it runs them through a `run` list instead.

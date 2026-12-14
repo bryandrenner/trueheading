@@ -242,3 +242,10 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
 
 - **Fix:** fail the Markdown check on a line that starts with an alert's marker and goes on with text, with a message that names the blank `>` line. Drop the check if Prettier learns to keep an alert's marker on its own line.
+
+## `scan-secrets` passes without scanning anything in a Git worktree
+
+A worktree's `.git` is a file that names the main checkout's `.git` folder, which isn't mounted in gitleaks' container. So gitleaks logs that it isn't a Git repository, scans 0 commits, and exits `0`.
+
+- **Effect:** `CI=true mise verify` in a worktree reports no secrets, having looked for none. The main checkout, and CI, scan every commit.
+- **Fix:** mount the folder that `git rev-parse --git-common-dir` names too, or fail if it's outside the repository, in [tools/gitleaks.sh](../../tools/gitleaks.sh).

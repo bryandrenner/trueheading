@@ -89,7 +89,7 @@
       }
     ],
     "scan-image": {
-      "command": "rm -f {projectRoot}/.local/image.tar && mkdir -p {projectRoot}/.local && podman save --format docker-archive --output {projectRoot}/.local/image.tar b2c-starter-{projectName}:$(git rev-parse HEAD) && podman run --rm --volume \"$PWD:/repo:ro\" ghcr.io/google/osv-scanner:v2.7.0@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0 scan image --config /repo/osv-scanner.toml --archive /repo/{projectRoot}/.local/image.tar",
+      "command": "tools/osv-scanner.sh image {projectName} {projectRoot}",
       "dependsOn": ["package"],
       "cache": false
     },
@@ -97,9 +97,13 @@
       "cache": true
     },
     "tflint": {
-      "command": "podman run --rm --volume \"$PWD:/repo:ro\" ${TFLINT_PLUGIN_CACHE:+--volume \"$TFLINT_PLUGIN_CACHE:/tflint-plugins:ro\" --env TFLINT_PLUGIN_DIR=/tflint-plugins} --workdir /repo/{projectRoot} --env GITHUB_TOKEN --entrypoint sh ghcr.io/terraform-linters/tflint:v0.65.0@sha256:2788f4d4fc663c0e953b011b01bf443fe5bfce7587ee916e588e6057b85d6359 -c 'tflint --config=/repo/infra/.tflint.hcl --init && tflint --config=/repo/infra/.tflint.hcl'",
+      "command": "tools/tflint.sh {projectRoot}",
       "cache": true,
-      "inputs": ["{projectRoot}/**/*.tf", "{workspaceRoot}/infra/.tflint.hcl"]
+      "inputs": [
+        "{projectRoot}/**/*.tf",
+        "{workspaceRoot}/infra/.tflint.hcl",
+        "{workspaceRoot}/tools/tflint.sh"
+      ]
     },
     "tofu-check": {
       "command": "export TF_PLUGIN_CACHE_DIR=\"$HOME/.cache/b2c-starter/tofu-providers\" && mkdir -p \"$TF_PLUGIN_CACHE_DIR\" && tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test",
