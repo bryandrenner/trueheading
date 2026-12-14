@@ -1,6 +1,5 @@
 using B2cStarter.Email;
 using B2cStarter.Identity.EmailProofs;
-using B2cStarter.Identity.SignIn;
 using B2cStarter.IdentityStore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -35,7 +34,7 @@ internal sealed partial class EmailChange(
     ILookupNormalizer normalizer,
     IEmailSender emailSender,
     TimeProvider timeProvider,
-    IOptions<EmailSignInOptions> options,
+    IOptions<EmailProofOptions> options,
     ILogger<EmailChange> logger
 )
 {

@@ -1,12 +1,7 @@
-using System.Globalization;
-using System.Threading.RateLimiting;
-using B2cStarter.Email;
 using B2cStarter.Identity.EmailProofs;
-using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 
 namespace B2cStarter.Identity.SignIn;
 
@@ -40,46 +35,27 @@ internal static partial class EmailSignInEndpoints
     /// </summary>
     public const string BrowserBindingCookie = "sign_in_browser";
 
-    /// <summary>The <c>code</c> of each problem that the sign-in UI branches on.</summary>
+    /// <summary>
+    /// The <c>code</c> of each problem that the sign-in UI branches on, besides those that
+    /// every email proof shares, such as <c>wrongCode</c>.
+    /// </summary>
     public static class Codes
     {
         public const string TooManyEmails = "tooManySignInEmails";
         public const string Expired = "signInExpired";
-        public const string WrongCode = "wrongCode";
-        public const string TooManyWrongCodes = "tooManyWrongCodes";
     }
 
     private const string ApiPrefix = "/api";
     private const string CookiePath = "/api/sign-in";
     private const string PerIpPolicy = "sign-in-email-per-ip";
 
+    /// <remarks>After <c>AddEmailProofs</c>, whose options, email, and rate limiter it uses.</remarks>
     public static WebApplicationBuilder AddEmailSignIn(this WebApplicationBuilder builder)
     {
-        // Here, so that a host that can't compare emails stops before it serves anyone.
-        EmailAddress.EnsureNormalizationWorks();
-
-        builder.Services.AddValidatedOptions<EmailSignInOptions>(
-            builder.Configuration.GetSection(EmailSignInOptions.SectionName)
-        );
-        builder.Services.AddEmail(builder.Configuration.GetSection(EmailOptions.SectionName));
         builder.Services.AddScoped<EmailSignIn>();
-
-        // A rejection gets a `tooManyRequests` problem from the service defaults' status
-        // code pages.
-        builder.Services.AddRateLimiter(limiter =>
-        {
-            limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            limiter.AddPolicy(PerIpPolicy, PerIpPartition);
-            limiter.OnRejected = (rejection, _) =>
-            {
-                if (rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                {
-                    SetRetryAfter(rejection.HttpContext.Response, retryAfter);
-                }
-
-                return ValueTask.CompletedTask;
-            };
-        });
+        builder.Services.Configure<RateLimiterOptions>(limiter =>
+            limiter.AddPolicy(PerIpPolicy, EmailProofLimits.PerIpPartition)
+        );
 
         return builder;
     }
@@ -114,12 +90,7 @@ internal static partial class EmailSignInEndpoints
     {
         if (!EmailAddress.TryParse(request.Email, out var email))
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>
-                {
-                    ["email"] = ["Enter an email address, such as you@example.com."],
-                }
-            );
+            return EmailProofProblems.InvalidEmail();
         }
 
         // So that signing in can't send a browser to another site.
@@ -137,8 +108,8 @@ internal static partial class EmailSignInEndpoints
                 return TypedResults.NoContent();
 
             case SignInRequestResult.TooManyEmails tooMany:
-                SetRetryAfter(context.Response, tooMany.RetryAfter);
-                return Problem(
+                EmailProofLimits.SetRetryAfter(context.Response, tooMany.RetryAfter);
+                return EmailProofProblems.Coded(
                     StatusCodes.Status429TooManyRequests,
                     Codes.TooManyEmails,
                     "This address has been sent too many sign-in emails. Try again later."
@@ -164,15 +135,7 @@ internal static partial class EmailSignInEndpoints
     {
         if (!EmailProofSecrets.TryParseCode(request.Code, out var code))
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>
-                {
-                    ["code"] =
-                    [
-                        $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email.",
-                    ],
-                }
-            );
+            return EmailProofProblems.InvalidCode();
         }
 
         // Missing in a browser that didn't ask for this code, and once its lifetime is up.
@@ -203,7 +166,7 @@ internal static partial class EmailSignInEndpoints
     {
         if (string.IsNullOrEmpty(request.Token))
         {
-            return MissingTokenProblem();
+            return EmailProofProblems.MissingToken();
         }
 
         return await SignInAsync(
@@ -223,7 +186,7 @@ internal static partial class EmailSignInEndpoints
     {
         if (string.IsNullOrEmpty(request.Token))
         {
-            return MissingTokenProblem();
+            return EmailProofProblems.MissingToken();
         }
 
         var email = await signIn.EmailForLinkAsync(request.Token, cancellationToken);
@@ -252,19 +215,10 @@ internal static partial class EmailSignInEndpoints
                 return TypedResults.Ok(new SignedIn(proven.ReturnUrl ?? SignedInPath));
 
             case SignInProofResult.WrongCode wrongCode:
-                return Problem(
-                    StatusCodes.Status400BadRequest,
-                    Codes.WrongCode,
-                    "That code isn't right. Check the email, and try again.",
-                    new Dictionary<string, object?> { ["attemptsLeft"] = wrongCode.AttemptsLeft }
-                );
+                return EmailProofProblems.WrongCode(wrongCode.AttemptsLeft);
 
             case SignInProofResult.TooManyWrongCodes:
-                return Problem(
-                    StatusCodes.Status400BadRequest,
-                    Codes.TooManyWrongCodes,
-                    "Too many wrong codes were entered. Ask for a new email."
-                );
+                return EmailProofProblems.TooManyWrongCodes();
 
             case SignInProofResult.Expired:
                 return ExpiredProblem();
@@ -275,30 +229,11 @@ internal static partial class EmailSignInEndpoints
     }
 
     private static ProblemHttpResult ExpiredProblem() =>
-        Problem(
+        EmailProofProblems.Coded(
             StatusCodes.Status400BadRequest,
             Codes.Expired,
             "This link or code has expired, been used, or been replaced by a newer email. Ask for a new email."
         );
-
-    private static ValidationProblem MissingTokenProblem() =>
-        TypedResults.ValidationProblem(
-            new Dictionary<string, string[]> { ["token"] = ["Send the token from the link."] }
-        );
-
-    /// <summary>A problem with a <c>code</c> that the UI branches on.</summary>
-    public static ProblemHttpResult Problem(
-        int status,
-        string code,
-        string title,
-        Dictionary<string, object?>? extensions = null
-    )
-    {
-        extensions ??= [];
-        extensions[ProblemCodes.ExtensionKey] = code;
-
-        return TypedResults.Problem(statusCode: status, title: title, extensions: extensions);
-    }
 
     private static void SetBrowserBinding(HttpContext context, string browserBinding) =>
         context.Response.Cookies.Append(
@@ -321,32 +256,6 @@ internal static partial class EmailSignInEndpoints
                 context.Request.IsHttps
                 || !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
         };
-
-    public static void SetRetryAfter(HttpResponse response, TimeSpan retryAfter) =>
-        response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(
-            CultureInfo.InvariantCulture
-        );
-
-    /// <summary>
-    /// Limits a client's IP to <see cref="EmailSignInOptions.RequestsPerIpPerHour"/>, in
-    /// each policy that uses it.
-    /// </summary>
-    /// <remarks>
-    /// Each instance counts its own. Behind a load balancer, the client's IP comes from
-    /// forwarded headers, which the live epic sets up.
-    /// </remarks>
-    public static RateLimitPartition<string> PerIpPartition(HttpContext context) =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = context
-                    .RequestServices.GetRequiredService<IOptions<EmailSignInOptions>>()
-                    .Value.RequestsPerIpPerHour,
-                Window = TimeSpan.FromHours(1),
-                QueueLimit = 0,
-            }
-        );
 
     [LoggerMessage(
         EventId = 2101,

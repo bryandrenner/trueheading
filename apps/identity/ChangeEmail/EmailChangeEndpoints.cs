@@ -42,7 +42,7 @@ internal static partial class EmailChangeEndpoints
 
     /// <summary>
     /// The <c>code</c> of each problem that the change-email UI branches on, besides
-    /// those it shares with signing in, such as <c>wrongCode</c>.
+    /// those that every email proof shares, such as <c>wrongCode</c>.
     /// </summary>
     public static class Codes
     {
@@ -59,12 +59,12 @@ internal static partial class EmailChangeEndpoints
     // other's limit, which is the same.
     private const string PerIpPolicy = "email-change-per-ip";
 
-    /// <remarks>After <c>AddEmailSignIn</c>, whose options, email, and rate limiter it uses.</remarks>
+    /// <remarks>After <c>AddEmailProofs</c>, whose options, email, and rate limiter it uses.</remarks>
     public static WebApplicationBuilder AddEmailChange(this WebApplicationBuilder builder)
     {
         builder.Services.AddScoped<EmailChange>();
         builder.Services.Configure<RateLimiterOptions>(limiter =>
-            limiter.AddPolicy(PerIpPolicy, EmailSignInEndpoints.PerIpPartition)
+            limiter.AddPolicy(PerIpPolicy, EmailProofLimits.PerIpPartition)
         );
 
         return builder;
@@ -116,12 +116,7 @@ internal static partial class EmailChangeEndpoints
 
         if (!EmailAddress.TryParse(request.Email, out var email))
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>
-                {
-                    ["email"] = ["Enter an email address, such as you@example.com."],
-                }
-            );
+            return EmailProofProblems.InvalidEmail();
         }
 
         // So that changing an email can't send a browser to another site.
@@ -143,15 +138,15 @@ internal static partial class EmailChangeEndpoints
                 return TypedResults.NoContent();
 
             case EmailChangeRequestResult.CurrentEmail:
-                return EmailSignInEndpoints.Problem(
+                return EmailProofProblems.Coded(
                     StatusCodes.Status400BadRequest,
                     Codes.CurrentEmail,
                     "That's your email already. Enter a different one."
                 );
 
             case EmailChangeRequestResult.TooManyEmails tooMany:
-                EmailSignInEndpoints.SetRetryAfter(context.Response, tooMany.RetryAfter);
-                return EmailSignInEndpoints.Problem(
+                EmailProofLimits.SetRetryAfter(context.Response, tooMany.RetryAfter);
+                return EmailProofProblems.Coded(
                     StatusCodes.Status429TooManyRequests,
                     Codes.TooManyEmails,
                     "This address has been sent too many emails to change to it. Try again later."
@@ -186,15 +181,7 @@ internal static partial class EmailChangeEndpoints
 
         if (!EmailProofSecrets.TryParseCode(request.Code, out var code))
         {
-            return TypedResults.ValidationProblem(
-                new Dictionary<string, string[]>
-                {
-                    ["code"] =
-                    [
-                        $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email.",
-                    ],
-                }
-            );
+            return EmailProofProblems.InvalidCode();
         }
 
         var browserBinding = BrowserBinding(context);
@@ -213,19 +200,10 @@ internal static partial class EmailChangeEndpoints
                 return TakenProblem();
 
             case EmailChangeProofResult.WrongCode wrongCode:
-                return EmailSignInEndpoints.Problem(
-                    StatusCodes.Status400BadRequest,
-                    EmailSignInEndpoints.Codes.WrongCode,
-                    "That code isn't right. Check the email, and try again.",
-                    new Dictionary<string, object?> { ["attemptsLeft"] = wrongCode.AttemptsLeft }
-                );
+                return EmailProofProblems.WrongCode(wrongCode.AttemptsLeft);
 
             case EmailChangeProofResult.TooManyWrongCodes:
-                return EmailSignInEndpoints.Problem(
-                    StatusCodes.Status400BadRequest,
-                    EmailSignInEndpoints.Codes.TooManyWrongCodes,
-                    "Too many wrong codes were entered. Ask for a new email."
-                );
+                return EmailProofProblems.TooManyWrongCodes();
 
             case EmailChangeProofResult.Expired:
                 return ExpiredProblem();
@@ -250,7 +228,7 @@ internal static partial class EmailChangeEndpoints
     {
         if (string.IsNullOrEmpty(request.Token))
         {
-            return MissingTokenProblem();
+            return EmailProofProblems.MissingToken();
         }
 
         var signedIn = await SignedInIdentityAsync(context, identities);
@@ -299,7 +277,7 @@ internal static partial class EmailChangeEndpoints
     {
         if (string.IsNullOrEmpty(request.Token))
         {
-            return MissingTokenProblem();
+            return EmailProofProblems.MissingToken();
         }
 
         var email = await change.NewEmailForLinkAsync(request.Token, cancellationToken);
@@ -389,29 +367,24 @@ internal static partial class EmailChangeEndpoints
     }
 
     private static ProblemHttpResult SignedOutProblem() =>
-        EmailSignInEndpoints.Problem(
+        EmailProofProblems.Coded(
             StatusCodes.Status401Unauthorized,
             Codes.SignedOut,
             "Sign in again to change your email."
         );
 
     private static ProblemHttpResult ExpiredProblem() =>
-        EmailSignInEndpoints.Problem(
+        EmailProofProblems.Coded(
             StatusCodes.Status400BadRequest,
             Codes.Expired,
             "This link or code has expired, been used, or been replaced by a newer email. Ask for a new email."
         );
 
     private static ProblemHttpResult TakenProblem() =>
-        EmailSignInEndpoints.Problem(
+        EmailProofProblems.Coded(
             StatusCodes.Status409Conflict,
             Codes.Taken,
             "Another account has that email, so yours is unchanged. Enter a different one."
-        );
-
-    private static ValidationProblem MissingTokenProblem() =>
-        TypedResults.ValidationProblem(
-            new Dictionary<string, string[]> { ["token"] = ["Send the token from the link."] }
         );
 
     // Sent only to these endpoints, and only from this site, and lasting only as long as

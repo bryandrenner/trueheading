@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace B2cStarter.Identity.SignIn;
+namespace B2cStarter.Identity.EmailProofs;
 
 /// <summary>
-/// Signing in with an email: where its links point, and how many emails and requests
-/// it allows. Locally, the AppHost sets the URL.
+/// Proving an email, to sign in or to change it: where the links point, and how many
+/// emails and requests each flow allows. Locally, the AppHost sets the URL.
 /// </summary>
 /// <example>
 /// <code>
@@ -13,12 +13,14 @@ namespace B2cStarter.Identity.SignIn;
 /// SignIn__RequestsPerIpPerHour=20
 /// </code>
 /// </example>
-public sealed class EmailSignInOptions : IValidatableObject
+public sealed class EmailProofOptions : IValidatableObject
 {
+    // Named for signing in, though changing an email uses them too, since operators set
+    // them by this name.
     public const string SectionName = "SignIn";
 
     /// <summary>
-    /// The identity host's URL, as browsers reach it, which each sign-in link points to.
+    /// The identity host's URL, as browsers reach it, which each link points to.
     /// It's set, rather than taken from each request's <c>Host</c> header, so that no one
     /// can have the identity host email a link to a host of theirs.
     /// </summary>
@@ -28,7 +30,7 @@ public sealed class EmailSignInOptions : IValidatableObject
     public Uri? PublicUrl { get; set; }
 
     /// <summary>
-    /// How many sign-in emails one address may be sent in 24 hours, so that the form can't
+    /// How many of a flow's emails one address may be sent in 24 hours, so that the form can't
     /// flood an inbox. It also bounds how many codes a browser that isn't the inbox
     /// owner's can guess, at five a code.
     /// </summary>
@@ -36,7 +38,7 @@ public sealed class EmailSignInOptions : IValidatableObject
     public int EmailsPerAddressPerDay { get; set; } = 10;
 
     /// <summary>
-    /// How many sign-in emails one IP address may ask for in an hour, whatever they're
+    /// How many of a flow's emails one IP address may ask for in an hour, whatever they're
     /// for. Each instance counts its own.
     /// </summary>
     [Range(1, 100_000, ErrorMessage = "Set SignIn__RequestsPerIpPerHour to between 1 and 100000.")]

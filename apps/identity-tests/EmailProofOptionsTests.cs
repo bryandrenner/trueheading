@@ -4,11 +4,10 @@ using Microsoft.Extensions.Options;
 namespace B2cStarter.Identity.Tests;
 
 /// <summary>
-/// The settings that signing in with an email needs, which stop the host at startup,
+/// The settings that proving an email needs, which stop the host at startup,
 /// naming what's wrong.
 /// </summary>
-public sealed class EmailSignInOptionsTests(IdentityFactory factory)
-    : IClassFixture<IdentityFactory>
+public sealed class EmailProofOptionsTests(IdentityFactory factory) : IClassFixture<IdentityFactory>
 {
     [Theory]
     [InlineData("SignIn:PublicUrl", "SignIn__PublicUrl")]

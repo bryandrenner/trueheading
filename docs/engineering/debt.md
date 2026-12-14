@@ -113,6 +113,13 @@ The business items list and the trash link each row to its item with a `RouterLi
 
 - **Fix:** make them `RouterLink`s, and check that a row still reads well with its link underlined, when the tables next change, such as for subitems.
 
+### Signing in and changing an email repeat each other's steps
+
+`EmailSignIn` and `EmailChange` each ask for an email, count what an address was sent, and redeem a link or a code once, over a table of their own, and so do their endpoints. They share their secrets, rules, limits, and problems, in [apps/identity/EmailProofs/](../../apps/identity/EmailProofs), but not those steps, since two flows don't yet show which parts every proof needs.
+
+- **Effect:** a fix to one flow's steps, such as to [its limits](#sign-in-limits-are-approximate), must be made in the other too.
+- **Fix:** when [account security](../upcoming-epics.md#epic-11-account-security) adds a third proof, extract the steps that all three share into one service.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

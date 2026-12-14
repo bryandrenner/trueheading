@@ -24,7 +24,7 @@ internal sealed partial class EmailSignIn(
     ILookupNormalizer normalizer,
     IEmailSender emailSender,
     TimeProvider timeProvider,
-    IOptions<EmailSignInOptions> options,
+    IOptions<EmailProofOptions> options,
     ILogger<EmailSignIn> logger
 )
 {
