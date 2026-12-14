@@ -1,5 +1,7 @@
+# Dormant for now: see What's deployed, in docs/engineering/how-tos/deploying.md.
+#
 # Rolls out each commit on `main` to `dev`, once its checks pass. Keep build
-# logic in npm scripts and Nx targets, so this workflow ports to other CI
+# logic in mise tasks and Nx targets, so this workflow ports to other CI
 # services. Pin every action by commit SHA, since tags can be moved.
 name: Deploy
 

@@ -1,5 +1,7 @@
 # Database
 
+**Dormant for now.** Before you change anything here, read [What's deployed](../../docs/engineering/how-tos/deploying.md#whats-deployed).
+
 The environment's RDS for PostgreSQL instance, in the private subnets, with encrypted storage and automated backups. RDS generates its master credentials, and keeps them in Secrets Manager, in the secret that the `master_user_secret_arn` output names.
 
 It also holds the secrets with the credentials of the roles that the API and the identity host connect as, which the `api_role_secret_arn` and `identity_role_secret_arn` outputs name. The [DB migrator](../../apps/db-migrator) creates each role on its first run, and sets its password on each. See [api_role.tf](api_role.tf) and [identity_role.tf](identity_role.tf).

@@ -4,7 +4,14 @@ How deployment works, and how to get access to deploy. You don't need any of thi
 
 ## What's deployed
 
-Nothing, for now. `dev` is torn down, and the CI and deploy workflows are turned off. `dev` returns with [epic 9](../../upcoming-epics.md#epic-9-sign-up-and-businessitems-live), on Hetzner-based infrastructure that another repository provides. `prod` arrives on AWS, in its own account, with [epic 21](../../upcoming-epics.md#epic-21-production-on-aws).
+Nothing, for now. [Status](../../../README.md#status), in the README, says why, and what comes next.
+
+The AWS layer is frozen until [epic 21](../../upcoming-epics.md#epic-21-production-on-aws) builds `prod` from it. These change only to keep their checks passing, such as when a tool is upgraded, or to revive them:
+
+- [infra/](../../../infra), and each deployable's `infra/` folder, such as [apps/api/infra/](../../../apps/api/infra)
+- [envs/](../../../envs)
+- The [deploy workflow](../../../.github/workflows/deploy.yml)
+- The scripts in [tools/commands/](../../../tools/commands) that act on a deploy environment, such as [deploy.ts](../../../tools/commands/src/deploy.ts) and [tofu.ts](../../../tools/commands/src/tofu.ts), and the mise tasks and Nx targets that run them
 
 This guide, [Infrastructure](infrastructure.md), and [Bootstrap](bootstrap.md) describe an environment on AWS, as `dev` ran there, and as `prod` will. In such an environment, the public website is served at the base domain, and each other host at a subdomain (see [Hostnames](../technical-spec.md#hostnames)). The API is reachable only from inside the environment's network. Each deployable's image is tagged with the full SHA of its commit, and pushed to a registry of the same name.
 

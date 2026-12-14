@@ -1,3 +1,5 @@
+# Turned off for now: see Status, in README.md.
+#
 # Keep build logic in mise tasks and Nx targets, so this workflow ports to
 # other CI services. Pin every action by commit SHA, since tags can be moved.
 name: CI

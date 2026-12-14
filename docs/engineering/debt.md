@@ -41,7 +41,7 @@ The BFF forwards every path of the API except its health checks, with the signed
 `dev` was bootstrapped in the AWS organization's management account, then torn down, so nothing of it is left there. [envs/dev/live-config.yaml](../../envs/dev/live-config.yaml) still names that account and its state bucket, and the `b2c-starter-dev` AWS CLI profile may still use an `AdministratorAccess` assignment on that account, in IAM Identity Center.
 
 - **Effect:** nothing acts on the account while `dev` is torn down, but an `AdministratorAccess` assignment on the management account grants far more than this repository needs.
-- **Fix:** remove that assignment, if it's still there. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`. When `dev` moves to Hetzner, in [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live), remove or replace `envs/dev/`'s AWS settings.
+- **Fix:** remove that assignment, if it's still there. If you administer the organization from the CLI, keep an assignment under a separate profile, such as `management`. [Epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live) moves `envs/dev/`'s AWS settings to `envs/prod/`, and [epic 21](../upcoming-epics.md#epic-21-production-on-aws) replaces them with those of `prod`'s own account.
 
 ### No scan sees the .NET runtime's vulnerabilities
 
@@ -141,7 +141,7 @@ React Aria puts a shown tooltip in a container at the end of the body, which axe
 
 Found with the identity host's image tests, and reproduced with the API's image. A .NET host runs as PID 1 in its container. When it throws an unhandled exception, such as an `OptionsValidationException` for a missing setting, the runtime aborts with `SIGABRT`, which the kernel ignores for PID 1, so the process hangs, and the container keeps running.
 
-- **Effect in `dev`:** an API task that fails at startup stays running, unhealthy, until its load balancer's health check gives up on it, rather than stopping at once, so a failed rollout takes longer to roll back, and its tasks' status doesn't say why.
+- **Effect on AWS:** an API task that fails at startup stays running, unhealthy, until its load balancer's health check gives up on it, rather than stopping at once, so a failed rollout takes longer to roll back, and its tasks' status doesn't say why.
 - **Fix:** set `initProcessEnabled` in each host's task definition, under `linuxParameters`, so that an init process is PID 1, as `podman run --init` makes it, and test it in each host's image tests. The identity host's image tests already run with `--init`, and the live epic's identity host bullet requires it.
 
 ### A DB migrator image test hides why its first run failed
@@ -257,3 +257,10 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
 
 - **Fix:** fail the Markdown check on a line that starts with an alert's marker and goes on with text, with a message that names the blank `>` line. Drop the check if Prettier learns to keep an alert's marker on its own line.
+
+### The dormant AWS layer is still checked
+
+The AWS layer is [frozen](how-tos/deploying.md#whats-deployed), rather than deleted, since [epic 21](../upcoming-epics.md#epic-21-production-on-aws) builds `prod` from it. Its 10 OpenTofu configurations each keep their `tofu-check` and `tflint`, and the scripts that deploy keep their tests.
+
+- **Effect:** `CI=true mise verify` runs 20 tasks for code that nothing uses, and an upgrade can need a change to it.
+- **Fix:** when [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live) starts, if epic 21 doesn't follow it, tag the commit, and delete the layer, so that epic 21 can start from the tag.
