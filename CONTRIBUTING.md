@@ -153,6 +153,19 @@ The deployables:
 | DB migrator | `db-migrator` | Applies the database migrations, then exits |
 | DB seeder | `db-seeder` | Seeds the demo data, on workstations only |
 
+The libraries, each with its test projects beside it, such as `email-tests` and `email-smtp-tests`:
+
+| Library | Used by | What it holds |
+| --- | --- | --- |
+| [api-client](libs/api-client) | The web client's SPA | Typed clients for the API's public and internal operations, generated from its OpenAPI documents |
+| [database](libs/database) | API, DB migrator, DB seeder | The product's entities, such as users, teams, and BusinessItems, the rules that their values obey, tenancy, and the product database's migrations |
+| [email](libs/email) | Identity | Rendering an email from its Razor template, in a shared layout, and sending it through SMTP |
+| [host-testing](libs/host-testing) | The .NET hosts' component tests | `HostFactory`, which hosts a deployable in a test |
+| [identity-store](libs/identity-store) | Identity, DB migrator, DB seeder | The identity host's database: its identities, pending sign-ins and email changes, OIDC clients and tokens, and migrations |
+| [service-defaults](libs/service-defaults) | Every .NET deployable | What each one sets up the same way: telemetry, health checks, problem details, security headers, and options validated at startup |
+| [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |
+| [ui](libs/ui) | The SPAs, public website | The React components, with their Storybook stories, and the design tokens that give every GUI its look |
+
 [README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one, as [Add an entity](docs/engineering/how-tos/local-development.md#add-an-entity) describes.
 
 ## Making a change
