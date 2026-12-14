@@ -110,9 +110,17 @@ During a rollout, the previous version runs against the new schema. So make each
 
 ## Send an email
 
-1. Add its template: a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, in semantic HTML, and implements `Subject` and `PlainText`, writing out each link in the plain text. See [WelcomeEmail.razor](../../../libs/email-smtp-tests/Templates/WelcomeEmail.razor).
+1. Add its template: a Razor component that derives from `EmailTemplate<TModel>`, renders its body inside an `EmailLayout`, in semantic HTML, and implements `Subject` and `PlainText`, writing out each link in the plain text. Copy the identity host's [SignInEmail.razor](../../../apps/identity/SignIn/SignInEmail.razor).
 1. Put its copy in a `.resx` file of the same name beside it, and read it through an injected `IStringLocalizer` of the template's type. Say what each placeholder holds in the entry's comment.
-1. In the host, call `builder.Services.AddEmail(builder.Configuration.GetSection(EmailOptions.SectionName))`. In the AppHost, give the host the `Email__…` settings that point it at Mailpit, as the identity host's are in [AppHost.cs](../../../apps/app-host/AppHost.cs).
-1. Send it with `IEmailSender.SendAsync<TTemplate, TModel>`, and answer `EmailSendResult.NotSent` with its problem. Nothing retries it. Check an address where it's entered, with `EmailRecipients.CanSendTo`, as the identity host's [EmailAddress](../../../apps/identity/SignIn/EmailAddress.cs) does.
+1. If it's the host's first email, set the host up to send it:
+   - Reference [libs/email](../../../libs/email) in its project, and call `builder.Services.AddEmail(builder.Configuration.GetSection(EmailOptions.SectionName))`.
+   - Add an `_Imports.razor` with the namespaces that its templates use, as [the identity host's](../../../apps/identity/_Imports.razor) does.
+   - In its project, set `NeutralLanguage` to the language of its copy, which the email declares when the culture has no name, as in every host's image. Your workstation's culture has a name, so without it the email renders there, and fails only in the image. If the project uses the Web SDK, set `RequiresAspNetWebAssets` to `false` too, for the reason in [the identity host's project](../../../apps/identity/B2cStarter.Identity.csproj).
+   - In the AppHost, give it the `Email__…` settings that point it at Mailpit, as the identity host's are in [AppHost.cs](../../../apps/app-host/AppHost.cs).
+1. Send it with `IEmailSender.SendAsync<TTemplate, TModel>`. Nothing retries it. Check an address where it's entered, with `EmailRecipients.CanSendTo`, as the identity host's [EmailAddress](../../../apps/identity/SignIn/EmailAddress.cs) does. What to do with `EmailSendResult.NotSent` depends on the email:
+   - If the user is waiting for it, such as to sign in, answer with its problem.
+   - If it's a notice of a change that has already committed, log a warning and carry on, since the change stands. Send it with `CancellationToken.None`, so that a browser that leaves doesn't cost the notice. `TellOldEmailAsync`, in [EmailChange.cs](../../../apps/identity/ChangeEmail/EmailChange.cs), does both.
+1. Test that the host sends it, with the right content, in the host's database tests, where [SentEmails.cs](../../../apps/identity-database-tests/SentEmails.cs) stands in for the SMTP server. Add an accessor there that finds the email by its template's model, as `LatestSignInEmailTo` does. Test `NotSent` too, with `RefuseNext`.
+1. If an end-to-end journey needs the email, add a reader of its plain text to [mailpit.ts](../../../apps/web-client-e2e/src/support/mailpit.ts), as `readSignInEmail` is. The address may have had other emails, such as the one to sign up, so find yours by its subject too, as `readEmailChangedNotice` does.
 
 Under `mise start`, every email that a host sends goes to Mailpit, at `http://localhost:8025`, which keeps nothing once the AppHost stops.

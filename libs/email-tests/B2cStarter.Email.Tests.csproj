@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <!--
     Razor, so that it can hold email templates of its own to test with. In invariant
-    globalization mode, as the hosts run, with English copy, as the email library's.
+    globalization mode, so that the culture has no name, as in every host's image, with
+    English copy, as the email library's.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

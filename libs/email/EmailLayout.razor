@@ -51,8 +51,9 @@
         Direction = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
     }
 
-    // In invariant globalization mode, as in every host's image, the culture has no name,
-    // and the copy is the template's assembly's neutral resources.
+    // In every host's image, the culture has no name, whether the host has ICU but no
+    // locale set, as the identity host does, or runs in invariant globalization mode. The
+    // copy is then the template's assembly's neutral resources.
     private static string LanguageOf(EmailTemplate template)
     {
         var culture = CultureInfo.CurrentUICulture;
