@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
-import { type Problem, problemMessage, type Result } from '../api/problem.ts'
+import type { Problem, Result } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import type { BusinessItem } from './business-item.ts'
 import {
@@ -29,6 +29,7 @@ import {
   TIERS,
 } from './business-item-form.ts'
 import { businessItemMessages } from './business-item-messages.ts'
+import { businessItemProblemMessage } from './business-item-problem.ts'
 
 type Codes = Partial<Record<BusinessItemField, string>>
 
@@ -295,7 +296,7 @@ export function BusinessItemForm({
       {notice}
       {problem === undefined ? null : (
         <p role="alert" className="text-sm text-destructive">
-          {problemMessage(intl, problem)}
+          {businessItemProblemMessage(intl, problem)}
         </p>
       )}
       <div className="flex gap-3">

@@ -12,7 +12,6 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { problemMessage } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
@@ -21,6 +20,7 @@ import {
   businessItemMessages,
 } from './business-item-messages.ts'
 import { useRestoreBusinessItem } from './business-item-mutations.ts'
+import { businessItemProblemMessage } from './business-item-problem.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 
 /** What the page last said about restoring an item, if anything. */
@@ -72,7 +72,7 @@ export function BusinessItemTrashPage() {
               },
               { canonicalId: item.canonicalId },
             )
-          : problemMessage(intl, result.problem),
+          : businessItemProblemMessage(intl, result.problem),
     })
   }
 

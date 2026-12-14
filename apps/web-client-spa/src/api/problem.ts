@@ -63,7 +63,9 @@ function problemOf(response: Response, body: unknown): Problem {
 
 /**
  * What to tell the user about a problem that isn't any one field's, by its `code`,
- * rather than its English `title`, so that the message can be translated.
+ * rather than its English `title`, so that the message can be translated. An entity words
+ * its own, such as `inTrash`, and falls back to this one, as `businessItemProblemMessage`
+ * does.
  */
 export function problemMessage(intl: IntlShape, problem: Problem): string {
   switch (problem.code) {
@@ -72,23 +74,6 @@ export function problemMessage(intl: IntlShape, problem: Problem): string {
         id: 'errors.legalDocumentsChanged',
         defaultMessage:
           'The terms or the privacy policy changed while you were reading. Read the new version, then accept it.',
-      })
-    case 'preconditionFailed':
-      return intl.formatMessage({
-        id: 'errors.preconditionFailed',
-        defaultMessage:
-          'This business item changed after you started editing it, and we couldn’t load the newer version, so your changes weren’t saved. Try saving again in a moment.',
-      })
-    case 'inTrash':
-      return intl.formatMessage({
-        id: 'errors.inTrash',
-        defaultMessage:
-          'This business item is in the trash, so it can’t be changed. Restore it first.',
-      })
-    case 'notInTrash':
-      return intl.formatMessage({
-        id: 'errors.notInTrash',
-        defaultMessage: 'This business item isn’t in the trash anymore.',
       })
     case 'networkError':
       return intl.formatMessage({
