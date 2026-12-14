@@ -7,8 +7,6 @@ using B2cStarter.Api.Callers;
 using B2cStarter.Api.Joining;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -27,17 +25,7 @@ builder.AddAccessTokens();
 builder.AddJoining();
 builder.AddProductAccess();
 
-builder.Services.AddValidatedOptions<DatabaseOptions>(builder.Configuration);
-builder.Services.AddDbContext<ProductDbContext>(
-    (services, options) =>
-        options.UseNpgsql(
-            services.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString
-        )
-);
-
-// Untagged, so `/health` runs it, and `/alive` doesn't, so that an outage of the
-// database doesn't get a healthy process restarted.
-builder.Services.AddHealthChecks().AddDbContextCheck<ProductDbContext>("database");
+builder.AddProductDatabase();
 
 var app = builder.Build();
 app.UseServiceDefaults();

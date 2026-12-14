@@ -1,9 +1,6 @@
 using B2cStarter.IdentityStore;
-using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace B2cStarter.Identity;
 
@@ -16,19 +13,7 @@ internal static class IdentityStoreExtensions
 {
     public static WebApplicationBuilder AddIdentityStore(this WebApplicationBuilder builder)
     {
-        builder.Services.AddValidatedOptions<IdentityDatabaseOptions>(builder.Configuration);
-        builder.Services.AddDbContext<IdentityStoreDbContext>(
-            (services, options) =>
-                options.UseNpgsql(
-                    services
-                        .GetRequiredService<IOptions<IdentityDatabaseOptions>>()
-                        .Value.ConnectionString
-                )
-        );
-
-        // Untagged, so `/health` runs it, and `/alive` doesn't, so that an outage of
-        // the database doesn't get a healthy process restarted.
-        builder.Services.AddHealthChecks().AddDbContextCheck<IdentityStoreDbContext>("database");
+        builder.AddIdentityStoreDatabase();
 
         // Shared by every instance, so that a cookie that one issues, another accepts.
         builder.Services.AddDataProtection().PersistKeysToDbContext<IdentityStoreDbContext>();
