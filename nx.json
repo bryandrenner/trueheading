@@ -37,7 +37,7 @@
       "dependsOn": ["restore", "^build-release"],
       "cache": false
     },
-    "check-syntax": {
+    "check-format": {
       "cache": true
     },
     "clean": {

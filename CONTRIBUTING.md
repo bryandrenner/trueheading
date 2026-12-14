@@ -100,7 +100,7 @@ Do this too if the DB migrator fails with `password authentication failed`.
 | --- | --- | --- |
 | Run the fast checks and tests, often | `mise verify` |  |
 | Run everything CI runs, before pushing | `CI=true mise verify` |  |
-| Check that files parse, links resolve, and code type-checks, lints, and builds | `mise check` | `nx typecheck <project>`, `nx build <project>` |
+| Check that files are formatted, links resolve, and code type-checks, lints, and builds | `mise check` | `nx typecheck <project>`, `nx build <project>` |
 | Run the fast tests | `mise test` | `nx test <project>` |
 | Format every file | `mise format` |  |
 | Show outdated dependencies | `mise show-outdated-deps` |  |
@@ -111,7 +111,7 @@ Do this too if the DB migrator fails with `password authentication failed`.
 
 `CI=true mise verify` adds the slow checks and tests, which need Podman or a browser, and fails on any warning. CI is turned off for now, so it's the check to run before you push. The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
 
-You rarely need `mise format`: your editor and the commit hook format what you change.
+You rarely need `mise format`: your editor and the commit hook format what you change. A commit made without the hook may need it, and `mise check` says so.
 
 ### Command naming
 

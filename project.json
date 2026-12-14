@@ -2,8 +2,8 @@
   "$schema": "./node_modules/nx/schemas/project-schema.json",
   "name": "workspace",
   "targets": {
-    "check-syntax": {
-      "command": "node tools/commands/src/check-syntax.ts"
+    "check-format": {
+      "command": "tools/check-format.sh"
     },
     "check-dependency-exceptions": {
       "command": "node tools/commands/src/check-dependency-exceptions.ts --quiet",

@@ -46,7 +46,7 @@ _.source = "{{config_root}}/tools/podman-socket.sh"
 # same ones. Each runs the fast ones, and with CI=true, adds those that are slow,
 # or need containers or a browser. A test keeps the CI workflow's targets the
 # same as these.
-check_targets = "check-syntax check-dependency-exceptions check-migrations validate-links typecheck lint build"
+check_targets = "check-format check-dependency-exceptions check-migrations validate-links typecheck lint build"
 ci_check_targets = "check-generated scan-image tofu-check tflint scan-secrets scan-dependencies check-dependency-reviews"
 test_targets = "test"
 ci_test_targets = "story-test component-test database-test smtp-test cross-host-test e2e-test image-test"
@@ -329,7 +329,7 @@ usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
 depends = ["check-deps --quiet"]
 run = 'nx start app-host ${usage_no_tui:+--no-tui}'
 
-# The same files that `nx check-syntax workspace` parses, through the
+# The same files that `nx check-format workspace` checks, through the
 # formatters that the commit hook runs on what a commit changes. OpenTofu's are
 # named by folder, since `-recursive` over `apps` would descend into each
 # project's `node_modules`.
@@ -351,7 +351,7 @@ run = [
 # that output only for a task that fails, and a test file whose page never
 # starts has no other way to say why.
 [tasks.check]
-description = "Checks that every file parses, that every Markdown link resolves, and type-checks, lints, and builds every project. With CI=true, it fails on any warning, and adds the checks that are slow, or need containers, such as the security scans."
+description = "Checks that every file is formatted, that every Markdown link resolves, and type-checks, lints, and builds every project. With CI=true, it fails on any warning, and adds the checks that are slow, or need containers, such as the security scans."
 depends = ["check-deps --quiet"]
 run = '''
 if [ "${CI:-}" = true ]; then
