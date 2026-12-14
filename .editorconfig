@@ -11,8 +11,42 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
+# The style that the .NET analyzers enforce, as warnings, which fail the build in CI.
+# CSharpier owns the layout, so add none of the formatting rules that
+# `dotnet new editorconfig` lists. A style option alone only advises the editor: what
+# fails a build is its rule's `dotnet_diagnostic` severity, such as IDE0161's.
 [*.cs]
 indent_size = 4
+
+csharp_style_namespace_declarations = file_scoped
+dotnet_diagnostic.IDE0161.severity = warning
+
+# Private fields are `_camelCase`, except constants, and `static readonly` ones, which
+# are `PascalCase`. The compiler takes the first rule that matches a field.
+dotnet_diagnostic.IDE1006.severity = warning
+
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+dotnet_naming_symbols.private_static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_readonly_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_readonly_fields.required_modifiers = static, readonly
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+
+dotnet_naming_rule.private_constants_are_pascal_case.symbols = private_constants
+dotnet_naming_rule.private_constants_are_pascal_case.style = pascal_case
+dotnet_naming_rule.private_constants_are_pascal_case.severity = warning
+dotnet_naming_rule.private_static_readonly_fields_are_pascal_case.symbols = private_static_readonly_fields
+dotnet_naming_rule.private_static_readonly_fields_are_pascal_case.style = pascal_case
+dotnet_naming_rule.private_static_readonly_fields_are_pascal_case.severity = warning
+dotnet_naming_rule.private_fields_are_underscore_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_are_underscore_camel_case.style = underscore_camel_case
+dotnet_naming_rule.private_fields_are_underscore_camel_case.severity = warning
 
 # EF Core's migrations, which `dotnet ef` writes, and nothing edits by hand, so the
 # analyzers' advice can't be acted on there, such as CA1861's on a composite index's
