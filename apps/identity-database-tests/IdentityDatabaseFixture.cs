@@ -6,6 +6,7 @@ using B2cStarter.HostTesting;
 using B2cStarter.Identity.SignIn;
 using B2cStarter.Identity.Tests;
 using B2cStarter.IdentityStore;
+using B2cStarter.PostgresTesting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,14 +16,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using OpenIddict.EntityFrameworkCore.Models;
-using Testcontainers.PostgreSql;
 
 namespace B2cStarter.Identity.Database.Tests;
 
 /// <summary>
-/// Runs PostgreSQL in a container, migrated as the DB migrator would, and hosts the
-/// identity host in memory against it, with one OIDC client registered, once for a test
-/// class. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, its logs
+/// A database of a test class's own, cloned from <see cref="IdentityDatabaseServer"/>'s,
+/// and the identity host, hosted in memory against it, with one OIDC client registered. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, its logs
 /// to <see cref="Logs"/> too, and it reads the time from <see cref="Clock"/>, which a test
 /// can advance. The identity host is otherwise as <see cref="IdentityFactory"/> hosts it
 /// for the component tests.
@@ -42,26 +41,16 @@ namespace B2cStarter.Identity.Database.Tests;
 /// }
 /// </code>
 /// </example>
-public sealed class IdentityDatabaseFixture : IAsyncLifetime
+public sealed class IdentityDatabaseFixture(IdentityDatabaseServer server) : IAsyncLifetime
 {
     public const string ClientId = "test-client";
     public const string ClientSecret = "a-test-client-secret";
     public const string RedirectUri = "https://client.example.test/callback";
     public const string PostSignOutRedirectUri = "https://client.example.test/signed-out";
 
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
-
-    // With a password of its own, since a container may get the host port of one that's
-    // gone. Their connection strings would otherwise be the same, and Npgsql would hand
-    // this one a pooled connection to the other.
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage)
-        .WithPassword(Guid.NewGuid().ToString("N"))
-        .Build();
-
     private readonly IdentityFactory _identityFactory = new();
     private WebApplicationFactory<Program>? _identity;
+    private ClonedDatabase? _database;
 
     /// <summary>Each email that the identity host has sent.</summary>
     public SentEmails Emails { get; } = new();
@@ -78,17 +67,14 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public FakeLogCollector Logs { get; } = new();
 
     private WebApplicationFactory<Program> Identity =>
-        _identity ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
+        _identity ?? throw new InvalidOperationException("The database hasn't been cloned.");
+
+    private ClonedDatabase Database =>
+        _database ?? throw new InvalidOperationException("The database hasn't been cloned.");
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync(TestContext.Current.CancellationToken);
-
-        await using (var context = NewContext())
-        {
-            await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
-        }
-
+        _database = await server.CloneAsync();
         _identity = WithSettings();
     }
 
@@ -106,7 +92,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
         _identityFactory.WithWebHostBuilder(builder =>
         {
             builder
-                .UseSetting("ConnectionStrings:identityDatabase", _postgres.GetConnectionString())
+                .UseSetting("ConnectionStrings:identityDatabase", Database.ConnectionString)
                 .UseSetting($"OidcClients:{ClientId}:ClientSecret", ClientSecret)
                 .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", RedirectUri)
                 .UseSetting(
@@ -248,7 +234,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public IdentityStoreDbContext NewContext() =>
         new(
             new DbContextOptionsBuilder<IdentityStoreDbContext>()
-                .UseNpgsql(_postgres.GetConnectionString())
+                .UseNpgsql(Database.ConnectionString)
                 .Options
         );
 
@@ -256,6 +242,9 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     {
         // Which also disposes the factories made from it.
         await _identityFactory.DisposeAsync();
-        await _postgres.DisposeAsync();
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
     }
 }

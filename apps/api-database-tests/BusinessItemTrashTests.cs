@@ -13,12 +13,12 @@ namespace B2cStarter.Api.Database.Tests;
 /// database: what's stored, the version that each names, the trash's list, and the
 /// canonical ID and rank that a trashed item keeps reserved.
 /// </summary>
-public sealed class BusinessItemTrashTests : IAsyncLifetime
+public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const string FirefoxOnWindows =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0";
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

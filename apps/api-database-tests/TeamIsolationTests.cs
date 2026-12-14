@@ -9,7 +9,7 @@ namespace B2cStarter.Api.Database.Tests;
 /// security, which still holds for a query with the filters off, as the API's role runs
 /// it. Two teams each have an owner, and Ada is also a viewer in Grace's team.
 /// </summary>
-public sealed class TeamIsolationTests : IAsyncLifetime
+public sealed class TeamIsolationTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 17, 12, 0, 0, TimeSpan.Zero);
 
@@ -22,7 +22,7 @@ public sealed class TeamIsolationTests : IAsyncLifetime
     private static readonly Guid GracesOwnership = IdAt(6);
     private static readonly Guid AdaInGracesTeam = IdAt(7);
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

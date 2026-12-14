@@ -163,6 +163,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | [email](libs/email) | Identity | Rendering an email from its Razor template, in a shared layout, and sending it through SMTP |
 | [host-testing](libs/host-testing) | The .NET hosts' component and database tests, and those of the libraries that a host is built on | `HostFactory`, which hosts a deployable in a test, and what those tests share, such as `ProblemReader` and `StandInSpaBuild` |
 | [identity-store](libs/identity-store) | Identity, DB migrator, DB seeder | The identity host's database: its identities, pending sign-ins and email changes, OIDC clients and tokens, and migrations |
+| [postgres-testing](libs/postgres-testing) | The .NET database tests | `PostgresServer`, which runs PostgreSQL once for a test project, and gives each test a migrated database of its own |
 | [service-defaults](libs/service-defaults) | Every .NET deployable | What each one sets up the same way: telemetry, health checks, problem details, security headers, and options validated at startup |
 | [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |
 | [ui](libs/ui) | The SPAs, public website | The React components, with their Storybook stories, and the design tokens that give every GUI its look |

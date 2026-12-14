@@ -13,11 +13,11 @@ namespace B2cStarter.Api.Database.Tests;
 /// keeps joining's rules, that any role may change only its own, and that the last save
 /// wins.
 /// </summary>
-public sealed class DisplayNameTests : IAsyncLifetime
+public sealed class DisplayNameTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const string DisplayNamePath = "/internal/me/display-name";
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

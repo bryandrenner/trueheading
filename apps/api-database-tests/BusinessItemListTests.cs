@@ -11,11 +11,11 @@ namespace B2cStarter.Api.Database.Tests;
 /// neither repeats nor skips an item while others are added, and which no other list
 /// takes.
 /// </summary>
-public sealed class BusinessItemListTests : IAsyncLifetime
+public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const int DefaultLimit = 25;
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

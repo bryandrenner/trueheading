@@ -13,9 +13,9 @@ namespace B2cStarter.DbSeeder.Database.Tests;
 /// end-to-end tests sign in as a demo user, which shows that the identity host and the
 /// API accept what it seeds.
 /// </summary>
-public sealed class DemoDataSetTests : IAsyncLifetime
+public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifetime
 {
-    private readonly SeederDatabaseFixture _database = new();
+    private readonly SeederDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

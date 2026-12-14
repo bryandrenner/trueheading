@@ -11,12 +11,12 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
     <ProjectReference Include="../../libs/host-testing/B2cStarter.HostTesting.csproj" />
+    <ProjectReference Include="../../libs/postgres-testing/B2cStarter.PostgresTesting.csproj" />
   </ItemGroup>
   <!--
     So that these tests host the API with the settings that its component tests do, and

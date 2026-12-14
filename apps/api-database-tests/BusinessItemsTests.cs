@@ -14,12 +14,12 @@ namespace B2cStarter.Api.Database.Tests;
 /// within a team, which the database enforces under concurrent saves, and each team's
 /// items kept from every other team.
 /// </summary>
-public sealed class BusinessItemsTests : IAsyncLifetime
+public sealed class BusinessItemsTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const string SafariOnAMac =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15";
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

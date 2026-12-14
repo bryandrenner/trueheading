@@ -8,11 +8,11 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../db-seeder/B2cStarter.DbSeeder.csproj" />
+    <ProjectReference Include="../../libs/postgres-testing/B2cStarter.PostgresTesting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

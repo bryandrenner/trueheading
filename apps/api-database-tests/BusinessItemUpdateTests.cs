@@ -13,12 +13,12 @@ namespace B2cStarter.Api.Database.Tests;
 /// by its field, and its version, which each response carries, and each update names, so
 /// that none overwrites a newer one unknowingly, even when several are saved at once.
 /// </summary>
-public sealed class BusinessItemUpdateTests : IAsyncLifetime
+public sealed class BusinessItemUpdateTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const string FirefoxOnWindows =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0";
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

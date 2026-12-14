@@ -15,11 +15,11 @@ namespace B2cStarter.Api.Database.Tests;
 /// What a host's telemetry says of its database calls, through the service defaults: which
 /// queries ran, and how long each took, but never what a user or an operator gave them.
 /// </summary>
-public sealed class DatabaseTelemetryTests : IAsyncLifetime
+public sealed class DatabaseTelemetryTests(ApiDatabaseServer server) : IAsyncLifetime
 {
     private const string QueryTag = "db.query.text";
 
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
     private readonly CollectedSpans _spans = new();
     private readonly CollectedMeters _meters = new();
 

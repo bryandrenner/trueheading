@@ -7,9 +7,9 @@ namespace B2cStarter.Api.Database.Tests;
 /// <c>/health</c>, so it catches an API that can't reach its data, while
 /// <c>/alive</c> says only whether the process itself is well.
 /// </summary>
-public sealed class DatabaseHealthTests : IAsyncLifetime
+public sealed class DatabaseHealthTests(ApiDatabaseServer server) : IAsyncLifetime
 {
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -31,8 +31,13 @@ public sealed class DatabaseHealthTests : IAsyncLifetime
     [Fact]
     public async Task Health_AfterTheDatabaseStops_ReportsUnhealthy_WhileAliveStaysHealthy()
     {
-        using var client = _database.CreateClient();
-        await _database.StopDatabaseAsync();
+        // On a server of its own, since stopping the shared one would fail the other tests.
+        await using var ownServer = new ApiDatabaseServer();
+        await ownServer.InitializeAsync();
+        await using var database = new ApiDatabaseFixture(ownServer);
+        await database.InitializeAsync();
+        using var client = database.CreateClient();
+        await ownServer.StopAsync();
 
         using var health = await client.GetAsync("/health", CancellationToken);
         using var alive = await client.GetAsync("/alive", CancellationToken);

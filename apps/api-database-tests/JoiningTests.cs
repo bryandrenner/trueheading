@@ -15,9 +15,9 @@ namespace B2cStarter.Api.Database.Tests;
 /// the product's operations wait for it, and for each newer version of the terms and the
 /// privacy policy.
 /// </summary>
-public sealed class JoiningTests : IAsyncLifetime
+public sealed class JoiningTests(ApiDatabaseServer server) : IAsyncLifetime
 {
-    private readonly ApiDatabaseFixture _database = new();
+    private readonly ApiDatabaseFixture _database = new(server);
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

@@ -2,22 +2,22 @@ using B2cStarter.Database;
 using B2cStarter.DbSeeder;
 using B2cStarter.DbSeeder.DataSets;
 using B2cStarter.IdentityStore;
+using B2cStarter.PostgresTesting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Testcontainers.PostgreSql;
 
 namespace B2cStarter.DbSeeder.Database.Tests;
 
 /// <summary>
-/// Runs PostgreSQL in a container, with the product's and the identity host's databases,
-/// migrated as the DB migrator would, and connects as the container's superuser, as the
-/// DB seeder does, once for each test that takes it as a field.
+/// The product's and the identity host's databases, of a test's own, cloned from
+/// <see cref="SeederDatabaseServer"/>'s, to which it connects as the superuser, as the DB
+/// seeder does. Each test takes it as a field.
 /// </summary>
 /// <example>
 /// <code>
-/// public sealed class MyTests : IAsyncLifetime
+/// public sealed class MyTests(SeederDatabaseServer server) : IAsyncLifetime
 /// {
-///     private readonly SeederDatabaseFixture _database = new();
+///     private readonly SeederDatabaseFixture _database = new(server);
 ///
 ///     public ValueTask InitializeAsync() => _database.InitializeAsync();
 ///     public ValueTask DisposeAsync() => _database.DisposeAsync();
@@ -31,18 +31,10 @@ namespace B2cStarter.DbSeeder.Database.Tests;
 /// }
 /// </code>
 /// </example>
-public sealed class SeederDatabaseFixture : IAsyncLifetime
+public sealed class SeederDatabaseFixture(SeederDatabaseServer server) : IAsyncLifetime
 {
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
-
-    // With a password of its own, since a container may get the host port of one that's
-    // gone. Their connection strings would otherwise be the same, and Npgsql would hand
-    // this one a pooled connection to the other.
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage)
-        .WithPassword(Guid.NewGuid().ToString("N"))
-        .Build();
+    private ClonedDatabase? _product;
+    private ClonedDatabase? _identity;
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -53,15 +45,17 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync(CancellationToken);
-
-        await using var product = NewProductContext();
-        await product.Database.MigrateAsync(CancellationToken);
-        await using var identity = NewIdentityContext();
-        await identity.Database.MigrateAsync(CancellationToken);
+        _product = await server.CloneProductAsync();
+        _identity = await server.CloneIdentityAsync();
     }
 
-    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var database in new[] { _product, _identity }.OfType<ClonedDatabase>())
+        {
+            await database.DisposeAsync();
+        }
+    }
 
     /// <summary>Applies the data sets, as the DB seeder does, with fresh contexts.</summary>
     internal async Task SeedAsync(JoinRequirements? join = null, params IDataSet[] dataSets)
@@ -75,23 +69,23 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
         );
     }
 
-    public ProductDbContext NewProductContext() =>
+    public ProductDbContext NewProductContext() => NewProductContext(ConnectionStringTo(_product));
+
+    public IdentityStoreDbContext NewIdentityContext() =>
+        NewIdentityContext(ConnectionStringTo(_identity));
+
+    internal static ProductDbContext NewProductContext(string connectionString) =>
+        new(new DbContextOptionsBuilder<ProductDbContext>().UseNpgsql(connectionString).Options);
+
+    internal static IdentityStoreDbContext NewIdentityContext(string connectionString) =>
         new(
-            new DbContextOptionsBuilder<ProductDbContext>()
-                .UseNpgsql(_postgres.GetConnectionString())
+            new DbContextOptionsBuilder<IdentityStoreDbContext>()
+                .UseNpgsql(connectionString)
                 .Options
         );
 
-    // The identity host's database, on the same server, which migrating creates.
-    public IdentityStoreDbContext NewIdentityContext() =>
-        new(
-            new DbContextOptionsBuilder<IdentityStoreDbContext>()
-                .UseNpgsql(
-                    new Npgsql.NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
-                    {
-                        Database = "b2c_starter_identity",
-                    }.ConnectionString
-                )
-                .Options
-        );
+    private static string ConnectionStringTo(ClonedDatabase? database) =>
+        (
+            database ?? throw new InvalidOperationException("The databases haven't been cloned.")
+        ).ConnectionString;
 }

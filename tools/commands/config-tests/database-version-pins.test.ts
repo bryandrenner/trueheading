@@ -30,11 +30,9 @@ describe('PostgreSQL', () => {
   const digest = captured(appHost, /WithImageSHA256\("([^"]+)"\)/)
 
   it.each([
-    'apps/api-database-tests/ApiDatabaseFixture.cs',
     'apps/api-image-tests/ApiContainerFixture.cs',
     'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
-    'apps/db-seeder-database-tests/SeederDatabaseFixture.cs',
-    'apps/identity-database-tests/IdentityDatabaseFixture.cs',
+    'libs/postgres-testing/PostgresServer.cs',
   ])('is the same image locally and in %s', (tests) => {
     expect(readRepositoryFile(tests)).toContain(
       `postgres:${tag}@sha256:${digest}`,

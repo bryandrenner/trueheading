@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Apart from `libs/host-testing`, so that the component tests, which start no
+    container, don't reference Testcontainers.
+  -->
+  <ItemGroup>
+    <!-- For Npgsql itself, at the version that the hosts use. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+</Project>

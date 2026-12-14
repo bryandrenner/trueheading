@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using B2cStarter.Api.Joining;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
-using B2cStarter.DbMigrator;
+using B2cStarter.PostgresTesting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -12,23 +12,22 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Npgsql;
-using Testcontainers.PostgreSql;
 
 namespace B2cStarter.Api.Database.Tests;
 
 /// <summary>
-/// Runs PostgreSQL in a container, migrated as the DB migrator would, with the API's role,
-/// and hosts the API in memory against it, connecting as that role, so that row-level
-/// security applies, once for each test that takes it as a field, so that a test can
-/// stop its own database. The API is otherwise as <see cref="ApiFactory"/> hosts it for
-/// the component tests, so it trusts <see cref="TestTokens"/>' key, and its clock stands
-/// still at <see cref="TestTokens.Now"/>.
+/// A database of a test's own, cloned from <see cref="ApiDatabaseServer"/>'s, and the API,
+/// hosted in memory against it, connecting as the API's role, so that row-level security
+/// applies. Each test takes it as a field. The API is otherwise as
+/// <see cref="ApiFactory"/> hosts it for the component tests, so it trusts
+/// <see cref="TestTokens"/>' key, and its clock stands still at
+/// <see cref="TestTokens.Now"/>.
 /// </summary>
 /// <example>
 /// <code>
-/// public sealed class MyTests : IAsyncLifetime
+/// public sealed class MyTests(ApiDatabaseServer server) : IAsyncLifetime
 /// {
-///     private readonly ApiDatabaseFixture _database = new();
+///     private readonly ApiDatabaseFixture _database = new(server);
 ///
 ///     public ValueTask InitializeAsync() => _database.InitializeAsync();
 ///     public ValueTask DisposeAsync() => _database.DisposeAsync();
@@ -42,26 +41,11 @@ namespace B2cStarter.Api.Database.Tests;
 /// }
 /// </code>
 /// </example>
-public sealed class ApiDatabaseFixture : IAsyncLifetime
+public sealed class ApiDatabaseFixture(ApiDatabaseServer server) : IAsyncLifetime
 {
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
-
-    private const string ApiRoleUsername = "b2c_starter_api";
-
-    // With a password of its own, since a container may get the host port of one that's
-    // gone. Their connection strings would otherwise be the same, and Npgsql would hand
-    // this one a pooled connection to the other.
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PostgresImage)
-        .WithPassword(Guid.NewGuid().ToString("N"))
-        .Build();
-
-    // Generated, as the AppHost generates it, so that no password is in the repository.
-    private readonly string _apiRolePassword = Guid.NewGuid().ToString("N");
-
     private readonly ApiFactory _apiFactory = new();
     private WebApplicationFactory<Program>? _api;
+    private ClonedDatabase? _database;
 
     /// <summary>What the API has logged, through any of its instances.</summary>
     public FakeLogCollector Logs { get; } = new();
@@ -73,23 +57,14 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
     internal JoinOptions Join => Api.Services.GetRequiredService<IOptions<JoinOptions>>().Value;
 
     private WebApplicationFactory<Program> Api =>
-        _api ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
+        _api ?? throw new InvalidOperationException("The database hasn't been cloned.");
+
+    private ClonedDatabase Database =>
+        _database ?? throw new InvalidOperationException("The database hasn't been cloned.");
 
     public async ValueTask InitializeAsync()
     {
-        await _postgres.StartAsync(TestContext.Current.CancellationToken);
-
-        await using (var context = NewContext())
-        {
-            await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
-            await DatabaseRole.EnsureAsync(
-                context,
-                ApiRoleUsername,
-                _apiRolePassword,
-                TestContext.Current.CancellationToken
-            );
-        }
-
+        _database = await server.CloneAsync();
         _api = WithSettings();
     }
 
@@ -160,28 +135,28 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
     /// A context on the database, as its owner, to which row-level security doesn't
     /// apply, for arranging and checking what's stored.
     /// </summary>
-    public ProductDbContext NewContext() => NewContext(_postgres.GetConnectionString());
+    public ProductDbContext NewContext() => NewContext(Database.ConnectionString);
 
     /// <summary>A context on the database, as the API connects to it.</summary>
     public ProductDbContext NewApiContext() => NewContext(ApiConnectionString);
 
     private string ApiConnectionString =>
-        new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString())
+        new NpgsqlConnectionStringBuilder(Database.ConnectionString)
         {
-            Username = ApiRoleUsername,
-            Password = _apiRolePassword,
+            Username = ApiDatabaseServer.ApiRoleUsername,
+            Password = server.ApiRolePassword,
         }.ConnectionString;
 
     private static ProductDbContext NewContext(string connectionString) =>
         new(new DbContextOptionsBuilder<ProductDbContext>().UseNpgsql(connectionString).Options);
 
-    /// <summary>Takes the database away from the API, as an outage would.</summary>
-    public Task StopDatabaseAsync() => _postgres.StopAsync(TestContext.Current.CancellationToken);
-
     public async ValueTask DisposeAsync()
     {
         // Which also disposes the factories made from it.
         await _apiFactory.DisposeAsync();
-        await _postgres.DisposeAsync();
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
     }
 }
