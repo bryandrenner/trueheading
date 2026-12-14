@@ -1,4 +1,6 @@
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
+import { PageLoading, RouteFailure } from './page-status.tsx'
+import type { RouterContext } from './routes/__root.tsx'
 import { routeTree } from './routeTree.gen.ts'
 
 /**
@@ -7,9 +9,19 @@ import { routeTree } from './routeTree.gen.ts'
  * @param history Where it reads the URL from. A component test passes one from
  * `createMemoryHistory`, to start at a route without changing the browser's URL.
  */
-export function createAppRouter(history?: RouterHistory) {
+export function createAppRouter(
+  context: RouterContext,
+  history?: RouterHistory,
+) {
   return createRouter({
     routeTree,
+    context,
+    defaultPendingComponent: PageLoading,
+    defaultErrorComponent: RouteFailure,
+    // At once, rather than after a second in which nothing seems to happen, and for no
+    // longer than it takes. What's cached already loads without it.
+    defaultPendingMs: 0,
+    defaultPendingMinMs: 0,
     ...(history === undefined ? {} : { history }),
   })
 }

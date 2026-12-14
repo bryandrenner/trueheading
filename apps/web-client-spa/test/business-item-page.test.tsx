@@ -135,7 +135,7 @@ describe('a BusinessItem', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        "We couldn't load this business item. Please try again in a moment.",
+        "We couldn't load this page. Please try again in a moment.",
       )
     await expectNoAccessibilityViolations(screen.container)
 

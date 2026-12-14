@@ -5,7 +5,9 @@ import { renderRoute } from './support/render-route.tsx'
 import {
   ANTIFORGERY_TOKEN,
   badGateway,
+  businessItems,
   calls,
+  ITEM,
   JOINED,
   joinStatus,
   me,
@@ -271,6 +273,44 @@ describe('the join step', () => {
     })
   })
 
+  it('keeps a page that calls the API from doing so until the user has joined, then shows it', async () => {
+    const fetch = stubApi({
+      'GET /api/internal/join': () =>
+        joinStatus(
+          requestsTo(fetch, 'POST /api/internal/join').length > 0
+            ? JOINED
+            : NOT_JOINED,
+        ),
+      'POST /api/internal/join': () => me(),
+      'GET /api/business-items': () => businessItems(ITEM),
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await expect
+      .element(screen.getByRole('heading', { name: 'Join B2C Starter' }))
+      .toBeVisible()
+    expect(requestsTo(fetch, 'GET /api/business-items')).toEqual([])
+
+    await fillInEverything(screen, 'Ada')
+
+    await expect
+      .element(screen.getByRole('heading', { name: ITEM.name }))
+      .toBeVisible()
+  })
+
+  it('lets the user sign out when the API can’t say whether they’ve joined', async () => {
+    stubApi({ 'GET /api/internal/join': badGateway })
+    const { leavePage, screen } = await renderRoute('/')
+    await expect.element(screen.getByRole('alert')).toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+
+    await screen
+      .getByRole('button', { name: `Account: ${SIGNED_IN_USER.email}` })
+      .click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+
+    expect(leavePage).toHaveBeenCalledWith(SIGNED_IN_USER.signOutUrl)
+  })
+
   it('alerts the user, and tries again when asked, when the API fails', async () => {
     let respond = badGateway
     stubApi({
@@ -281,7 +321,7 @@ describe('the join step', () => {
     await expect
       .element(screen.getByRole('alert'))
       .toHaveTextContent(
-        "We couldn't load your account. Please try again in a moment.",
+        "We couldn't load this page. Please try again in a moment.",
       )
 
     respond = () => joinStatus()

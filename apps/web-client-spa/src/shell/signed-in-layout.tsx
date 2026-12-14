@@ -1,85 +1,40 @@
-import { Button } from '@workspace/ui/components/button'
-import { Page } from '@workspace/ui/components/page'
 import { createToastQueue, Toaster } from '@workspace/ui/components/toast'
-import { useQuery } from '@tanstack/react-query'
-import { Outlet, useLocation } from '@tanstack/react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { Outlet, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { useIntl } from 'react-intl'
-import { SignedInUserContext } from '../account/signed-in-user.ts'
-import { signInUrl, userQuery } from '../account/user-query.ts'
-import { useLeavePage } from '../leave-page.ts'
+import { userQuery } from '../account/user-query.ts'
 import { JoinGate } from './join-gate.tsx'
+import { SigningIn } from './signed-in-failure.tsx'
 import { ToastsContext } from './toasts.ts'
 
 /**
- * Around every route that needs sign-in. It asks the BFF who's signed in, and sends a
- * signed-out browser to sign in, then back to the same route. A signed-in user who hasn't
- * joined, or has a newer version of the terms to accept, gets the join step first. The BFF serves the same
- * page for every route, so it's the SPA's router that knows which need sign-in. It shows
- * the toasts of every route under it, so that a toast outlives the page that added it.
+ * Around every route that needs sign-in, once its route has found who's signed in. A user
+ * who hasn't joined, or has a newer version of the terms to accept, gets the join step
+ * first. It shows the toasts of every route under it, so that a toast outlives the page
+ * that added it.
  */
 export function SignedInLayout() {
-  const intl = useIntl()
-  const user = useQuery(userQuery)
-  const leavePage = useLeavePage()
-  const { href } = useLocation()
-  const signedOut = user.data === null
+  const router = useRouter()
+  const { data: user } = useSuspenseQuery(userQuery)
+  const signedOut = user === null
   const [toasts] = useState(createToastQueue)
 
+  // The session ended since the route loaded, such as while the window was in the
+  // background, so the route's `beforeLoad` runs again, and sends the browser to sign in.
   useEffect(() => {
     if (signedOut) {
-      leavePage(signInUrl(href))
+      void router.invalidate()
     }
-  }, [signedOut, leavePage, href])
+  }, [signedOut, router])
 
-  if (user.data) {
-    return (
-      <SignedInUserContext value={user.data}>
-        <ToastsContext value={toasts}>
-          <JoinGate>
-            <Outlet />
-          </JoinGate>
-          <Toaster queue={toasts} />
-        </ToastsContext>
-      </SignedInUserContext>
-    )
-  }
-
-  return (
-    <Page>
-      {user.isError ? (
-        <>
-          <p role="alert">
-            {intl.formatMessage({
-              id: 'signedIn.userFailed',
-              defaultMessage:
-                "We couldn't check who's signed in. Please try again in a moment.",
-            })}
-          </p>
-          <Button
-            onPress={() => {
-              void user.refetch()
-            }}
-          >
-            {intl.formatMessage({
-              id: 'signedIn.retry',
-              defaultMessage: 'Try again',
-            })}
-          </Button>
-        </>
-      ) : (
-        <p role="status">
-          {signedOut
-            ? intl.formatMessage({
-                id: 'signedIn.signingIn',
-                defaultMessage: 'Taking you to sign in…',
-              })
-            : intl.formatMessage({
-                id: 'signedIn.loading',
-                defaultMessage: 'Loading…',
-              })}
-        </p>
-      )}
-    </Page>
+  return signedOut ? (
+    <SigningIn />
+  ) : (
+    <ToastsContext value={toasts}>
+      <JoinGate>
+        <Outlet />
+      </JoinGate>
+      <Toaster queue={toasts} />
+    </ToastsContext>
   )
 }

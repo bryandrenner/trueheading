@@ -6,7 +6,7 @@ import {
   RestoreIcon,
 } from '@workspace/ui/components/icons'
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
@@ -38,7 +38,9 @@ import { useTrashToast } from './business-item-trash-toast.ts'
 export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const intl = useIntl()
   const navigate = useNavigate()
-  const item = useQuery(businessItemQueries.byCanonicalId(canonicalId))
+  const { data: item, refetch } = useSuspenseQuery(
+    businessItemQueries.byCanonicalId(canonicalId),
+  )
   const trash = useTrashBusinessItem()
   const restore = useRestoreBusinessItem()
   const showTrashToast = useTrashToast()
@@ -74,7 +76,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
     // It changed elsewhere, which the page then shows, so that the user can try again
     // with the newer version, or sees that there's nothing to do.
     if (CHANGED_ELSEWHERE.includes(problem.code)) {
-      void item.refetch()
+      void refetch()
     }
     setRefusal(refusalMessage(intl, problem))
   }
@@ -91,50 +93,13 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
           setEditing(undefined)
           setLastChange('cancelled')
           // It may have changed elsewhere, such as when saving was refused.
-          void item.refetch()
+          void refetch()
         }}
       />
     )
   }
 
-  if (item.isError) {
-    return (
-      <ItemPage>
-        <p role="alert">
-          {intl.formatMessage({
-            id: 'businessItems.item.failed',
-            defaultMessage:
-              "We couldn't load this business item. Please try again in a moment.",
-          })}
-        </p>
-        <Button
-          onPress={() => {
-            void item.refetch()
-          }}
-        >
-          {intl.formatMessage({
-            id: 'businessItems.item.retry',
-            defaultMessage: 'Try again',
-          })}
-        </Button>
-      </ItemPage>
-    )
-  }
-
-  if (item.isPending) {
-    return (
-      <ItemPage>
-        <p role="status">
-          {intl.formatMessage({
-            id: 'businessItems.item.loading',
-            defaultMessage: 'Loading the business item…',
-          })}
-        </p>
-      </ItemPage>
-    )
-  }
-
-  if (item.data === null) {
+  if (item === null) {
     return (
       <ItemPage>
         <PageHeading>
@@ -161,22 +126,21 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
     )
   }
 
-  const current = item.data
   return (
     <ItemDetails
-      item={current}
+      item={item}
       lastChange={lastChange}
       refusal={refusal}
       isMoving={trash.isPending || restore.isPending}
       onEdit={() => {
         setRefusal(undefined)
-        setEditing(current)
+        setEditing(item)
       }}
       onDelete={() => {
-        void moveToTrash(current)
+        void moveToTrash(item)
       }}
       onRestore={() => {
-        void bringBack(current)
+        void bringBack(item)
       }}
     />
   )

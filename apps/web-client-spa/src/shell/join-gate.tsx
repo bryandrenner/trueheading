@@ -1,8 +1,5 @@
-import { Button } from '@workspace/ui/components/button'
-import { Page } from '@workspace/ui/components/page'
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useIntl } from 'react-intl'
 import { JoinPage } from '../account/join-page.tsx'
 import { isJoinComplete, joinQuery } from '../account/join-query.ts'
 import { WebClientShell } from './web-client-shell.tsx'
@@ -14,51 +11,13 @@ import { WebClientShell } from './web-client-shell.tsx'
  * them sign out at any step.
  */
 export function JoinGate({ children }: { children: ReactNode }) {
-  const intl = useIntl()
-  const status = useQuery(joinQuery)
+  const { data: status } = useSuspenseQuery(joinQuery)
 
-  if (status.data !== undefined) {
-    return isJoinComplete(status.data) ? (
-      <WebClientShell>{children}</WebClientShell>
-    ) : (
-      <WebClientShell joining>
-        <JoinPage status={status.data} />
-      </WebClientShell>
-    )
-  }
-
-  return (
+  return isJoinComplete(status) ? (
+    <WebClientShell>{children}</WebClientShell>
+  ) : (
     <WebClientShell joining>
-      <Page>
-        {status.isError ? (
-          <>
-            <p role="alert">
-              {intl.formatMessage({
-                id: 'join.statusFailed',
-                defaultMessage:
-                  "We couldn't load your account. Please try again in a moment.",
-              })}
-            </p>
-            <Button
-              onPress={() => {
-                void status.refetch()
-              }}
-            >
-              {intl.formatMessage({
-                id: 'join.retry',
-                defaultMessage: 'Try again',
-              })}
-            </Button>
-          </>
-        ) : (
-          <p role="status">
-            {intl.formatMessage({
-              id: 'join.loading',
-              defaultMessage: 'Loading…',
-            })}
-          </p>
-        )}
-      </Page>
+      <JoinPage status={status} />
     </WebClientShell>
   )
 }

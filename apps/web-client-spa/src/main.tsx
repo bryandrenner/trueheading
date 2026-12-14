@@ -10,8 +10,16 @@ if (root === null) {
   throw new Error('index.html has no element with the ID `root`.')
 }
 
+const queryClient = createQueryClient()
+const router = createAppRouter({
+  queryClient,
+  leavePage: (url) => {
+    window.location.assign(url)
+  },
+})
+
 createRoot(root).render(
   <StrictMode>
-    <App queryClient={createQueryClient()} router={createAppRouter()} />
+    <App queryClient={queryClient} router={router} />
   </StrictMode>,
 )
