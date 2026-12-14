@@ -1,12 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!--
     The image, which `nx package web-client` publishes to Podman, tagged with the
-    commit's SHA. As the API's: chiseled, running as the non-root `app` user, and in
-    invariant globalization mode. It's pinned by tag and digest, so update both
-    together, and the API's and the DB migrator's with them, which a test enforces.
+    commit's SHA. Its base image has no ICU, so this runs in invariant globalization
+    mode, locally too.
   -->
   <PropertyGroup>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0</ContainerBaseImage>
+    <ContainerBaseImage>$(ChiseledAspNetImage)</ContainerBaseImage>
     <ContainerRepository>b2c-starter-web-client</ContainerRepository>
     <InvariantGlobalization>true</InvariantGlobalization>
     <LocalRegistry>Podman</LocalRegistry>

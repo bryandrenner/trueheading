@@ -1,3 +1,4 @@
+using B2cStarter.AppHost;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -13,14 +14,10 @@ namespace B2cStarter.PostgresTesting;
 /// </remarks>
 public sealed class PostgresServer : IAsyncDisposable
 {
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
-
     // With a password of its own, since a container may get the host port of one that's
     // gone. Their connection strings would otherwise be the same, and Npgsql would hand
     // this one a pooled connection to the other.
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(PostgresImage)
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(PinnedImages.Postgres)
         .WithPassword(Guid.NewGuid().ToString("N"))
         .Build();
 

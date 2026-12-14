@@ -21,16 +21,12 @@
   </PropertyGroup>
   <!--
     The image, which `nx package api` publishes to Podman, tagged with the
-    commit's SHA. Chiseled, so it has no shell or package manager, and runs as
-    the non-root `app` user, but the `-extra` variant, with ICU, and not in
-    invariant globalization mode, since what users type is normalized to NFC,
-    which does nothing in that mode. The API refuses to start without it. It's
-    pinned by tag and digest, as the identity host's is, so update them
-    together, and the other hosts' with them, at the same runtime version,
-    which a test enforces.
+    commit's SHA. Its base image has ICU, and it isn't in invariant globalization mode,
+    since what users type is normalized to NFC, which does nothing in that mode. The API
+    refuses to start without it.
   -->
   <PropertyGroup>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e</ContainerBaseImage>
+    <ContainerBaseImage>$(ChiseledAspNetImageWithIcu)</ContainerBaseImage>
     <ContainerRepository>b2c-starter-api</ContainerRepository>
     <LocalRegistry>Podman</LocalRegistry>
   </PropertyGroup>

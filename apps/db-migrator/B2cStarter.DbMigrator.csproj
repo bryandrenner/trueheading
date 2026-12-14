@@ -1,14 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
   <!--
     The image, which `nx package db-migrator` publishes to Podman, tagged with the
-    commit's SHA. It's built as the API's is, on the same base image, since the
-    service defaults need ASP.NET Core. That image is pinned by tag and digest, so
-    update both together, and with the API's. It's chiseled, so it has no shell or
-    package manager, and runs as the non-root `app` user. It has no ICU, so this
-    runs in invariant globalization mode, locally too.
+    commit's SHA. Its base image is ASP.NET Core's, which the service defaults need.
+    That image has no ICU, so this runs in invariant globalization mode, locally too.
   -->
   <PropertyGroup>
-    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0</ContainerBaseImage>
+    <ContainerBaseImage>$(ChiseledAspNetImage)</ContainerBaseImage>
     <ContainerRepository>b2c-starter-db-migrator</ContainerRepository>
     <InvariantGlobalization>true</InvariantGlobalization>
     <LocalRegistry>Podman</LocalRegistry>

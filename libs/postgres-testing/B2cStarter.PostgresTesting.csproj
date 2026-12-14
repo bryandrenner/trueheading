@@ -8,4 +8,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../apps/app-host/PinnedImages.cs" Link="PinnedImages.cs" />
+  </ItemGroup>
 </Project>

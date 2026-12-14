@@ -1,3 +1,5 @@
+using B2cStarter.AppHost;
+
 namespace B2cStarter.Api.Image.Tests;
 
 /// <summary>
@@ -25,10 +27,6 @@ public sealed class ApiContainerFixture : IAsyncLifetime
     // ASP.NET Core's port in Microsoft's images, which set it through
     // `ASPNETCORE_HTTP_PORTS`.
     private const int ContainerPort = 8080;
-
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
 
     // These tests are of the image, rather than of the role that the API connects as,
     // which the DB migrator's image tests cover, so they use the image's own. The
@@ -165,7 +163,7 @@ public sealed class ApiContainerFixture : IAsyncLifetime
                     $"POSTGRES_PASSWORD={DatabasePassword}",
                     "--env",
                     "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=trust",
-                    PostgresImage,
+                    PinnedImages.Postgres,
                     "-c",
                     "ssl=on",
                     "-c",

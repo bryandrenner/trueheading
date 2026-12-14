@@ -102,7 +102,7 @@ To run an image yourself, and browse to `http://localhost:8080`:
 podman run --rm --publish 8080:8080 b2c-starter-public-website:$(git rev-parse HEAD)
 ```
 
-A .NET host's image refuses to start without each setting it requires, and names the one that's missing. Each base image is pinned by tag and digest, in the public website's `Containerfile`, and in `ContainerBaseImage`, in each .NET deployable's project file.
+A .NET host's image refuses to start without each setting it requires, and names the one that's missing. Each base image is pinned by tag and digest, in the public website's `Containerfile`, and, for every .NET deployable, in [Directory.Build.props](../../../Directory.Build.props).
 
 ## Scan for secrets and vulnerable dependencies
 

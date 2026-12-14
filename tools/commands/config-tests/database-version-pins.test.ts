@@ -1,8 +1,7 @@
 /**
- * Tests that what the migrations run on, and run with, stays in step, since each is
- * pinned in a file of its own: PostgreSQL locally and in the tests that run it, with
- * RDS's major version, and `dotnet ef` with EF Core's packages, and the
- * other .NET hosts' base images with the API's.
+ * Tests that what the migrations run on, and run with, stays in step, where one version is
+ * pinned in more than one place: PostgreSQL locally with RDS's major version, `dotnet ef`
+ * with EF Core's packages, and the .NET base images with each other.
  */
 
 import { readFileSync } from 'node:fs'
@@ -25,27 +24,18 @@ function captured(text: string, pattern: RegExp): string {
 }
 
 describe('PostgreSQL', () => {
-  const appHost = readRepositoryFile('apps/app-host/AppHost.cs')
-  const tag = captured(appHost, /WithImageTag\("([^"]+)"\)/)
-  const digest = captured(appHost, /WithImageSHA256\("([^"]+)"\)/)
-
-  it.each([
-    'apps/api-image-tests/ApiContainerFixture.cs',
-    'apps/db-migrator-image-tests/MigratorEnvironmentFixture.cs',
-    'libs/postgres-testing/PostgresServer.cs',
-  ])('is the same image locally and in %s', (tests) => {
-    expect(readRepositoryFile(tests)).toContain(
-      `postgres:${tag}@sha256:${digest}`,
-    )
-  })
-
   it('is the major version that RDS runs', () => {
     const major = captured(
       readRepositoryFile('infra/database/dev.tfvars'),
       /postgres_major_version\s*=\s*"(\d+)"/,
     )
 
-    expect(tag.split('.')[0]).toBe(major)
+    expect(
+      captured(
+        readRepositoryFile('apps/app-host/PinnedImages.cs'),
+        /"docker\.io\/library\/postgres:(\d+)\./,
+      ),
+    ).toBe(major)
   })
 })
 
@@ -64,46 +54,20 @@ describe('dotnet ef', () => {
   })
 })
 
-describe('each .NET host’s base image', () => {
-  const baseImage = /<ContainerBaseImage>([^<]+)</
+// Their digests differ, so only the runtime is compared.
+describe('the .NET base images', () => {
+  it('have the same runtime, with and without ICU', () => {
+    const props = readRepositoryFile('Directory.Build.props')
 
-  it('in the web client’s project is the DB migrator’s', () => {
     expect(
       captured(
-        readRepositoryFile('apps/web-client/B2cStarter.WebClient.csproj'),
-        baseImage,
+        props,
+        /<ChiseledAspNetImageWithIcu>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled-extra@sha256:[0-9a-f]{64}</,
       ),
     ).toBe(
       captured(
-        readRepositoryFile('apps/db-migrator/B2cStarter.DbMigrator.csproj'),
-        baseImage,
-      ),
-    )
-  })
-
-  // The `-extra` variant, which has ICU, since each normalizes what people type.
-  it('in the identity host’s project is the API’s', () => {
-    expect(
-      captured(
-        readRepositoryFile('apps/identity/B2cStarter.Identity.csproj'),
-        baseImage,
-      ),
-    ).toBe(
-      captured(readRepositoryFile('apps/api/B2cStarter.Api.csproj'), baseImage),
-    )
-  })
-
-  // Its digest differs from the plain variant's, so only the runtime is compared.
-  it('in the API’s project is the DB migrator’s runtime, with ICU', () => {
-    expect(
-      captured(
-        readRepositoryFile('apps/api/B2cStarter.Api.csproj'),
-        /<ContainerBaseImage>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled-extra@sha256:[0-9a-f]{64}</,
-      ),
-    ).toBe(
-      captured(
-        readRepositoryFile('apps/db-migrator/B2cStarter.DbMigrator.csproj'),
-        /<ContainerBaseImage>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled@/,
+        props,
+        /<ChiseledAspNetImage>mcr\.microsoft\.com\/dotnet\/aspnet:([\d.]+)-noble-chiseled@sha256:[0-9a-f]{64}</,
       ),
     )
   })

@@ -17,6 +17,9 @@
     <ProjectReference Include="../email/B2cStarter.Email.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../apps/app-host/PinnedImages.cs" Link="PinnedImages.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

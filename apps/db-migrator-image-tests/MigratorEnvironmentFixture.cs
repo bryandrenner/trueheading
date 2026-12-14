@@ -1,3 +1,5 @@
+using B2cStarter.AppHost;
+
 namespace B2cStarter.DbMigrator.Image.Tests;
 
 /// <summary>How a run of the DB migrator's image ended, and all that it wrote.</summary>
@@ -28,10 +30,6 @@ public sealed record MigratorRun(int ExitCode, string Output);
 /// </example>
 public sealed class MigratorEnvironmentFixture : IAsyncLifetime
 {
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string PostgresImage =
-        "docker.io/library/postgres:18.6@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583";
-
     private const string Username = "postgres";
 
     // Has what would break a connection string, if anything joined it into one.
@@ -86,7 +84,7 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
                     $"POSTGRES_PASSWORD={Password}",
                     "--env",
                     "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=trust",
-                    PostgresImage,
+                    PinnedImages.Postgres,
                     "-c",
                     "ssl=on",
                     "-c",

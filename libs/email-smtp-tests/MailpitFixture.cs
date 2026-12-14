@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using B2cStarter.AppHost;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 
@@ -24,14 +25,10 @@ namespace B2cStarter.Email.Smtp.Tests;
 /// </example>
 public sealed class MailpitFixture : IAsyncLifetime
 {
-    // Pinned by tag and digest, as the AppHost's is, so update them together.
-    private const string MailpitImage =
-        "docker.io/axllent/mailpit:v1.33.0@sha256:9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231";
-
     private const int SmtpContainerPort = 1025;
     private const int HttpContainerPort = 8025;
 
-    private readonly IContainer _mailpit = new ContainerBuilder(MailpitImage)
+    private readonly IContainer _mailpit = new ContainerBuilder(PinnedImages.Mailpit)
         .WithPortBinding(SmtpContainerPort, assignRandomHostPort: true)
         .WithPortBinding(HttpContainerPort, assignRandomHostPort: true)
         .WithWaitStrategy(

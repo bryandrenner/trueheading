@@ -40,8 +40,12 @@ To upgrade mise itself, update `version` in [the setup action](../../../.github/
 
 - **The .NET SDK:** update [global.json](../../../global.json), which mise reads too, and run `mise lock`.
 - **Aspire:** update `Aspire.AppHost.Sdk` in [the AppHost's project file](../../../apps/app-host/B2cStarter.AppHost.csproj), and every `Aspire.*` package in [Directory.Packages.props](../../../Directory.Packages.props), together.
-- **The .NET runtime:** update the tag and digest of `ContainerBaseImage` in each .NET deployable's project file, and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages, together, so that the packages and the runtime they ship on stay at one patch. The API and the identity host use the `-extra` variant, which has ICU, with a digest of its own.
+- **The .NET runtime:** update the tag and digest of both base images in [Directory.Build.props](../../../Directory.Build.props), and the `Microsoft.AspNetCore.*`, `Microsoft.Extensions.ApiDescription.Server`, and `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` packages, together, so that the packages and the runtime they ship on stay at one patch. The `-extra` variant, which has ICU, has a digest of its own.
 - **EF Core:** update every `Microsoft.EntityFrameworkCore.*` package, and `dotnet-ef` in [dotnet-tools.json](../../../dotnet-tools.json), together.
+
+## Upgrade PostgreSQL or Mailpit
+
+Update the image's tag and digest, together, in [PinnedImages.cs](../../../apps/app-host/PinnedImages.cs), which the AppHost and the tests share. PostgreSQL's major version is also in [dev.tfvars](../../../infra/database/dev.tfvars), for RDS.
 
 ## Add or update a NuGet package
 

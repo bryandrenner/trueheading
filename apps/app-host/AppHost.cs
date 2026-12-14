@@ -1,14 +1,14 @@
+using B2cStarter.AppHost;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
-// PostgreSQL's latest major that RDS offers, as in `infra/database/dev.tfvars`,
-// pinned by tag and digest, so update them together. From PostgreSQL 18 on, the
-// image keeps its data in a folder per major version, under `/var/lib/postgresql`.
-// So the volume goes there, rather than where `WithDataVolume` would put it, which
-// the image refuses. See "Rebuild the local databases", in CONTRIBUTING.md.
+// PostgreSQL's latest major that RDS offers. From PostgreSQL 18 on, the image keeps its
+// data in a folder per major version, under `/var/lib/postgresql`. So the volume goes
+// there, rather than where `WithDataVolume` would put it, which the image refuses. See
+// "Rebuild the local databases", in CONTRIBUTING.md.
 var postgres = builder
     .AddPostgres("postgres")
-    .WithImageTag("18.6")
-    .WithImageSHA256("bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583")
+    .WithImage(PinnedImages.Postgres)
     .WithVolume("b2c-starter-postgres-data", "/var/lib/postgresql");
 
 var database = postgres.AddDatabase("database", databaseName: "b2c_starter");
@@ -21,15 +21,12 @@ var identityDatabase = postgres.AddDatabase(
 );
 
 // Every email that a host sends locally goes to Mailpit, which keeps it, rather than to
-// anyone's inbox. The dashboard links to its inbox, to read what was sent. It's pinned by
-// tag and digest, as in the email library's SMTP tests, so update them together. See
-// "Send an email", in docs/engineering/how-tos/local-development.md.
+// anyone's inbox. The dashboard links to its inbox, to read what was sent. See "Send an
+// email", in docs/engineering/how-tos/local-development.md.
 // Its inbox and API are at a fixed port, its own default, where the end-to-end tests read
 // the email.
 var mailpit = builder
-    .AddContainer("mailpit", "axllent/mailpit", "v1.33.0")
-    .WithImageRegistry("docker.io")
-    .WithImageSHA256("9b3a463be15354c0f0eba91697d80e3e0d8a5623ef0e627cacc836bc17fd5231")
+    .AddContainer("mailpit", PinnedImages.Mailpit)
     .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "http")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp")
     .WithUrlForEndpoint("http", url => url.DisplayText = "Inbox")
