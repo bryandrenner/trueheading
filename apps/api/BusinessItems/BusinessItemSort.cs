@@ -1,63 +1,58 @@
-using Item = B2cStarter.Database.BusinessItem;
+using B2cStarter.Database;
 
 namespace B2cStarter.Api.BusinessItems;
 
-/// <summary>One field that a list is sorted by, and its direction.</summary>
-/// <param name="Field">The field.</param>
-/// <param name="IsDescending">Whether the greatest is first.</param>
-public sealed record BusinessItemSort(BusinessItemSortField Field, bool IsDescending)
+/// <summary>What a list of BusinessItems can be sorted by.</summary>
+public static class BusinessItemSort
 {
-    private const char Separator = ',';
-    private const char DescendingPrefix = '-';
-
     /// <summary>A list's order when the caller gives none.</summary>
-    public const string Default = "canonicalId";
+    public const string Default = BusinessItemFields.CanonicalIdField;
+
+    /// <summary>The name of the field that says when an item was moved to the trash.</summary>
+    public const string DeletedAtName = "deletedAt";
+
+    private static readonly SortField<BusinessItem> Id = new SortField<BusinessItem, Guid>(
+        "id",
+        item => item.Id
+    );
+
+    private static readonly SortField<BusinessItem>[] Fields =
+    [
+        new SortField<BusinessItem, string?>(
+            BusinessItemFields.CanonicalIdField,
+            item => item.CanonicalId
+        ),
+        new SortField<BusinessItem, string?>(BusinessItemFields.NameField, item => item.Name),
+        new SortField<BusinessItem, DateTimeOffset?>(
+            BusinessItemFields.StartField,
+            item => item.StartsAt
+        ),
+        new SortField<BusinessItem, DateTimeOffset?>(
+            BusinessItemFields.EndField,
+            item => item.EndsAt
+        ),
+        new SortField<BusinessItem, decimal?>(
+            BusinessItemFields.MeasureField,
+            item => item.Measure
+        ),
+        new SortField<BusinessItem, int?>(BusinessItemFields.RankField, item => item.Rank),
+        new SortField<BusinessItem, BusinessItemTier?>(
+            BusinessItemFields.TierField,
+            item => item.Tier,
+            [BusinessItemTier.A, BusinessItemTier.B, BusinessItemTier.C]
+        ),
+        new SortField<BusinessItem, bool>(
+            BusinessItemFields.DraftField,
+            item => item.IsDraft,
+            [false, true]
+        ),
+        new SortField<BusinessItem, DateTimeOffset?>(DeletedAtName, item => item.DeletedAt),
+    ];
 
     /// <summary>
-    /// The sorts in <paramref name="text"/>, the first deciding first, such as
-    /// <c>-start,name</c>, where <c>-</c> is descending, and then by the ID, so that no two
-    /// items tie. Nothing, if one isn't a field, or is there twice.
+    /// The sorts in <paramref name="text"/>, and then by the ID, or nothing, if one isn't a
+    /// field, or is there twice.
     /// </summary>
-    public static IReadOnlyList<BusinessItemSort>? Parse(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var sorts = new List<BusinessItemSort>();
-        foreach (var part in text.Split(Separator))
-        {
-            var isDescending = part.StartsWith(DescendingPrefix);
-            var field = BusinessItemSortField.Find(isDescending ? part[1..] : part);
-            if (field is null || sorts.Any(sort => sort.Field == field))
-            {
-                return null;
-            }
-
-            sorts.Add(new BusinessItemSort(field, isDescending));
-        }
-
-        // In the last one's direction, so that reversing every sort reverses the list, and
-        // one index serves both.
-        sorts.Add(new BusinessItemSort(BusinessItemSortField.Id, sorts[^1].IsDescending));
-        return sorts;
-    }
-
-    /// <summary>The items, in the order of the sorts.</summary>
-    public static IQueryable<Item> Order(
-        IQueryable<Item> items,
-        IReadOnlyList<BusinessItemSort> sorts
-    )
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(sorts);
-
-        IOrderedQueryable<Item>? ordered = null;
-        foreach (var (field, isDescending) in sorts)
-        {
-            ordered = field.Order(items, ordered, isDescending);
-        }
-
-        return ordered ?? items;
-    }
-
-    public override string ToString() => (IsDescending ? "-" : "") + Field.Name;
+    public static IReadOnlyList<Sort<BusinessItem>>? Parse(string text) =>
+        Sort.Parse(text, Fields, Id);
 }

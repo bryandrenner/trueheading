@@ -1,34 +1,33 @@
 using System.Buffers.Text;
 using System.Linq.Expressions;
 using System.Text.Json;
-using Item = B2cStarter.Database.BusinessItem;
 
 namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>
-/// Where a list goes on from: the last item's value of each field that the list is sorted
+/// Where a list goes on from: the last entity's value of each field that the list is sorted
 /// by, and which list it's from, as JSON, in base64url. A client treats it as opaque. It
-/// isn't signed, since it says only where to go on from, in the caller's own team.
+/// isn't signed, since it says only where to go on from, in what the caller may read.
 /// </summary>
 /// <param name="List">The fingerprint of the list's sorts and filters.</param>
-/// <param name="Values">The last item's values, in the order of the sorts.</param>
-public sealed record BusinessItemCursor(string List, IReadOnlyList<JsonElement> Values)
+/// <param name="Values">The last entity's values, in the order of the sorts.</param>
+public sealed record KeysetCursor(string List, IReadOnlyList<JsonElement> Values)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The cursor after the item, in the list.</summary>
-    public static BusinessItemCursor After(
-        Item item,
+    /// <summary>The cursor after the entity, in the list.</summary>
+    public static KeysetCursor After<TEntity>(
+        TEntity entity,
         string list,
-        IEnumerable<BusinessItemSort> sorts
-    ) => new(list, [.. sorts.Select(sort => sort.Field.Write(item))]);
+        IEnumerable<Sort<TEntity>> sorts
+    ) => new(list, [.. sorts.Select(sort => sort.Field.Write(entity))]);
 
     /// <summary>The cursor in <paramref name="text"/>, or nothing, if it isn't one.</summary>
-    public static BusinessItemCursor? Parse(string text)
+    public static KeysetCursor? Parse(string text)
     {
         try
         {
-            var cursor = JsonSerializer.Deserialize<BusinessItemCursor>(
+            var cursor = JsonSerializer.Deserialize<KeysetCursor>(
                 Base64Url.DecodeFromChars(text),
                 JsonOptions
             );
@@ -45,10 +44,10 @@ public sealed record BusinessItemCursor(string List, IReadOnlyList<JsonElement> 
         Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(this, JsonOptions));
 
     /// <summary>
-    /// Whether an item comes after this, in the order of the sorts, or nothing, if its
+    /// Whether an entity comes after this, in the order of the sorts, or nothing, if its
     /// values aren't ones that the sorts' fields can have.
     /// </summary>
-    public Expression<Func<Item, bool>>? IsBefore(IReadOnlyList<BusinessItemSort> sorts)
+    public Expression<Func<TEntity, bool>>? IsBefore<TEntity>(IReadOnlyList<Sort<TEntity>> sorts)
     {
         ArgumentNullException.ThrowIfNull(sorts);
 
@@ -59,7 +58,7 @@ public sealed record BusinessItemCursor(string List, IReadOnlyList<JsonElement> 
 
         // From the last sort outwards: after by one, or else equal by it, and after by the
         // ones that follow.
-        var item = Expression.Parameter(typeof(Item), "item");
+        var entity = Expression.Parameter(typeof(TEntity), "entity");
         Expression isAfter = Expression.Constant(false);
         for (var n = sorts.Count - 1; n >= 0; n--)
         {
@@ -70,11 +69,11 @@ public sealed record BusinessItemCursor(string List, IReadOnlyList<JsonElement> 
             }
 
             isAfter = Expression.OrElse(
-                field.After(item, value, isDescending),
-                Expression.AndAlso(field.EqualTo(item, value), isAfter)
+                field.After(entity, value, isDescending),
+                Expression.AndAlso(field.EqualTo(entity, value), isAfter)
             );
         }
 
-        return Expression.Lambda<Func<Item, bool>>(isAfter, item);
+        return Expression.Lambda<Func<TEntity, bool>>(isAfter, entity);
     }
 }

@@ -76,7 +76,7 @@ public sealed class BusinessItemListQuery
     private bool _trashed;
     private DateTimeOffset? _startFrom;
     private DateTimeOffset? _startBefore;
-    private IReadOnlyList<BusinessItemSort> _sorts = [];
+    private IReadOnlyList<Sort<BusinessItem>> _sorts = [];
     private Expression<Func<BusinessItem, bool>>? _isOnPage;
 
     private BusinessItemListQuery() { }
@@ -156,16 +156,16 @@ public sealed class BusinessItemListQuery
             items = items.Where(_isOnPage);
         }
 
-        return BusinessItemSort.Order(items, _sorts);
+        return Sort.Order(items, _sorts);
     }
 
     /// <summary>The cursor of the page after the one that ends with the item.</summary>
-    public BusinessItemCursor CursorAfter(BusinessItem item) =>
-        BusinessItemCursor.After(item, Fingerprint(), _sorts);
+    public KeysetCursor CursorAfter(BusinessItem item) =>
+        KeysetCursor.After(item, Fingerprint(), _sorts);
 
     private Expression<Func<BusinessItem, bool>>? ParseCursor(string text, List<FieldError> errors)
     {
-        var cursor = BusinessItemCursor.Parse(text);
+        var cursor = KeysetCursor.Parse(text);
         if (cursor is not null && cursor.List != Fingerprint())
         {
             errors.Add(
@@ -246,7 +246,10 @@ public sealed class BusinessItemListQuery
         }
     }
 
-    private static IReadOnlyList<BusinessItemSort> ParseSort(string? input, List<FieldError> errors)
+    private static IReadOnlyList<Sort<BusinessItem>> ParseSort(
+        string? input,
+        List<FieldError> errors
+    )
     {
         if (BusinessItemSort.Parse(input ?? BusinessItemSort.Default) is { } sorts)
         {
