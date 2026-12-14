@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { type Problem, problemMessage } from '../problem.ts'
+import { type Problem, problemMessage } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import {

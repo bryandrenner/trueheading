@@ -5,11 +5,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Outlet, useLocation } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
+import { SignedInUserContext } from '../account/signed-in-user.ts'
+import { signInUrl, userQuery } from '../account/user-query.ts'
+import { useLeavePage } from '../leave-page.ts'
 import { JoinGate } from './join-gate.tsx'
-import { useLeavePage } from './leave-page.ts'
-import { SignedInUserContext } from './signed-in-user.ts'
 import { ToastsContext } from './toasts.ts'
-import { signInUrl, userQuery } from './user-query.ts'
 
 /**
  * Around every route that needs sign-in. It asks the BFF who's signed in, and sends a

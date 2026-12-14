@@ -1,6 +1,6 @@
 import type { components } from '@bryandrenner/api-client/internal'
 import { queryOptions } from '@tanstack/react-query'
-import { internalApi } from './internal-api.ts'
+import { internalApi } from '../api/internal-api.ts'
 
 export type JoinStatus = components['schemas']['JoinStatus']
 

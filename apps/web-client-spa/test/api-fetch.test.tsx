@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { internalApi } from '../src/internal-api.ts'
-import { publicApi } from '../src/public-api.ts'
+import { internalApi } from '../src/api/internal-api.ts'
+import { publicApi } from '../src/api/public-api.ts'
 import {
   ANTIFORGERY_TOKEN,
   calls,

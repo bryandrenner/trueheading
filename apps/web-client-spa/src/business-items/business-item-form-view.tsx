@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
-import { type Problem, problemMessage, type Result } from '../problem.ts'
+import { type Problem, problemMessage, type Result } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import type { BusinessItem } from './business-item.ts'
 import {

@@ -12,7 +12,7 @@ import {
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { problemMessage } from '../problem.ts'
+import { problemMessage } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'

@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { internalApi } from './internal-api.ts'
+import { internalApi } from '../api/internal-api.ts'
 
 /**
  * Who's signed in, as the API sees them, from the access token that the BFF attaches to

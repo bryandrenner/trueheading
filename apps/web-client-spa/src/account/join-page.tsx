@@ -7,12 +7,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Form } from 'react-aria-components'
 import { type IntlShape, useIntl } from 'react-intl'
-import { DISPLAY_NAME_MAX_LENGTH, displayNameRefusal } from '../display-name.ts'
-import { internalApi } from '../internal-api.ts'
-import { joinQuery, type JoinStatus } from '../join-query.ts'
-import { meQuery } from '../me-query.ts'
-import { attempt, type Problem, problemMessage } from '../problem.ts'
+import { internalApi } from '../api/internal-api.ts'
+import { attempt, type Problem, problemMessage } from '../api/problem.ts'
 import { PRODUCT_NAME } from '../product.ts'
+import { DISPLAY_NAME_MAX_LENGTH, displayNameRefusal } from './display-name.ts'
+import { joinQuery, type JoinStatus } from './join-query.ts'
+import { meQuery } from './me-query.ts'
 
 // The field names are the API's, so that its validation errors land on the fields. A
 // checked box submits its document's version, which is what accepting it means.

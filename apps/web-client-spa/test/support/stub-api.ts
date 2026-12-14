@@ -1,9 +1,9 @@
 import type { components } from '@bryandrenner/api-client/internal'
 import type { components as publicComponents } from '@bryandrenner/api-client/public'
 import { vi } from 'vitest'
+import type { JoinStatus } from '../../src/account/join-query.ts'
+import type { User } from '../../src/account/user-query.ts'
 import type { BusinessItem } from '../../src/business-items/business-item.ts'
-import type { JoinStatus } from '../../src/join-query.ts'
-import type { User } from '../../src/user-query.ts'
 
 type Caller = components['schemas']['Caller']
 type BusinessItemPage = publicComponents['schemas']['BusinessItemPage']

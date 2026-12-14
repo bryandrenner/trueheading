@@ -1,8 +1,8 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useIntl } from 'react-intl'
+import { signInUrl } from '../account/user-query.ts'
 import { useLeavePage } from '../leave-page.ts'
-import { signInUrl } from '../user-query.ts'
 
 /**
  * Where the browser lands once signed out, or when signing in failed, with a way to sign

@@ -2,7 +2,7 @@ import { Button } from '@bryandrenner/ui/components/button'
 import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
-import { meQuery } from '../me-query.ts'
+import { meQuery } from '../account/me-query.ts'
 import { partOfDay } from '../part-of-day.ts'
 import { PRODUCT_NAME } from '../product.ts'
 

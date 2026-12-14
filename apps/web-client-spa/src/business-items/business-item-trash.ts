@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-import { attempt, type Result } from '../problem.ts'
-import { publicApi } from '../public-api.ts'
-import { useToasts } from '../toasts.ts'
+import { attempt, type Result } from '../api/problem.ts'
+import { publicApi } from '../api/public-api.ts'
+import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
 import { businessItemQueryKey } from './business-item-query.ts'
 

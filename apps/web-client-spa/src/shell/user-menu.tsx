@@ -19,8 +19,8 @@ import {
 } from '@bryandrenner/ui/lib/color-scheme'
 import { useNavigate } from '@tanstack/react-router'
 import { type IntlShape, useIntl } from 'react-intl'
-import { useLeavePage } from './leave-page.ts'
-import { useSignedInUser } from './signed-in-user.ts'
+import { useSignedInUser } from '../account/signed-in-user.ts'
+import { useLeavePage } from '../leave-page.ts'
 
 /**
  * Who's signed in, at the end of the app shell's header, and a menu of what they can

@@ -1,6 +1,6 @@
 import { getLocalTimeZone } from '@internationalized/date'
 import { infiniteQueryOptions, keepPreviousData } from '@tanstack/react-query'
-import { publicApi } from '../public-api.ts'
+import { publicApi } from '../api/public-api.ts'
 import {
   type BusinessItemListSearch,
   toListQuery,

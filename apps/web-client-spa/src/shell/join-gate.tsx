@@ -3,8 +3,8 @@ import { Page } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
-import { isJoinComplete, joinQuery } from './join-query.ts'
-import { JoinPage } from './pages/join-page.tsx'
+import { JoinPage } from '../account/join-page.tsx'
+import { isJoinComplete, joinQuery } from '../account/join-query.ts'
 import { WebClientShell } from './web-client-shell.tsx'
 
 /**

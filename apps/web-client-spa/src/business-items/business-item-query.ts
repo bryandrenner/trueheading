@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { publicApi } from '../public-api.ts'
+import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from './business-item.ts'
 
 /**

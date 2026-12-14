@@ -3,7 +3,7 @@ import {
   ANTIFORGERY_HEADER,
   ANTIFORGERY_TOKEN_PATH,
   withAntiforgery,
-} from '../src/antiforgery.ts'
+} from '../src/api/antiforgery.ts'
 
 const API_URL = 'https://web-client.test/api/internal/join'
 

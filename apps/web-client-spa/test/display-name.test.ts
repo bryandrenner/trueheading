@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DISPLAY_NAME_MAX_LENGTH,
   isValidDisplayName,
-} from '../src/display-name.ts'
+} from '../src/account/display-name.ts'
 
 describe('isValidDisplayName', () => {
   it.each([

@@ -1,8 +1,8 @@
 import { Link } from '@bryandrenner/ui/components/link'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
-import { joinQuery } from './join-query.ts'
-import { COPYRIGHT_HOLDER, PRODUCT_NAME } from './product.ts'
+import { joinQuery } from '../account/join-query.ts'
+import { COPYRIGHT_HOLDER, PRODUCT_NAME } from '../product.ts'
 
 /**
  * What ends every page in the app shell: the copyright, and links to the terms, the

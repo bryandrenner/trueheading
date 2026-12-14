@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { AccountSettingsPage } from '../pages/account-settings-page.tsx'
+import { AccountSettingsPage } from '../account/account-settings-page.tsx'
 
 // Where the BFF returns the browser from changing the email, through
 // `UserSession.ChangeEmailPath`, with `emailChanged` once it has.

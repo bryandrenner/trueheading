@@ -6,15 +6,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { useIntl } from 'react-intl'
+import { internalApi } from '../api/internal-api.ts'
+import { attempt, type Problem, problemMessage } from '../api/problem.ts'
+import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import {
   DISPLAY_NAME_MAX_LENGTH,
   displayNameRefusal,
   isValidDisplayName,
 } from './display-name.ts'
-import { internalApi } from './internal-api.ts'
 import { meQuery } from './me-query.ts'
-import { attempt, type Problem, problemMessage } from './problem.ts'
-import { UnsavedEditsGuard } from './unsaved-edits-guard.tsx'
 
 // The API's field, so that its validation error lands on the field.
 const DISPLAY_NAME = 'displayName'

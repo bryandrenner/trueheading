@@ -34,7 +34,7 @@ The web client takes the product's name, and the copyright's holder, from [produ
 
 ## The app shell
 
-The web client's signed-in pages are framed by `ui`'s [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, the navigation, and a footer. A skin restyles it through the tokens, like any component. Its layout, such as the sidebar's width, is in its own classes. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/web-client-shell.tsx).
+The web client's signed-in pages are framed by `ui`'s [app-shell.tsx](../../../libs/ui/src/components/app-shell.tsx): a header with the product's name and the user's menu, the navigation, and a footer. A skin restyles it through the tokens, like any component. Its layout, such as the sidebar's width, is in its own classes. What it holds is the web client's, in [web-client-shell.tsx](../../../apps/web-client-spa/src/shell/web-client-shell.tsx).
 
 ## What a skin can't change
 

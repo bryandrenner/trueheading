@@ -2,10 +2,10 @@ import { Button } from '@bryandrenner/ui/components/button'
 import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
-import { DisplayNameSetting } from '../display-name-setting.tsx'
 import { useLeavePage } from '../leave-page.ts'
-import { meQuery } from '../me-query.ts'
-import { useSignedInUser } from '../signed-in-user.ts'
+import { DisplayNameSetting } from './display-name-setting.tsx'
+import { meQuery } from './me-query.ts'
+import { useSignedInUser } from './signed-in-user.ts'
 
 /** Where the BFF starts changing the email, at the identity host, then comes back. */
 const CHANGE_EMAIL_URL = `/bff/change-email?returnUrl=${encodeURIComponent('/account')}`
