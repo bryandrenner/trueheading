@@ -158,8 +158,8 @@ export interface components {
          *     current version they've already accepted.
          */
         LegalAcceptanceRequest: {
-            termsVersion: null | string;
-            privacyPolicyVersion: null | string;
+            termsVersion?: null | string;
+            privacyPolicyVersion?: null | string;
         };
         LegalDocumentStatus: {
             /** @description The current version. */

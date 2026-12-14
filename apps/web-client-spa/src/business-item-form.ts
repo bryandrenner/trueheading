@@ -4,9 +4,15 @@ import type { IntlShape } from 'react-intl'
 import { z } from 'zod'
 
 export type BusinessItem = components['schemas']['BusinessItem']
-export type BusinessItemRequest = components['schemas']['BusinessItemRequest']
-export type BusinessItemUpdateRequest =
+
+// Every field, though the API lets a request leave some out, since one that an update
+// leaves out is emptied. So a field that the form forgets fails to compile.
+export type BusinessItemRequest = Required<
+  components['schemas']['BusinessItemRequest']
+>
+export type BusinessItemUpdateRequest = Required<
   components['schemas']['BusinessItemUpdateRequest']
+>
 
 /**
  * What the form holds, as the user enters it. Dates are in the browser's time zone,

@@ -734,15 +734,7 @@
       },
       "BusinessItemRequest": {
         "required": [
-          "canonicalId",
-          "name",
-          "start",
-          "end",
-          "measure",
-          "rank",
-          "tier",
-          "notes",
-          "draft"
+          "canonicalId"
         ],
         "type": "object",
         "properties": {
@@ -824,16 +816,6 @@
         "type": "string"
       },
       "BusinessItemUpdateRequest": {
-        "required": [
-          "name",
-          "start",
-          "end",
-          "measure",
-          "rank",
-          "tier",
-          "notes",
-          "draft"
-        ],
         "type": "object",
         "properties": {
           "name": {

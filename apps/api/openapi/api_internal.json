@@ -455,10 +455,6 @@
         "description": "What joining asks of the caller, and what they've done of it. Until they've joined,\nand accepted each document's current version, the product's operations answer with a\n`joinRequired` problem, and the web client shows its join step."
       },
       "LegalAcceptanceRequest": {
-        "required": [
-          "termsVersion",
-          "privacyPolicyVersion"
-        ],
         "type": "object",
         "properties": {
           "termsVersion": {

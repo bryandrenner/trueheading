@@ -40,6 +40,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 - Map each operation in a route group that names its OpenAPI document, with `WithGroupName(ApiDocuments.Public)` or `WithGroupName(ApiDocuments.Internal)`. Return `TypedResults`, so that the documents describe each response. Commit the regenerated documents and clients, as [Change the API's contract](how-tos/local-development.md#change-the-apis-contract) describes.
 - A contract's XML comments become its schemas' descriptions in the OpenAPI documents, so write them for the API's consumers. Describe an operation with `WithSummary` and `WithDescription`, and keep its handler private, since a public handler's XML comment replaces them.
+- Give a request record's optional parameter a default, such as `string? Notes = null`. Without one, the documents list its field as required, though the API accepts a request without it.
 - Every operation requires a signed-in caller, unless it calls `AllowAnonymous`.
 - A product operation's route group calls `RequireJoined`, and the operation takes the caller as a `CurrentMember` parameter. It names the permission it needs with `RequirePermission` and a scope from [ProductScopes](../../apps/api/Access/Scope.cs). For a new resource or action, add a scope there, with the lowest role that's granted it.
 - An operation that decides a permission on one resource asks [PolicyCheck](../../apps/api/Access/PolicyCheck.cs), rather than comparing roles itself.

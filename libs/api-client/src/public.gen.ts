@@ -171,37 +171,37 @@ export interface components {
              */
             canonicalId: null | string;
             /** @description What it's called: 1 to 200 characters, on one line. */
-            name: null | string;
+            name?: null | string;
             /**
              * Format: date-time
              * @description When it starts.
              */
-            start: null | string;
+            start?: null | string;
             /**
              * Format: date-time
              * @description When it ends, which isn't before it starts.
              */
-            end: null | string;
+            end?: null | string;
             /**
              * @description A decimal, as text, such as `12.5`, with at most 14 digits before the point,
              *     and 4 after it.
              */
-            measure: null | string;
+            measure?: null | string;
             /**
              * Format: double
              * @description A whole number, from 1, unique within the team. Saving it doesn't shift another
              *     item's. Drafts without one don't collide.
              */
-            rank: null | number;
+            rank?: null | number;
             /** @description `A`, `B`, or `C`. */
-            tier: null | string;
+            tier?: null | string;
             /** @description Anything else, of at most 4,000 characters. */
-            notes: null | string;
+            notes?: null | string;
             /**
              * @description Whether it's a draft, which may leave out every field but `canonicalId`. Left
              *     out, it isn't one.
              */
-            draft: null | boolean;
+            draft?: null | boolean;
         };
         /** @enum {string} */
         BusinessItemTier: "A" | "B" | "C";
@@ -211,17 +211,17 @@ export interface components {
          *     BusinessItemRequest says, and one that's left out is empty.
          */
         BusinessItemUpdateRequest: {
-            name: null | string;
+            name?: null | string;
             /** Format: date-time */
-            start: null | string;
+            start?: null | string;
             /** Format: date-time */
-            end: null | string;
-            measure: null | string;
+            end?: null | string;
+            measure?: null | string;
             /** Format: double */
-            rank: null | number;
-            tier: null | string;
-            notes: null | string;
-            draft: null | boolean;
+            rank?: null | number;
+            tier?: null | string;
+            notes?: null | string;
+            draft?: null | boolean;
         };
         HttpValidationProblemDetails: {
             type?: null | string;

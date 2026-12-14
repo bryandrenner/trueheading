@@ -32,14 +32,14 @@ namespace B2cStarter.Api.BusinessItems;
 /// </param>
 public sealed record BusinessItemRequest(
     string? CanonicalId,
-    string? Name,
-    DateTimeOffset? Start,
-    DateTimeOffset? End,
-    string? Measure,
-    double? Rank,
-    string? Tier,
-    string? Notes,
-    bool? Draft
+    string? Name = null,
+    DateTimeOffset? Start = null,
+    DateTimeOffset? End = null,
+    string? Measure = null,
+    double? Rank = null,
+    string? Tier = null,
+    string? Notes = null,
+    bool? Draft = null
 )
 {
     public BusinessItemFields ToFields() =>
@@ -52,14 +52,14 @@ public sealed record BusinessItemRequest(
 /// <see cref="BusinessItemRequest"/> says, and one that's left out is empty.
 /// </summary>
 public sealed record BusinessItemUpdateRequest(
-    string? Name,
-    DateTimeOffset? Start,
-    DateTimeOffset? End,
-    string? Measure,
-    double? Rank,
-    string? Tier,
-    string? Notes,
-    bool? Draft
+    string? Name = null,
+    DateTimeOffset? Start = null,
+    DateTimeOffset? End = null,
+    string? Measure = null,
+    double? Rank = null,
+    string? Tier = null,
+    string? Notes = null,
+    bool? Draft = null
 )
 {
     public BusinessItemFields ToFields(string canonicalId) =>

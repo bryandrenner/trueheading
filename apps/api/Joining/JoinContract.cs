@@ -47,4 +47,7 @@ public sealed record JoinRequest(
 /// The newer versions that a user who has joined accepts, leaving out a document whose
 /// current version they've already accepted.
 /// </summary>
-public sealed record LegalAcceptanceRequest(string? TermsVersion, string? PrivacyPolicyVersion);
+public sealed record LegalAcceptanceRequest(
+    string? TermsVersion = null,
+    string? PrivacyPolicyVersion = null
+);
