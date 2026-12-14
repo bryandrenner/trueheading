@@ -98,14 +98,14 @@ internal sealed partial class OidcClientRegistration(
     }
 
     [LoggerMessage(
-        EventId = 1,
+        EventId = 2401,
         Level = LogLevel.Information,
         Message = "Registered the OIDC client {ClientId}."
     )]
     private static partial void LogClientCreated(ILogger logger, string clientId);
 
     [LoggerMessage(
-        EventId = 2,
+        EventId = 2402,
         Level = LogLevel.Information,
         Message = "Brought the OIDC client {ClientId} up to date."
     )]

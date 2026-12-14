@@ -6,6 +6,9 @@ using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace B2cStarter.Api.Tests;
 
@@ -65,22 +68,26 @@ public sealed class ProductAccessTests(ApiFactory factory) : IClassFixture<ApiFa
             scope.ServiceProvider.GetRequiredService<PolicyCheck>(),
             Caller,
             MemberAs(TeamRole.Member),
-            EndpointNeeding(new Scope("business-items:write", TeamRole.Member))
+            EndpointNeeding(new Scope("business-items:write", TeamRole.Member)),
+            NullLogger.Instance
         );
 
         Assert.Null(problem);
     }
 
     [Fact]
-    public async Task Authorize_WhenTheRoleIsntEnough_GetsAPermissionDeniedProblem_NamingTheScope()
+    public async Task Authorize_WhenTheRoleIsntEnough_GetsAPermissionDeniedProblem_NamingTheScope_AndIsLogged()
     {
         await using var scope = factory.Services.CreateAsyncScope();
+        var member = MemberAs(TeamRole.Viewer);
+        var logger = new FakeLogger();
 
         var problem = await ProductAccess.AuthorizeAsync(
             scope.ServiceProvider.GetRequiredService<PolicyCheck>(),
             Caller,
-            MemberAs(TeamRole.Viewer),
-            EndpointNeeding(new Scope("business-items:write", TeamRole.Member))
+            member,
+            EndpointNeeding(new Scope("business-items:write", TeamRole.Member)),
+            logger
         );
 
         Assert.NotNull(problem);
@@ -93,6 +100,13 @@ public sealed class ProductAccessTests(ApiFactory factory) : IClassFixture<ApiFa
             "business-items:write",
             problem.ProblemDetails.Extensions[ProductAccess.PermissionExtensionKey]
         );
+
+        // By their ID, and never by their name.
+        var logged = Assert.Single(logger.Collector.GetSnapshot());
+        Assert.Equal(LogLevel.Warning, logged.Level);
+        Assert.Contains($"{member.Membership.UserId}", logged.Message, StringComparison.Ordinal);
+        Assert.Contains("business-items:write", logged.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(member.User.DisplayName, logged.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -105,7 +119,8 @@ public sealed class ProductAccessTests(ApiFactory factory) : IClassFixture<ApiFa
                 scope.ServiceProvider.GetRequiredService<PolicyCheck>(),
                 Caller,
                 MemberAs(TeamRole.Owner),
-                new Endpoint(_ => Task.CompletedTask, EndpointMetadataCollection.Empty, "GET /x")
+                new Endpoint(_ => Task.CompletedTask, EndpointMetadataCollection.Empty, "GET /x"),
+                NullLogger.Instance
             )
         );
 

@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.Api.Joining;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace B2cStarter.Api.Database.Tests;
 
@@ -91,6 +93,24 @@ public sealed class JoiningTests : IAsyncLifetime
         );
         Assert.Equal(membership.TeamId, joined.GetProperty("team").GetProperty("id").GetGuid());
         Assert.Equal("owner", joined.GetProperty("team").GetProperty("role").GetString());
+    }
+
+    [Fact]
+    public async Task Join_IsLoggedOnce_ByTheUsersId()
+    {
+        using var client = _database.CreateSignedInClient();
+        (await JoinAsync(client, "Ada")).EnsureSuccessStatusCode();
+        (await JoinAsync(client, "Ada")).EnsureSuccessStatusCode();
+
+        await using var context = _database.NewContext();
+        var user = await context.Users.SingleAsync(CancellationToken);
+        var logged = Assert.Single(
+            _database.Logs.GetSnapshot(),
+            record => record.Category == typeof(JoinEndpoints).FullName
+        );
+        Assert.Equal(LogLevel.Information, logged.Level);
+        Assert.Contains($"{user.Id}", logged.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ada", logged.Message, StringComparison.Ordinal);
     }
 
     [Fact]

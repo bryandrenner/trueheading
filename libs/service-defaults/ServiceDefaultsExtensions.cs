@@ -38,6 +38,12 @@ public static class ServiceDefaultsExtensions
     // a failing dependency doesn't get a healthy process restarted.
     private const string LivenessTag = "live";
 
+    // Npgsql names both its activity source and its meter this, so each query is a span
+    // in its request's trace. A span has its query's text, but no parameter's value. Named
+    // here, rather than through Npgsql's own OpenTelemetry package, so that a host without
+    // a database doesn't reference Npgsql.
+    private const string NpgsqlTelemetry = "Npgsql";
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
@@ -104,6 +110,7 @@ public static class ServiceDefaultsExtensions
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddRuntimeInstrumentation()
+                    .AddMeter(NpgsqlTelemetry)
             )
             .WithTracing(tracing =>
                 tracing
@@ -112,6 +119,7 @@ public static class ServiceDefaultsExtensions
                         options.Filter = context => !IsHealthRequest(context)
                     )
                     .AddHttpClientInstrumentation()
+                    .AddSource(NpgsqlTelemetry)
             );
 
         // Aspire sets the endpoint locally. A deployed host without one still

@@ -93,7 +93,7 @@ internal static partial class AntiforgeryProtection
         || HttpMethods.IsTrace(method);
 
     [LoggerMessage(
-        EventId = 1001,
+        EventId = 3101,
         Level = LogLevel.Warning,
         Message = "Rejected {Method} {Path}, whose antiforgery token is missing or invalid."
     )]

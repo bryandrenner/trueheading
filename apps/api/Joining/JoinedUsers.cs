@@ -10,10 +10,11 @@ namespace B2cStarter.Api.Joining;
 /// their personal team, and their owner membership, accepting newer versions of the terms
 /// and the privacy policy, and finding a caller who may use the product.
 /// </summary>
-public sealed class JoinedUsers(
+public sealed partial class JoinedUsers(
     ProductDbContext database,
     IOptions<JoinOptions> options,
-    TimeProvider clock
+    TimeProvider clock,
+    ILogger<JoinedUsers> logger
 )
 {
     private JoinOptions Options => options.Value;
@@ -133,6 +134,7 @@ public sealed class JoinedUsers(
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             // Another request joined the same identity first.
+            LogJoinRaceLost(logger, subject);
             database.ChangeTracker.Clear();
             return (
                 await FindAsync(subject, cancellationToken)
@@ -183,6 +185,7 @@ public sealed class JoinedUsers(
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             // Another request accepted the same version first.
+            LogAcceptanceRaceLost(logger, user.Id);
             database.ChangeTracker.Clear();
         }
 
@@ -218,4 +221,18 @@ public sealed class JoinedUsers(
     private static bool IsUniqueViolation(DbUpdateException exception) =>
         exception.InnerException
             is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    [LoggerMessage(
+        EventId = 1201,
+        Level = LogLevel.Debug,
+        Message = "Another request joined identity {Subject} first, so this one created nothing."
+    )]
+    private static partial void LogJoinRaceLost(ILogger logger, string subject);
+
+    [LoggerMessage(
+        EventId = 1202,
+        Level = LogLevel.Debug,
+        Message = "Another request recorded user {UserId}'s acceptance first, so this one recorded nothing."
+    )]
+    private static partial void LogAcceptanceRaceLost(ILogger logger, Guid userId);
 }

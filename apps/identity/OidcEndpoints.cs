@@ -219,14 +219,14 @@ internal static partial class OidcEndpoints
     }
 
     [LoggerMessage(
-        EventId = 1,
+        EventId = 2501,
         Level = LogLevel.Warning,
         Message = "Refused tokens for the identity {Subject}, which no longer exists."
     )]
     private static partial void LogIdentityGone(ILogger logger, string? subject);
 
     [LoggerMessage(
-        EventId = 2,
+        EventId = 2502,
         Level = LogLevel.Warning,
         Message = "Kept the browser signed in, since its request to sign out named no ID token of its identity."
     )]

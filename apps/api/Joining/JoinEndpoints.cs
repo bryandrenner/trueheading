@@ -16,7 +16,7 @@ namespace B2cStarter.Api.Joining;
 /// and whenever a newer version of either document awaits their acceptance, the
 /// product's operations answer with a <c>joinRequired</c> problem.
 /// </summary>
-public static class JoinEndpoints
+public static partial class JoinEndpoints
 {
     public const string JoinPath = "/join";
     public const string LegalAcceptancesPath = "/legal-acceptances";
@@ -95,6 +95,7 @@ public static class JoinEndpoints
         Members members,
         ProductDbContext database,
         IOptions<JoinOptions> options,
+        ILoggerFactory loggers,
         CancellationToken cancellationToken
     )
     {
@@ -117,6 +118,11 @@ public static class JoinEndpoints
                     );
                     var membership = await members.ActAsync(user, cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
+                    if (created)
+                    {
+                        var logger = loggers.CreateLogger(typeof(JoinEndpoints));
+                        LogJoined(logger, user.Id, membership.TeamId);
+                    }
 
                     var joined = Callers.Describe(caller, user, membership);
                     return created
@@ -171,6 +177,13 @@ public static class JoinEndpoints
                 [ProblemCodes.ExtensionKey] = Codes.LegalDocumentsChanged,
             }
         );
+
+    [LoggerMessage(
+        EventId = 1101,
+        Level = LogLevel.Information,
+        Message = "User {UserId} joined, with personal team {TeamId}."
+    )]
+    private static partial void LogJoined(ILogger logger, Guid userId, Guid teamId);
 }
 
 /// <summary>

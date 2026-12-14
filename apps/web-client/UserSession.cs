@@ -366,21 +366,21 @@ internal static partial class UserSession
     }
 
     [LoggerMessage(
-        EventId = 2001,
+        EventId = 3201,
         Level = LogLevel.Warning,
         Message = "Refused to sign out, since the request didn't name the session."
     )]
     private static partial void LogSignOutRefused(ILogger logger);
 
     [LoggerMessage(
-        EventId = 2002,
+        EventId = 3202,
         Level = LogLevel.Information,
         Message = "Started a sign-in again, since its callback failed: {Reason}"
     )]
     private static partial void LogSignInRetried(ILogger logger, string? reason);
 
     [LoggerMessage(
-        EventId = 2003,
+        EventId = 3203,
         Level = LogLevel.Warning,
         Message = "A sign-in failed again after starting again."
     )]

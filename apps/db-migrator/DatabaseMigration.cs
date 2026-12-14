@@ -76,14 +76,14 @@ internal static partial class DatabaseMigration
     }
 
     [LoggerMessage(
-        EventId = 1,
+        EventId = 4001,
         Level = LogLevel.Information,
         Message = "The {Database} database is up to date."
     )]
     private static partial void LogDatabaseUpToDate(ILogger logger, string database);
 
     [LoggerMessage(
-        EventId = 2,
+        EventId = 4002,
         Level = LogLevel.Critical,
         Message = "The databases couldn't be migrated."
     )]

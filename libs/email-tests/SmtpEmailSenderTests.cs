@@ -35,7 +35,7 @@ public sealed class SmtpEmailSenderTests
         var result = await SendAsync(sender);
 
         AssertNotSent(result);
-        Assert.Equal(2, logs.LatestRecord.Id.Id);
+        Assert.Equal(6002, logs.LatestRecord.Id.Id);
         Assert.Equal(LogLevel.Warning, logs.LatestRecord.Level);
     }
 
@@ -50,7 +50,7 @@ public sealed class SmtpEmailSenderTests
         var result = await sending;
 
         AssertNotSent(result);
-        Assert.Equal(2, logs.LatestRecord.Id.Id);
+        Assert.Equal(6002, logs.LatestRecord.Id.Id);
         Assert.NotNull(logs.LatestRecord.Exception);
     }
 
@@ -66,7 +66,7 @@ public sealed class SmtpEmailSenderTests
         var result = await sending;
 
         AssertNotSent(result);
-        Assert.Equal(3, logs.LatestRecord.Id.Id);
+        Assert.Equal(6003, logs.LatestRecord.Id.Id);
         Assert.Equal(LogLevel.Warning, logs.LatestRecord.Level);
     }
 

@@ -14,7 +14,7 @@ namespace B2cStarter.Api.BusinessItems;
 /// than forbidden, which would say that it exists. Deleting an item moves it to the trash,
 /// from which it can be restored, and while it's there, it can't be changed.
 /// </summary>
-public static class BusinessItemEndpoints
+public static partial class BusinessItemEndpoints
 {
     public const string Path = "/business-items";
 
@@ -97,6 +97,7 @@ public static class BusinessItemEndpoints
         CurrentMember member,
         ProductDbContext database,
         TimeProvider clock,
+        ILoggerFactory loggers,
         HttpContext http,
         CancellationToken cancellationToken
     )
@@ -125,7 +126,7 @@ public static class BusinessItemEndpoints
             WriteOf(now, member, http)
         );
         database.BusinessItems.Add(item);
-        if (await SaveAsync(database, cancellationToken) is { } takenField)
+        if (await SaveAsync(database, item, loggers, cancellationToken) is { } takenField)
         {
             return FieldProblems.Of([TakenError(takenField)]);
         }
@@ -162,6 +163,7 @@ public static class BusinessItemEndpoints
         CurrentMember member,
         ProductDbContext database,
         TimeProvider clock,
+        ILoggerFactory loggers,
         HttpContext http,
         CancellationToken cancellationToken
     )
@@ -210,7 +212,7 @@ public static class BusinessItemEndpoints
         item.Update(content, WriteOf(clock.GetUtcNow(), member, http));
         try
         {
-            if (await SaveAsync(database, cancellationToken) is { } takenField)
+            if (await SaveAsync(database, item, loggers, cancellationToken) is { } takenField)
             {
                 return FieldProblems.Of([TakenError(takenField)]);
             }
@@ -218,6 +220,8 @@ public static class BusinessItemEndpoints
         catch (DbUpdateConcurrencyException)
         {
             // Another save took the version first.
+            var logger = loggers.CreateLogger(typeof(BusinessItemEndpoints));
+            LogVersionRaceLost(logger, item.Id);
             database.ChangeTracker.Clear();
             return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed);
         }
@@ -232,6 +236,7 @@ public static class BusinessItemEndpoints
         CurrentMember member,
         ProductDbContext database,
         TimeProvider clock,
+        ILoggerFactory loggers,
         HttpContext http,
         CancellationToken cancellationToken
     ) =>
@@ -241,6 +246,7 @@ public static class BusinessItemEndpoints
             toTrash: true,
             WriteOf(clock.GetUtcNow(), member, http),
             database,
+            loggers,
             http,
             cancellationToken
         );
@@ -251,6 +257,7 @@ public static class BusinessItemEndpoints
         CurrentMember member,
         ProductDbContext database,
         TimeProvider clock,
+        ILoggerFactory loggers,
         HttpContext http,
         CancellationToken cancellationToken
     ) =>
@@ -260,6 +267,7 @@ public static class BusinessItemEndpoints
             toTrash: false,
             WriteOf(clock.GetUtcNow(), member, http),
             database,
+            loggers,
             http,
             cancellationToken
         );
@@ -271,6 +279,7 @@ public static class BusinessItemEndpoints
         bool toTrash,
         BusinessItemWrite write,
         ProductDbContext database,
+        ILoggerFactory loggers,
         HttpContext http,
         CancellationToken cancellationToken
     )
@@ -313,6 +322,8 @@ public static class BusinessItemEndpoints
         catch (DbUpdateConcurrencyException)
         {
             // Another save took the version first.
+            var logger = loggers.CreateLogger(typeof(BusinessItemEndpoints));
+            LogVersionRaceLost(logger, item.Id);
             database.ChangeTracker.Clear();
             return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed);
         }
@@ -357,6 +368,8 @@ public static class BusinessItemEndpoints
     // The field that's taken, if another save took it first, in which case nothing is saved.
     private static async Task<string?> SaveAsync(
         ProductDbContext database,
+        Database.BusinessItem item,
+        ILoggerFactory loggers,
         CancellationToken cancellationToken
     )
     {
@@ -369,6 +382,8 @@ public static class BusinessItemEndpoints
         }
         catch (DbUpdateException exception) when (TakenBy(exception) is { } takenField)
         {
+            var logger = loggers.CreateLogger(typeof(BusinessItemEndpoints));
+            LogValueRaceLost(logger, item.TeamId, item.Id, takenField);
             database.ChangeTracker.Clear();
             return takenField;
         }
@@ -476,4 +491,23 @@ public static class BusinessItemEndpoints
                 : "The item isn't in the trash.",
             extensions: new Dictionary<string, object?> { [ProblemCodes.ExtensionKey] = code }
         );
+
+    [LoggerMessage(
+        EventId = 1301,
+        Level = LogLevel.Debug,
+        Message = "Another request changed BusinessItem {BusinessItemId} first, so this one changed nothing."
+    )]
+    private static partial void LogVersionRaceLost(ILogger logger, Guid businessItemId);
+
+    [LoggerMessage(
+        EventId = 1302,
+        Level = LogLevel.Debug,
+        Message = "Another request in team {TeamId} took BusinessItem {BusinessItemId}'s {Field} first, so this one saved nothing."
+    )]
+    private static partial void LogValueRaceLost(
+        ILogger logger,
+        Guid teamId,
+        Guid businessItemId,
+        string field
+    );
 }

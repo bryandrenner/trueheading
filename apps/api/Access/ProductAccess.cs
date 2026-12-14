@@ -15,7 +15,7 @@ namespace B2cStarter.Api.Access;
 /// in one transaction, acting in that team, so that it reads and writes only the team's
 /// rows.
 /// </summary>
-public static class ProductAccess
+public static partial class ProductAccess
 {
     /// <summary>The <c>code</c> of each problem that a client branches on.</summary>
     public static class Codes
@@ -57,11 +57,16 @@ public static class ProductAccess
                 {
                     var http = context.HttpContext;
                     var services = http.RequestServices;
+                    var logger = services
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger(typeof(ProductAccess));
+                    var subject = JoinEndpoints.SubjectOf(http.User);
                     var user = await services
                         .GetRequiredService<JoinedUsers>()
-                        .FindJoinedAsync(JoinEndpoints.SubjectOf(http.User), http.RequestAborted);
+                        .FindJoinedAsync(subject, http.RequestAborted);
                     if (user is null)
                     {
+                        LogJoinRequired(logger, subject);
                         return JoinEndpoints.JoinRequiredProblem();
                     }
 
@@ -83,7 +88,8 @@ public static class ProductAccess
                             services.GetRequiredService<PolicyCheck>(),
                             http.User,
                             member,
-                            http.GetEndpoint()
+                            http.GetEndpoint(),
+                            logger
                         ) ?? await next(context);
                     await transaction.CommitAsync(http.RequestAborted);
 
@@ -107,7 +113,8 @@ public static class ProductAccess
         PolicyCheck policy,
         ClaimsPrincipal caller,
         CurrentMember member,
-        Endpoint? endpoint
+        Endpoint? endpoint,
+        ILogger logger
     )
     {
         ArgumentNullException.ThrowIfNull(policy);
@@ -119,9 +126,20 @@ public static class ProductAccess
                 $"{endpoint?.DisplayName ?? "The operation"} names no permission. Call RequirePermission on it."
             );
 
-        return await policy.AllowsAsync(caller, member.Membership, scope)
-            ? null
-            : PermissionDeniedProblem(scope);
+        var membership = member.Membership;
+        if (await policy.AllowsAsync(caller, membership, scope))
+        {
+            return null;
+        }
+
+        LogPermissionDenied(
+            logger,
+            membership.UserId,
+            membership.TeamId,
+            membership.Role,
+            scope.Name
+        );
+        return PermissionDeniedProblem(scope);
     }
 
     private static ProblemHttpResult PermissionDeniedProblem(Scope scope) =>
@@ -134,4 +152,25 @@ public static class ProductAccess
                 [PermissionExtensionKey] = scope.Name,
             }
         );
+
+    [LoggerMessage(
+        EventId = 1001,
+        Level = LogLevel.Warning,
+        Message = "Refused user {UserId}, whose role in team {TeamId} is {Role}, since the operation needs {Permission}."
+    )]
+    private static partial void LogPermissionDenied(
+        ILogger logger,
+        Guid userId,
+        Guid teamId,
+        TeamRole role,
+        string permission
+    );
+
+    // Debug, since it's how the web client learns to ask each new user to join.
+    [LoggerMessage(
+        EventId = 1002,
+        Level = LogLevel.Debug,
+        Message = "Refused identity {Subject}, which hasn't joined, or hasn't accepted the current terms and privacy policy."
+    )]
+    private static partial void LogJoinRequired(ILogger logger, string subject);
 }

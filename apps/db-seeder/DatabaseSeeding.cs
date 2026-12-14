@@ -68,21 +68,21 @@ internal static partial class DatabaseSeeding
     }
 
     [LoggerMessage(
-        EventId = 1,
+        EventId = 5001,
         Level = LogLevel.Information,
         Message = "Applied the data sets: {DataSets}."
     )]
     private static partial void LogSeeded(ILogger logger, string dataSets);
 
     [LoggerMessage(
-        EventId = 2,
+        EventId = 5002,
         Level = LogLevel.Critical,
         Message = "The databases couldn't be seeded."
     )]
     private static partial void LogSeedingFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(
-        EventId = 3,
+        EventId = 5003,
         Level = LogLevel.Critical,
         Message = "There's no data set named {Name}. The data sets are: {Known}."
     )]

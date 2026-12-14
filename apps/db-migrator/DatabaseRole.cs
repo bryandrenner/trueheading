@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using OpenTelemetry;
 
 namespace B2cStarter.DbMigrator;
 
@@ -63,6 +64,9 @@ internal static class DatabaseRole
             );
             await using var command = connection.CreateCommand();
             command.CommandText = statements;
+
+            // Untraced too, since a query's span has its text.
+            using var untraced = SuppressInstrumentationScope.Begin();
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
         finally

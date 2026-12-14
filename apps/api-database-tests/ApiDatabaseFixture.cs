@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -68,6 +70,9 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
 
     private WebApplicationFactory<Program>? _api;
 
+    /// <summary>What the API has logged, through any of its instances.</summary>
+    public FakeLogCollector Logs { get; } = new();
+
     private WebApplicationFactory<Program> Api =>
         _api ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
 
@@ -113,6 +118,7 @@ public sealed class ApiDatabaseFixture : IAsyncLifetime
             builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new FakeTimeProvider(TestTokens.Now));
+                services.AddLogging(logging => logging.AddProvider(new FakeLoggerProvider(Logs)));
                 TestTokens.Trust(services);
             });
         });

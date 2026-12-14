@@ -18,6 +18,22 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 - Every .NET host calls `AddServiceDefaults` and `UseServiceDefaults`, as [the API's Program.cs](../../apps/api/Program.cs) does, and binds its settings with `AddValidatedOptions`, so that a missing setting stops it at startup.
 - .NET code reads the clock only through an injected `TimeProvider`, so that tests can control time. [BannedSymbols.txt](../../BannedSymbols.txt) bans the static clocks.
 
+## Logs and traces
+
+- Log through a `[LoggerMessage]` method in the class that logs, as [ProductAccess.cs](../../apps/api/Access/ProductAccess.cs) does, at the level that the [principles](engineering-principles.md#structured-logs-with-meaningful-levels) give: for example, Warning for a refused permission, Information for a user joining, and Debug for a race lost to another request.
+- Name a user, a team, or an entity in a log by its ID, never by an email, a name, or anything else that a user typed.
+- Each `EventId` is unique across the repository. Take it from the range of the host or library that logs, below, where each class takes the next unused hundred, such as 1101 to 1199. A new host or library takes the next thousand.
+- The service defaults trace each database query, with its text but no parameter's value. So give a query its values as parameters. Run a statement that can't take a secret as one untraced, as [DatabaseRole.cs](../../apps/db-migrator/DatabaseRole.cs) does.
+
+| Host or library                | EventIds     |
+| ------------------------------ | ------------ |
+| API                            | 1000 to 1999 |
+| Identity                       | 2000 to 2999 |
+| Web client                     | 3000 to 3999 |
+| DB migrator                    | 4000 to 4999 |
+| DB seeder                      | 5000 to 5999 |
+| [libs/email](../../libs/email) | 6000 to 6999 |
+
 ## API operations
 
 [BusinessItemEndpoints.cs](../../apps/api/BusinessItems/BusinessItemEndpoints.cs) is the exemplar of an entity's operations, and [Program.cs](../../apps/api/Program.cs) maps them, with `MapBusinessItems`, in the route group that sets their document and access.

@@ -125,14 +125,14 @@ internal sealed partial class SmtpEmailSender(
                 or SslHandshakeException;
 
     [LoggerMessage(
-        EventId = 1,
+        EventId = 6001,
         Level = LogLevel.Information,
         Message = "Sent the {Template} email, as {MessageId}."
     )]
     private static partial void LogSent(ILogger logger, string template, string? messageId);
 
     [LoggerMessage(
-        EventId = 2,
+        EventId = 6002,
         Level = LogLevel.Warning,
         Message = "Didn't send the {Template} email, since the SMTP server at {SmtpHost}:{SmtpPort} refused it, or couldn't be reached."
     )]
@@ -145,7 +145,7 @@ internal sealed partial class SmtpEmailSender(
     );
 
     [LoggerMessage(
-        EventId = 3,
+        EventId = 6003,
         Level = LogLevel.Warning,
         Message = "Didn't send the {Template} email, since the SMTP server didn't accept it within {Timeout}."
     )]
