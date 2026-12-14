@@ -11,7 +11,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - Once seeding exists, a new entity gets demo data in the same changeset that adds it.
 - Each epic's number is its ID, and suggests where the epic falls in the order. An epic keeps its number when the order changes, so the order of the upcoming epics' sections is the order of the work. A new epic takes the next unused number.
 - Epics 5 to 10 are firm, in their order, and nothing that needs a cloud account comes before epic 9. From epic 11 on, the order is a suggestion, limited only by the dependencies noted under each epic.
-- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary.
+- Only the immediate epics are planned in detail. When they're nearly done, plan the next one in detail here. Once an epic is done, move it to [Done](#done), trimmed to a short summary, and update [Status](../README.md#status), in the README.
 - The order follows four rules. Within them, the immediate epics come quickest first:
   - **Data-shaped one-way doors first.** Anything that must be written correctly from the first row, such as `team_id` or signup attestations, lands before data accumulates. See [One-Way Doors](engineering/engineering-principles.md#one-way-doors).
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.

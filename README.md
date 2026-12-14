@@ -8,17 +8,43 @@
 
 - [Contents](#contents)
 - [Introduction](#introduction)
+- [Status](#status)
 - [Disambiguating concepts](#disambiguating-concepts)
 
 ## Introduction
 
-B2C Starter is a deploy-ready, fully instrumented, open-source foundation for consumer (B2C) SaaS. A startup duplicates it and has a working product skeleton on day one.
+B2C Starter is being built to be a deploy-ready, fully instrumented, open-source foundation for consumer (B2C) SaaS. A startup will duplicate it, and have a working product skeleton on day one. This introduction describes that goal, and [Status](#status) says how much of it is built.
 
 Every runtime, framework, and dependency is preselected and preconfigured. Foundational tooling decisions — runtime, language, APIs, front end, CMS, documentation, frameworks, deployment — have been made deliberately, up front, to maximize robustness and minimize future distractions and refactors.
 
-The repo ships the features nearly every consumer SaaS product eventually needs but no user ever notices: account creation, sign-in, account recovery, users, teams, and team memberships. It goes further than typical boilerplate by including operator-facing tooling that startups usually build late and badly: customer-service controls to hold, ban, or restore a user, and to toggle features per user. Billing is included as a deliberate seam rather than a half-built integration, so whatever payment provider arrives later drops in cleanly.
+The finished repo will ship the features nearly every consumer SaaS product eventually needs but no user ever notices: account creation, sign-in, account recovery, users, teams, and team memberships. It will go further than typical boilerplate by including operator-facing tooling that startups usually build late and badly: customer-service controls to hold, ban, or restore a user, and to toggle features per user. Billing will be a deliberate seam rather than a half-built integration, so whatever payment provider arrives later drops in cleanly.
 
-Alongside those, it ships a minimal example feature ("BusinessItem") and the essential deployables: an API, an end-user web client, and a staff console. CI/CD and developer experience are wired end-to-end, so the first commit deploys. The whole structure is designed to be navigated and extended by LLM coding agents, so a founder's first prompt produces product code, not plumbing. With the technical decisions already made or teed up, agent and human collaboration can focus on business value from day one.
+Alongside those, it will ship a minimal example feature ("BusinessItem") and the essential deployables: an API, an end-user web client, and a staff console. CI/CD and developer experience will be wired end-to-end, so the first commit deploys. The whole structure is designed to be navigated and extended by LLM coding agents, so a founder's first prompt produces product code, not plumbing. With the technical decisions already made or teed up, agent and human collaboration can focus on business value from day one.
+
+## Status
+
+<!-- MAINTAINER: This is the one home of what's built, and of the facts that are true only for now. Link here, rather than restating them. Update it when an epic is done, or when one of the facts changes. -->
+
+**Built,** and run on a workstation with `mise start`:
+
+- Signing up, joining, and signing in, by an emailed link or code. Each user gets a personal team, whose data is kept apart from every other team's.
+- Account settings, where a user changes their display name and their email.
+- BusinessItems, with drafts, the trash, and edit conflicts.
+- The API, the identity host, the web client, and a public website with placeholder pages.
+
+**Not built yet,** each with the epic that brings it:
+
+- [Multi-factor authentication, and its recovery codes](docs/upcoming-epics.md#epic-11-account-security)
+- [The staff console, and holding, banning, or restoring a user](docs/upcoming-epics.md#epic-13-staff-console)
+- [Features toggled per user, and the billing seam](docs/upcoming-epics.md#epic-14-feature-flags-entitlements-and-the-billing-seam)
+
+The [upcoming epics](docs/upcoming-epics.md) say what's next, and list the rest. The [technical spec](docs/engineering/technical-spec.md#decisions) says which of its tools are in use.
+
+**For now:**
+
+- **Nothing is deployed.** The `dev` environment, which ran on AWS, is torn down. It returns with [epic 9](docs/upcoming-epics.md#epic-9-sign-up-and-businessitems-live), on Hetzner-based infrastructure that another repository provides, reachable only over Tailscale. `prod` arrives on AWS, in its own account, with [epic 21](docs/upcoming-epics.md#epic-21-production-on-aws).
+- **The AWS layer is dormant.** The OpenTofu configurations, the settings in `envs/`, and the commands that deploy are kept for `prod`, and nothing uses them. [What's deployed](docs/engineering/how-tos/deploying.md#whats-deployed) says when to change them.
+- **CI is turned off,** and so is the deploy workflow. `CI=true mise verify`, on your own machine, is what checks a change before it's pushed.
 
 ## Disambiguating concepts
 

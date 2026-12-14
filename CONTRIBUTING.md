@@ -183,7 +183,7 @@ Each kind of fact has one home. Link to it rather than restating it.
 
 | Fact | Home |
 | --- | --- |
-| What the product is, and its domain terms | [README.md](README.md) |
+| What the product is, how much of it is built, what's true only for now, and its domain terms | [README.md](README.md) |
 | What a feature should do, and for whom | The [product vision](docs/product/product-vision.md) |
 | Getting started, and everyday commands | This guide |
 | How to write code here: projects, hosts, API operations, the database, SPAs, email, tests, and mise tasks | [Conventions](docs/engineering/conventions.md) |
