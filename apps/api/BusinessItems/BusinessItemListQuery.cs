@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text.Json;
+using B2cStarter.Api.Paging;
 using B2cStarter.Database;
 using Microsoft.AspNetCore.Mvc;
 

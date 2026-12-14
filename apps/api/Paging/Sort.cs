@@ -1,4 +1,4 @@
-namespace B2cStarter.Api.BusinessItems;
+namespace B2cStarter.Api.Paging;
 
 /// <summary>One field that a list is sorted by, and its direction.</summary>
 /// <param name="Field">The field.</param>

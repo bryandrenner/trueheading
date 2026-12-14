@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace B2cStarter.Api.BusinessItems;
+namespace B2cStarter.Api.Paging;
 
 /// <summary>
 /// A field that a list can be sorted by. An empty field comes after every value, and so

@@ -1,4 +1,5 @@
 using B2cStarter.Api.Access;
+using B2cStarter.Api.Paging;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -346,18 +347,15 @@ public static partial class BusinessItemEndpoints
             return FieldProblems.Of(errors);
         }
 
-        // One more than the page has, which says whether there's another.
-        var found = await query
-            .ApplyTo(database.BusinessItems.AsNoTracking())
-            .Take(query.Limit + 1)
-            .ToListAsync(cancellationToken);
-        var items = found.Take(query.Limit).ToList();
+        var page = await KeysetPage.ReadAsync(
+            query.ApplyTo(database.BusinessItems.AsNoTracking()),
+            query.Limit,
+            query.CursorAfter,
+            cancellationToken
+        );
 
         return TypedResults.Ok(
-            new BusinessItemPage(
-                [.. items.Select(BusinessItemResponse.From)],
-                found.Count > items.Count ? query.CursorAfter(items[^1]).ToString() : null
-            )
+            new BusinessItemPage([.. page.Items.Select(BusinessItemResponse.From)], page.NextCursor)
         );
     }
 

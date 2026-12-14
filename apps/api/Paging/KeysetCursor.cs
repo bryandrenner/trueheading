@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.Linq.Expressions;
 using System.Text.Json;
 
-namespace B2cStarter.Api.BusinessItems;
+namespace B2cStarter.Api.Paging;
 
 /// <summary>
 /// Where a list goes on from: the last entity's value of each field that the list is sorted
