@@ -119,11 +119,20 @@ else
 fi
 '''
 
+# So that a command that needs the dependencies fails fast, naming the fix, rather
+# than partway, with "command not found". npm writes this file last, once every
+# package is in place, so a partial install lacks it. .NET restores its own packages
+# in each build. It's quick enough to run before every task, since it leaves whether
+# the packages match the lockfiles to `check-lockfiles`.
 [tasks.check-deps]
 description = "Checks that the dependencies are installed, though not that they match the lockfiles. It changes nothing. --quiet prints only what's wrong."
 hide = true
 usage = 'flag "--quiet" help="Print only what is wrong"'
-run = 'node tools/commands/src/check-deps.ts ${usage_quiet:+--quiet}'
+run = '''
+[ -e node_modules/.package-lock.json ] \
+  || { echo "Problem: npm's packages aren't installed. Install them with: mise prep-deps" >&2; exit 1; }
+[ -n "${usage_quiet:-}" ] || echo "==> npm's packages are installed"
+'''
 
 # npm's dry run checks package-lock.json against every package.json, and installs
 # nothing. NuGet has no dry run, so a locked restore checks each

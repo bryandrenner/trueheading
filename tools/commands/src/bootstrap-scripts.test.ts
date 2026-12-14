@@ -17,7 +17,6 @@ const MODULES = readdirSync(SOURCE).filter(
 
 const SCRIPTS_WITHOUT_PACKAGES = [
   'check-workstation.ts',
-  'check-deps.ts',
   'check-configs.ts',
   'check-secrets.ts',
   'check-host.ts',
