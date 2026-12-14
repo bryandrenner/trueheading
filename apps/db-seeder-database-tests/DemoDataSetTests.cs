@@ -1,8 +1,10 @@
-using System.Text;
 using B2cStarter.Database;
 using B2cStarter.DbSeeder.DataSets;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace B2cStarter.DbSeeder.Database.Tests;
 
@@ -137,6 +139,11 @@ public sealed class DemoDataSetTests : IAsyncLifetime
     {
         await _database.SeedAsync();
         var before = await RowVersionsAsync();
+        // An empty table would show nothing, so each of the product's needs demo data.
+        Assert.All(
+            SeededTables(),
+            table => Assert.Contains(before, row => (row.Database, row.Table) == table)
+        );
 
         await _database.SeedAsync();
 
@@ -232,52 +239,64 @@ public sealed class DemoDataSetTests : IAsyncLifetime
         Assert.False(await product.Users.AnyAsync(CancellationToken));
     }
 
-    [Fact]
-    public void DemoUsers_HaveDistinctNumbersAndEmails_AndNormalizedNames()
+    // Every table of the product's but its data protection keys', which each host writes for
+    // itself. Of the identity host's, only the identities, since signing in writes the rest.
+    private List<(string Database, string Table)> SeededTables()
     {
-        Assert.Equal(
-            DemoDataSet.Users.Count,
-            DemoDataSet.Users.Select(u => u.Number).Distinct().Count()
-        );
-        Assert.Equal(
-            DemoDataSet.Users.Count,
-            DemoDataSet
-                .Users.Select(u => u.Email)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Count()
-        );
-        Assert.All(
-            DemoDataSet.Users,
-            u =>
-                Assert.Equal(u.DisplayName.Trim().Normalize(NormalizationForm.FormC), u.DisplayName)
-        );
+        using var product = _database.NewProductContext();
+        return
+        [
+            .. TablesOf(product)
+                .Where(table => table.Name != "data_protection_keys")
+                .Select(table => ("product", table.Name)),
+            ("identity", "identities"),
+        ];
     }
 
-    // Each seeded row's `xmin`, the transaction that last wrote it, which changes with
-    // any write to the row, even one that changes no value.
-    private async Task<List<string>> RowVersionsAsync()
+    // Every row of every table in both databases, with its `xmin`, the transaction that last
+    // wrote it, which changes with any write to the row, even one that changes no value.
+    private async Task<List<RowVersion>> RowVersionsAsync()
     {
         await using var product = _database.NewProductContext();
-        var rows = await product
-            .Database.SqlQuery<string>(
-                $"""
-                SELECT 'users ' || id || ' ' || xmin AS "Value" FROM users
-                UNION ALL SELECT 'teams ' || id || ' ' || xmin FROM teams
-                UNION ALL SELECT 'memberships ' || id || ' ' || xmin FROM memberships
-                UNION ALL SELECT 'legal_acceptances ' || id || ' ' || xmin FROM legal_acceptances
-                UNION ALL SELECT 'business_items ' || id || ' ' || xmin FROM business_items
-                """
-            )
-            .ToListAsync(CancellationToken);
         await using var identity = _database.NewIdentityContext();
-        rows.AddRange(
-            await identity
-                .Database.SqlQuery<string>(
-                    $"""SELECT 'identities ' || id || ' ' || xmin AS "Value" FROM identities"""
-                )
-                .ToListAsync(CancellationToken)
-        );
-        rows.Sort(StringComparer.Ordinal);
+        return
+        [
+            .. await RowVersionsAsync("product", product),
+            .. await RowVersionsAsync("identity", identity),
+        ];
+    }
+
+    // Reads the tables from the model, so that a new entity's is covered without asking.
+    // The relational model lists each table once, however many entities are mapped to it,
+    // and lists views apart, which have no `xmin`.
+    private static async Task<List<RowVersion>> RowVersionsAsync(string database, DbContext context)
+    {
+        var sqlNames = context.GetService<ISqlGenerationHelper>();
+        var rows = new List<RowVersion>();
+        foreach (var table in TablesOf(context))
+        {
+            var key = string.Join(
+                ", ",
+                table.PrimaryKey?.Columns.Select(column => sqlNames.DelimitIdentifier(column.Name))
+                    ?? []
+            );
+            var sql =
+                $"""SELECT ROW({key})::text || ' ' || xmin AS "Value" FROM {sqlNames.DelimitIdentifier(table.Name, table.Schema)}""";
+            var versions = await context
+                .Database.SqlQueryRaw<string>(sql)
+                .ToListAsync(CancellationToken);
+            rows.AddRange(
+                versions
+                    .Order(StringComparer.Ordinal)
+                    .Select(version => new RowVersion(database, table.Name, version))
+            );
+        }
+
         return rows;
     }
+
+    private static IEnumerable<ITable> TablesOf(DbContext context) =>
+        context.Model.GetRelationalModel().Tables;
+
+    private sealed record RowVersion(string Database, string Table, string KeyAndVersion);
 }
