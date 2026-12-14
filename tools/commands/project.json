@@ -32,6 +32,8 @@
         "{workspaceRoot}/.remarkrc.json",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/**/project.json",
+        "{workspaceRoot}/**/*.csproj",
+        "{workspaceRoot}/B2cStarter.slnx",
         "{workspaceRoot}/.github/actions/setup/action.yml",
         "{workspaceRoot}/mise.toml",
         "{workspaceRoot}/tools/podman-socket.sh",
