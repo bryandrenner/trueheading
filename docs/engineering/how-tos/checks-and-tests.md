@@ -29,7 +29,8 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 | `cross-host-test app-host-tests` | Tests across hosts, through the AppHost | Podman |
 | `e2e-test web-client-e2e` | End-to-end tests, in a browser, through every host | Podman, a browser |
 | `check-openapi api`, `check-generated api-client` | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract). |  |
-| `tofu-check`, `tflint` | The OpenTofu configurations | Podman |
+| `tofu-check` | The OpenTofu configurations, through `tofu validate` and `tofu test` |  |
+| `tflint` | The OpenTofu configurations, through TFLint | Podman |
 | `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies | Podman |
 | `check-dependency-reviews workspace` | That no npm override, NuGet transitive pin, or vulnerability that OSV-Scanner ignores is past its review date. It isn't cached, since the date changes outside the working tree. See [Review an override, a pin, or an ignored vulnerability](dependencies.md#review-an-override-a-pin-or-an-ignored-vulnerability). |  |
 

@@ -15,8 +15,6 @@
     "tflint": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
     },
-    "tofu-check": {
-      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
-    }
+    "tofu-check": {}
   }
 }

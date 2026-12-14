@@ -366,9 +366,9 @@ describe('what needs containers', () => {
   })
 
   it.each(infrastructure)('%s checks the session first', (project) => {
-    for (const name of ['tflint', 'tofu-check']) {
-      expect(target(project, name).dependsOn).toEqual([check('check-session')])
-    }
+    expect(target(project, 'tflint').dependsOn).toEqual([
+      check('check-session'),
+    ])
   })
 
   it.each(['scan-dependencies', 'scan-secrets'])(

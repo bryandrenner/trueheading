@@ -155,6 +155,7 @@ describe('delete-deps', () => {
     'node_modules/nx/index.js',
     'apps/web-client-spa/node_modules/.vite/cache',
     'infra/dns/.terraform/providers/provider',
+    'infra/dns/.local/.terraform/providers/provider',
     'apps/api/infra/.terraform/terraform.tfstate',
   ]
   // What a contributor can't make again, and what isn't a dependency.

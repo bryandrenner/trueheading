@@ -90,10 +90,10 @@ The dev handbook's Dev commands standard has `check-deploy-env` check only that 
 
 ## `tofu-check` runs OpenTofu's tests
 
-The standard's `check` is static analysis, and its tests are `test` targets. `tofu-check` runs `tofu test` too, after `tofu validate`, in the same container.
+The standard's `check` is static analysis, and its tests are `test` targets. `tofu-check` runs `tofu test` too, after `tofu validate`.
 
 - **Effect:** `CI=true mise verify` runs the OpenTofu tests as a check, and there's no way to run them alone, by the standard's names.
-- **Fix, if they grow slow:** move `tofu test` into a `test` target of each configuration, with its own container.
+- **Fix, if they grow slow:** move `tofu test` into a `test` target of each configuration.
 
 ## Nothing checks which install of a tool the `PATH` finds
 

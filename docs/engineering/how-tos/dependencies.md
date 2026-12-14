@@ -26,7 +26,6 @@ If mise can install it, add it at its major version to `[tools]` in [mise.toml](
 ## Upgrade a tool that mise installs
 
 1. Run `mise lock <tool>@<version>`, such as `mise lock opentofu@1.13.11`. It locks that exact version in [mise.lock](../../../mise.lock), with each platform's download and checksum. If the version is outside the major version in [mise.toml](../../../mise.toml), it updates that too.
-1. For OpenTofu, also update the tag and digest of the `tofu-check` target's image, in [nx.json](../../../nx.json).
 1. Commit mise.lock, and mise.toml if it changed.
 
 To upgrade mise itself, update `version` in [the setup action](../../../.github/actions/setup/action.yml), and `min_version` in [mise.toml](../../../mise.toml), together. Then run `mise lock`, since a newer mise can write a lockfile that an older one can't read.
