@@ -3,7 +3,7 @@ using System.Net.Mail;
 using System.Text;
 using B2cStarter.Email;
 
-namespace B2cStarter.Identity.SignIn;
+namespace B2cStarter.Identity.EmailProofs;
 
 /// <summary>
 /// An email address that a visitor gave, trimmed and normalized to NFC, so that the same

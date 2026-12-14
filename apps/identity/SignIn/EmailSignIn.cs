@@ -1,4 +1,5 @@
 using B2cStarter.Email;
+using B2cStarter.Identity.EmailProofs;
 using B2cStarter.IdentityStore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -53,17 +54,17 @@ internal sealed partial class EmailSignIn(
             return new SignInRequestResult.TooManyEmails(retryAfter.Value);
         }
 
-        var secrets = SignInSecrets.New();
+        var secrets = EmailProofSecrets.New();
         var pendingSignIn = new PendingSignIn
         {
             Email = email.Value,
             NormalizedEmail = normalizedEmail,
-            LinkTokenHash = SignInSecrets.HashLinkToken(secrets.LinkToken),
-            CodeHash = SignInSecrets.HashCode(secrets.Code, secrets.BrowserBinding),
-            BrowserBindingHash = SignInSecrets.HashBrowserBinding(secrets.BrowserBinding),
+            LinkTokenHash = EmailProofSecrets.HashLinkToken(secrets.LinkToken),
+            CodeHash = EmailProofSecrets.HashCode(secrets.Code, secrets.BrowserBinding),
+            BrowserBindingHash = EmailProofSecrets.HashBrowserBinding(secrets.BrowserBinding),
             ReturnUrl = returnUrl,
             RequestedAt = now,
-            ExpiresAt = now + PendingSignInRules.Lifetime,
+            ExpiresAt = now + EmailProofRules.Lifetime,
         };
 
         // Committed only once the email is sent, so that an email that wasn't sent neither
@@ -90,7 +91,7 @@ internal sealed partial class EmailSignIn(
             new SignInEmail.Content(
                 LinkTo(secrets.LinkToken),
                 secrets.Code,
-                (int)PendingSignInRules.Lifetime.TotalMinutes
+                (int)EmailProofRules.Lifetime.TotalMinutes
             ),
             cancellationToken
         );
@@ -117,7 +118,7 @@ internal sealed partial class EmailSignIn(
 
         return
             pendingSignIn is not null
-            && PendingSignInRules.IsRedeemable(pendingSignIn, timeProvider.GetUtcNow())
+            && EmailProofRules.IsRedeemable(pendingSignIn, timeProvider.GetUtcNow())
             ? pendingSignIn.Email
             : null;
     }
@@ -132,7 +133,7 @@ internal sealed partial class EmailSignIn(
         var pendingSignIn = await FindByLinkAsync(linkToken, cancellationToken);
         if (
             pendingSignIn is null
-            || !PendingSignInRules.IsRedeemable(pendingSignIn, now)
+            || !EmailProofRules.IsRedeemable(pendingSignIn, now)
             || !await TryUseAsync(pendingSignIn.Id, now, cancellationToken)
         )
         {
@@ -153,27 +154,27 @@ internal sealed partial class EmailSignIn(
     )
     {
         var now = timeProvider.GetUtcNow();
-        var bindingHash = SignInSecrets.HashBrowserBinding(browserBinding);
+        var bindingHash = EmailProofSecrets.HashBrowserBinding(browserBinding);
         var pendingSignIn = await database
             .PendingSignIns.AsNoTracking()
             .SingleOrDefaultAsync(
                 signIn => signIn.BrowserBindingHash == bindingHash,
                 cancellationToken
             );
-        if (pendingSignIn is null || !PendingSignInRules.IsRedeemable(pendingSignIn, now))
+        if (pendingSignIn is null || !EmailProofRules.IsRedeemable(pendingSignIn, now))
         {
             return new SignInProofResult.Expired();
         }
 
-        if (!PendingSignInRules.HasCodeAttemptsLeft(pendingSignIn))
+        if (!EmailProofRules.HasCodeAttemptsLeft(pendingSignIn))
         {
             return new SignInProofResult.TooManyWrongCodes();
         }
 
         if (
-            !SignInSecrets.Matches(
+            !EmailProofSecrets.Matches(
                 pendingSignIn.CodeHash,
-                SignInSecrets.HashCode(code, browserBinding)
+                EmailProofSecrets.HashCode(code, browserBinding)
             )
         )
         {
@@ -213,7 +214,7 @@ internal sealed partial class EmailSignIn(
         CancellationToken cancellationToken
     )
     {
-        var linkHash = SignInSecrets.HashLinkToken(linkToken);
+        var linkHash = EmailProofSecrets.HashLinkToken(linkToken);
 
         return database
             .PendingSignIns.AsNoTracking()
@@ -235,7 +236,7 @@ internal sealed partial class EmailSignIn(
                 && signIn.UsedAt == null
                 && signIn.SupersededAt == null
                 && signIn.ExpiresAt > now
-                && (!forCode || signIn.WrongCodes < PendingSignInRules.MaxWrongCodes)
+                && (!forCode || signIn.WrongCodes < EmailProofRules.MaxWrongCodes)
             )
             .ExecuteUpdateAsync(
                 update => update.SetProperty(signIn => signIn.UsedAt, now),
@@ -254,8 +255,7 @@ internal sealed partial class EmailSignIn(
     {
         var counted = await database
             .PendingSignIns.Where(signIn =>
-                signIn.Id == pendingSignIn.Id
-                && signIn.WrongCodes < PendingSignInRules.MaxWrongCodes
+                signIn.Id == pendingSignIn.Id && signIn.WrongCodes < EmailProofRules.MaxWrongCodes
             )
             .ExecuteUpdateAsync(
                 update =>
@@ -265,7 +265,7 @@ internal sealed partial class EmailSignIn(
                     ),
                 cancellationToken
             );
-        var attemptsLeft = PendingSignInRules.MaxWrongCodes - pendingSignIn.WrongCodes - 1;
+        var attemptsLeft = EmailProofRules.MaxWrongCodes - pendingSignIn.WrongCodes - 1;
         LogWrongCode(logger, pendingSignIn.Id, attemptsLeft);
 
         return counted == 1 && attemptsLeft > 0

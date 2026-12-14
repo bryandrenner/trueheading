@@ -1,4 +1,4 @@
-using B2cStarter.Identity.SignIn;
+using B2cStarter.Identity.EmailProofs;
 
 namespace B2cStarter.Identity.Tests;
 

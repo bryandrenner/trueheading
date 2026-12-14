@@ -12,7 +12,7 @@ namespace B2cStarter.IdentityStore;
 /// superseding of each's emails, don't mix: a newer sign-in email mustn't stop a change's
 /// code working, nor the reverse.
 /// </remarks>
-public sealed class PendingEmailChange
+public sealed class PendingEmailChange : IPendingEmailProof
 {
     public Guid Id { get; init; }
 

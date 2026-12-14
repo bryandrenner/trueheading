@@ -11,7 +11,7 @@ namespace B2cStarter.IdentityStore;
 /// providers need an existing identity to issue a token, and track neither single use,
 /// superseding, nor wrong codes.
 /// </remarks>
-public sealed class PendingSignIn
+public sealed class PendingSignIn : IPendingEmailProof
 {
     public Guid Id { get; init; }
 

@@ -4,21 +4,21 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace B2cStarter.Identity.SignIn;
+namespace B2cStarter.Identity.EmailProofs;
 
 /// <summary>
-/// The secrets of one request to sign in: the link's token and the code, which the email
-/// carries, and the browser binding, which the asking browser keeps in a cookie. Only
-/// their hashes are stored.
+/// The secrets of one request to prove an email, such as to sign in: the link's token and
+/// the code, which the email carries, and the browser binding, which the asking browser
+/// keeps in a cookie. Only their hashes are stored.
 /// </summary>
-internal sealed record SignInSecrets(string LinkToken, string Code, string BrowserBinding)
+internal sealed record EmailProofSecrets(string LinkToken, string Code, string BrowserBinding)
 {
     public const int CodeLength = 6;
 
     // 256 bits, so that guessing one is hopeless however many guesses are made.
     private const int TokenBytes = 32;
 
-    public static SignInSecrets New() =>
+    public static EmailProofSecrets New() =>
         new(
             RandomToken(),
             RandomNumberGenerator

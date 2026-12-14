@@ -1,10 +1,10 @@
-using B2cStarter.Identity.SignIn;
+using B2cStarter.Identity.EmailProofs;
 using B2cStarter.IdentityStore;
 
 namespace B2cStarter.Identity.Tests;
 
-/// <summary>When a pending sign-in's link and code still work.</summary>
-public sealed class PendingSignInRulesTests
+/// <summary>When a pending email proof's link and code still work, such as a sign-in's.</summary>
+public sealed class EmailProofRulesTests
 {
     private static readonly DateTimeOffset RequestedAt = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
 
@@ -14,10 +14,7 @@ public sealed class PendingSignInRulesTests
         var pendingSignIn = New();
 
         Assert.True(
-            PendingSignInRules.IsRedeemable(
-                pendingSignIn,
-                RequestedAt.AddMinutes(14).AddSeconds(59)
-            )
+            EmailProofRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(14).AddSeconds(59))
         );
     }
 
@@ -26,7 +23,7 @@ public sealed class PendingSignInRulesTests
     {
         var pendingSignIn = New();
 
-        Assert.False(PendingSignInRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(15)));
+        Assert.False(EmailProofRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(15)));
     }
 
     [Fact]
@@ -35,7 +32,7 @@ public sealed class PendingSignInRulesTests
         var pendingSignIn = New();
         pendingSignIn.UsedAt = RequestedAt.AddMinutes(1);
 
-        Assert.False(PendingSignInRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(2)));
+        Assert.False(EmailProofRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(2)));
     }
 
     [Fact]
@@ -44,7 +41,7 @@ public sealed class PendingSignInRulesTests
         var pendingSignIn = New();
         pendingSignIn.SupersededAt = RequestedAt.AddMinutes(1);
 
-        Assert.False(PendingSignInRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(2)));
+        Assert.False(EmailProofRules.IsRedeemable(pendingSignIn, RequestedAt.AddMinutes(2)));
     }
 
     [Theory]
@@ -56,7 +53,7 @@ public sealed class PendingSignInRulesTests
         var pendingSignIn = New();
         pendingSignIn.WrongCodes = wrongCodes;
 
-        Assert.Equal(expected, PendingSignInRules.HasCodeAttemptsLeft(pendingSignIn));
+        Assert.Equal(expected, EmailProofRules.HasCodeAttemptsLeft(pendingSignIn));
     }
 
     private static PendingSignIn New() =>
@@ -68,6 +65,6 @@ public sealed class PendingSignInRulesTests
             CodeHash = [2],
             BrowserBindingHash = [3],
             RequestedAt = RequestedAt,
-            ExpiresAt = RequestedAt + PendingSignInRules.Lifetime,
+            ExpiresAt = RequestedAt + EmailProofRules.Lifetime,
         };
 }

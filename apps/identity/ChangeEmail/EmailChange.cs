@@ -1,4 +1,5 @@
 using B2cStarter.Email;
+using B2cStarter.Identity.EmailProofs;
 using B2cStarter.Identity.SignIn;
 using B2cStarter.IdentityStore;
 using Microsoft.AspNetCore.Identity;
@@ -70,18 +71,18 @@ internal sealed partial class EmailChange(
             return new EmailChangeRequestResult.TooManyEmails(retryAfter.Value);
         }
 
-        var secrets = SignInSecrets.New();
+        var secrets = EmailProofSecrets.New();
         var pendingChange = new PendingEmailChange
         {
             IdentityId = identity.Id,
             Email = email.Value,
             NormalizedEmail = normalizedEmail,
-            LinkTokenHash = SignInSecrets.HashLinkToken(secrets.LinkToken),
-            CodeHash = SignInSecrets.HashCode(secrets.Code, secrets.BrowserBinding),
-            BrowserBindingHash = SignInSecrets.HashBrowserBinding(secrets.BrowserBinding),
+            LinkTokenHash = EmailProofSecrets.HashLinkToken(secrets.LinkToken),
+            CodeHash = EmailProofSecrets.HashCode(secrets.Code, secrets.BrowserBinding),
+            BrowserBindingHash = EmailProofSecrets.HashBrowserBinding(secrets.BrowserBinding),
             ReturnUrl = returnUrl,
             RequestedAt = now,
-            ExpiresAt = now + PendingSignInRules.Lifetime,
+            ExpiresAt = now + EmailProofRules.Lifetime,
         };
 
         // Committed only once the email is sent, as a sign-in's request is, so that an
@@ -108,7 +109,7 @@ internal sealed partial class EmailChange(
             new EmailChangeEmail.Content(
                 LinkTo(secrets.LinkToken),
                 secrets.Code,
-                (int)PendingSignInRules.Lifetime.TotalMinutes
+                (int)EmailProofRules.Lifetime.TotalMinutes
             ),
             cancellationToken
         );
@@ -143,21 +144,21 @@ internal sealed partial class EmailChange(
         if (
             pendingChange is null
             || pendingChange.IdentityId != identity.Id
-            || !PendingEmailChangeRules.IsRedeemable(pendingChange, now)
+            || !EmailProofRules.IsRedeemable(pendingChange, now)
         )
         {
             return new EmailChangeProofResult.Expired();
         }
 
-        if (!PendingEmailChangeRules.HasCodeAttemptsLeft(pendingChange))
+        if (!EmailProofRules.HasCodeAttemptsLeft(pendingChange))
         {
             return new EmailChangeProofResult.TooManyWrongCodes();
         }
 
         if (
-            !SignInSecrets.Matches(
+            !EmailProofSecrets.Matches(
                 pendingChange.CodeHash,
-                SignInSecrets.HashCode(code, browserBinding)
+                EmailProofSecrets.HashCode(code, browserBinding)
             )
         )
         {
@@ -188,7 +189,7 @@ internal sealed partial class EmailChange(
 
         return
             pendingChange is not null
-            && PendingEmailChangeRules.IsRedeemable(pendingChange, timeProvider.GetUtcNow())
+            && EmailProofRules.IsRedeemable(pendingChange, timeProvider.GetUtcNow())
             ? pendingChange.Email
             : null;
     }
@@ -215,7 +216,7 @@ internal sealed partial class EmailChange(
     {
         var now = timeProvider.GetUtcNow();
         var pendingChange = await FindByLinkAsync(linkToken, cancellationToken);
-        if (pendingChange is null || !PendingEmailChangeRules.IsRedeemable(pendingChange, now))
+        if (pendingChange is null || !EmailProofRules.IsRedeemable(pendingChange, now))
         {
             return new EmailChangeProofResult.Expired();
         }
@@ -229,9 +230,9 @@ internal sealed partial class EmailChange(
 
         var isAskingBrowser =
             browserBinding is not null
-            && SignInSecrets.Matches(
+            && EmailProofSecrets.Matches(
                 pendingChange.BrowserBindingHash,
-                SignInSecrets.HashBrowserBinding(browserBinding)
+                EmailProofSecrets.HashBrowserBinding(browserBinding)
             );
 
         return await ProveAsync(
@@ -273,7 +274,7 @@ internal sealed partial class EmailChange(
 
         if (pendingChange.UsedAt is null)
         {
-            return PendingEmailChangeRules.IsRedeemable(pendingChange, now)
+            return EmailProofRules.IsRedeemable(pendingChange, now)
                 ? new EmailChangeStatus.Pending()
                 : new EmailChangeStatus.Expired();
         }
@@ -445,7 +446,7 @@ internal sealed partial class EmailChange(
                 && change.UsedAt == null
                 && change.SupersededAt == null
                 && change.ExpiresAt > now
-                && (!forCode || change.WrongCodes < PendingSignInRules.MaxWrongCodes)
+                && (!forCode || change.WrongCodes < EmailProofRules.MaxWrongCodes)
             )
             .ExecuteUpdateAsync(
                 update =>
@@ -487,7 +488,7 @@ internal sealed partial class EmailChange(
         CancellationToken cancellationToken
     )
     {
-        var linkHash = SignInSecrets.HashLinkToken(linkToken);
+        var linkHash = EmailProofSecrets.HashLinkToken(linkToken);
 
         return database
             .PendingEmailChanges.AsNoTracking()
@@ -499,7 +500,7 @@ internal sealed partial class EmailChange(
         CancellationToken cancellationToken
     )
     {
-        var bindingHash = SignInSecrets.HashBrowserBinding(browserBinding);
+        var bindingHash = EmailProofSecrets.HashBrowserBinding(browserBinding);
 
         return database
             .PendingEmailChanges.AsNoTracking()
@@ -527,8 +528,7 @@ internal sealed partial class EmailChange(
     {
         var counted = await database
             .PendingEmailChanges.Where(change =>
-                change.Id == pendingChange.Id
-                && change.WrongCodes < PendingSignInRules.MaxWrongCodes
+                change.Id == pendingChange.Id && change.WrongCodes < EmailProofRules.MaxWrongCodes
             )
             .ExecuteUpdateAsync(
                 update =>
@@ -538,7 +538,7 @@ internal sealed partial class EmailChange(
                     ),
                 cancellationToken
             );
-        var attemptsLeft = PendingSignInRules.MaxWrongCodes - pendingChange.WrongCodes - 1;
+        var attemptsLeft = EmailProofRules.MaxWrongCodes - pendingChange.WrongCodes - 1;
         LogWrongCode(logger, pendingChange.Id, attemptsLeft);
 
         return counted == 1 && attemptsLeft > 0

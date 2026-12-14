@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using B2cStarter.Identity.EmailProofs;
 using B2cStarter.Identity.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -183,12 +184,15 @@ internal static partial class EmailChangeEndpoints
             return SignedOutProblem();
         }
 
-        if (!SignInSecrets.TryParseCode(request.Code, out var code))
+        if (!EmailProofSecrets.TryParseCode(request.Code, out var code))
         {
             return TypedResults.ValidationProblem(
                 new Dictionary<string, string[]>
                 {
-                    ["code"] = [$"Enter the {SignInSecrets.CodeLength}-digit code from the email."],
+                    ["code"] =
+                    [
+                        $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email.",
+                    ],
                 }
             );
         }
@@ -417,7 +421,7 @@ internal static partial class EmailChangeEndpoints
         {
             HttpOnly = true,
             IsEssential = true,
-            MaxAge = PendingSignInRules.Lifetime,
+            MaxAge = EmailProofRules.Lifetime,
             Path = CookiePath,
             SameSite = SameSiteMode.Strict,
             Secure =

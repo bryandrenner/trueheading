@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using B2cStarter.Email;
+using B2cStarter.Identity.EmailProofs;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -161,12 +162,15 @@ internal static partial class EmailSignInEndpoints
         CancellationToken cancellationToken
     )
     {
-        if (!SignInSecrets.TryParseCode(request.Code, out var code))
+        if (!EmailProofSecrets.TryParseCode(request.Code, out var code))
         {
             return TypedResults.ValidationProblem(
                 new Dictionary<string, string[]>
                 {
-                    ["code"] = [$"Enter the {SignInSecrets.CodeLength}-digit code from the email."],
+                    ["code"] =
+                    [
+                        $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email.",
+                    ],
                 }
             );
         }
@@ -310,7 +314,7 @@ internal static partial class EmailSignInEndpoints
         {
             HttpOnly = true,
             IsEssential = true,
-            MaxAge = PendingSignInRules.Lifetime,
+            MaxAge = EmailProofRules.Lifetime,
             Path = CookiePath,
             SameSite = SameSiteMode.Strict,
             Secure =
