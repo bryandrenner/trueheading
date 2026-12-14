@@ -5,21 +5,26 @@ using Microsoft.Extensions.Options;
 namespace B2cStarter.Identity.Tests;
 
 /// <summary>
-/// What the identity host gets from the service defaults, and its own settings, which
-/// stop it at startup if they're missing.
+/// That the identity host uses the service defaults, whose own behavior the library's
+/// tests cover, with its database among its health checks and its required settings.
 /// </summary>
 public sealed class ServiceDefaultsTests(IdentityFactory factory) : IClassFixture<IdentityFactory>
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Alive_WithTheDatabaseUnreachable_ReportsHealthy()
+    // OpenIddict answers discovery from the authentication middleware, so its response has
+    // the headers only if the service defaults come first.
+    [Theory]
+    [InlineData("/alive")]
+    [InlineData("/.well-known/openid-configuration")]
+    public async Task Response_WithTheDatabaseUnreachable_CarriesSecurityHeaders(string path)
     {
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync("/alive", CancellationToken);
+        using var response = await client.GetAsync(path, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.Contains("Content-Security-Policy"));
     }
 
     // So that its load balancer's health check covers the database it can't work without.
@@ -32,25 +37,6 @@ public sealed class ServiceDefaultsTests(IdentityFactory factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync(CancellationToken));
-    }
-
-    [Theory]
-    [InlineData("/alive")]
-    [InlineData("/.well-known/openid-configuration")]
-    [InlineData("/no-such-route")]
-    public async Task EveryResponse_CarriesRestrictiveSecurityHeaders(string path)
-    {
-        using var client = factory.CreateClient();
-
-        using var response = await client.GetAsync(path, CancellationToken);
-
-        Assert.Equal(
-            "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-            Header(response, "Content-Security-Policy")
-        );
-        Assert.Equal("nosniff", Header(response, "X-Content-Type-Options"));
-        Assert.Equal("DENY", Header(response, "X-Frame-Options"));
-        Assert.Equal("no-referrer", Header(response, "Referrer-Policy"));
     }
 
     [Fact]
@@ -70,22 +56,4 @@ public sealed class ServiceDefaultsTests(IdentityFactory factory) : IClassFixtur
             StringComparison.Ordinal
         );
     }
-
-    [Fact]
-    public void MissingServiceName_FailsStartup_NamingTheOption()
-    {
-        using var unnamedFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("OTEL_SERVICE_NAME", "")
-        );
-
-        var error = Assert.Throws<OptionsValidationException>(() => unnamedFactory.CreateClient());
-
-        Assert.Contains("OTEL_SERVICE_NAME", error.Message, StringComparison.Ordinal);
-    }
-
-    private static string? Header(HttpResponseMessage response, string name) =>
-        response.Headers.TryGetValues(name, out var values)
-        || response.Content.Headers.TryGetValues(name, out values)
-            ? string.Join(", ", values)
-            : null;
 }

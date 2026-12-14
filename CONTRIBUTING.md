@@ -161,7 +161,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | [browser-testing](libs/browser-testing) | The SPAs, ui, and the end-to-end tests | The Vitest projects that run unit and component tests, and the accessibility check that browser tests share |
 | [database](libs/database) | API, DB migrator, DB seeder | The product's entities, such as users, teams, and BusinessItems, the rules that their values obey, tenancy, and the product database's migrations |
 | [email](libs/email) | Identity | Rendering an email from its Razor template, in a shared layout, and sending it through SMTP |
-| [host-testing](libs/host-testing) | The .NET hosts' component and database tests, and spa-hosting's | `HostFactory`, which hosts a deployable in a test, and what those tests share, such as `ProblemReader` and `StandInSpaBuild` |
+| [host-testing](libs/host-testing) | The .NET hosts' component and database tests, and those of the libraries that a host is built on | `HostFactory`, which hosts a deployable in a test, and what those tests share, such as `ProblemReader` and `StandInSpaBuild` |
 | [identity-store](libs/identity-store) | Identity, DB migrator, DB seeder | The identity host's database: its identities, pending sign-ins and email changes, OIDC clients and tokens, and migrations |
 | [service-defaults](libs/service-defaults) | Every .NET deployable | What each one sets up the same way: telemetry, health checks, problem details, security headers, and options validated at startup |
 | [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |

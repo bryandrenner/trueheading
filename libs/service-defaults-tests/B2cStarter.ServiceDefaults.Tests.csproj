@@ -3,9 +3,14 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../host-testing/B2cStarter.HostTesting.csproj" />
     <ProjectReference Include="../service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
   <ItemGroup>
