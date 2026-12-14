@@ -120,6 +120,13 @@ The business items list and the trash link each row to its item with a `RouterLi
 - **Effect:** a fix to one flow's steps, such as to [its limits](#sign-in-limits-are-approximate), must be made in the other too.
 - **Fix:** when [account security](../upcoming-epics.md#epic-11-account-security) adds a third proof, extract the steps that all three share into one service.
 
+### The SPAs each model the API's problems
+
+The web client's [problem.ts](../../apps/web-client-spa/src/api/problem.ts) and the identity SPA's [json-api.ts](../../apps/identity-spa/src/json-api.ts) each have a `Problem` type, a `Result`, and a parser for problem details, with the same fallbacks, `networkError` and `serverError`. They differ in small ways: a success holds `data` in one and `value` in the other, and only the web client reads `errorCodes`, and only the identity SPA reads `attemptsLeft`.
+
+- **Effect:** a change to how problems are read must be made in both. Two copies don't yet justify sharing them, but the staff console would add a third.
+- **Fix:** when the [staff console](../upcoming-epics.md#epic-13-staff-console) adds a third SPA, export one `Problem`, `Result<T>`, and parser from [api-client](../../libs/api-client), since the API and the identity host answer with the same [error shape](technical-spec.md#errors). Each SPA keeps its own wording.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light
