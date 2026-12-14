@@ -5,3 +5,4 @@ P:System.DateTimeOffset.Now;Inject TimeProvider, and call its GetLocalNow, so th
 P:System.DateTimeOffset.UtcNow;Inject TimeProvider, and call its GetUtcNow, so that tests can control time.
 P:System.TimeProvider.System;Inject TimeProvider, rather than reading the system's, so that tests can control time.
 T:System.Diagnostics.Stopwatch;Inject TimeProvider, and call its GetTimestamp and GetElapsedTime, so that tests can control time.
+M:Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters``1(System.Linq.IQueryable{``0});Name the filter to turn off, such as IgnoreQueryFilters([Tenancy.TeamFilter]), so that any other filter stays on.

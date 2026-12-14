@@ -57,7 +57,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 - A table that holds a team's data is team-owned. Its entity implements `ITeamOwned`, with a non-null `team_id`, and the migration that adds it enables row-level security with a policy, as [IsolateTeams](../../libs/database/Migrations/20261117144806_IsolateTeams.cs) does.
 - A table whose rows belong to no team, such as `users`, has no `team_id`, and is listed, with the reason, in `Tenancy.TeamIndependentTables`, in [Tenancy.cs](../../libs/database/Tenancy.cs).
 - An insert takes its `team_id` from `CurrentMember.Membership.TeamId`, never from the request.
-- The team is set only for a transaction, so a product operation reads and writes in the one that `RequireJoined` opens. Code that must reach across teams turns off the filter by name, with `IgnoreQueryFilters([Tenancy.TeamFilter])`. Row-level security still applies.
+- The team is set only for a transaction, so a product operation reads and writes in the one that `RequireJoined` opens. Code that must reach across teams turns off the filter by name, with `IgnoreQueryFilters([Tenancy.TeamFilter])`. [BannedSymbols.txt](../../BannedSymbols.txt) bans the call that names none. Row-level security still applies.
 - Add a migration rather than changing one that has reached `main`. See [Add a database migration](how-tos/local-development.md#add-a-database-migration).
 - Give each new entity demo data, in the [demo data set](../../apps/db-seeder/DataSets/DemoDataSet.cs). Give each record a fixed key, and write it with `UpsertAsync`, so that seeding again changes nothing.
 

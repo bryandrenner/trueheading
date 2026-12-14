@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using B2cStarter.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.DbSeeder;
@@ -50,8 +51,8 @@ internal static class Upserts
         }
     }
 
-    // Every query filter is off, since the seeds span every team, rather than acting in
-    // one.
+    // The team filter is off, since the seeds span every team, rather than acting in one.
+    // An entity without that filter, such as an identity, isn't affected.
     private static Task<TEntity?> FindAsync<TEntity>(
         DbContext context,
         Expression<Func<TEntity, bool>> isSeeded,
@@ -60,6 +61,6 @@ internal static class Upserts
         where TEntity : class =>
         context
             .Set<TEntity>()
-            .IgnoreQueryFilters()
+            .IgnoreQueryFilters([Tenancy.TeamFilter])
             .SingleOrDefaultAsync(isSeeded, cancellationToken);
 }
