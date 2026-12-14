@@ -306,6 +306,17 @@ describe('each SPA’s route tree', () => {
   })
 })
 
+describe('each SPA’s messages', () => {
+  // Without `--throws`, FormatJS only warns, and keeps one of the wordings.
+  it.each(['identity-spa', 'web-client-spa'])(
+    'fail `mise verify` if %s gives one ID two wordings',
+    (spa) => {
+      expect(target(spa, 'extract-messages').command).toMatch(/ --throws$/)
+      expect(VERIFY_TARGETS.local).toContain('extract-messages')
+    },
+  )
+})
+
 describe('testing', () => {
   // A deployable's `publish` depends on its own `image-test`, so a deployable whose
   // image tests are in a project of their own delegates to it.
@@ -524,6 +535,7 @@ describe('the clean target', () => {
   const GENERATED = [
     '.astro/types.d.ts',
     '.local/image.tar',
+    '.local/messages.json',
     'TestResults/results.trx',
     'artifacts/api.nupkg',
     'bin/Debug/api.dll',

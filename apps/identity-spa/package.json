@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
+    "@formatjs/cli": "^6.23.4",
     "@rolldown/plugin-babel": "^0.3.0",
     "@tailwindcss/vite": "^4.3.4",
     "@tanstack/router-cli": "^1.167.46",

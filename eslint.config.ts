@@ -82,7 +82,8 @@ export default defineConfig([
     },
   },
   // All text that users see is a FormatJS message, or given to `ui` as a prop. Tests and
-  // stories hold text of their own.
+  // stories hold text of their own. Each SPA's `extract-messages` target checks that one
+  // ID has one wording.
   {
     files: ['apps/*-spa/src/**/*.{ts,tsx}', 'libs/ui/src/**/*.{ts,tsx}'],
     ignores: ['**/*.stories.tsx'],

@@ -27,6 +27,13 @@
       "inputs": ["default", "^production"]
     },
     "debug": {},
+    "extract-messages": {
+      "command": "formatjs extract 'src/**/*.ts' 'src/**/*.tsx' --ignore src/routeTree.gen.ts --out-file .local/messages.json --throws",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": true,
+      "inputs": ["{projectRoot}/src/**/*.{ts,tsx}", "sharedGlobals"],
+      "outputs": ["{projectRoot}/.local/messages.json"]
+    },
     "generate-routes": {
       "command": "tsr generate",
       "options": { "cwd": "{projectRoot}" },
