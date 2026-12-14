@@ -6,7 +6,7 @@ How deployment works, and how to get access to deploy. You don't need any of thi
 
 Nothing, for now. `dev` is torn down, and the CI and deploy workflows are turned off. `dev` returns with [epic 9](../../upcoming-epics.md#epic-9-sign-up-and-businessitems-live), on Hetzner-based infrastructure that another repository provides. `prod` arrives on AWS, in its own account, with [epic 21](../../upcoming-epics.md#epic-21-production-on-aws).
 
-This guide, [Infrastructure](infrastructure.md), and [Bootstrap](bootstrap.md) describe an environment on AWS, as `dev` ran there, and as `prod` will. In such an environment, the public website is served at the base domain, and each other host at a subdomain (see [Hostnames](../technical-spec.md#conventions-at-one-way-doors)). The API is reachable only from inside the environment's network. Each deployable's image is tagged with the full SHA of its commit, and pushed to a registry of the same name.
+This guide, [Infrastructure](infrastructure.md), and [Bootstrap](bootstrap.md) describe an environment on AWS, as `dev` ran there, and as `prod` will. In such an environment, the public website is served at the base domain, and each other host at a subdomain (see [Hostnames](../technical-spec.md#hostnames)). The API is reachable only from inside the environment's network. Each deployable's image is tagged with the full SHA of its commit, and pushed to a registry of the same name.
 
 ## Get operator access
 

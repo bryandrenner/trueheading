@@ -1,6 +1,6 @@
 # Conventions
 
-How to write code in this repository. Each convention links an example to copy. Where a test or analyzer enforces one, it fails with a message that says what to fix. The [technical spec](technical-spec.md#conventions-at-one-way-doors) records the decisions that are expensive to reverse, such as identifier formats, errors, paging, concurrency, and tenancy, and why.
+How to write code in this repository. Each convention links an example to copy. Where a test or analyzer enforces one, it fails with a message that says what to fix. The [technical spec](technical-spec.md#conventions-at-one-way-doors) records the decisions that are expensive to reverse, such as [identifier formats](technical-spec.md#identifier-formats), [errors](technical-spec.md#errors), [paging](technical-spec.md#paging), [concurrency](technical-spec.md#concurrency), and [tenancy](technical-spec.md#tenancy), and why.
 
 ## Projects and names
 

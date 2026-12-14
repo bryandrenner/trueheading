@@ -20,6 +20,21 @@ It describes the target architecture. Nothing is deployed yet. `dev` will run on
   - [Infrastructure and delivery](#infrastructure-and-delivery)
   - [Observability and analytics](#observability-and-analytics)
 - [Conventions at one-way doors](#conventions-at-one-way-doors)
+  - [Names](#names)
+  - [Hostnames](#hostnames)
+  - [Identifier formats](#identifier-formats)
+  - [API paths](#api-paths)
+  - [Web client paths](#web-client-paths)
+  - [Time](#time)
+  - [Database names](#database-names)
+  - [Text](#text)
+  - [Decimals](#decimals)
+  - [Errors](#errors)
+  - [Concurrency](#concurrency)
+  - [Paging](#paging)
+  - [Tenancy](#tenancy)
+  - [API keys](#api-keys)
+  - [Localized text keys](#localized-text-keys)
 - [Avoided tools](#avoided-tools)
 - [Accepted risks](#accepted-risks)
 
@@ -111,7 +126,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | Routing | TanStack Router | MIT · TanStack (community) | Type-safe routes and search params. File-based, as its docs recommend. Alternative: React Router. |
 | Server state | TanStack Query | MIT · TanStack (community) | The de facto standard. |
 | API client | openapi-typescript and openapi-fetch | MIT · community | Generated from the committed OpenAPI documents, so a change to the API's contract fails typechecking. The generated types are committed. `nx typecheck` regenerates them first, which builds the API. |
-| Forms and validation | React Aria Components forms and Zod | MIT · community | Client schemas give quick feedback. The server stays authoritative, and its field [errors](#conventions-at-one-way-doors) map onto fields. |
+| Forms and validation | React Aria Components forms and Zod | MIT · community | Client schemas give quick feedback. The server stays authoritative, and its field [errors](#errors) map onto fields. |
 | Messages (i18n) | FormatJS (`react-intl`) | MIT · community | ICU MessageFormat (a Unicode standard), with `defaultMessage` in code and CLI extraction. |
 | Dates and numbers | `Intl` and `@internationalized/date` | Apache-2.0 · Adobe | Comes with React Aria. |
 | Cookie consent | vanilla-cookieconsent | MIT · single maintainer | Gates analytics. Wrapped so it can be replaced. |
@@ -124,7 +139,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | Runtime | .NET (LTS), ASP.NET Core | MIT · .NET Foundation |  |
 | API style | Minimal APIs, route groups, `TypedResults` | MIT · .NET Foundation | `TypedResults` puts responses in the OpenAPI document. A JSON number can't also be a string, as the web defaults allow, so each schema has one type. |
 | Request validation | Loosely typed request records, parsed into domain types with `TryParse`, and refused through `FieldProblems.Of` | — | Every request field is nullable, so each mistake becomes a field error with a code, rather than a request that can't be read. The domain types hold the invariants. Minimal API validation (`AddValidation`) isn't used, since its problems carry no `errorCodes`. |
-| Errors | RFC 9457 problem details (`AddProblemDetails`) | Open standard | Shaped as [Errors](#conventions-at-one-way-doors) says. Never with exception details, even in Development. |
+| Errors | RFC 9457 problem details (`AddProblemDetails`) | Open standard | Shaped as [Errors](#errors) says. Never with exception details, even in Development. |
 | OpenAPI generation | `Microsoft.AspNetCore.OpenApi`, generated at build time by `Microsoft.Extensions.ApiDescription.Server` | MIT · .NET Foundation | Two documents, `public` and `internal`, one per route group. Committed, and checked against each build. **oasdiff** (Apache-2.0) is planned to flag breaking changes to the `public` document (epic 10). |
 | API reference | Scalar, rendered in the public website | MIT · Scalar Inc. | Includes a try-it console. Marked unstable, per the vision. |
 | Data access | EF Core and Npgsql | MIT; PostgreSQL License | Npgsql is community-governed. |
@@ -212,7 +227,7 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 
 | Concern | Choice | Notes |
 | --- | --- | --- |
-| .NET images | .NET SDK container publishing (`dotnet publish -t:PublishContainer`) on the chiseled `aspnet` runtime image, including the DB migrator, since the service defaults need ASP.NET Core | No daemon and no Dockerfile. Chiseled images are minimal and run as non-root. Pinned by tag and digest. A host runs without ICU, in invariant globalization mode, until it needs culture data. Then it moves to the `-extra` variant (see [Text](#conventions-at-one-way-doors)). The BFF images include their SPA's build. |
+| .NET images | .NET SDK container publishing (`dotnet publish -t:PublishContainer`) on the chiseled `aspnet` runtime image, including the DB migrator, since the service defaults need ASP.NET Core | No daemon and no Dockerfile. Chiseled images are minimal and run as non-root. Pinned by tag and digest. A host runs without ICU, in invariant globalization mode, until it needs culture data. Then it moves to the `-extra` variant (see [Text](#text)). The BFF images include their SPA's build. |
 | Public website image | A `Containerfile` built on `nginx-unprivileged` | Builds with any OCI builder. It copies in the site that Nx built. nginx's mainline on Alpine, with Alpine's packages upgraded at build time, so a published fix doesn't wait for nginx's image. nginx sets the security headers, including the Content Security Policy. |
 | Local runtime | Any OCI runtime that Aspire and Testcontainers support. **Podman** (Apache-2.0) is recommended. | Docker Engine also works. Docker Desktop requires a paid subscription for larger organizations. |
 | Local orchestration | Aspire AppHost (MIT, Microsoft), run by `mise start` | Starts PostgreSQL, Mailpit, every host, and the dev servers, then migrates and seeds the database. Its dashboard shows logs, traces, and metrics. Development only. Aspire, rather than `nx run-many`, starts the hosts, because it also runs their containers and wires their connections. |
@@ -247,23 +262,129 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 
 ## Conventions at one-way doors
 
-| Door | Decision |
-| --- | --- |
-| Names | The product is **B2C Starter**. The .NET root namespace is `B2cStarter`, such as `B2cStarter.Api`, capitalizing only the first letter of "B2C", as .NET's [capitalization conventions](https://learn.microsoft.com/dotnet/standard/design-guidelines/capitalization-conventions) do for acronyms of three or more letters. `b2c-starter` prefixes images, cloud resources, and AWS profiles and accounts. Nx projects take the deployable's or library's name alone, such as `api` and `web-client`. |
-| Hostnames | Each environment has one base domain, `baseDomain` in its `live-config.yaml`. The public website is at the apex. Other hosts are subdomains: `app.` (web client), `auth.` (identity), `api.` (API), `staff.` (staff console), and each self-hosted service by name, such as `grafana.`. One ALB routes by host. Hosts end up in OIDC redirect URIs, cookies, and the published API's base URL. |
-| Identifier formats | UUIDv7, stored as `uuid`, generated by `Guid.CreateVersion7()` or PostgreSQL's `uuidv7()`, and exposed in canonical string form. It reveals creation time, which is accepted. |
-| API paths | A path starts with its resource: plural, lowercase, with hyphens between words, such as `/business-items`. It names one entity by its `id`, which never changes, such as `/business-items/{id}`. An identifier that users choose, such as a canonical ID, is a list filter, such as `?canonicalId=…`, not a path, so links survive if changing one arrives. Internal operations are under `/internal`. A path has no version segment, since the product vision leaves versioning out of scope. |
-| Web client paths | An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`. Its resource's other pages are under `~`, such as `/business-items/~/new`. A canonical ID starts with a letter or a digit, so it's never `~`, and none is reserved for a page. `~` is unreserved in URLs (RFC 3986), so it needs no encoding. Users keep links, so a path, once given, stays. |
-| Time | `timestamptz`, always UTC; RFC 3339 in the API. Time zones affect display only. |
-| Database names | Lowercase with underscores, such as `team_id`, so queries needn't quote them. Both databases' contexts name their tables explicitly, in the domain's terms, such as `identities`, and their columns, keys, foreign keys, and indexes through **EFCore.NamingConventions** (Apache-2.0). |
-| Text | UTF-8, normalized to NFC at the boundary. That needs ICU, so a host that takes text runs on the chiseled `-extra` image, and refuses to start without ICU. Case-insensitive columns, such as canonical IDs, use the ICU nondeterministic collation `case_insensitive`, so comparisons and unique indexes ignore case. |
-| Decimals | PostgreSQL `numeric` and .NET `decimal`. JSON strings, so they survive JavaScript losslessly. |
-| Errors | RFC 9457 problem details, with a stable `code` and a `traceId`. Codes are camelCase, such as `notFound`, so a client can use one as a message key's last segment, such as `errors.notFound`. A problem with no more specific cause takes its status's code. Field problems are in `errors`, each with a stable code in `errorCodes`, such as `taken`, which the client words in its user's language. |
-| Concurrency | An integer `version` column, from 1, incremented by each update. It's EF's concurrency token, so the database decides concurrent saves. It's exposed as a strong `ETag`, such as `"3"`, and as `version` in the body, since a list can't carry an `ETag` per item. Requests send `If-Match`. A stale version gets `412` and changes nothing. None, or `*`, gets `428`. Both come before field errors. A user's own details, such as their display name, have no `version`: the last save wins, since only the user changes them. |
-| Paging | Opaque keyset cursors in base64url, holding the last item's sort values and a fingerprint of the sort and filters, so another list's cursor is refused. Unsigned, since a cursor only says where to resume within the caller's own team. 25 items by default, up to 100 through `limit`. A page answers `nextCursor`, or `null` on the last. `sort` is comma-separated fields, with a hyphen for descending, such as `-start,name`. The ID breaks ties. Empty values sort last, and so first when descending, as PostgreSQL's indexes order nulls, so one index serves both directions. A range filter includes its start and excludes its end, such as `startFrom` and `startBefore`. |
-| Tenancy | `team_id` on every team-owned record. Team-independent tables, such as `users`, are on an explicit allowlist, `Tenancy.TeamIndependentTables`. A team is its own tenant, so `teams` compares its own ID. EF Core's named query filter, `team`, limits each query to the context's team. Turning it off names it, in `IgnoreQueryFilters`. PostgreSQL row-level security is the defense in depth. It admits the API's role only to the team set for the transaction, with `set_config(…, true)`, the parameterized `SET LOCAL`, so no setting outlives its transaction on a pooled connection. With no team set, it admits nothing. Each product operation runs in one transaction. Memberships also admit the user's own, in every team, so the API can find the team they act in before setting it. |
-| API keys | An opaque, high-entropy secret with a recognizable prefix, configurable per product. Only a SHA-256 hash is stored. |
-| Localized text keys | ICU MessageFormat messages with stable, dotted keys, such as `businessItems.list.empty`. |
+Decisions that are expensive to reverse (see [One-Way Doors](engineering-principles.md#one-way-doors)). Each lists its rules, then the reasons that they don't give themselves.
+
+### Names
+
+- The product is **B2C Starter**.
+- The .NET root namespace is `B2cStarter`, such as `B2cStarter.Api`.
+- `b2c-starter` prefixes images, cloud resources, and AWS profiles and accounts.
+- Nx projects take the deployable's or library's name alone, such as `api` and `web-client`.
+
+**Why:** the namespace capitalizes only the first letter of "B2C", as .NET's [capitalization conventions](https://learn.microsoft.com/dotnet/standard/design-guidelines/capitalization-conventions) do for acronyms of three or more letters.
+
+### Hostnames
+
+- Each environment has one base domain, `baseDomain` in its `live-config.yaml`.
+- The public website is at the apex.
+- Other hosts are subdomains: `app.` (web client), `auth.` (identity), `api.` (API), `staff.` (staff console), and each self-hosted service by name, such as `grafana.`.
+- One ALB routes by host.
+
+**Why:** hosts end up in OIDC redirect URIs, cookies, and the published API's base URL.
+
+### Identifier formats
+
+- An identifier is a UUIDv7, stored as `uuid`, and generated by `Guid.CreateVersion7()` or PostgreSQL's `uuidv7()`.
+- It's exposed in canonical string form.
+- It reveals creation time, which is accepted.
+
+### API paths
+
+- A path starts with its resource: plural, lowercase, with hyphens between words, such as `/business-items`.
+- It names one entity by its `id`, such as `/business-items/{id}`.
+- An identifier that users choose, such as a canonical ID, is a list filter, such as `?canonicalId=…`, not a path.
+- Internal operations are under `/internal`.
+- A path has no version segment.
+
+**Why:** an `id` never changes, so links survive if changing a canonical ID arrives. The product vision leaves versioning out of scope.
+
+### Web client paths
+
+- An entity's page is named by its canonical ID, such as `/business-items/aurora-lamp`.
+- Its resource's other pages are under `~`, such as `/business-items/~/new`.
+- A canonical ID starts with a letter or a digit, and none is reserved for a page.
+- A path, once given, stays.
+
+**Why:** users keep links. A canonical ID is never `~`, given how it starts, so the two can't collide. `~` is unreserved in URLs (RFC 3986), so it needs no encoding.
+
+### Time
+
+- The database stores `timestamptz`, always UTC.
+- The API uses RFC 3339.
+- Time zones affect display only.
+
+### Database names
+
+- A name is lowercase with underscores, such as `team_id`.
+- Both databases' contexts name their tables explicitly, in the domain's terms, such as `identities`.
+- They name their columns, keys, foreign keys, and indexes through **EFCore.NamingConventions** (Apache-2.0).
+
+**Why:** queries needn't quote such names.
+
+### Text
+
+- Text is UTF-8, normalized to NFC at the boundary.
+- A host that takes text runs on the chiseled `-extra` image, and refuses to start without ICU.
+- Case-insensitive columns, such as canonical IDs, use the ICU nondeterministic collation `case_insensitive`.
+
+**Why:** normalizing needs ICU. With the collation, comparisons and unique indexes ignore case.
+
+### Decimals
+
+- A decimal is PostgreSQL's `numeric`, and .NET's `decimal`.
+- In JSON, it's a string.
+
+**Why:** strings survive JavaScript losslessly.
+
+### Errors
+
+- An error is RFC 9457 problem details, with a stable `code` and a `traceId`.
+- Codes are camelCase, such as `notFound`.
+- A problem with no more specific cause takes its status's code.
+- Field problems are in `errors`, each with a stable code in `errorCodes`, such as `taken`, which the client words in its user's language.
+
+**Why:** a client can use a camelCase code as a message key's last segment, such as `errors.notFound`.
+
+### Concurrency
+
+- An integer `version` column starts from 1, and each update increments it. It's EF's concurrency token.
+- It's exposed as a strong `ETag`, such as `"3"`, and as `version` in the body.
+- Requests send `If-Match`. A stale version gets `412` and changes nothing. None, or `*`, gets `428`. Both come before field errors.
+- A user's own details, such as their display name, have no `version`: the last save wins.
+
+**Why:** with a concurrency token, the database decides concurrent saves. The body has the version too, since a list can't carry an `ETag` per item. Only the user changes their own details.
+
+### Paging
+
+- A list pages by opaque keyset cursors in base64url, which hold the last item's sort values and a fingerprint of the sort and filters. They're unsigned.
+- Another list's cursor is refused.
+- A page has 25 items by default, and up to 100 through `limit`.
+- A page answers `nextCursor`, or `null` on the last.
+- `sort` is comma-separated fields, with a hyphen for descending, such as `-start,name`. The ID breaks ties.
+- Empty values sort last, and so first when descending.
+- A range filter includes its start and excludes its end, such as `startFrom` and `startBefore`.
+
+**Why:** the fingerprint tells another list's cursor apart. A cursor needs no signature, since it only says where to resume within the caller's own team. PostgreSQL's indexes order nulls the same way as empty values sort, so one index serves both directions.
+
+### Tenancy
+
+- `team_id` is on every team-owned record. A team is its own tenant, so `teams` compares its own ID.
+- Team-independent tables, such as `users`, are on an explicit allowlist, `Tenancy.TeamIndependentTables`.
+- EF Core's named query filter, `team`, limits each query to the context's team. Turning it off names it, in `IgnoreQueryFilters`.
+- PostgreSQL row-level security admits the API's role only to the team set for the transaction, with `set_config(…, true)`, the parameterized `SET LOCAL`. With no team set, it admits nothing.
+- Each product operation runs in one transaction.
+- Memberships also admit the user's own, in every team.
+
+**Why:** row-level security is the defense in depth. Since the team is set for the transaction, no setting outlives it on a pooled connection. The user's own memberships let the API find the team they act in before setting it.
+
+### API keys
+
+- An API key is an opaque, high-entropy secret with a recognizable prefix, configurable per product.
+- Only its SHA-256 hash is stored.
+
+### Localized text keys
+
+- Localized text is ICU MessageFormat messages with stable, dotted keys, such as `businessItems.list.empty`.
 
 ## Avoided tools
 
