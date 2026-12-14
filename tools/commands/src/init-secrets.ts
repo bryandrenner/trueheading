@@ -8,9 +8,6 @@
  * contributor as someone who deploys to it, so without one, this does nothing.
  * Nor does it in CI, which provides its own secrets.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise init-secrets

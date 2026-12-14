@@ -52,7 +52,7 @@ Each environment has a folder in [envs/](../../../envs):
 | `live-config.yaml` | The settings every OpenTofu configuration shares, such as the account ID and region | No | Yes |
 | `live-obfuscated.enc.yaml` | Values that aren't secret, but shouldn't be readable at a glance, such as the alert email addresses | Yes | Yes |
 
-[envs/example/](../../../envs/example) shows each file, with made-up values, and can't be selected. To add an environment, copy all four files into a new folder, and check in the two `live-` files. The unencrypted files allow only `key: value` lines and comments, since scripts that run before packages are installed read them. What only one OpenTofu configuration needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](../../../infra/network/dev.tfvars).
+[envs/example/](../../../envs/example) shows each file, with made-up values, and can't be selected. To add an environment, copy all four files into a new folder, and check in the two `live-` files. The unencrypted files allow only `key: value` lines and comments, since the scripts read them with a small reader of their own. What only one OpenTofu configuration needs is in a `.tfvars` file beside it, such as [infra/network/dev.tfvars](../../../infra/network/dev.tfvars).
 
 To run any OpenTofu command on a configuration, with the environment's settings and secrets, use `mise tofu`, such as `mise tofu infra/dns output name_servers`. [Infrastructure](infrastructure.md) says how to apply a change.
 

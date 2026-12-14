@@ -6,9 +6,6 @@
  * task runs, but an Nx target can run outside a task, so this checks for them
  * too, before a deployment gets partway.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise check-deploy-env

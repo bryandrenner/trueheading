@@ -5,9 +5,6 @@
  * its own fix, rather than "start the runtime". Exits nonzero if it finds a
  * problem.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise check-session

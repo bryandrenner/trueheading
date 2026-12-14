@@ -95,7 +95,7 @@ describe('main', () => {
 
     expect(exitCode).toBe(1)
     expect(stderr).toContain(
-      "Problem: osv-scanner.toml, line 3, isn't a key with a string or a date",
+      "Problem: osv-scanner.toml: ignoreUntil, in a [[IgnoredVulns]] table, isn't a string or a date",
     )
   })
 })

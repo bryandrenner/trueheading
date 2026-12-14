@@ -271,3 +271,10 @@ The AWS layer is [frozen](how-tos/deploying.md#whats-deployed), rather than dele
 
 - **Effect:** `CI=true mise verify` runs 20 tasks for code that nothing uses, and an upgrade can need a change to it. Nor does `mise prep` ready anyone to deploy, so nothing shows whether [Get operator access](how-tos/deploying.md#get-operator-access) still works.
 - **Fix:** when [epic 9](../upcoming-epics.md#epic-9-sign-up-and-businessitems-live) starts, if epic 21 doesn't follow it, tag the commit, and delete the layer, so that epic 21 can start from the tag. Otherwise, follow Get operator access, and fix what `mise check-deploy-env` misses.
+
+### The deploy scripts have their own YAML reader and schema validator
+
+[environment-files.ts](../../tools/commands/src/environment-files.ts) reads a subset of YAML, and [json-schema.ts](../../tools/commands/src/json-schema.ts) validates a subset of JSON Schema, from when no script could import a package. Only the deploy layer uses them, and nothing is deployed for now.
+
+- **Effect:** an environment's files can hold only `key: value` lines, and each new need widens hand-written parsing.
+- **Fix, when the deploy layer is next used:** replace them with the `yaml` package and Zod.

@@ -8,9 +8,6 @@
  * None is selected until `mise select-deploy-env` selects one, since only deploying
  * needs one. CI has no .env file, so there it comes only from DEPLOY_ENV.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise show-deploy-env

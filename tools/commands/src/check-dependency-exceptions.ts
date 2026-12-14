@@ -13,9 +13,6 @@
  * failing every contributor's `mise verify`, and every older commit's, on the
  * day it falls due.
  *
- * Like the other scripts here, it imports only Node's built-in modules, so it
- * reads the two TOML files with a parser for only the part of TOML they use.
- *
  * Usage, from the repository's root, through Nx:
  *
  *     nx check-dependency-exceptions workspace
@@ -24,6 +21,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parse, TomlDate, TomlError } from 'smol-toml'
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
@@ -351,61 +349,56 @@ export class UnreadableFileError extends Error {
   }
 }
 
-/** One table's keys, each value as written: a string's text, or a date. */
+/** One table's keys, each with a string's text, or a date, as `YYYY-MM-DD`. */
 type TomlTable = ReadonlyMap<string, string>
 
-const TABLE_HEADER = /^\[\[?\s*([A-Za-z0-9_-]+)\s*\]\]?$/
-const KEY_VALUE = /^([A-Za-z0-9_-]+)\s*=\s*(.+)$/
-const BASIC_STRING = /^"(?:[^"\\]|\\.)*"$/
-const LITERAL_STRING = /^'([^']*)'$/
-const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/
-
 /**
- * Each `[[name]]` table in a TOML file, in order. It reads only what these files
- * use: tables, and one-line keys whose values are strings or dates, with
- * comments. It skips every other table, and fails on anything else in the
- * tables it reads, rather than misreading it.
+ * Each `[[name]]` table in a TOML file, in order. It fails on a value that's
+ * neither a string nor a date, rather than leaving it out, since these tables
+ * need nothing else.
  */
 function tomlTables(toml: string, name: string, file: string): TomlTable[] {
-  const tables: Map<string, string>[] = []
-  let current: Map<string, string> | undefined
-  for (const [index, rawLine] of toml.split('\n').entries()) {
-    const line = rawLine.replace(/\s+#[^"']*$/, '').trim()
-    if (line === '' || line.startsWith('#')) {
-      continue
-    }
-    const header = TABLE_HEADER.exec(line)
-    if (header !== null) {
-      current =
-        line.startsWith('[[') && header[1] === name ? new Map() : undefined
-      if (current !== undefined) {
-        tables.push(current)
-      }
-      continue
-    }
-    if (current === undefined) {
-      continue
-    }
-    const keyValue = KEY_VALUE.exec(line)
-    const value = tomlValue(keyValue?.[2]?.trim() ?? '')
-    if (keyValue?.[1] === undefined || value === undefined) {
-      throw new UnreadableFileError(
-        `${file}, line ${String(index + 1)}, isn't a key with a string or a date, which is all this check reads in a [[${name}]] table.`,
-      )
-    }
-    current.set(keyValue[1], value)
+  const tables = parseToml(toml, file)[name] ?? []
+  if (!Array.isArray(tables)) {
+    throw new UnreadableFileError(
+      `${file}: ${name} isn't a list of [[${name}]] tables.`,
+    )
   }
-  return tables
+  return tables.map(
+    (table: unknown) =>
+      new Map(
+        Object.entries(table as Record<string, unknown>).map(([key, value]) => {
+          const text = tomlText(value)
+          if (text === undefined) {
+            throw new UnreadableFileError(
+              `${file}: ${key}, in a [[${name}]] table, isn't a string or a date, which is all this check reads there.`,
+            )
+          }
+          return [key, text]
+        }),
+      ),
+  )
 }
 
-function tomlValue(value: string): string | undefined {
-  if (BASIC_STRING.test(value)) {
-    return JSON.parse(value) as string
+function parseToml(toml: string, file: string): Record<string, unknown> {
+  try {
+    return parse(toml)
+  } catch (error) {
+    if (error instanceof TomlError) {
+      throw new UnreadableFileError(`${file}: ${error.message}`)
+    }
+    throw error
   }
-  return (
-    LITERAL_STRING.exec(value)?.[1] ??
-    (LOCAL_DATE.test(value) ? value : undefined)
-  )
+}
+
+/** A string, or a date without a time, as `YYYY-MM-DD`. */
+function tomlText(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value
+  }
+  return value instanceof TomlDate && value.isDate()
+    ? value.toISOString()
+    : undefined
 }
 
 // --- Values ---

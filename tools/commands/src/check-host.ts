@@ -3,9 +3,6 @@
  * changing nothing: that the workstation trusts the HTTPS development
  * certificate. Each problem names its fix. Exits nonzero if it finds a problem.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise check-host

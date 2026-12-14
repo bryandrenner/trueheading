@@ -4,9 +4,6 @@
  * environment, or has no workstation-config.yaml for it, doesn't deploy, so this
  * does nothing for them.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository, as part of:
  *
  *     mise prep-session

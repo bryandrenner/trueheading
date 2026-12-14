@@ -2,10 +2,10 @@
  * The files that configure each deployment environment, in its folder in envs/.
  * See Deploy environments, and Secrets, in docs/engineering/how-tos/deploying.md.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules. That's why it has its own YAML reader, for the little of YAML
- * that these files use. A file that needs more fails, naming its line, rather
- * than being misread, so widen the reader then.
+ * It has its own YAML reader, for the little of YAML that these files use, from
+ * when no script here could import a package. A file that needs more fails, naming
+ * its line, rather than being misread. See the debt, in
+ * docs/engineering/debt.md, before widening the reader.
  */
 
 import { readdirSync, readFileSync } from 'node:fs'

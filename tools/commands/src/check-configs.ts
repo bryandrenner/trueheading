@@ -9,9 +9,6 @@
  * CI has no local files, so there it checks only the DEPLOY_ENV variable, if it's
  * set.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise check-configs

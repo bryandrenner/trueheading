@@ -11,9 +11,6 @@
  * check. Nor is there in CI, which provides its own secrets, as environment
  * variables, which the commands that need them check.
  *
- * This runs before any packages are installed, so it imports only Node's
- * built-in modules.
- *
  * Usage, from anywhere in the repository:
  *
  *     mise check-secrets

@@ -170,7 +170,38 @@ describe('reading the TOML files', () => {
 
     expect(exitCode).toBe(1)
     expect(stderr).toContain(
-      "Problem: osv-scanner.toml, line 3, isn't a key with a string or a date",
+      "Problem: osv-scanner.toml: ignoreUntil, in a [[IgnoredVulns]] table, isn't a string or a date",
+    )
+  })
+
+  it('reports a file that isn’t TOML, naming the line', () => {
+    const testCase = happyPathTestCase()
+    const files = withFile(
+      filesFor(testCase),
+      'dependency-overrides.toml',
+      '[[npm]]\npackage = minimatch',
+    )
+
+    const { exitCode, stderr } = run(testCase, { args: ['--quiet'], files })
+
+    expect(exitCode).toBe(1)
+    expect(stderr).toContain('Problem: dependency-overrides.toml: Invalid TOML')
+    expect(stderr).toContain('2:')
+  })
+
+  it('reports entries that aren’t in a list of tables', () => {
+    const testCase = happyPathTestCase()
+    const files = withFile(
+      filesFor(testCase),
+      'dependency-overrides.toml',
+      '[npm]\npackage = "minimatch"',
+    )
+
+    const { exitCode, stderr } = run(testCase, { args: ['--quiet'], files })
+
+    expect(exitCode).toBe(1)
+    expect(stderr).toContain(
+      "Problem: dependency-overrides.toml: npm isn't a list of [[npm]] tables.",
     )
   })
 })

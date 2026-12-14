@@ -1,10 +1,10 @@
 /**
  * Validates a value against the subset of JSON Schema that the repository's
- * schemas use. Add a keyword here when a schema needs one.
+ * schemas use.
  *
- * A library would need installing, and the checks that read environment files
- * have to work before anything is installed. So this imports nothing, and it refuses a keyword it doesn't
- * know, rather than letting a schema appear to enforce something it doesn't.
+ * It's from when no script here could import a package. It refuses a keyword it
+ * doesn't know, rather than letting a schema appear to enforce something it
+ * doesn't. See the debt, in docs/engineering/debt.md, before adding to it.
  */
 
 export type JsonObject = Readonly<Record<string, unknown>>
