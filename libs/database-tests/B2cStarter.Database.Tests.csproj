@@ -3,7 +3,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="coverlet.MTP" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>

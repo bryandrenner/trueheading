@@ -184,7 +184,6 @@ The vision's three homes for content, each with its own tool:
 | .NET unit and component tests | xUnit (`xunit.v3`) on Microsoft.Testing.Platform, with built-in `Assert`; NSubstitute for mocks | Apache-2.0 · .NET Foundation; BSD-3-Clause |
 | .NET tests with real PostgreSQL or Mailpit | `WebApplicationFactory` and Testcontainers, in projects of their own, so `mise verify` starts no container | MIT · .NET Foundation; MIT · Docker Inc. |
 | Cross-host tests | `Aspire.Hosting.Testing` | MIT · Microsoft |
-| .NET coverage | coverlet, through `coverlet.MTP`, since `coverlet.collector` runs only on VSTest | MIT · .NET Foundation |
 | JS unit and component tests | Vitest, with browser mode (Playwright provider) and `vitest-browser-react` for components | MIT · VoidZero |
 | Component catalog | Storybook, with `addon-a11y`, and `addon-vitest` to run stories as tests that fail on an accessibility violation | MIT · Chromatic |
 | End-to-end tests | Playwright and `@axe-core/playwright` | Apache-2.0 · Microsoft; MPL-2.0 · Deque |

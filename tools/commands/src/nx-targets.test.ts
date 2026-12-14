@@ -501,7 +501,7 @@ describe('the clean target', () => {
   const GENERATED = [
     '.astro/types.d.ts',
     '.local/image.tar',
-    'TestResults/coverage.cobertura.xml',
+    'TestResults/results.trx',
     'artifacts/api.nupkg',
     'bin/Debug/api.dll',
     'bin/Release/api.dll',

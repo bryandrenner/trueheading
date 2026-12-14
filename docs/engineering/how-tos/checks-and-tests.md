@@ -36,7 +36,7 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 
 `ui`'s `browsers` target installs the browser, through Playwright, the first time a target needs it.
 
-With `-c ci`, as `CI=true mise verify` runs them, warnings fail, and the .NET tests write their coverage, as a Cobertura report in each test project's `TestResults/` folder. Coverage is reported, not enforced. To print the warnings that Nx hides when a task passes, add `--output-style=static`.
+With `-c ci`, as `CI=true mise verify` runs them, warnings fail. To print the warnings that Nx hides when a task passes, add `--output-style=static`.
 
 ## Run one test
 
