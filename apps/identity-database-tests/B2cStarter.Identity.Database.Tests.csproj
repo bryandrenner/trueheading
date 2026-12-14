@@ -16,6 +16,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../identity/B2cStarter.Identity.csproj" />
+    <ProjectReference Include="../../libs/host-testing/B2cStarter.HostTesting.csproj" />
+  </ItemGroup>
+  <!-- So that these tests host it with the settings that its component tests do. -->
+  <ItemGroup>
+    <Compile Include="../identity-tests/IdentityFactory.cs" Link="IdentityFactory.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -16,10 +16,6 @@ namespace B2cStarter.Api.Database.Tests;
 /// </summary>
 public sealed class JoiningTests : IAsyncLifetime
 {
-    // As `appsettings.json` names them.
-    private const string TermsVersion = "2026-11-17";
-    private const string PrivacyPolicyVersion = "2026-11-17";
-
     private readonly ApiDatabaseFixture _database = new();
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
@@ -38,17 +34,17 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.False(status.GetProperty("joined").GetBoolean());
         Assert.Equal(18, status.GetProperty("minimumAge").GetInt32());
         var terms = status.GetProperty("terms");
-        Assert.Equal(TermsVersion, terms.GetProperty("version").GetString());
-        Assert.Equal(ApiDatabaseFixture.TermsUrl, terms.GetProperty("url").GetString());
+        Assert.Equal(_database.Join.TermsVersion, terms.GetProperty("version").GetString());
+        Assert.Equal(ApiFactory.TermsUrl, terms.GetProperty("url").GetString());
         Assert.False(terms.GetProperty("accepted").GetBoolean());
         var privacyPolicy = status.GetProperty("privacyPolicy");
-        Assert.Equal(PrivacyPolicyVersion, privacyPolicy.GetProperty("version").GetString());
         Assert.Equal(
-            ApiDatabaseFixture.PrivacyPolicyUrl,
-            privacyPolicy.GetProperty("url").GetString()
+            _database.Join.PrivacyPolicyVersion,
+            privacyPolicy.GetProperty("version").GetString()
         );
+        Assert.Equal(ApiFactory.PrivacyPolicyUrl, privacyPolicy.GetProperty("url").GetString());
         Assert.False(privacyPolicy.GetProperty("accepted").GetBoolean());
-        Assert.Equal(ApiDatabaseFixture.HomepageUrl, status.GetProperty("homepageUrl").GetString());
+        Assert.Equal(ApiFactory.HomepageUrl, status.GetProperty("homepageUrl").GetString());
     }
 
     [Fact]
@@ -142,14 +138,14 @@ public sealed class JoiningTests : IAsyncLifetime
                 {
                     UserId = user.Id,
                     Document = LegalDocument.PrivacyPolicy,
-                    Version = PrivacyPolicyVersion,
+                    Version = _database.Join.PrivacyPolicyVersion,
                     AcceptedAt = TestTokens.Now,
                 },
                 new
                 {
                     UserId = user.Id,
                     Document = LegalDocument.Terms,
-                    Version = TermsVersion,
+                    Version = _database.Join.TermsVersion,
                     AcceptedAt = TestTokens.Now,
                 },
             ],
@@ -321,7 +317,7 @@ public sealed class JoiningTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, meAfter.StatusCode);
         await using var context = _database.NewContext();
         Assert.Equal(
-            [TermsVersion, "2027-01-01"],
+            [_database.Join.TermsVersion, "2027-01-01"],
             await context
                 .LegalAcceptances.Where(a => a.Document == LegalDocument.Terms)
                 .OrderBy(a => a.Version)
@@ -338,7 +334,11 @@ public sealed class JoiningTests : IAsyncLifetime
 
         using var response = await client.PostAsJsonAsync(
             "/internal/legal-acceptances",
-            new { termsVersion = TermsVersion, privacyPolicyVersion = PrivacyPolicyVersion },
+            new
+            {
+                termsVersion = _database.Join.TermsVersion,
+                privacyPolicyVersion = _database.Join.PrivacyPolicyVersion,
+            },
             CancellationToken
         );
 
@@ -353,7 +353,7 @@ public sealed class JoiningTests : IAsyncLifetime
 
         using var response = await client.PostAsJsonAsync(
             "/internal/legal-acceptances",
-            new { termsVersion = TermsVersion },
+            new { termsVersion = _database.Join.TermsVersion },
             CancellationToken
         );
 
@@ -361,7 +361,7 @@ public sealed class JoiningTests : IAsyncLifetime
         await AssertStoredAsync(users: 0, teams: 0, memberships: 0, acceptances: 0);
     }
 
-    private static Task<HttpResponseMessage> JoinAsync(
+    private Task<HttpResponseMessage> JoinAsync(
         HttpClient client,
         string displayName = "Ada",
         bool attestsMinimumAge = true
@@ -372,8 +372,8 @@ public sealed class JoiningTests : IAsyncLifetime
             {
                 displayName,
                 attestsMinimumAge,
-                termsVersion = TermsVersion,
-                privacyPolicyVersion = PrivacyPolicyVersion,
+                termsVersion = _database.Join.TermsVersion,
+                privacyPolicyVersion = _database.Join.PrivacyPolicyVersion,
             },
             CancellationToken
         );

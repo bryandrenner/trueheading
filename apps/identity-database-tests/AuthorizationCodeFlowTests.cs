@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Identity.ChangeEmail;
+using B2cStarter.Identity.Tests;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace B2cStarter.Identity.Database.Tests;
@@ -484,10 +485,7 @@ public sealed class AuthorizationCodeFlowTests(IdentityDatabaseFixture identity)
     private static string ChangeEmailReturnUrl(HttpResponseMessage response) =>
         QueryHelpers
             .ParseQuery(
-                new Uri(
-                    new Uri(IdentityDatabaseFixture.PublicUrl),
-                    response.Headers.Location!
-                ).Query
+                new Uri(new Uri(IdentityFactory.PublicUrl), response.Headers.Location!).Query
             )["ReturnUrl"]
             .ToString();
 

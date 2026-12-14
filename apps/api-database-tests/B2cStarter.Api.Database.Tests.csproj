@@ -16,9 +16,14 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../api/B2cStarter.Api.csproj" />
+    <ProjectReference Include="../../libs/host-testing/B2cStarter.HostTesting.csproj" />
   </ItemGroup>
-  <!-- So that these tests call the API as a signed-in user, as its component tests do. -->
+  <!--
+    So that these tests host the API with the settings that its component tests do, and
+    call it as a signed-in user.
+  -->
   <ItemGroup>
+    <Compile Include="../api-tests/ApiFactory.cs" Link="ApiFactory.cs" />
     <Compile Include="../api-tests/TestTokens.cs" Link="TestTokens.cs" />
   </ItemGroup>
   <!--

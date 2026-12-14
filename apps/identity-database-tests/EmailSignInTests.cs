@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using B2cStarter.Identity.SignIn;
+using B2cStarter.Identity.Tests;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Identity.Database.Tests;
@@ -55,7 +56,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         response.EnsureSuccessStatusCode();
         var email = identity.Emails.LatestSignInEmailTo("emailed@example.test");
         Assert.StartsWith(
-            $"{IdentityDatabaseFixture.PublicUrl}/sign-in/link#",
+            $"{IdentityFactory.PublicUrl}/sign-in/link#",
             email.Link.ToString(),
             StringComparison.Ordinal
         );

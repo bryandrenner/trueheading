@@ -2,8 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Email;
 using B2cStarter.Identity.SignIn;
+using B2cStarter.Identity.Tests;
 using B2cStarter.IdentityStore;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -22,7 +22,8 @@ namespace B2cStarter.Identity.Database.Tests;
 /// identity host in memory against it, with one OIDC client registered, once for a test
 /// class. Its emails go to <see cref="Emails"/>, rather than to an SMTP server, its logs
 /// to <see cref="Logs"/> too, and it reads the time from <see cref="Clock"/>, which a test
-/// can advance.
+/// can advance. The identity host is otherwise as <see cref="IdentityFactory"/> hosts it
+/// for the component tests.
 /// </summary>
 /// <example>
 /// <code>
@@ -45,7 +46,6 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public const string ClientSecret = "a-test-client-secret";
     public const string RedirectUri = "https://client.example.test/callback";
     public const string PostSignOutRedirectUri = "https://client.example.test/signed-out";
-    public const string PublicUrl = "https://auth.example.test";
 
     // Pinned by tag and digest, as the AppHost's is, so update them together.
     private const string PostgresImage =
@@ -58,6 +58,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
         .WithPassword(Guid.NewGuid().ToString("N"))
         .Build();
 
+    private readonly IdentityFactory _identityFactory = new();
     private WebApplicationFactory<Program>? _identity;
 
     /// <summary>Each email that the identity host has sent.</summary>
@@ -100,10 +101,9 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     public WebApplicationFactory<Program> WithSettings(
         params (string Key, string Value)[] settings
     ) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        _identityFactory.WithWebHostBuilder(builder =>
         {
             builder
-                .UseSetting("OTEL_SERVICE_NAME", "identity-database-tests")
                 .UseSetting("ConnectionStrings:identityDatabase", _postgres.GetConnectionString())
                 .UseSetting($"OidcClients:{ClientId}:ClientSecret", ClientSecret)
                 .UseSetting($"OidcClients:{ClientId}:RedirectUris:0", RedirectUri)
@@ -111,14 +111,6 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
                     $"OidcClients:{ClientId}:PostSignOutRedirectUris:0",
                     PostSignOutRedirectUri
                 )
-                // Port 1 refuses a connection at once. No test here needs the sign-in UI.
-                .UseSetting("ViteDevServer:Url", "http://127.0.0.1:1")
-                // Required at startup, though `Emails` takes the server's place.
-                .UseSetting("Email:SmtpHost", "127.0.0.1")
-                .UseSetting("Email:SmtpPort", "1")
-                .UseSetting("Email:SenderAddress", "sign-in@example.test")
-                .UseSetting("Email:SenderName", "B2C Starter")
-                .UseSetting("SignIn:PublicUrl", PublicUrl)
                 // Every test's requests come from the same address, as far as it knows.
                 .UseSetting("SignIn:RequestsPerIpPerHour", "100000");
             foreach (var (key, value) in settings)
@@ -231,11 +223,8 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        if (_identity is not null)
-        {
-            await _identity.DisposeAsync();
-        }
-
+        // Which also disposes the factories made from it.
+        await _identityFactory.DisposeAsync();
         await _postgres.DisposeAsync();
     }
 }

@@ -13,6 +13,10 @@ namespace B2cStarter.Identity.Tests;
 /// from it with <c>WithWebHostBuilder</c>. A test that needs a real database goes in
 /// <c>apps/identity-database-tests</c>.
 /// </summary>
+/// <remarks>
+/// The identity host's database tests compile this file too, and override only what they
+/// need of their own, so a setting that the host comes to require is added here alone.
+/// </remarks>
 public sealed class IdentityFactory : HostFactory<Program>
 {
     public const string SpaBuildTitle = "Stand-in for the sign-in UI";

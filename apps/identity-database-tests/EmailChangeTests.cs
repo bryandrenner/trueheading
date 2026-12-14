@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using B2cStarter.Identity.ChangeEmail;
 using B2cStarter.Identity.SignIn;
+using B2cStarter.Identity.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -79,7 +80,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var email = identity.Emails.LatestEmailChangeEmailTo("emailed-new@example.test");
         Assert.StartsWith(
-            $"{IdentityDatabaseFixture.PublicUrl}/change-email/link#",
+            $"{IdentityFactory.PublicUrl}/change-email/link#",
             email.Link.ToString(),
             StringComparison.Ordinal
         );

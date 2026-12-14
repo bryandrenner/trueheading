@@ -1,9 +1,11 @@
 using System.Net.Http.Headers;
+using B2cStarter.Api.Joining;
 using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace B2cStarter.Api.Tests;
@@ -17,8 +19,22 @@ namespace B2cStarter.Api.Tests;
 /// factory from it with <c>WithWebHostBuilder</c>. A test that needs a real database goes
 /// in <c>apps/api-database-tests</c>.
 /// </summary>
+/// <remarks>
+/// The API's database tests compile this file too, and override only the database's
+/// address, so a setting that the API comes to require is added here alone.
+/// </remarks>
 public sealed class ApiFactory : HostFactory<Program>
 {
+    public const string TermsUrl = "https://example.test/terms";
+    public const string PrivacyPolicyUrl = "https://example.test/privacy";
+    public const string HomepageUrl = "https://example.test";
+
+    /// <summary>
+    /// What joining asks, as the API reads it, so that a test accepts the versions of the
+    /// terms and the privacy policy that its settings name.
+    /// </summary>
+    internal JoinOptions Join => Services.GetRequiredService<IOptions<JoinOptions>>().Value;
+
     /// <summary>
     /// A client that calls as a signed-in user, with an access token for the API, as a BFF
     /// attaches it.
@@ -46,9 +62,9 @@ public sealed class ApiFactory : HostFactory<Program>
                 "Host=127.0.0.1;Port=1;Database=b2c_starter;Username=nobody"
             )
             .UseSetting("Oidc:Authority", TestTokens.Issuer)
-            .UseSetting("Join:TermsUrl", "https://example.test/terms")
-            .UseSetting("Join:PrivacyPolicyUrl", "https://example.test/privacy")
-            .UseSetting("Join:HomepageUrl", "https://example.test")
+            .UseSetting("Join:TermsUrl", TermsUrl)
+            .UseSetting("Join:PrivacyPolicyUrl", PrivacyPolicyUrl)
+            .UseSetting("Join:HomepageUrl", HomepageUrl)
             .ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(new FakeTimeProvider(TestTokens.Now));

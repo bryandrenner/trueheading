@@ -25,8 +25,8 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
             {
                 displayName = "Ada",
                 attestsMinimumAge = false,
-                termsVersion = "2026-11-17",
-                privacyPolicyVersion = "2026-11-17",
+                termsVersion = factory.Join.TermsVersion,
+                privacyPolicyVersion = factory.Join.PrivacyPolicyVersion,
             },
             CancellationToken
         );
@@ -60,7 +60,7 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
                 displayName = "Ada",
                 attestsMinimumAge = true,
                 termsVersion = "2020-01-01",
-                privacyPolicyVersion = "2026-11-17",
+                privacyPolicyVersion = factory.Join.PrivacyPolicyVersion,
             },
             CancellationToken
         );
