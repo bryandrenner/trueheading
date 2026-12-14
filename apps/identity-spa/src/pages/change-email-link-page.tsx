@@ -8,6 +8,7 @@ import type { Problem, Result } from '../json-api.ts'
 import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
+import { PRODUCT_NAME } from '../product.ts'
 
 /**
  * Where the email change email's link opens, in any browser. It asks its owner to
@@ -32,7 +33,9 @@ export function ChangeEmailLinkPage({
 
   // `index.html`'s title is the sign-in page's.
   useEffect(() => {
-    document.title = intl.formatMessage(changeEmailMessages.title)
+    document.title = intl.formatMessage(changeEmailMessages.title, {
+      productName: PRODUCT_NAME,
+    })
   }, [intl])
 
   if (!newEmail.ok) {
@@ -85,9 +88,13 @@ function Confirm({
           {
             id: 'changeEmailLink.intro',
             defaultMessage:
-              'Confirm that you want to change your B2C Starter email to <strong>{email}</strong>.',
+              'Confirm that you want to change your {productName} email to <strong>{email}</strong>.',
           },
-          { email, strong: (chunks) => <strong>{chunks}</strong> },
+          {
+            productName: PRODUCT_NAME,
+            email,
+            strong: (chunks) => <strong>{chunks}</strong>,
+          },
         )}
       </p>
       <ProblemAlert problem={problem} />

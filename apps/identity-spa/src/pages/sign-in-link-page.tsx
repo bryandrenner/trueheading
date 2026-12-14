@@ -6,6 +6,7 @@ import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
+import { PRODUCT_NAME } from '../product.ts'
 import type { Problem, Result } from '../json-api.ts'
 import { redeemLink } from '../sign-in-api.ts'
 
@@ -54,10 +55,13 @@ function Confirm({ token, email }: { token: string; email: string }) {
   return (
     <Page>
       <PageHeading>
-        {intl.formatMessage({
-          id: 'signInLink.heading',
-          defaultMessage: 'Sign in to B2C Starter',
-        })}
+        {intl.formatMessage(
+          {
+            id: 'signInLink.heading',
+            defaultMessage: 'Sign in to {productName}',
+          },
+          { productName: PRODUCT_NAME },
+        )}
       </PageHeading>
       <p>
         {intl.formatMessage({

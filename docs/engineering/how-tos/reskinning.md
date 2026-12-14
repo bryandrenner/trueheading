@@ -24,13 +24,39 @@ The components are [shadcn/ui](https://ui.shadcn.com/docs/theming)'s, which styl
 
 ## Rename the product
 
-The web client takes the product's name, and the copyright's holder, from [product.ts](../../../apps/web-client-spa/src/product.ts). Everything else names the product itself, so search the repository for it. It appears in:
+The name has a form that users see, and forms that only contributors and operators do. Change the display name whenever you like. Change the identifiers before anything is deployed, since some can't change afterwards without moving data.
 
-- the identity SPA's pages and `index.html`
-- the public website's layout and pages
-- the identity host's email copy, in its `.resx` files, and the sender's name, `Email__SenderName`, in the AppHost and the identity host's launch profile
-- the API's OpenAPI documents' titles, in [ApiDocuments.cs](../../../apps/api/ApiDocuments.cs)
-- the tests and stories that check for it
+### The display name
+
+Change "B2C Starter" in:
+
+- [the web client's product.ts](../../../apps/web-client-spa/src/product.ts), which also names the copyright's holder
+- [the identity SPA's product.ts](../../../apps/identity-spa/src/product.ts), and the title in its [index.html](../../../apps/identity-spa/index.html)
+- the public website's [page.astro](../../../apps/public-website/src/layouts/page.astro), and its [homepage](../../../apps/public-website/src/pages/index.astro), [terms](../../../apps/public-website/src/pages/terms.astro), and [privacy policy](../../../apps/public-website/src/pages/privacy.astro)
+- the identity host's emails: [SignInEmail.resx](../../../apps/identity/SignIn/SignInEmail.resx), [EmailChangeEmail.resx](../../../apps/identity/ChangeEmail/EmailChangeEmail.resx), and [EmailChangedNotice.resx](../../../apps/identity/ChangeEmail/EmailChangedNotice.resx)
+- the emails' sender, `Email__SenderName`, in [the AppHost](../../../apps/app-host/AppHost.cs), and in the identity host's [launch profile](../../../apps/identity/Properties/launchSettings.json)
+- the OpenAPI documents' titles, in [ApiDocuments.cs](../../../apps/api/ApiDocuments.cs). Build the API to regenerate [the documents](../../../apps/api/openapi), and commit them.
+
+Then search for what's left, which is tests, a story, and docs:
+
+```sh
+git grep -n 'B2C Starter'
+```
+
+### The identifiers
+
+Each form is used where its platform's naming rules call for it. "One-way" means that once an environment has it, changing it means recreating what it names, and moving the data.
+
+| Form | Names | Find it with | Once deployed |
+| --- | --- | --- | --- |
+| `B2cStarter` | .NET namespaces, and project and solution files | `git grep -n B2cStarter` and `git ls-files '*B2cStarter*'` | Free. It reaches only telemetry, such as the logs' categories. |
+| `b2c_starter` | The databases, and the PostgreSQL roles that the hosts connect as | `git grep -n b2c_starter` | One-way. A renamed database is a new, empty one. |
+| `b2c-starter` | Image repositories, cloud resources, and their `Project` tag, the OpenTofu state's bucket, the deploy role, the GitHub repository, and the local PostgreSQL volume | `git grep -n b2c-starter` | One-way. OpenTofu creates most renamed resources anew, and deletes the old ones. |
+| `b2cstarter` | Each environment's base domain, `baseDomain` in its `live-config.yaml` | `git grep -n 'b2cstarter\.' -- ':!*.lock.json'` | One-way. [Hostnames](../technical-spec.md#hostnames) says what holds it. |
+
+- **The .NET namespace:** rename the files with `git mv`, then run `dotnet restore B2cStarter.slnx`, by its new name, to rewrite each `packages.lock.json`. Each migration names the namespace, so `check-migrations` fails, and says that migrations changed, until the rename is on `main`. Expect that, and check that nothing else in the migrations changed. Give the rename a commit of its own.
+- **The local volume:** a renamed one starts empty, and `mise start` migrates and seeds it. Run `mise drop-db` before the rename, or the old volume stays.
+- **The GitHub repository:** `github_subject_prefix`, in [infra/bootstrap/dev.tfvars](../../../infra/bootstrap/dev.tfvars), names it, with its owner, and decides which repository may deploy.
 
 ## The app shell
 

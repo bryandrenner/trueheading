@@ -14,6 +14,7 @@ import type { Problem, Result } from '../json-api.ts'
 import { useLeavePage } from '../leave-page.ts'
 import { ProblemAlert } from '../problem-alert.tsx'
 import { problemMessage } from '../problem-message.ts'
+import { PRODUCT_NAME } from '../product.ts'
 
 /** How often the code step checks whether the email's link was opened instead. */
 const STATUS_CHECK_INTERVAL_MS = 3000
@@ -44,7 +45,9 @@ export function ChangeEmailPage({
 
   // `index.html`'s title is the sign-in page's.
   useEffect(() => {
-    document.title = intl.formatMessage(changeEmailMessages.title)
+    document.title = intl.formatMessage(changeEmailMessages.title, {
+      productName: PRODUCT_NAME,
+    })
   }, [intl])
 
   if (!current.ok) {

@@ -207,7 +207,7 @@ The DB seeder's `UpsertAsync` sets every value of a demo BusinessItem, including
 
 ### The product's name is in many places
 
-The web client takes it from [product.ts](../../apps/web-client-spa/src/product.ts), but the identity SPA, the public website, the identity host's emails, the AppHost, and the API's OpenAPI documents name it themselves, as [reskinning](how-tos/reskinning.md#rename-the-product) lists.
+Each SPA has a `product.ts` of its own, and the public website, the identity SPA's `index.html`, the identity host's emails, the AppHost, and the API's OpenAPI documents name it themselves, as [reskinning](how-tos/reskinning.md#the-display-name) lists.
 
 - **Fix, when a product renames it:** move the constant into a library that every GUI uses, such as `ui`, and have the emails and their sender default to it.
 
