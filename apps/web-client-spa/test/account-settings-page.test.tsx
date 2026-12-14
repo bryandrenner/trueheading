@@ -247,6 +247,53 @@ describe('account settings', () => {
       await expect.element(field).toHaveFocus()
     })
 
+    // What the API refused may be acceptable by now.
+    it.each([
+      ['as it was', 'Countess'],
+      ['changed', 'Countess of Lovelace'],
+    ])('save what the API refused, tried again %s', async (_, retried) => {
+      let refuse = true
+      const fetch = stubApi({
+        [PUT_DISPLAY_NAME]: () =>
+          refuse
+            ? problem(400, 'badRequest', {
+                errors: { displayName: ['Enter a name.'] },
+              })
+            : me({ ...CALLER, displayName: retried }),
+      })
+      const { screen } = await renderRoute('/account')
+      const field = await startEditing(screen)
+      await field.fill('Countess')
+      await screen.getByRole('button', { name: 'Save' }).click()
+      await expect.element(field).toHaveAccessibleDescription(REFUSAL)
+
+      refuse = false
+      await field.fill(retried)
+      await screen.getByRole('button', { name: 'Save' }).click()
+
+      await expect
+        .element(screen.getByRole('main').getByText(retried))
+        .toBeVisible()
+      expect(requestsTo(fetch, PUT_DISPLAY_NAME)).toHaveLength(2)
+    })
+
+    it('save at once, once the user corrects the field', async () => {
+      const fetch = savesDisplayName()
+      const { screen } = await renderRoute('/account')
+      const field = await startEditing(screen)
+      await field.fill('')
+      await screen.getByRole('button', { name: 'Save' }).click()
+      await expect.element(field).toHaveAccessibleDescription(REFUSAL)
+
+      await field.fill('Countess')
+      await screen.getByRole('button', { name: 'Save' }).click({ delay: 100 })
+
+      await expect
+        .element(screen.getByRole('main').getByText('Countess'))
+        .toBeVisible()
+      expect(requestsTo(fetch, PUT_DISPLAY_NAME)).toHaveLength(1)
+    })
+
     it('take at most 100 characters', async () => {
       stubApi()
       const { screen } = await renderRoute('/account')
@@ -271,6 +318,21 @@ describe('account settings', () => {
         .element(screen.getByRole('button', { name: 'Edit display name' }))
         .toHaveFocus()
       expect(requestsTo(fetch, PUT_DISPLAY_NAME)).toEqual([])
+    })
+
+    // The field says what's wrong as it loses the focus, which mustn't move the button
+    // from under the pointer.
+    it('cancel at once, though the field was cleared', async () => {
+      stubApi()
+      const { screen } = await renderRoute('/account')
+
+      const field = await startEditing(screen)
+      await field.fill('')
+      await screen.getByRole('button', { name: 'Cancel' }).click({ delay: 100 })
+
+      await expect
+        .element(screen.getByRole('main').getByText(CALLER.displayName))
+        .toBeVisible()
     })
 
     it('say when saving fails, and keep the edit', async () => {

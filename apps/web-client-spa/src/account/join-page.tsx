@@ -1,18 +1,15 @@
-import { Button } from '@workspace/ui/components/button'
 import { Checkbox } from '@workspace/ui/components/checkbox'
 import { Link } from '@workspace/ui/components/link'
 import { Page, PageHeading } from '@workspace/ui/components/page'
 import { TextField } from '@workspace/ui/components/text-field'
-import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Form } from 'react-aria-components'
+import { useMemo } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { internalApi } from '../api/internal-api.ts'
-import { attempt, type Problem, problemMessage } from '../api/problem.ts'
+import { ApiForm, FormButton } from '../api-form.tsx'
+import { type Problem, problemMessage, refusalOf } from '../api/problem.ts'
 import { PRODUCT_NAME } from '../product.ts'
+import { useAcceptLegalDocuments, useJoin } from './account-mutations.ts'
 import { DISPLAY_NAME_MAX_LENGTH, displayNameRefusal } from './display-name.ts'
-import { joinQuery, type JoinStatus } from './join-query.ts'
-import { meQuery } from './me-query.ts'
+import type { JoinStatus } from './join-query.ts'
 
 // The field names are the API's, so that its validation errors land on the fields. A
 // checked box submits its document's version, which is what accepting it means.
@@ -28,50 +25,29 @@ const PRIVACY_POLICY_VERSION = 'privacyPolicyVersion'
  */
 export function JoinPage({ status }: { status: JoinStatus }) {
   const intl = useIntl()
-  const queryClient = useQueryClient()
-  const [isPending, setPending] = useState(false)
-  const [problem, setProblem] = useState<Problem>()
+  const join = useJoin()
+  const acceptLegalDocuments = useAcceptLegalDocuments()
+  const submission = status.joined ? acceptLegalDocuments : join
+  const problem = refusalOf(submission.data)
+  const validationErrors = useMemo(
+    () => fieldErrors(intl, status, problem),
+    [intl, status, problem],
+  )
 
-  async function submit(form: HTMLFormElement) {
+  function submit(form: HTMLFormElement) {
     const values = new FormData(form)
-    setPending(true)
-    const result = await attempt(() =>
-      status.joined
-        ? internalApi.POST('/internal/legal-acceptances', {
-            body: {
-              termsVersion: optionalValue(values, TERMS_VERSION),
-              privacyPolicyVersion: optionalValue(
-                values,
-                PRIVACY_POLICY_VERSION,
-              ),
-            },
-          })
-        : internalApi.POST('/internal/join', {
-            body: {
-              displayName: optionalValue(values, DISPLAY_NAME) ?? '',
-              attestsMinimumAge: values.has(ATTESTS_MINIMUM_AGE),
-              termsVersion: optionalValue(values, TERMS_VERSION),
-              privacyPolicyVersion: optionalValue(
-                values,
-                PRIVACY_POLICY_VERSION,
-              ),
-            },
-          }),
-    )
-    setPending(false)
-    setProblem(result.ok ? undefined : result.problem)
-
-    // Once joined, the gate shows the product. When the documents changed, or the user
-    // isn't who this page thought, it shows what joining asks now.
-    if (
-      result.ok ||
-      result.problem.code === 'legalDocumentsChanged' ||
-      result.problem.code === 'joinRequired'
-    ) {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: joinQuery.queryKey }),
-        queryClient.invalidateQueries({ queryKey: meQuery.queryKey }),
-      ])
+    const accepted = {
+      termsVersion: optionalValue(values, TERMS_VERSION),
+      privacyPolicyVersion: optionalValue(values, PRIVACY_POLICY_VERSION),
+    }
+    if (status.joined) {
+      acceptLegalDocuments.mutate(accepted)
+    } else {
+      join.mutate({
+        displayName: optionalValue(values, DISPLAY_NAME) ?? '',
+        attestsMinimumAge: values.has(ATTESTS_MINIMUM_AGE),
+        ...accepted,
+      })
     }
   }
 
@@ -107,13 +83,10 @@ export function JoinPage({ status }: { status: JoinStatus }) {
                 'Tell us what to call you, and agree to a few things, and you’re in.',
             })}
       </p>
-      <Form
+      <ApiForm
         className="flex w-full max-w-sm flex-col items-start gap-6"
-        validationErrors={fieldErrors(intl, status, problem)}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void submit(event.currentTarget)
-        }}
+        validationErrors={validationErrors}
+        onSubmit={submit}
       >
         {status.joined ? null : (
           <>
@@ -182,7 +155,7 @@ export function JoinPage({ status }: { status: JoinStatus }) {
             {problemMessage(intl, problem)}
           </p>
         )}
-        <Button type="submit" isPending={isPending}>
+        <FormButton type="submit" isPending={submission.isPending}>
           {status.joined
             ? intl.formatMessage({
                 id: 'join.updated.submit',
@@ -192,8 +165,8 @@ export function JoinPage({ status }: { status: JoinStatus }) {
                 id: 'join.submit',
                 defaultMessage: 'Join',
               })}
-        </Button>
-      </Form>
+        </FormButton>
+      </ApiForm>
     </Page>
   )
 }

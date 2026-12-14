@@ -192,6 +192,9 @@ describe('the join step', () => {
       .toHaveAccessibleDescription(
         /Enter a name of 1 to 100 characters, on one line\./,
       )
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Your name' }))
+      .toHaveFocus()
   })
 
   it('alerts the user, and shows the new version, when a document changed while they read it', async () => {

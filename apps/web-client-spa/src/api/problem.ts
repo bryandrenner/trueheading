@@ -40,6 +40,11 @@ export async function attempt<T>(
     : { ok: false, problem: problemOf(response, error) }
 }
 
+/** What a write was refused with, from its mutation's `data`, if it was. */
+export function refusalOf(result: Result | undefined): Problem | undefined {
+  return result?.ok === false ? result.problem : undefined
+}
+
 // Something other than the API, such as a proxy, may answer without a problem, so the
 // status alone stands in for one.
 function problemOf(response: Response, body: unknown): Problem {
