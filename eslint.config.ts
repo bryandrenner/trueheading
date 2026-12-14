@@ -45,11 +45,10 @@ export default defineConfig([
         // See TypeScript issue: https://github.com/microsoft/TypeScript/issues/45954
         { allowInterfaces: 'always' },
       ],
-      // Unused variables are a natural part of development and shouldn't fail
-      // lint. Once code is pushed, though, they more likely indicate a
-      // forgotten cleanup and should be flagged.
-      '@typescript-eslint/no-unused-vars':
-        process.env['CI'] === 'true' ? 'warn' : 'off',
+      // Unused variables are a natural part of development, so they're only a
+      // warning in the editor. In `mise verify`, which allows no warnings, they
+      // more likely indicate a forgotten cleanup.
+      '@typescript-eslint/no-unused-vars': 'warn',
     },
   },
   {

@@ -3,12 +3,9 @@
   "name": "ui",
   "targets": {
     "browsers": {
-      "command": "playwright install --only-shell chromium",
+      "command": "playwright install --only-shell $([ \"${CI:-}\" = true ] && echo --with-deps) chromium",
       "options": { "cwd": "{projectRoot}" },
-      "cache": false,
-      "configurations": {
-        "ci": { "args": "--with-deps" }
-      }
+      "cache": false
     },
     "build": {
       "command": "storybook build --quiet",

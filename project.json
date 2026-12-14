@@ -39,10 +39,7 @@
         "sharedGlobals"
       ],
       "configurations": {
-        "ci": {
-          "env": { "CI": "true" },
-          "args": "--max-warnings 0"
-        }
+        "strict": { "args": "--max-warnings 0" }
       }
     },
     "scan-dependencies": {

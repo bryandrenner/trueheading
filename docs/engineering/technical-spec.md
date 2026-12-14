@@ -121,7 +121,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 - **The OpenAPI generator starts the host** without a running host's settings. So `AddValidatedOptions` validates on first use, rather than at startup, while it runs.
 - **xUnit v3 on Microsoft.Testing.Platform** needs `global.json` to opt in, with `"test": { "runner": "Microsoft.Testing.Platform" }`.
 - **`dotnet ef` with a library as its startup project** needs `GenerateRuntimeConfigurationFiles`.
-- **EF Core's relational package needs a `PackageVersion`.** Npgsql's provider asks for an older one than EF Core's design package brings, and the conflict warning fails CI.
+- **EF Core's relational package needs a `PackageVersion`.** Npgsql's provider asks for an older one than EF Core's design package brings, and the conflict warning fails `mise verify`.
 - **The AppHost's lock file differs by platform,** since the Aspire SDK references the DCP and dashboard packages for the build machine. `AspireUseCliBundle` takes them from the Aspire CLI's bundle instead, and `AspireCliInvocationMode` set to `DnxPinned` fetches the matching CLI through `dnx`.
 
 ### Front end
@@ -225,7 +225,7 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 | Scope | Status | Choice |
 | --- | --- | --- |
 | TypeScript | In use | Strict `tsc`, typescript-eslint `strictTypeChecked`, Prettier, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`'s strict rules, and `@tanstack/eslint-plugin-query`. |
-| C# | In use | `Nullable`, `AnalysisLevel` set to `latest-recommended`, and `EnforceCodeStyleInBuild`, with warnings as errors in CI. **CSharpier** (MIT, single maintainer) formats on commit. It's fast enough for a hook, unlike `dotnet format`, its exit path. `Microsoft.CodeAnalysis.BannedApiAnalyzers` (MIT, .NET Foundation) bans the APIs in `BannedSymbols.txt`. |
+| C# | In use | `Nullable`, `AnalysisLevel` set to `latest-recommended`, and `EnforceCodeStyleInBuild`, with warnings as errors in `mise verify` and CI. **CSharpier** (MIT, single maintainer) formats on commit. It's fast enough for a hook, unlike `dotnet format`, its exit path. `Microsoft.CodeAnalysis.BannedApiAnalyzers` (MIT, .NET Foundation) bans the APIs in `BannedSymbols.txt`. |
 | Astro | In use | `astro check` typechecks `.astro` files. Prettier formats them through `prettier-plugin-astro`, pinned exactly like Prettier, since it decides formatting too. |
 | OpenTofu | In use | `tofu fmt`, `tofu validate`, `tofu test` against a mocked AWS provider, and TFLint (MPL-2.0) with its AWS ruleset. mise installs OpenTofu for every contributor, since the commit hook formats with it. TFLint runs from its pinned upstream image with Podman, so contributors who never touch infrastructure needn't install it. |
 | Markdown | In use | `remark-validate-links` (MIT) fails on a broken link to a local file or heading. It works offline, so external links can't make a build flaky. `package.json` overrides the `glob` and `minimatch` under it, and the `glob` under Storybook's docgen plugin, with patched versions their parents don't accept yet. |

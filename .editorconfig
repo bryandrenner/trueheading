@@ -11,7 +11,7 @@ trim_trailing_whitespace = true
 [*.md]
 trim_trailing_whitespace = false
 
-# The style that the .NET analyzers enforce, as warnings, which fail the build in CI.
+# The style that the .NET analyzers enforce, as warnings, which fail `mise verify`.
 # CSharpier owns the layout, so add none of the formatting rules that
 # `dotnet new editorconfig` lists. A style option alone only advises the editor: what
 # fails a build is its rule's `dotnet_diagnostic` severity, such as IDE0161's.

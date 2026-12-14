@@ -109,7 +109,7 @@ Do this too if the DB migrator fails with `password authentication failed`.
 | Delete build output, and clear the Nx cache | `mise clean` |  |
 | Also delete every fetched dependency, to start over | `mise nuke`, then `mise prep` |  |
 
-`CI=true mise verify` adds the slow checks and tests, which need Podman or a browser, and fails on any warning. It's the check to run before you push, since [no CI run follows](README.md#status). The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
+`mise check` and `mise verify` fail on any warning. `CI=true mise verify` adds the slow checks and tests, which need Podman or a browser. It's the check to run before you push, since [no CI run follows](README.md#status). The `[vars]` in [mise.toml](mise.toml) list the Nx targets that each command runs, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run one on its own.
 
 You rarely need `mise format`: your editor and the commit hook format what you change. A commit made without the hook may need it, and `mise check` says so.
 

@@ -224,6 +224,23 @@ describe('the verification tasks', () => {
       expect(run).toContain(`{{vars.${list}}}`)
     }
   })
+
+  // So that `mise verify` finds what `CI=true mise verify` would. `CI` changes which
+  // targets run, not how strict they are.
+  it.each(['check', 'verify'])(
+    '%s is as strict locally as with CI=true',
+    (name) => {
+      const run = miseTasks[name]?.run
+      const commands = String(run)
+        .split('\n')
+        .filter((line) => line.includes('nx run-many'))
+
+      expect(commands).toHaveLength(2)
+      for (const command of commands) {
+        expect(command).toMatch(/ -c strict$/)
+      }
+    },
+  )
 })
 
 describe('each mention of `mise <word>`', () => {

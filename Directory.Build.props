@@ -13,14 +13,24 @@
   </ItemGroup>
 
   <!--
-    Warnings fail the build in CI, but stay warnings locally, so they don't
-    block the inner loop. `CI=true mise verify` fails the same way.
+    Warnings stay warnings in the inner loop: the editor, `dotnet watch`, and `nx
+    build`. They fail `mise check` and `mise verify`, whose `strict` configuration,
+    in nx.json, sets `TreatWarningsAsErrors`. With `CI` as `true`, they fail every
+    build, including those that package a host.
   -->
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestoreLockedMode>true</RestoreLockedMode>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
+
+  <!--
+    Compiles again when warnings become errors. Otherwise a strict build, right
+    after one that only warned, finds its output up to date, and passes.
+  -->
+  <ItemGroup>
+    <CoreCompileCache Include="TreatWarningsAsErrors=$(TreatWarningsAsErrors)" />
+  </ItemGroup>
 
   <!--
     The test packages set `IsTestProject` only after a restore, so on a fresh

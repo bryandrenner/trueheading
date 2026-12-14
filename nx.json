@@ -28,7 +28,9 @@
           "!{projectRoot}/bin/Release/**/*",
           "!{projectRoot}/obj/Release/**/*"
         ],
-        "configurations": { "ci": { "env": { "CI": "true" } } }
+        "configurations": {
+          "strict": { "env": { "TreatWarningsAsErrors": "true" } }
+        }
       }
     ],
     "build-release": {
@@ -102,7 +104,9 @@
       {
         "filter": { "plugin": "@nx/dotnet" },
         "dependsOn": ["^restore"],
-        "configurations": { "ci": { "env": { "CI": "true" } } }
+        "configurations": {
+          "strict": { "env": { "TreatWarningsAsErrors": "true" } }
+        }
       }
     ],
     "scan-image": {

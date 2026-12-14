@@ -352,19 +352,20 @@ run = [
 
 # --- Verification ---
 
-# In CI, warnings are errors, through `-c ci`. The test suites in a browser also
-# log the browser's console, each request that fails, and when Vite pre-bundles
-# dependencies, which reloads the page if it's partway through a run. Nx shows
-# that output only for a task that fails, and a test file whose page never
+# Warnings fail `check` and `verify`, through `-c strict`, whether or not it's CI,
+# since Nx hides the output of a task that passes. With CI=true, the test suites in
+# a browser also log the browser's console, each request that fails, and when Vite
+# pre-bundles dependencies, which reloads the page if it's partway through a run.
+# Nx shows that output only for a task that fails, and a test file whose page never
 # starts has no other way to say why.
 [tasks.check]
-description = "Checks that every file is formatted, that the repository's configuration agrees with itself, that every Markdown link resolves, and type-checks, lints, and builds every project. With CI=true, it fails on any warning, and adds the checks that are slow, or need containers, such as the security scans."
+description = "Checks that every file is formatted, that the repository's configuration agrees with itself, that every Markdown link resolves, and type-checks, lints, and builds every project. It fails on any warning. With CI=true, it adds the checks that are slow, or need containers, such as the security scans."
 depends = ["check-deps --quiet"]
 run = '''
 if [ "${CI:-}" = true ]; then
-  nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} -c ci
+  nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} -c strict
 else
-  nx run-many -t {{vars.check_targets}}
+  nx run-many -t {{vars.check_targets}} -c strict
 fi
 '''
 
@@ -373,7 +374,7 @@ description = "Runs every fast test suite: the unit tests, and the .NET componen
 depends = ["check-deps --quiet"]
 run = '''
 if [ "${CI:-}" = true ]; then
-  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.test_targets}} {{vars.ci_test_targets}} -c ci
+  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.test_targets}} {{vars.ci_test_targets}} -c strict
 else
   nx run-many -t {{vars.test_targets}}
 fi
@@ -386,9 +387,9 @@ description = "Runs `check` and `test`, and checks that the lockfiles match the 
 depends = ["check-deps --quiet", "check-lockfiles"]
 run = '''
 if [ "${CI:-}" = true ]; then
-  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} {{vars.test_targets}} {{vars.ci_test_targets}} -c ci
+  DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} {{vars.test_targets}} {{vars.ci_test_targets}} -c strict
 else
-  nx run-many -t {{vars.check_targets}} {{vars.test_targets}}
+  nx run-many -t {{vars.check_targets}} {{vars.test_targets}} -c strict
 fi
 '''
 

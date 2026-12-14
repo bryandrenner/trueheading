@@ -23,6 +23,7 @@ interface Target {
   executor?: string
   command?: string
   options?: { command?: string }
+  configurations?: Record<string, unknown>
   dependsOn?: unknown[]
   inputs?: unknown[]
 }
@@ -769,7 +770,48 @@ describe('the CI workflow', () => {
     )
   })
 
-  it('runs each group of targets with the ci configuration', () => {
-    expect(workflow).toContain('nx run-many -t ${{ matrix.targets }} -c ci')
+  it('runs each group of targets with the strict configuration', () => {
+    expect(workflow).toContain('nx run-many -t ${{ matrix.targets }} -c strict')
+  })
+})
+
+// Nx ignores a configuration that a target doesn't have, so a target without it would
+// only warn, and Nx hides what a task that passes prints.
+describe('the strict configuration', () => {
+  it('fails on ESLint’s warnings', () => {
+    const lints = targetsNamed('lint')
+
+    expect(lints).not.toHaveLength(0)
+    for (const [project, { configurations }] of lints) {
+      expect(configurations?.['strict'], project).toEqual({
+        args: '--max-warnings 0',
+      })
+    }
+  })
+
+  it.each(['restore', 'build'])('fails on .NET’s warnings, in %s', (name) => {
+    const found = targetsNamed(name).filter(([, { options }]) =>
+      options?.command?.startsWith('dotnet '),
+    )
+
+    expect(found).not.toHaveLength(0)
+    for (const [project, { configurations }] of found) {
+      expect(configurations?.['strict'], project).toEqual({
+        env: { TreatWarningsAsErrors: 'true' },
+      })
+    }
+  })
+
+  it('fails on Astro’s warnings', () => {
+    const checks = targetsNamed('typecheck').filter(([, { options }]) =>
+      options?.command?.startsWith('astro check'),
+    )
+
+    expect(checks).not.toHaveLength(0)
+    for (const [project, { configurations }] of checks) {
+      expect(configurations?.['strict'], project).toEqual({
+        args: '--minimumFailingSeverity warning',
+      })
+    }
   })
 })

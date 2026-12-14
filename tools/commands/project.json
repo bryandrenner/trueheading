@@ -23,10 +23,7 @@
     "lint": {
       "command": "eslint {projectRoot}",
       "configurations": {
-        "ci": {
-          "env": { "CI": "true" },
-          "args": "--max-warnings 0"
-        }
+        "strict": { "args": "--max-warnings 0" }
       }
     },
     "test": {
