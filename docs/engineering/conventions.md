@@ -62,7 +62,7 @@ A host is anything that `mise start` keeps running to serve requests: the API, t
 
 ## SPAs
 
-- Each file in `src/routes/` is a route, whose page is in `src/pages/`. TanStack Router's plugin writes `src/routeTree.gen.ts`, so commit it with the change.
+- Each file in `src/routes/` is a route, whose page is in `src/pages/`. TanStack Router writes `src/routeTree.gen.ts`, through its Vite plugin, or `nx generate-routes <spa>`, which `typecheck` runs first, so commit it with the change.
 - In the web client's SPA, a route that needs sign-in is in a file named `_signed-in.*`, as [\_signed-in.index.tsx](../../apps/web-client-spa/src/routes/_signed-in.index.tsx) is. Its page reads the user with `useSignedInUser`.
 - An entity's page is named by its canonical ID. Every other page of its resource is under `~`, such as `/business-items/~/new`.
 - Each piece of user-facing text is a FormatJS message, with a stable, dotted `id`, such as `landing.greeting`, and an English `defaultMessage`, as [landing-page.tsx](../../apps/web-client-spa/src/pages/landing-page.tsx) does.

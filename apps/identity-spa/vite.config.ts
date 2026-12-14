@@ -11,6 +11,9 @@ export default defineConfig({
   publicDir: fileURLToPath(new URL('../../libs/ui/public', import.meta.url)),
   plugins: [
     // Before React's plugin, as its docs require, since it rewrites the route files.
+    // The `generate-routes` target also writes the route tree, and doesn't read this
+    // file, so an option that changes the tree belongs in a tsr.config.json beside it,
+    // which both read.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     babel({ presets: [reactCompilerPreset()] }),

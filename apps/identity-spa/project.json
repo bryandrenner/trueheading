@@ -5,19 +5,39 @@
     "build": {
       "command": "vite build",
       "options": { "cwd": "{projectRoot}" },
+      "dependsOn": ["generate-routes"],
       "cache": true,
       "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist"]
+    },
+    "check-generated": {
+      "command": "tools/check-generated-files.sh apps/identity-spa/src/routeTree.gen.ts",
+      "dependsOn": ["generate-routes"],
+      "cache": false
     },
     "clean": {},
     "component-test": {
       "command": "vitest run --project component",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [{ "projects": ["ui"], "target": "browsers" }],
+      "dependsOn": [
+        "generate-routes",
+        { "projects": ["ui"], "target": "browsers" }
+      ],
       "cache": true,
       "inputs": ["default", "^production"]
     },
     "debug": {},
+    "generate-routes": {
+      "command": "tsr generate",
+      "options": { "cwd": "{projectRoot}" },
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/src/routes/**/*",
+        "{projectRoot}/tsr.config.json",
+        "sharedGlobals"
+      ],
+      "outputs": ["{projectRoot}/src/routeTree.gen.ts"]
+    },
     "start": {
       "command": "vite",
       "options": { "cwd": "{projectRoot}" },
@@ -31,7 +51,12 @@
     "typecheck": {
       "command": "tsc --project tsconfig.json",
       "options": { "cwd": "{projectRoot}" },
-      "inputs": ["default", "^default"]
+      "dependsOn": ["generate-routes"],
+      "inputs": [
+        "default",
+        "^default",
+        { "dependentTasksOutputFiles": "**/*.ts" }
+      ]
     }
   }
 }

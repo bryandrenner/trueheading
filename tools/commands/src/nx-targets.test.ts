@@ -252,6 +252,36 @@ describe('the API client', () => {
   })
 })
 
+describe('each SPA’s route tree', () => {
+  const SPAS = ['identity-spa', 'web-client-spa']
+
+  // So that a new route passes before anything runs Vite, whose plugin writes the tree
+  // too. And so that those that do run Vite, which Nx may run at once, find the tree
+  // already written, rather than each writing it.
+  it.each(
+    SPAS.flatMap((spa) =>
+      ['build', 'component-test', 'test', 'typecheck']
+        .filter((name) => PROJECTS.get(spa)?.[name] !== undefined)
+        .map((name) => [spa, name] as const),
+    ),
+  )('is fresh before the %s %s', (spa, name) => {
+    expect(target(spa, name).dependsOn).toContain('generate-routes')
+  })
+
+  // As for the API client's typecheck, above.
+  it.each(SPAS)('is an input of the %s typecheck', (spa) => {
+    expect(target(spa, 'typecheck').inputs).toContainEqual({
+      dependentTasksOutputFiles: '**/*.ts',
+    })
+  })
+
+  it.each(SPAS)('fails all checks if %s has committed a stale one', (spa) => {
+    expect(target(spa, 'check-generated').dependsOn).toEqual([
+      'generate-routes',
+    ])
+  })
+})
+
 describe('testing', () => {
   // A deployable's `publish` depends on its own `image-test`, so a deployable whose
   // image tests are in a project of their own delegates to it.

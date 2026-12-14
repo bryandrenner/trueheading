@@ -12,7 +12,7 @@ const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 
 export default defineConfig([
   includeIgnoreFile(gitignorePath, { gitignoreResolution: true }),
-  // TanStack Router's plugin, and openapi-typescript, write these.
+  // TanStack Router, and openapi-typescript, write these.
   globalIgnores([
     'apps/*-spa/src/routeTree.gen.ts',
     'libs/api-client/src/*.gen.ts',

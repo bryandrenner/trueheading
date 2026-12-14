@@ -28,7 +28,7 @@ The `[vars]` in [mise.toml](../../../mise.toml) say which targets `mise verify` 
 | `image-test <deployable>` | Tests of a deployable's image | Podman |
 | `cross-host-test app-host-tests` | Tests across hosts, through the AppHost | Podman |
 | `e2e-test web-client-e2e` | End-to-end tests, in a browser, through every host | Podman, a browser |
-| `check-openapi api`, `check-generated api-client` | That the generated API documents and clients are committed. See [Change the API's contract](local-development.md#change-the-apis-contract). |  |
+| `check-openapi api`, `check-generated` | That the generated API documents, the clients generated from them, and the SPAs' route trees are committed. See [Change the API's contract](local-development.md#change-the-apis-contract), and [SPAs](../conventions.md#spas). |  |
 | `tofu-check` | The OpenTofu configurations, through `tofu validate` and `tofu test` |  |
 | `tflint` | The OpenTofu configurations, through TFLint | Podman |
 | `scan-secrets workspace`, `scan-dependencies workspace`, `scan-image <deployable>` | Secrets, and vulnerable dependencies | Podman |
