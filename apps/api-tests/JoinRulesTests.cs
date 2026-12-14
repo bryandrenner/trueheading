@@ -37,12 +37,9 @@ public sealed class JoinRulesTests
         var check = JoinRules.CheckJoin(ValidJoin with { AttestsMinimumAge = false }, Options);
 
         var invalid = Assert.IsType<JoinRules.Check.Invalid>(check);
-        Assert.Equal(["attestsMinimumAge"], invalid.Errors.Keys);
-        Assert.Contains(
-            "18",
-            Assert.Single(invalid.Errors["attestsMinimumAge"]),
-            StringComparison.Ordinal
-        );
+        var error = Assert.Single(invalid.Errors);
+        Assert.Equal(("attestsMinimumAge", "required"), (error.Field, error.Code));
+        Assert.Contains("18", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -52,8 +49,13 @@ public sealed class JoinRulesTests
 
         var invalid = Assert.IsType<JoinRules.Check.Invalid>(check);
         Assert.Equal(
-            ["attestsMinimumAge", "displayName", "privacyPolicyVersion", "termsVersion"],
-            invalid.Errors.Keys.Order()
+            [
+                ("attestsMinimumAge", "required"),
+                ("displayName", "invalid"),
+                ("privacyPolicyVersion", "required"),
+                ("termsVersion", "required"),
+            ],
+            invalid.Errors.Select(error => (error.Field, error.Code)).Order()
         );
     }
 
@@ -62,7 +64,8 @@ public sealed class JoinRulesTests
     {
         var check = JoinRules.CheckJoin(ValidJoin with { DisplayName = "  " }, Options);
 
-        Assert.Equal(["displayName"], Assert.IsType<JoinRules.Check.Invalid>(check).Errors.Keys);
+        var error = Assert.Single(Assert.IsType<JoinRules.Check.Invalid>(check).Errors);
+        Assert.Equal(("displayName", "invalid"), (error.Field, error.Code));
     }
 
     [Theory]
@@ -112,7 +115,8 @@ public sealed class JoinRulesTests
     {
         var check = JoinRules.CheckAcceptance(new LegalAcceptanceRequest(null, ""), Options);
 
-        Assert.IsType<JoinRules.Check.Invalid>(check);
+        var error = Assert.Single(Assert.IsType<JoinRules.Check.Invalid>(check).Errors);
+        Assert.Equal(("termsVersion", "required"), (error.Field, error.Code));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 
 namespace B2cStarter.Api.Joining;
 
@@ -18,7 +19,7 @@ public static class JoinRules
             : Check;
 
         /// <summary>Fields that need fixing, by their names in the request.</summary>
-        public sealed record Invalid(IDictionary<string, string[]> Errors) : Check;
+        public sealed record Invalid(IReadOnlyList<FieldError> Errors) : Check;
 
         /// <summary>
         /// It accepts a version that's no longer current, such as one that changed while
@@ -32,28 +33,33 @@ public static class JoinRules
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(options);
 
-        var errors = new Dictionary<string, string[]>();
+        var errors = new List<FieldError>();
         if (!DisplayName.TryParse(request.DisplayName, out var displayName))
         {
-            errors["displayName"] = [DisplayName.Refusal];
+            errors.Add(new("displayName", FieldErrorCodes.Invalid, DisplayName.Refusal));
         }
 
         if (!request.AttestsMinimumAge)
         {
-            errors["attestsMinimumAge"] =
-            [
-                $"Attest that you're at least {options.MinimumAge} years old.",
-            ];
+            errors.Add(
+                new(
+                    "attestsMinimumAge",
+                    FieldErrorCodes.Required,
+                    $"Attest that you're at least {options.MinimumAge} years old."
+                )
+            );
         }
 
         if (string.IsNullOrEmpty(request.TermsVersion))
         {
-            errors["termsVersion"] = ["Accept the terms."];
+            errors.Add(new("termsVersion", FieldErrorCodes.Required, "Accept the terms."));
         }
 
         if (string.IsNullOrEmpty(request.PrivacyPolicyVersion))
         {
-            errors["privacyPolicyVersion"] = ["Accept the privacy policy."];
+            errors.Add(
+                new("privacyPolicyVersion", FieldErrorCodes.Required, "Accept the privacy policy.")
+            );
         }
 
         if (errors.Count > 0)
@@ -97,11 +103,12 @@ public static class JoinRules
 
         return accepted.Count > 0
             ? new Check.Valid(null, accepted)
-            : new Check.Invalid(
-                new Dictionary<string, string[]>
-                {
-                    ["termsVersion"] = ["Accept the terms, the privacy policy, or both."],
-                }
-            );
+            : new Check.Invalid([
+                new(
+                    "termsVersion",
+                    FieldErrorCodes.Required,
+                    "Accept the terms, the privacy policy, or both."
+                ),
+            ]);
     }
 }

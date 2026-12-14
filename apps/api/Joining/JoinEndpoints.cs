@@ -92,7 +92,7 @@ public static partial class JoinEndpoints
         switch (JoinRules.CheckJoin(request, options.Value))
         {
             case JoinRules.Check.Invalid invalid:
-                return TypedResults.ValidationProblem(invalid.Errors);
+                return FieldProblems.Of(invalid.Errors);
             case JoinRules.Check.Valid { DisplayName: { } displayName }:
                 // One transaction, since the team is set only for the transaction.
                 await using (
@@ -137,7 +137,7 @@ public static partial class JoinEndpoints
         switch (JoinRules.CheckAcceptance(request, options.Value))
         {
             case JoinRules.Check.Invalid invalid:
-                return TypedResults.ValidationProblem(invalid.Errors);
+                return FieldProblems.Of(invalid.Errors);
             case JoinRules.Check.Valid valid:
                 return await users.AcceptAsync(
                     AccessTokens.SubjectOf(caller),

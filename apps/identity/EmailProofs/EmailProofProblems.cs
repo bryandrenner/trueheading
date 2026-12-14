@@ -36,18 +36,24 @@ internal static class EmailProofProblems
 
     /// <summary>What the visitor typed isn't an email address.</summary>
     public static ValidationProblem InvalidEmail() =>
-        InvalidField("email", "Enter an email address, such as you@example.com.");
+        FieldProblems.Of([
+            new(
+                "email",
+                FieldErrorCodes.Invalid,
+                "Enter an email address, such as you@example.com."
+            ),
+        ]);
 
     /// <summary>What the visitor typed can't be a code, so it doesn't count as a wrong one.</summary>
     public static ValidationProblem InvalidCode() =>
-        InvalidField(
-            "code",
-            $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email."
-        );
+        FieldProblems.Of([
+            new(
+                "code",
+                FieldErrorCodes.Invalid,
+                $"Enter the {EmailProofSecrets.CodeLength}-digit code from the email."
+            ),
+        ]);
 
     public static ValidationProblem MissingToken() =>
-        InvalidField("token", "Send the token from the link.");
-
-    private static ValidationProblem InvalidField(string field, string message) =>
-        TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
+        FieldProblems.Of([new("token", FieldErrorCodes.Required, "Send the token from the link.")]);
 }

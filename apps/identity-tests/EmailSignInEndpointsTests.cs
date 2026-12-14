@@ -26,6 +26,7 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
 
         var problem = await ProblemAsync(response, HttpStatusCode.BadRequest, "badRequest");
         Assert.True(problem.GetProperty("errors").TryGetProperty("email", out _));
+        Assert.Equal("invalid", ErrorCodeOf(problem, "email"));
     }
 
     [Theory]
@@ -38,6 +39,7 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
 
         var problem = await ProblemAsync(response, HttpStatusCode.BadRequest, "badRequest");
         Assert.True(problem.GetProperty("errors").TryGetProperty("code", out _));
+        Assert.Equal("invalid", ErrorCodeOf(problem, "code"));
     }
 
     // Since only the browser that asked for a code holds the cookie that it needs.
@@ -61,6 +63,7 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
 
         var problem = await ProblemAsync(response, HttpStatusCode.BadRequest, "badRequest");
         Assert.True(problem.GetProperty("errors").TryGetProperty("token", out _));
+        Assert.Equal("required", ErrorCodeOf(problem, "token"));
     }
 
     // A form on another site can send this type, and can't send JSON, so refusing it
@@ -95,6 +98,11 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    private static string? ErrorCodeOf(JsonElement problem, string field) =>
+        Assert
+            .Single(problem.GetProperty("errorCodes").GetProperty(field).EnumerateArray())
+            .GetString();
 
     private async Task<HttpResponseMessage> PostJsonAsync(string path, string json)
     {

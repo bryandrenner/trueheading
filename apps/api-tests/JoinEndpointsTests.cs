@@ -38,6 +38,14 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
             ["attestsMinimumAge"],
             problem.RootElement.GetProperty("errors").EnumerateObject().Select(field => field.Name)
         );
+        Assert.Equal(
+            ["required"],
+            problem
+                .RootElement.GetProperty("errorCodes")
+                .GetProperty("attestsMinimumAge")
+                .EnumerateArray()
+                .Select(code => code.GetString())
+        );
     }
 
     [Fact]
