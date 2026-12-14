@@ -9,6 +9,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 var postgres = builder
     .AddPostgres("postgres")
     .WithImage(PinnedImages.Postgres)
+    // Which `AddPostgres` sets, though the image names its own, so it would be there twice.
+    .WithImageRegistry(null)
     .WithVolume("b2c-starter-postgres-data", "/var/lib/postgresql");
 
 var database = postgres.AddDatabase("database", databaseName: "b2c_starter");
