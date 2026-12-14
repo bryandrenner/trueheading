@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { getLocalTimeZone } from '@internationalized/date'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -126,9 +127,9 @@ export function BusinessItemEditor({
   }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       <BackToBusinessItemsLink />
-      <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium">
+      <PageHeading ref={heading} tabIndex={-1}>
         {intl.formatMessage(
           {
             id: 'businessItems.edit.heading',
@@ -136,7 +137,7 @@ export function BusinessItemEditor({
           },
           { canonicalId: item.canonicalId },
         )}
-      </h1>
+      </PageHeading>
       {unsaved === undefined ? null : (
         // So that it takes the focus again after each reload.
         <UnsavedEdits
@@ -183,6 +184,6 @@ export function BusinessItemEditor({
           </Button>
         }
       />
-    </main>
+    </Page>
   )
 }

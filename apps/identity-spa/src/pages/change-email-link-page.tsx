@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { redeemEmailChangeLink } from '../email-change-api.ts'
@@ -77,13 +78,13 @@ function Confirm({
   }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'changeEmail.heading',
           defaultMessage: 'Change your email',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -104,7 +105,7 @@ function Confirm({
           { email },
         )}
       </Button>
-    </main>
+    </Page>
   )
 }
 
@@ -113,19 +114,15 @@ function ChangedHere({ email }: { email: string }) {
   const intl = useIntl()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       {/* Focused as it appears, in place of the button that was pressed, so that
           assistive technology reads from here. */}
-      <h1
-        ref={focusOnMount}
-        tabIndex={-1}
-        className="text-2xl font-medium outline-none"
-      >
+      <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
         {intl.formatMessage({
           id: 'changeEmail.changed.heading',
           defaultMessage: 'Your email has changed',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -136,7 +133,7 @@ function ChangedHere({ email }: { email: string }) {
           { email, strong: (chunks) => <strong>{chunks}</strong> },
         )}
       </p>
-    </main>
+    </Page>
   )
 }
 
@@ -146,13 +143,13 @@ function Expired({ problem }: { problem: Problem }) {
   const intl = useIntl()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'changeEmailLink.expired.heading',
           defaultMessage: 'This link doesn’t work',
         })}
-      </h1>
+      </PageHeading>
       <p>{problemMessage(intl, problem)}</p>
       <p>
         {intl.formatMessage({
@@ -161,7 +158,7 @@ function Expired({ problem }: { problem: Problem }) {
             'To ask for one, change your email again from your account settings.',
         })}
       </p>
-    </main>
+    </Page>
   )
 }
 

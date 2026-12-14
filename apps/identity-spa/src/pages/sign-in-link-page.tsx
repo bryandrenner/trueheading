@@ -1,4 +1,5 @@
 import { Button, LinkButton } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { createLink } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
@@ -51,13 +52,13 @@ function Confirm({ token, email }: { token: string; email: string }) {
   }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'signInLink.heading',
           defaultMessage: 'Sign in to B2C Starter',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage({
           id: 'signInLink.intro',
@@ -74,7 +75,7 @@ function Confirm({ token, email }: { token: string; email: string }) {
           { email },
         )}
       </Button>
-    </main>
+    </Page>
   )
 }
 
@@ -82,13 +83,13 @@ function Expired({ problem }: { problem: Problem }) {
   const intl = useIntl()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'signInLink.expired.heading',
           defaultMessage: 'This link doesn’t work',
         })}
-      </h1>
+      </PageHeading>
       <p>{problemMessage(intl, problem)}</p>
       <RouterLinkButton to="/sign-in">
         {intl.formatMessage({
@@ -96,6 +97,6 @@ function Expired({ problem }: { problem: Problem }) {
           defaultMessage: 'Ask for a new email',
         })}
       </RouterLinkButton>
-    </main>
+    </Page>
   )
 }

@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { TextField } from '@bryandrenner/ui/components/text-field'
 import { useEffect, useState } from 'react'
 import { Form } from 'react-aria-components'
@@ -119,13 +120,13 @@ function EmailStep({
         }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'changeEmail.heading',
           defaultMessage: 'Change your email',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -169,7 +170,7 @@ function EmailStep({
           <CancelButton returnUrl={returnUrl} onCancel={leavePage} />
         </div>
       </Form>
-    </main>
+    </Page>
   )
 }
 
@@ -280,19 +281,15 @@ function CodeStep({
   }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       {/* Focused as it appears, in place of the form that was submitted, so that
           assistive technology reads from here, rather than from the page's start. */}
-      <h1
-        ref={focusOnMount}
-        tabIndex={-1}
-        className="text-2xl font-medium outline-none"
-      >
+      <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
         {intl.formatMessage({
           id: 'changeEmail.checkEmail.heading',
           defaultMessage: 'Check your new email',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -353,7 +350,7 @@ function CodeStep({
         </Button>
         <CancelButton returnUrl={returnUrl} onCancel={leavePage} />
       </div>
-    </main>
+    </Page>
   )
 }
 
@@ -363,17 +360,13 @@ function ContinuedElsewhere({ email }: { email: string }) {
   const intl = useIntl()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1
-        ref={focusOnMount}
-        tabIndex={-1}
-        className="text-2xl font-medium outline-none"
-      >
+    <Page>
+      <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
         {intl.formatMessage({
           id: 'changeEmail.changed.heading',
           defaultMessage: 'Your email has changed',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -384,7 +377,7 @@ function ContinuedElsewhere({ email }: { email: string }) {
           { email, strong: (chunks) => <strong>{chunks}</strong> },
         )}
       </p>
-    </main>
+    </Page>
   )
 }
 
@@ -401,13 +394,13 @@ function CantChange({
   const leavePage = useLeavePage()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'changeEmail.heading',
           defaultMessage: 'Change your email',
         })}
-      </h1>
+      </PageHeading>
       <p>{problemMessage(intl, problem)}</p>
       <Button
         onPress={() => {
@@ -419,7 +412,7 @@ function CantChange({
           defaultMessage: 'Continue',
         })}
       </Button>
-    </main>
+    </Page>
   )
 }
 

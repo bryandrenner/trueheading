@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { TextField } from '@bryandrenner/ui/components/text-field'
 import { useState } from 'react'
 import { Form } from 'react-aria-components'
@@ -77,13 +78,13 @@ function EmailStep({
         }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'signIn.heading',
           defaultMessage: 'Sign in to B2C Starter',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage({
           id: 'signIn.intro',
@@ -120,7 +121,7 @@ function EmailStep({
           })}
         </Button>
       </Form>
-    </main>
+    </Page>
   )
 }
 
@@ -176,19 +177,15 @@ function CodeStep({
         }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       {/* Focused as it appears, in place of the form that was submitted, so that
           assistive technology reads from here, rather than from the page's start. */}
-      <h1
-        ref={focusOnMount}
-        tabIndex={-1}
-        className="text-2xl font-medium outline-none"
-      >
+      <PageHeading ref={focusOnMount} tabIndex={-1} className="outline-none">
         {intl.formatMessage({
           id: 'signIn.checkEmail.heading',
           defaultMessage: 'Check your email',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage(
           {
@@ -248,7 +245,7 @@ function CodeStep({
           })}
         </Button>
       </div>
-    </main>
+    </Page>
   )
 }
 

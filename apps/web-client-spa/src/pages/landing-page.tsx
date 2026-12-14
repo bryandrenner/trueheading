@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { meQuery } from '../me-query.ts'
@@ -16,13 +17,13 @@ export function LandingPage() {
   const me = useQuery(meQuery)
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage(
           { id: 'landing.heading', defaultMessage: '{productName}' },
           { productName: PRODUCT_NAME },
         )}
-      </h1>
+      </PageHeading>
       {me.isError ? (
         <>
           <p role="alert">
@@ -63,6 +64,6 @@ export function LandingPage() {
               )}
         </p>
       )}
-    </main>
+    </Page>
   )
 }

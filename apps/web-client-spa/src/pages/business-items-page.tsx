@@ -1,5 +1,6 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { AddIcon, TrashIcon } from '@bryandrenner/ui/components/icons'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import {
   Table,
   TableBody,
@@ -54,8 +55,8 @@ export function BusinessItemsPage({
   }
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">{listHeading(intl)}</h1>
+    <Page width="wide">
+      <PageHeading>{listHeading(intl)}</PageHeading>
       <div className="flex flex-wrap items-center gap-3">
         {isEmpty ? null : <AddItemLink />}
         {/* A link, rather than a button, since it goes to a page, and changes nothing. */}
@@ -139,7 +140,7 @@ export function BusinessItemsPage({
           })}
         </Button>
       ) : null}
-    </main>
+    </Page>
   )
 }
 

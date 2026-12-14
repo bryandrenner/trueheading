@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useIntl } from 'react-intl'
 import { useLeavePage } from '../leave-page.ts'
 import { signInUrl } from '../user-query.ts'
@@ -12,8 +13,8 @@ export function SignedOutPage({ signInFailed }: { signInFailed: boolean }) {
   const leavePage = useLeavePage()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {signInFailed
           ? intl.formatMessage({
               id: 'signedOut.signInFailedHeading',
@@ -23,7 +24,7 @@ export function SignedOutPage({ signInFailed }: { signInFailed: boolean }) {
               id: 'signedOut.heading',
               defaultMessage: 'You’re signed out',
             })}
-      </h1>
+      </PageHeading>
       {signInFailed ? (
         <p>
           {intl.formatMessage({
@@ -42,6 +43,6 @@ export function SignedOutPage({ signInFailed }: { signInFailed: boolean }) {
           defaultMessage: 'Sign in',
         })}
       </Button>
-    </main>
+    </Page>
   )
 }

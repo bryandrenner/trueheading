@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page } from '@bryandrenner/ui/components/page'
 import { createToastQueue, Toaster } from '@bryandrenner/ui/components/toast'
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, useLocation } from '@tanstack/react-router'
@@ -45,7 +46,7 @@ export function SignedInLayout() {
   }
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       {user.isError ? (
         <>
           <p role="alert">
@@ -79,6 +80,6 @@ export function SignedInLayout() {
               })}
         </p>
       )}
-    </main>
+    </Page>
   )
 }

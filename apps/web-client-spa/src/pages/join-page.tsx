@@ -1,6 +1,7 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { Checkbox } from '@bryandrenner/ui/components/checkbox'
 import { Link } from '@bryandrenner/ui/components/link'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { TextField } from '@bryandrenner/ui/components/text-field'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -78,8 +79,8 @@ export function JoinPage({ status }: { status: JoinStatus }) {
   const privacyPolicyPending = !status.privacyPolicy.accepted
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {status.joined
           ? intl.formatMessage({
               id: 'join.updated.heading',
@@ -92,7 +93,7 @@ export function JoinPage({ status }: { status: JoinStatus }) {
               },
               { productName: PRODUCT_NAME },
             )}
-      </h1>
+      </PageHeading>
       <p>
         {status.joined
           ? intl.formatMessage({
@@ -193,7 +194,7 @@ export function JoinPage({ status }: { status: JoinStatus }) {
               })}
         </Button>
       </Form>
-    </main>
+    </Page>
   )
 }
 

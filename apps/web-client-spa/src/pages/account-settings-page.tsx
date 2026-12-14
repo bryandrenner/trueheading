@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { DisplayNameSetting } from '../display-name-setting.tsx'
@@ -27,13 +28,13 @@ export function AccountSettingsPage({
   const leavePage = useLeavePage()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'account.heading',
           defaultMessage: 'Account settings',
         })}
-      </h1>
+      </PageHeading>
       {emailChanged ? (
         <p role="status">
           {intl.formatMessage(
@@ -110,6 +111,6 @@ export function AccountSettingsPage({
           })}
         </Button>
       ) : null}
-    </main>
+    </Page>
   )
 }

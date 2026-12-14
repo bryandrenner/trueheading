@@ -5,6 +5,7 @@ import {
   EditIcon,
   RestoreIcon,
 } from '@bryandrenner/ui/components/icons'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
@@ -96,7 +97,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
 
   if (item.isError) {
     return (
-      <Page>
+      <ItemPage>
         <p role="alert">
           {intl.formatMessage({
             id: 'businessItems.item.failed',
@@ -114,32 +115,32 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
             defaultMessage: 'Try again',
           })}
         </Button>
-      </Page>
+      </ItemPage>
     )
   }
 
   if (item.isPending) {
     return (
-      <Page>
+      <ItemPage>
         <p role="status">
           {intl.formatMessage({
             id: 'businessItems.item.loading',
             defaultMessage: 'Loading the business item…',
           })}
         </p>
-      </Page>
+      </ItemPage>
     )
   }
 
   if (item.data === null) {
     return (
-      <Page>
-        <h1 className="text-2xl font-medium">
+      <ItemPage>
+        <PageHeading>
           {intl.formatMessage({
             id: 'businessItems.item.notFound.heading',
             defaultMessage: 'Business item not found',
           })}
-        </h1>
+        </PageHeading>
         <p>
           {intl.formatMessage(
             {
@@ -157,7 +158,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
             defaultMessage: 'Add a business item',
           })}
         </RouterLinkButton>
-      </Page>
+      </ItemPage>
     )
   }
 
@@ -261,11 +262,13 @@ function ItemDetails({
         )
 
   return (
-    <Page back={isInTrash ? <BackToTrashLink /> : <BackToBusinessItemsLink />}>
+    <ItemPage
+      back={isInTrash ? <BackToTrashLink /> : <BackToBusinessItemsLink />}
+    >
       <div className="flex flex-wrap items-center gap-3">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-medium">
+        <PageHeading ref={heading} tabIndex={-1}>
           {item.name ?? item.canonicalId}
-        </h1>
+        </PageHeading>
         {item.draft ? <DraftBadge /> : null}
       </div>
       {item.deletedAt === null ? null : (
@@ -405,7 +408,7 @@ function ItemDetails({
           </>
         )}
       </div>
-    </Page>
+    </ItemPage>
   )
 }
 
@@ -413,7 +416,7 @@ function ItemDetails({
  * @param back The link above the heading, to the page above this one: the list, unless
  * the item is in the trash.
  */
-function Page({
+function ItemPage({
   back = <BackToBusinessItemsLink />,
   children,
 }: {
@@ -421,10 +424,10 @@ function Page({
   children: ReactNode
 }) {
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       {back}
       {children}
-    </main>
+    </Page>
   )
 }
 

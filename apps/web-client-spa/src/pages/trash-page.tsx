@@ -1,5 +1,6 @@
 import { Button } from '@bryandrenner/ui/components/button'
 import { RestoreIcon } from '@bryandrenner/ui/components/icons'
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import {
   Table,
   TableBody,
@@ -75,9 +76,9 @@ export function TrashPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col items-start gap-4 p-6">
+    <Page width="wide">
       <BackToBusinessItemsLink />
-      <h1 className="text-2xl font-medium">{trashHeading(intl)}</h1>
+      <PageHeading>{trashHeading(intl)}</PageHeading>
       <p>
         {intl.formatMessage({
           id: 'businessItems.trash.intro',
@@ -153,7 +154,7 @@ export function TrashPage() {
           })}
         </Button>
       ) : null}
-    </main>
+    </Page>
   )
 }
 

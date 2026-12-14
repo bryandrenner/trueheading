@@ -1,4 +1,5 @@
 import { Button } from '@bryandrenner/ui/components/button'
+import { Page } from '@bryandrenner/ui/components/page'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -28,7 +29,7 @@ export function JoinGate({ children }: { children: ReactNode }) {
 
   return (
     <WebClientShell joining>
-      <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+      <Page>
         {status.isError ? (
           <>
             <p role="alert">
@@ -57,7 +58,7 @@ export function JoinGate({ children }: { children: ReactNode }) {
             })}
           </p>
         )}
-      </main>
+      </Page>
     </WebClientShell>
   )
 }

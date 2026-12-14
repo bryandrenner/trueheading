@@ -1,3 +1,4 @@
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
@@ -21,14 +22,14 @@ export function NewBusinessItemPage() {
   const listSearch = useLastListSearch()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
+    <Page>
       <BackToBusinessItemsLink />
-      <h1 className="text-2xl font-medium">
+      <PageHeading>
         {intl.formatMessage({
           id: 'businessItems.new.heading',
           defaultMessage: 'Add a business item',
         })}
-      </h1>
+      </PageHeading>
       <BusinessItemForm
         initialValues={EMPTY_VALUES}
         isNew
@@ -61,6 +62,6 @@ export function NewBusinessItemPage() {
           </RouterLinkButton>
         }
       />
-    </main>
+    </Page>
   )
 }

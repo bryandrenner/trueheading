@@ -1,3 +1,4 @@
+import { Page, PageHeading } from '@bryandrenner/ui/components/page'
 import { useIntl } from 'react-intl'
 
 /**
@@ -8,19 +9,19 @@ export function SignedInPage() {
   const intl = useIntl()
 
   return (
-    <main className="mx-auto flex max-w-prose flex-col items-start gap-4 p-6">
-      <h1 className="text-2xl font-medium">
+    <Page>
+      <PageHeading>
         {intl.formatMessage({
           id: 'signedIn.heading',
           defaultMessage: 'You’re signed in',
         })}
-      </h1>
+      </PageHeading>
       <p>
         {intl.formatMessage({
           id: 'signedIn.closePage',
           defaultMessage: 'You can close this page.',
         })}
       </p>
-    </main>
+    </Page>
   )
 }
