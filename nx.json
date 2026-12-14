@@ -19,6 +19,18 @@
     ]
   },
   "targetDefaults": {
+    "build": [
+      {
+        "filter": { "plugin": "@nx/dotnet" },
+        "dependsOn": ["restore", "^build"],
+        "outputs": [
+          "...",
+          "!{projectRoot}/bin/Release/**/*",
+          "!{projectRoot}/obj/Release/**/*"
+        ],
+        "configurations": { "ci": { "env": { "CI": "true" } } }
+      }
+    ],
     "build-release": {
       "command": "dotnet build --no-restore --no-dependencies --configuration Release",
       "options": { "cwd": "{projectRoot}" },
@@ -69,6 +81,13 @@
       ],
       "cache": false
     },
+    "restore": [
+      {
+        "filter": { "plugin": "@nx/dotnet" },
+        "dependsOn": ["^restore"],
+        "configurations": { "ci": { "env": { "CI": "true" } } }
+      }
+    ],
     "scan-image": {
       "command": "rm -f {projectRoot}/.local/image.tar && mkdir -p {projectRoot}/.local && podman save --format docker-archive --output {projectRoot}/.local/image.tar b2c-starter-{projectName}:$(git rev-parse HEAD) && podman run --rm --volume \"$PWD:/repo:ro\" ghcr.io/google/osv-scanner:v2.7.0@sha256:4f3b7e2c64b9d38a5febc5a7e4a3dfef1d1362f726dea7a2ef4762b46469fcd0 scan image --config /repo/osv-scanner.toml --archive /repo/{projectRoot}/.local/image.tar",
       "dependsOn": ["package"],
@@ -114,159 +133,54 @@
         "libs/*-smtp-tests/**"
       ],
       "options": {
+        "pack": false,
         "publish": false,
-        "restore": {
-          "dependsOn": ["^restore"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "build": {
-          "dependsOn": ["restore", "^build"],
-          "outputs": [
-            "...",
-            "!{projectRoot}/bin/Release/**/*",
-            "!{projectRoot}/obj/Release/**/*"
-          ],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "test": {
-          "dependsOn": ["build"]
-        }
+        "restore": true,
+        "watch": false
       }
     },
     {
       "plugin": "@nx/dotnet",
       "include": ["apps/app-host-tests/**"],
       "options": {
+        "pack": false,
         "publish": false,
-        "restore": {
-          "dependsOn": ["^restore"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "build": {
-          "dependsOn": ["restore", "^build"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "test": {
-          "targetName": "cross-host-test",
-          "cache": false
-        }
+        "restore": true,
+        "test": { "targetName": "cross-host-test", "cache": false },
+        "watch": false
       }
     },
     {
       "plugin": "@nx/dotnet",
       "include": ["apps/*-database-tests/**"],
       "options": {
+        "pack": false,
         "publish": false,
-        "restore": {
-          "dependsOn": ["^restore"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "build": {
-          "dependsOn": ["restore", "^build"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "test": {
-          "targetName": "database-test",
-          "cache": false
-        }
+        "restore": true,
+        "test": { "targetName": "database-test", "cache": false },
+        "watch": false
       }
     },
     {
       "plugin": "@nx/dotnet",
       "include": ["libs/*-smtp-tests/**"],
       "options": {
+        "pack": false,
         "publish": false,
-        "restore": {
-          "dependsOn": ["^restore"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "build": {
-          "dependsOn": ["restore", "^build"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "test": {
-          "targetName": "smtp-test",
-          "cache": false
-        }
+        "restore": true,
+        "test": { "targetName": "smtp-test", "cache": false },
+        "watch": false
       }
     },
     {
       "plugin": "@nx/dotnet",
       "include": ["apps/*-image-tests/**"],
       "options": {
+        "pack": false,
         "publish": false,
-        "restore": {
-          "dependsOn": ["^restore"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "build": {
-          "dependsOn": ["restore", "^build"],
-          "configurations": {
-            "ci": {
-              "env": {
-                "CI": "true"
-              }
-            }
-          }
-        },
-        "test": {
-          "targetName": "image-test",
-          "cache": false
-        }
+        "restore": true,
+        "test": { "targetName": "image-test", "cache": false },
+        "watch": false
       }
     }
   ]

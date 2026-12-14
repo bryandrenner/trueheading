@@ -93,7 +93,7 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 - **`nx affected` misses generated clients.** A JavaScript target that depends on a .NET one, such as `api-client`'s generation, needs `implicitDependencies` as well as `dependsOn`.
 - **Stale generated inputs.** A task that reads another's output names it in `inputs` with `dependentTasksOutputFiles`. Otherwise Nx can replay a typecheck against a stale client.
 - **`nx add @nx/dotnet` needs an `nx.json`.** Create one first.
-- **Per-project target names.** The plugin's options apply to every project it matches. To rename one project's `test` target, `nx.json` registers the plugin again for that project alone, with the same other options. The cross-host, image, and database tests do this, so `mise verify` doesn't run them.
+- **Per-project target names.** The plugin's options apply to every project it matches. To rename one project's `test` target, `nx.json` registers the plugin again for that project alone, with the same other options. The cross-host, image, SMTP, and database tests do this, so `mise verify` doesn't run them. What `build` and `restore` share is in `targetDefaults` instead, in entries whose `filter` names the plugin. If a filter matches nothing, Nx says nothing, and `build` loses its `restore`.
 - **OpenAPI documents cache with the build.** The plugin finds them through `OpenApiDocumentsDirectory`, and `--file-name` in `OpenApiGenerateDocumentsOptions`.
 - **The OpenAPI generator starts the host** without a running host's settings. So `AddValidatedOptions` validates on first use, rather than at startup, while it runs.
 - **xUnit v3 on Microsoft.Testing.Platform** needs `global.json` to opt in, with `"test": { "runner": "Microsoft.Testing.Platform" }`.

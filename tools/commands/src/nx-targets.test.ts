@@ -29,6 +29,7 @@ interface Target {
 
 interface NxJson {
   targetDefaults: {
+    build: (Target & { filter: unknown; outputs: unknown[] })[]
     'build-release': Target
     clean: { command: string }
     deploy: Target
@@ -153,6 +154,27 @@ describe('building', () => {
   })
 })
 
+describe('building the .NET projects', () => {
+  // The plugin's `build` passes `--no-restore`, and infers no `restore` unless a
+  // registration opts in, so without either of these, a fresh clone fails.
+  it('restores each project first', () => {
+    const registrations = NX_JSON.plugins.filter(
+      ({ plugin }) => plugin === '@nx/dotnet',
+    )
+
+    expect(registrations).not.toHaveLength(0)
+    for (const { options } of registrations) {
+      expect(options?.['restore']).toBe(true)
+    }
+    expect(NX_JSON.targetDefaults.build).toEqual([
+      expect.objectContaining({
+        filter: { plugin: '@nx/dotnet' },
+        dependsOn: ['restore', '^build'],
+      }),
+    ])
+  })
+})
+
 describe('packaging the .NET hosts', () => {
   // Nx packages the hosts at once, so if each built the libraries it references, two
   // could write the same library's `obj/Release` together, and fail with CS2012.
@@ -205,14 +227,15 @@ describe('packaging the .NET hosts', () => {
   // A Debug `build` that Nx replays from its cache would otherwise put back the
   // Release output of an earlier commit, perhaps while a host is being packaged.
   it('keeps Release output out of what the Debug build caches', () => {
-    const [dotnet] = NX_JSON.plugins.filter(
-      ({ plugin }) => plugin === '@nx/dotnet',
-    )
-
-    expect(dotnet?.options?.['build']).toHaveProperty('outputs', [
-      '...',
-      '!{projectRoot}/bin/Release/**/*',
-      '!{projectRoot}/obj/Release/**/*',
+    expect(NX_JSON.targetDefaults.build).toEqual([
+      expect.objectContaining({
+        filter: { plugin: '@nx/dotnet' },
+        outputs: [
+          '...',
+          '!{projectRoot}/bin/Release/**/*',
+          '!{projectRoot}/obj/Release/**/*',
+        ],
+      }),
     ])
   })
 })
