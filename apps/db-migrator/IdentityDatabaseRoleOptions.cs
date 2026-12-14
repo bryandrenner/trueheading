@@ -7,7 +7,7 @@ namespace B2cStarter.DbMigrator;
 /// AppHost sets these locally, and the task definition in
 /// <c>apps/db-migrator/infra/task.tf</c> injects them from a secret when deployed.
 /// </summary>
-public sealed class IdentityDatabaseRoleOptions
+internal sealed class IdentityDatabaseRoleOptions
 {
     public const string SectionName = "IdentityDatabaseRole";
 

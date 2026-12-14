@@ -6,7 +6,7 @@ namespace B2cStarter.Api;
 /// two of their saves conflict. It names only the kind of device and the browser, which
 /// many people share, so it identifies no one.
 /// </summary>
-public static class DeviceLabels
+internal static class DeviceLabels
 {
     private const string Separator = " · ";
 

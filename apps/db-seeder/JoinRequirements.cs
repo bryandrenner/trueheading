@@ -9,7 +9,7 @@ namespace B2cStarter.DbSeeder;
 /// joined as the API would have them join today, and a change to a version there reaches
 /// the seeds with the next start.
 /// </summary>
-public sealed class JoinRequirements
+internal sealed class JoinRequirements
 {
     public const string SectionName = "Join";
 

@@ -5,10 +5,10 @@ namespace B2cStarter.Api.Paging;
 /// <summary>A page of a list, and where the next one goes on from.</summary>
 /// <param name="Items">The page's entities, in the list's order.</param>
 /// <param name="NextCursor">The next page's cursor, unless this is the last page.</param>
-public sealed record KeysetPage<TEntity>(IReadOnlyList<TEntity> Items, string? NextCursor);
+internal sealed record KeysetPage<TEntity>(IReadOnlyList<TEntity> Items, string? NextCursor);
 
 /// <summary>Reads a list a page at a time.</summary>
-public static class KeysetPage
+internal static class KeysetPage
 {
     /// <summary>The first page of what's left of the list.</summary>
     /// <param name="entities">What's left of the list, in order, after any cursor.</param>

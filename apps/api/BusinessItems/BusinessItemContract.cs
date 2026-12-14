@@ -30,7 +30,7 @@ namespace B2cStarter.Api.BusinessItems;
 /// Whether it's a draft, which may leave out every field but <c>canonicalId</c>. Left
 /// out, it isn't one.
 /// </param>
-public sealed record BusinessItemRequest(
+internal sealed record BusinessItemRequest(
     string? CanonicalId,
     string? Name = null,
     DateTimeOffset? Start = null,
@@ -51,7 +51,7 @@ public sealed record BusinessItemRequest(
 /// <c>canonicalId</c>, which can't be changed. Each is as
 /// <see cref="BusinessItemRequest"/> says, and one that's left out is empty.
 /// </summary>
-public sealed record BusinessItemUpdateRequest(
+internal sealed record BusinessItemUpdateRequest(
     string? Name = null,
     DateTimeOffset? Start = null,
     DateTimeOffset? End = null,
@@ -96,7 +96,7 @@ public sealed record BusinessItemUpdateRequest(
 /// When it was moved to the trash, or none, when it isn't there. An item in the trash can't
 /// be changed until it's restored.
 /// </param>
-public sealed record BusinessItemResponse(
+internal sealed record BusinessItemResponse(
     Guid Id,
     string CanonicalId,
     bool Draft,
@@ -150,7 +150,7 @@ public sealed record BusinessItemResponse(
 /// What to give as <c>cursor</c>, with the same sort and filters, for the next page, or
 /// none, on the last.
 /// </param>
-public sealed record BusinessItemPage(
+internal sealed record BusinessItemPage(
     IReadOnlyList<BusinessItemResponse> Items,
     string? NextCursor
 );

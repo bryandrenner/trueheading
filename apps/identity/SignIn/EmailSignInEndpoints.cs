@@ -35,7 +35,7 @@ internal static partial class EmailSignInEndpoints
     /// The <c>code</c> of each problem that the sign-in UI branches on, besides those that
     /// every email proof shares, such as <c>wrongCode</c>.
     /// </summary>
-    public static class Codes
+    internal static class Codes
     {
         public const string TooManyEmails = "tooManySignInEmails";
         public const string Expired = "signInExpired";

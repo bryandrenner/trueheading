@@ -3,7 +3,7 @@ using B2cStarter.DbSeeder.DataSets;
 namespace B2cStarter.DbSeeder;
 
 /// <summary>Applies data sets to the product's and the identity host's databases.</summary>
-public static class Seeding
+internal static class Seeding
 {
     /// <summary>
     /// Applies each data set, in order, in one transaction for each database, which

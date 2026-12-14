@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>What a client asks a list for, before it's checked.</summary>
-public sealed class BusinessItemListRequest
+internal sealed class BusinessItemListRequest
 {
     public const string CanonicalIdParameter = "canonicalId";
     public const string TierParameter = "tier";
@@ -58,14 +58,14 @@ public sealed class BusinessItemListRequest
 /// The code of each error that a list's parameter can have, besides those that any field
 /// can, in <see cref="FieldErrorCodes"/>.
 /// </summary>
-public static class BusinessItemListErrorCodes
+internal static class BusinessItemListErrorCodes
 {
     /// <summary>The cursor is from a list with another sort, or other filters.</summary>
     public const string Mismatched = "mismatched";
 }
 
 /// <summary>What a client asks a list for, once checked: its filters, its order, and its page.</summary>
-public sealed class BusinessItemListQuery
+internal sealed class BusinessItemListQuery
 {
     // Part of the contract, so neither can be lowered. A page fills a screen or two, and a
     // script can ask for more at once, without holding a transaction for long.

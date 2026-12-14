@@ -6,7 +6,7 @@ namespace B2cStarter.WebClient;
 /// Where the API is. The AppHost sets it, and so does the BFF's launch profile, to the
 /// API's own launch profile's port.
 /// </summary>
-public sealed class ApiOptions
+internal sealed class ApiOptions
 {
     public const string SectionName = "Api";
 

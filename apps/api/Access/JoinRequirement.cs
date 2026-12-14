@@ -7,7 +7,7 @@ namespace B2cStarter.Api.Access;
 /// declares, through <see cref="ProductAccess.RequireJoined"/> or
 /// <see cref="JoinEndpoints.MapJoining"/>, and a test enforces.
 /// </summary>
-public sealed class JoinRequirement
+internal sealed class JoinRequirement
 {
     public static readonly JoinRequirement Required = new(true);
     public static readonly JoinRequirement NotRequired = new(false);

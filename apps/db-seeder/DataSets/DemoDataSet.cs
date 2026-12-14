@@ -11,7 +11,7 @@ namespace B2cStarter.DbSeeder.DataSets;
 /// without joining, and BusinessItems in their team, some in its trash. CONTRIBUTING.md lists them, so
 /// update it with them.
 /// </summary>
-public sealed class DemoDataSet : IDataSet
+internal sealed class DemoDataSet : IDataSet
 {
     /// <summary>
     /// When every demo record is dated, rather than when it's seeded, so that seeding
@@ -360,7 +360,7 @@ public sealed class DemoDataSet : IDataSet
 /// <param name="Number">Unique among the demo users.</param>
 /// <param name="Email">At <c>example.test</c>, which no one can receive email at.</param>
 /// <param name="DisplayName">Trimmed and normalized to NFC, as joining stores it.</param>
-public sealed record DemoUser(int Number, string Email, string DisplayName)
+internal sealed record DemoUser(int Number, string Email, string DisplayName)
 {
     /// <summary>The identity's ID, which is the OIDC <c>sub</c>.</summary>
     public Guid IdentityId => Id(1);

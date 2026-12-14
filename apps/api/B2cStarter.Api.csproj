@@ -52,4 +52,8 @@
     <ProjectReference Include="../../libs/database/B2cStarter.Database.csproj" />
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="B2cStarter.Api.Tests" />
+    <InternalsVisibleTo Include="B2cStarter.Api.Database.Tests" />
+  </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace B2cStarter.DbSeeder;
 
 /// <summary>Which data sets to apply, by name, such as <c>demo</c>.</summary>
-public sealed class SeedOptions
+internal sealed class SeedOptions
 {
     public const string SectionName = "Seed";
 

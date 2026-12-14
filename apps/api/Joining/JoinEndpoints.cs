@@ -15,13 +15,13 @@ namespace B2cStarter.Api.Joining;
 /// and whenever a newer version of either document awaits their acceptance, the
 /// product's operations answer with a <c>joinRequired</c> problem.
 /// </summary>
-public static partial class JoinEndpoints
+internal static partial class JoinEndpoints
 {
     public const string JoinPath = "/join";
     public const string LegalAcceptancesPath = "/legal-acceptances";
 
     /// <summary>The <c>code</c> of each problem that a client branches on.</summary>
-    public static class Codes
+    internal static class Codes
     {
         /// <summary>
         /// The caller accepted a version that's no longer current, so must read the

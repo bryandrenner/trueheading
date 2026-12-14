@@ -13,7 +13,7 @@ internal static class EmailProofProblems
     /// The <c>code</c> of each problem that every proof shares, which the sign-in UI
     /// branches on.
     /// </summary>
-    public static class Codes
+    internal static class Codes
     {
         public const string NotSent = "emailNotSent";
         public const string WrongCode = "wrongCode";

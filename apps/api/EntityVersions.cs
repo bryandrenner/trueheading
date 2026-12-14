@@ -8,7 +8,7 @@ namespace B2cStarter.Api;
 /// its <c>If-Match</c>, in each request that changes it, so that none overwrites a newer
 /// version unknowingly.
 /// </summary>
-public static class EntityVersions
+internal static class EntityVersions
 {
     /// <summary>Says the version in the response.</summary>
     public static void Set(HttpResponse response, int version)

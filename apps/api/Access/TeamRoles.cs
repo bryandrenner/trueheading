@@ -6,7 +6,7 @@ namespace B2cStarter.Api.Access;
 /// Team roles, as levels: viewer &lt; member &lt; owner. Each role can do everything the
 /// roles below it can.
 /// </summary>
-public static class TeamRoles
+internal static class TeamRoles
 {
     /// <summary>A role's level, from viewer's, the lowest, at 0.</summary>
     // Explicit, rather than the enum's values, so that reordering the enum, or casting a

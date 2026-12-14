@@ -7,25 +7,27 @@ namespace B2cStarter.Api.Joining;
 /// Whether a request to join, or to accept newer versions, may go ahead, decided from the
 /// request and the options alone, before anything reaches the database.
 /// </summary>
-public static class JoinRules
+internal static class JoinRules
 {
     /// <summary>The outcome of checking a request.</summary>
-    public abstract record Check
+    internal abstract record Check
     {
         private Check() { }
 
         /// <summary>It may go ahead, accepting these documents.</summary>
-        public sealed record Valid(DisplayName? DisplayName, IReadOnlyList<LegalDocument> Accepted)
-            : Check;
+        internal sealed record Valid(
+            DisplayName? DisplayName,
+            IReadOnlyList<LegalDocument> Accepted
+        ) : Check;
 
         /// <summary>Fields that need fixing, by their names in the request.</summary>
-        public sealed record Invalid(IReadOnlyList<FieldError> Errors) : Check;
+        internal sealed record Invalid(IReadOnlyList<FieldError> Errors) : Check;
 
         /// <summary>
         /// It accepts a version that's no longer current, such as one that changed while
         /// the person read it, so they must read the current one first.
         /// </summary>
-        public sealed record Outdated : Check;
+        internal sealed record Outdated : Check;
     }
 
     public static Check CheckJoin(JoinRequest request, JoinOptions options)

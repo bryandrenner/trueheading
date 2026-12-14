@@ -392,12 +392,12 @@ internal abstract record SignInRequestResult
     private SignInRequestResult() { }
 
     /// <param name="BrowserBinding">For the asking browser's cookie, which a code needs.</param>
-    public sealed record Sent(string BrowserBinding) : SignInRequestResult;
+    internal sealed record Sent(string BrowserBinding) : SignInRequestResult;
 
     /// <param name="RetryAfter">How long until the address may be sent another.</param>
-    public sealed record TooManyEmails(TimeSpan RetryAfter) : SignInRequestResult;
+    internal sealed record TooManyEmails(TimeSpan RetryAfter) : SignInRequestResult;
 
-    public sealed record NotSent : SignInRequestResult;
+    internal sealed record NotSent : SignInRequestResult;
 }
 
 /// <summary>What becomes of a link or a code that's brought back.</summary>
@@ -406,15 +406,16 @@ internal abstract record SignInProofResult
     private SignInProofResult() { }
 
     /// <param name="ReturnUrl">Where the sign-in was asked to return to, if anywhere.</param>
-    public sealed record Proven(IdentityUser<Guid> Identity, string? ReturnUrl) : SignInProofResult;
+    internal sealed record Proven(IdentityUser<Guid> Identity, string? ReturnUrl)
+        : SignInProofResult;
 
     /// <summary>
     /// Unknown, used, superseded by a newer email, or past its lifetime, which the visitor
     /// answers the same way, by asking for a new email.
     /// </summary>
-    public sealed record Expired : SignInProofResult;
+    internal sealed record Expired : SignInProofResult;
 
-    public sealed record WrongCode(int AttemptsLeft) : SignInProofResult;
+    internal sealed record WrongCode(int AttemptsLeft) : SignInProofResult;
 
-    public sealed record TooManyWrongCodes : SignInProofResult;
+    internal sealed record TooManyWrongCodes : SignInProofResult;
 }

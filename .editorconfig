@@ -21,6 +21,10 @@ indent_size = 4
 csharp_style_namespace_declarations = file_scoped
 dotnet_diagnostic.IDE0161.severity = warning
 
+# A type in an executable is internal, since nothing but its own tests can use it, and
+# those see it through InternalsVisibleTo. The rule leaves libraries alone.
+dotnet_diagnostic.CA1515.severity = warning
+
 # Private fields are `_camelCase`, except constants, and `static readonly` ones, which
 # are `PascalCase`. The compiler takes the first rule that matches a field.
 dotnet_diagnostic.IDE1006.severity = warning
@@ -47,6 +51,10 @@ dotnet_naming_rule.private_static_readonly_fields_are_pascal_case.severity = war
 dotnet_naming_rule.private_fields_are_underscore_camel_case.symbols = private_fields
 dotnet_naming_rule.private_fields_are_underscore_camel_case.style = underscore_camel_case
 dotnet_naming_rule.private_fields_are_underscore_camel_case.severity = warning
+
+# xUnit creates test classes and their fixtures, which it needs to be public.
+[{apps,libs}/*-tests/**.cs]
+dotnet_diagnostic.CA1515.severity = none
 
 # EF Core's migrations, which `dotnet ef` writes, and nothing edits by hand, so the
 # analyzers' advice can't be acted on there, such as CA1861's on a composite index's

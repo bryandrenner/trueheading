@@ -9,7 +9,7 @@ namespace B2cStarter.Api.Paging;
 /// first when descending, as PostgreSQL's own indexes order nulls, so that one index
 /// serves both directions.
 /// </summary>
-public abstract class SortField<TEntity>(string name)
+internal abstract class SortField<TEntity>(string name)
 {
     /// <summary>The name that a client knows it by, such as <c>start</c>.</summary>
     public string Name { get; } = name;
@@ -42,7 +42,7 @@ public abstract class SortField<TEntity>(string name)
 /// Each value it can have, in order, for a type that a query can't compare, such as an enum
 /// that's stored by name.
 /// </param>
-public sealed class SortField<TEntity, TKey>(
+internal sealed class SortField<TEntity, TKey>(
     string name,
     Expression<Func<TEntity, TKey>> key,
     TKey[]? choices = null

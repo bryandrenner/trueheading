@@ -5,7 +5,7 @@ namespace B2cStarter.Api;
 /// <summary>
 /// Which identity host's access tokens the API accepts. The AppHost sets it.
 /// </summary>
-public sealed class OidcOptions
+internal sealed class OidcOptions
 {
     public const string SectionName = "Oidc";
 

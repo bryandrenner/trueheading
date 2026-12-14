@@ -7,7 +7,7 @@ namespace B2cStarter.Api.Access;
 /// Where a joined user acts: the one place that resolves the team a request acts in, and
 /// the caller's membership in it, and sets that team for the database.
 /// </summary>
-public sealed class Members(ProductDbContext database)
+internal sealed class Members(ProductDbContext database)
 {
     /// <summary>
     /// Finds the user's membership in the team they act in, and acts in that team, as the

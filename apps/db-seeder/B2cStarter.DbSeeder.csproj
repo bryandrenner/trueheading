@@ -8,6 +8,9 @@
     <ProjectReference Include="../../libs/identity-store/B2cStarter.IdentityStore.csproj" />
     <ProjectReference Include="../../libs/service-defaults/B2cStarter.ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="B2cStarter.DbSeeder.Database.Tests" />
+  </ItemGroup>
   <!--
     The API's settings, which hold the minimum age and the current versions of the
     terms and the privacy policy, so that the demo users have attested to and accepted

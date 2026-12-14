@@ -11,7 +11,7 @@ namespace B2cStarter.Api.Joining;
 /// the product's homepage's, which the join status names for the web client's footer,
 /// differ by environment, so the AppHost sets them locally.
 /// </summary>
-public sealed class JoinOptions
+internal sealed class JoinOptions
 {
     public const string SectionName = "Join";
 

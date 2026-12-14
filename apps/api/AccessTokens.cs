@@ -16,7 +16,7 @@ namespace B2cStarter.Api;
 /// identity host's discovery. Every operation requires one, unless it's marked anonymous
 /// with <c>AllowAnonymous</c>. Other callers get a <c>401</c> problem.
 /// </summary>
-public static class AccessTokens
+internal static class AccessTokens
 {
     /// <summary>
     /// The audience that the identity host issues every access token for, as

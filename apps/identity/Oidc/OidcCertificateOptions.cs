@@ -14,7 +14,7 @@ namespace B2cStarter.Identity.Oidc;
 /// They're two, rather than one, since a key should serve one purpose. Every instance
 /// must have the same ones, so that a token that one issues, another accepts.
 /// </remarks>
-public sealed class OidcCertificateOptions
+internal sealed class OidcCertificateOptions
 {
     public const string SectionName = "OidcCertificates";
 

@@ -15,10 +15,10 @@ namespace B2cStarter.Api.Access;
 /// in one transaction, acting in that team, so that it reads and writes only the team's
 /// rows.
 /// </summary>
-public static partial class ProductAccess
+internal static partial class ProductAccess
 {
     /// <summary>The <c>code</c> of each problem that a client branches on.</summary>
-    public static class Codes
+    internal static class Codes
     {
         /// <summary>The caller must join, or accept a newer version, first.</summary>
         public const string JoinRequired = "joinRequired";

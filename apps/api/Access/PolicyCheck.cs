@@ -10,7 +10,7 @@ namespace B2cStarter.Api.Access;
 /// roles, sharing, and per-resource permissions can later change in one place, such as by
 /// adding a handler of <see cref="ScopeRequirement"/> that asks OpenFGA.
 /// </summary>
-public sealed class PolicyCheck(IAuthorizationService authorization)
+internal sealed class PolicyCheck(IAuthorizationService authorization)
 {
     public async Task<bool> AllowsAsync(ClaimsPrincipal caller, Membership membership, Scope scope)
     {
@@ -25,12 +25,12 @@ public sealed class PolicyCheck(IAuthorizationService authorization)
 }
 
 /// <summary>That the caller has the permission that <see cref="Scope"/> names.</summary>
-public sealed record ScopeRequirement(Scope Scope) : IAuthorizationRequirement;
+internal sealed record ScopeRequirement(Scope Scope) : IAuthorizationRequirement;
 
 /// <summary>
 /// Grants a scope to a member whose role is at least the scope's minimum.
 /// </summary>
-public sealed class TeamRoleHandler : AuthorizationHandler<ScopeRequirement, Membership>
+internal sealed class TeamRoleHandler : AuthorizationHandler<ScopeRequirement, Membership>
 {
     protected override Task HandleRequirementAsync(
         AuthorizationHandlerContext context,

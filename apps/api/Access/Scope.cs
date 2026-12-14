@@ -10,7 +10,7 @@ namespace B2cStarter.Api.Access;
 /// keep working as the product grows. An operation names its permission with
 /// <c>RequirePermission</c>.
 /// </summary>
-public sealed partial record Scope
+internal sealed partial record Scope
 {
     /// <param name="name">
     /// The resource, in lowercase words joined by hyphens, plural for a collection, then
@@ -47,7 +47,7 @@ public sealed partial record Scope
 /// Each scope that an operation can need: the product's own, rather than the OIDC scopes,
 /// such as <c>email</c>, that a client asks the identity host for.
 /// </summary>
-public static class ProductScopes
+internal static class ProductScopes
 {
     /// <summary>Reading the team that the caller acts in, and their place in it.</summary>
     public static readonly Scope TeamRead = new("team:read", TeamRole.Viewer);

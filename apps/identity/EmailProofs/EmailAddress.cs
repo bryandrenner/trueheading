@@ -10,7 +10,7 @@ namespace B2cStarter.Identity.EmailProofs;
 /// address typed two ways, such as with a precomposed or a combining accent, is one
 /// address. Identity's lookup normalizer then compares it ignoring case.
 /// </summary>
-public sealed record EmailAddress
+internal sealed record EmailAddress
 {
     // The most that SMTP's path allows (RFC 5321, section 4.5.3.1.3).
     public const int MaxLength = 254;

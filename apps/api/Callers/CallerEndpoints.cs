@@ -17,7 +17,7 @@ namespace B2cStarter.Api.Callers;
 /// changes their display name, as the example of an operation that changes the signed-in
 /// user's own details.
 /// </summary>
-public static class CallerEndpoints
+internal static class CallerEndpoints
 {
     // The request's field, as its JSON names it, so that a client's error lands on it.
     private const string DisplayNameField = "displayName";

@@ -7,7 +7,7 @@ namespace B2cStarter.Api.Access;
 /// for the length of a request, once <c>RequireJoined</c> has resolved them. An operation
 /// that requires a joined caller takes it as a parameter.
 /// </summary>
-public sealed class CurrentMember
+internal sealed class CurrentMember
 {
     private User? _user;
     private Membership? _membership;

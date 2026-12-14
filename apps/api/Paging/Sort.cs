@@ -3,13 +3,13 @@ namespace B2cStarter.Api.Paging;
 /// <summary>One field that a list is sorted by, and its direction.</summary>
 /// <param name="Field">The field.</param>
 /// <param name="IsDescending">Whether the greatest is first.</param>
-public sealed record Sort<TEntity>(SortField<TEntity> Field, bool IsDescending)
+internal sealed record Sort<TEntity>(SortField<TEntity> Field, bool IsDescending)
 {
     public override string ToString() => (IsDescending ? Sort.DescendingPrefix : "") + Field.Name;
 }
 
 /// <summary>Reads what a client sorts a list by, and orders the list by it.</summary>
-public static class Sort
+internal static class Sort
 {
     internal const string DescendingPrefix = "-";
     private const char Separator = ',';

@@ -15,7 +15,7 @@ namespace B2cStarter.Identity.Oidc;
 /// OidcClients__web-client__PostSignOutRedirectUris__0=https://app.example.com/signout-callback-oidc
 /// </code>
 /// </example>
-public sealed class OidcClientsOptions : IValidatableObject
+internal sealed class OidcClientsOptions : IValidatableObject
 {
     public const string SectionName = "OidcClients";
 
@@ -65,7 +65,7 @@ public sealed class OidcClientsOptions : IValidatableObject
 }
 
 /// <summary>One confidential OIDC client.</summary>
-public sealed class OidcClientOptions
+internal sealed class OidcClientOptions
 {
     /// <summary>
     /// The secret the client authenticates with. OpenIddict keeps only its hash.

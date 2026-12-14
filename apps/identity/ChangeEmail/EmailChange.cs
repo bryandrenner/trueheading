@@ -623,15 +623,15 @@ internal abstract record EmailChangeRequestResult
     /// For the asking browser's cookie, which a code needs, and which checks the change's
     /// status.
     /// </param>
-    public sealed record Sent(string BrowserBinding) : EmailChangeRequestResult;
+    internal sealed record Sent(string BrowserBinding) : EmailChangeRequestResult;
 
     /// <summary>The address is the identity's email already.</summary>
-    public sealed record CurrentEmail : EmailChangeRequestResult;
+    internal sealed record CurrentEmail : EmailChangeRequestResult;
 
     /// <param name="RetryAfter">How long until the address may be sent another.</param>
-    public sealed record TooManyEmails(TimeSpan RetryAfter) : EmailChangeRequestResult;
+    internal sealed record TooManyEmails(TimeSpan RetryAfter) : EmailChangeRequestResult;
 
-    public sealed record NotSent : EmailChangeRequestResult;
+    internal sealed record NotSent : EmailChangeRequestResult;
 }
 
 /// <summary>What becomes of a link or a code that's brought back.</summary>
@@ -645,24 +645,27 @@ internal abstract record EmailChangeProofResult
     /// it to the browser that asked.
     /// </param>
     /// <param name="ReturnUrl">Where the change was asked to return to, if anywhere.</param>
-    public sealed record Changed(IdentityUser<Guid> Identity, bool ContinuesHere, string? ReturnUrl)
-        : EmailChangeProofResult;
+    internal sealed record Changed(
+        IdentityUser<Guid> Identity,
+        bool ContinuesHere,
+        string? ReturnUrl
+    ) : EmailChangeProofResult;
 
     /// <summary>
     /// The address is proven, but another identity has it, so nothing changed. The link
     /// and the code are used up all the same.
     /// </summary>
-    public sealed record Taken : EmailChangeProofResult;
+    internal sealed record Taken : EmailChangeProofResult;
 
     /// <summary>
     /// Unknown, used, superseded by a newer email, past its lifetime, or asked for by
     /// another identity, which the user answers the same way, by asking for a new email.
     /// </summary>
-    public sealed record Expired : EmailChangeProofResult;
+    internal sealed record Expired : EmailChangeProofResult;
 
-    public sealed record WrongCode(int AttemptsLeft) : EmailChangeProofResult;
+    internal sealed record WrongCode(int AttemptsLeft) : EmailChangeProofResult;
 
-    public sealed record TooManyWrongCodes : EmailChangeProofResult;
+    internal sealed record TooManyWrongCodes : EmailChangeProofResult;
 }
 
 /// <summary>What's become of the change that a browser asked for.</summary>
@@ -671,7 +674,7 @@ internal abstract record EmailChangeStatus
     private EmailChangeStatus() { }
 
     /// <summary>Neither the link nor the code has been used yet.</summary>
-    public sealed record Pending : EmailChangeStatus;
+    internal sealed record Pending : EmailChangeStatus;
 
     /// <summary>
     /// The email changed, through the link, in another browser, and this browser goes on
@@ -679,7 +682,7 @@ internal abstract record EmailChangeStatus
     /// </summary>
     /// <param name="Identity">The identity, with its new email.</param>
     /// <param name="ReturnUrl">Where the change was asked to return to, if anywhere.</param>
-    public sealed record Changed(IdentityUser<Guid> Identity, string? ReturnUrl)
+    internal sealed record Changed(IdentityUser<Guid> Identity, string? ReturnUrl)
         : EmailChangeStatus;
 
     /// <summary>
@@ -687,14 +690,14 @@ internal abstract record EmailChangeStatus
     /// request.
     /// </summary>
     /// <param name="Email">The identity's new email.</param>
-    public sealed record ContinuedElsewhere(string Email) : EmailChangeStatus;
+    internal sealed record ContinuedElsewhere(string Email) : EmailChangeStatus;
 
     /// <summary>The address was proven, but another identity has it.</summary>
-    public sealed record Taken : EmailChangeStatus;
+    internal sealed record Taken : EmailChangeStatus;
 
     /// <summary>
     /// Unknown, superseded by a newer email, past its lifetime unused, or asked for by
     /// another identity than the one signed in.
     /// </summary>
-    public sealed record Expired : EmailChangeStatus;
+    internal sealed record Expired : EmailChangeStatus;
 }

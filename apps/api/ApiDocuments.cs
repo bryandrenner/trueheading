@@ -11,7 +11,7 @@ namespace B2cStarter.Api;
 /// <remarks>
 /// The build writes both to <c>openapi/</c>, and they're committed.
 /// </remarks>
-public static class ApiDocuments
+internal static class ApiDocuments
 {
     /// <summary>
     /// Operations for outside consumers, such as a user's own automation.

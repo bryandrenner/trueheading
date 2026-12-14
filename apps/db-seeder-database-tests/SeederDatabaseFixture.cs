@@ -47,7 +47,7 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     /// <summary>What the API asks of a user now, from its own settings.</summary>
-    public static JoinRequirements CurrentJoinRequirements =>
+    internal static JoinRequirements CurrentJoinRequirements =>
         JoinRequirements.FromApiSettings().Get<JoinRequirements>()
         ?? throw new InvalidOperationException("The API's settings have no Join section.");
 
@@ -64,7 +64,7 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
     public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
     /// <summary>Applies the data sets, as the DB seeder does, with fresh contexts.</summary>
-    public async Task SeedAsync(JoinRequirements? join = null, params IDataSet[] dataSets)
+    internal async Task SeedAsync(JoinRequirements? join = null, params IDataSet[] dataSets)
     {
         await using var product = NewProductContext();
         await using var identity = NewIdentityContext();

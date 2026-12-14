@@ -14,12 +14,12 @@ namespace B2cStarter.Api.BusinessItems;
 /// than forbidden, which would say that it exists. Deleting an item moves it to the trash,
 /// from which it can be restored, and while it's there, it can't be changed.
 /// </summary>
-public static partial class BusinessItemEndpoints
+internal static partial class BusinessItemEndpoints
 {
     public const string Path = "/business-items";
 
     /// <summary>The <c>code</c> of each problem that's specific to BusinessItems.</summary>
-    public static class Codes
+    internal static class Codes
     {
         /// <summary>The item is in the trash, so it can't be changed until it's restored.</summary>
         public const string InTrash = "inTrash";

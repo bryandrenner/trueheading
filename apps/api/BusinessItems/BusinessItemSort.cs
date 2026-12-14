@@ -4,7 +4,7 @@ using B2cStarter.Database;
 namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>What a list of BusinessItems can be sorted by.</summary>
-public static class BusinessItemSort
+internal static class BusinessItemSort
 {
     /// <summary>A list's order when the caller gives none.</summary>
     public const string Default = BusinessItemFields.CanonicalIdField;

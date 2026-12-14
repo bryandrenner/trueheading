@@ -9,7 +9,7 @@ namespace B2cStarter.DbSeeder.DataSets;
 /// has a stable key, and is upserted, so that applying it again changes nothing. Add a
 /// new one to <see cref="KnownDataSets"/>.
 /// </summary>
-public interface IDataSet
+internal interface IDataSet
 {
     /// <summary>What <c>Seed__DataSets</c> names it by, such as <c>demo</c>.</summary>
     string Name { get; }
@@ -22,14 +22,14 @@ public interface IDataSet
 }
 
 /// <summary>Where a data set writes, and what joining asks of a user now.</summary>
-public sealed record SeedTarget(
+internal sealed record SeedTarget(
     ProductDbContext Product,
     IdentityStoreDbContext Identity,
     JoinRequirements Join
 );
 
 /// <summary>Every data set that the DB seeder can apply.</summary>
-public static class KnownDataSets
+internal static class KnownDataSets
 {
     public static readonly IReadOnlyList<IDataSet> All = [new DemoDataSet()];
 

@@ -10,7 +10,7 @@ namespace B2cStarter.Api.Joining;
 /// their personal team, and their owner membership, accepting newer versions of the terms
 /// and the privacy policy, and finding a caller who may use the product.
 /// </summary>
-public sealed partial class JoinedUsers(
+internal sealed partial class JoinedUsers(
     ProductDbContext database,
     IOptions<JoinOptions> options,
     TimeProvider clock,

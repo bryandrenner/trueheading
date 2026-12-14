@@ -7,7 +7,7 @@ namespace B2cStarter.DbMigrator;
 /// these locally, and the task definition in <c>apps/db-migrator/infra/task.tf</c>
 /// injects them from a secret when deployed.
 /// </summary>
-public sealed class ApiDatabaseRoleOptions
+internal sealed class ApiDatabaseRoleOptions
 {
     public const string SectionName = "ApiDatabaseRole";
 

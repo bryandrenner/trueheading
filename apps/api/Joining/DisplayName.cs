@@ -9,7 +9,7 @@ namespace B2cStarter.Api.Joining;
 /// same name typed two ways, such as with a precomposed or a combining accent, is stored
 /// the same. It's one line, of at most <see cref="MaxLength"/> characters.
 /// </summary>
-public sealed record DisplayName
+internal sealed record DisplayName
 {
     public const int MaxLength = User.DisplayNameMaxLength;
 

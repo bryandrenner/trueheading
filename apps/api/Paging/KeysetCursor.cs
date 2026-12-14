@@ -11,7 +11,7 @@ namespace B2cStarter.Api.Paging;
 /// </summary>
 /// <param name="List">The fingerprint of the list's sorts and filters.</param>
 /// <param name="Values">The last entity's values, in the order of the sorts.</param>
-public sealed record KeysetCursor(string List, IReadOnlyList<JsonElement> Values)
+internal sealed record KeysetCursor(string List, IReadOnlyList<JsonElement> Values)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 

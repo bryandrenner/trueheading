@@ -7,7 +7,7 @@ namespace B2cStarter.WebClient;
 /// clients. The AppHost sets them, registering the same client with the identity host,
 /// with a secret it generates.
 /// </summary>
-public sealed class OidcOptions
+internal sealed class OidcOptions
 {
     public const string SectionName = "Oidc";
 

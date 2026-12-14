@@ -13,7 +13,7 @@ namespace B2cStarter.Identity.EmailProofs;
 /// SignIn__RequestsPerIpPerHour=20
 /// </code>
 /// </example>
-public sealed class EmailProofOptions : IValidatableObject
+internal sealed class EmailProofOptions : IValidatableObject
 {
     // Named for signing in, though changing an email uses them too, since operators set
     // them by this name.
