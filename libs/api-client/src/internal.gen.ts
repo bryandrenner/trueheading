@@ -76,18 +76,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Who's calling, as their access token, their user, and their membership say. */
         Caller: {
+            /** @description The ID of their identity, at the identity host, which their user refers to it by. */
             subject: string;
+            /**
+             * @description Their proven email, if their client was granted the `email` scope, as every
+             *     first-party client is.
+             */
             email: null | string;
+            /** @description What they asked to be called, as they last saved it. */
             displayName: string;
+            /** @description The team they act in, and their role in it. */
             team: components["schemas"]["CallerTeam"];
         };
+        /** @description The team that the caller acts in. */
         CallerTeam: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The team's ID.
+             */
             id: string;
+            /** @description The caller's role in it. */
             role: components["schemas"]["TeamRole"];
         };
+        /** @description A new display name for the caller. */
         DisplayNameRequest: {
+            /** @description What they ask to be called, on one line, which is stored trimmed, and normalized to NFC. */
             displayName: null | string;
         };
         HttpValidationProblemDetails: {
@@ -101,27 +116,57 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** @description What a person gives to join. */
         JoinRequest: {
+            /** @description What to call them. */
             displayName: null | string;
+            /**
+             * @description Whether they attest that they're at least the minimum age, without which they can't
+             *     join.
+             */
             attestsMinimumAge: boolean;
+            /** @description The version of the terms they accept. */
             termsVersion: null | string;
+            /** @description The version of the privacy policy they accept. */
             privacyPolicyVersion: null | string;
         };
+        /**
+         * @description What joining asks of the caller, and what they've done of it. Until they've joined,
+         *     and accepted each document's current version, the product's operations answer with a
+         *     `joinRequired` problem, and the web client shows its join step.
+         */
         JoinStatus: {
+            /** @description Whether the caller has a user, with a personal team. */
             joined: boolean;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The age, in years, that joining asks them to attest to.
+             */
             minimumAge: number;
+            /** @description The terms' current version, and whether they've accepted it. */
             terms: components["schemas"]["LegalDocumentStatus"];
+            /** @description The privacy policy's current version, and whether they've accepted it. */
             privacyPolicy: components["schemas"]["LegalDocumentStatus"];
+            /**
+             * @description Where the product's homepage is, which the web client's footer links to, beside the
+             *     documents, on every page, the join step's included.
+             */
             homepageUrl: string;
         };
+        /**
+         * @description The newer versions that a user who has joined accepts, leaving out a document whose
+         *     current version they've already accepted.
+         */
         LegalAcceptanceRequest: {
             termsVersion: null | string;
             privacyPolicyVersion: null | string;
         };
         LegalDocumentStatus: {
+            /** @description The current version. */
             version: string;
+            /** @description Where to read it. */
             url: string;
+            /** @description Whether the caller has accepted the current version. */
             accepted: boolean;
         };
         ProblemDetails: {

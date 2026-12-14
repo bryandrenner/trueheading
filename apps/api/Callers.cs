@@ -71,7 +71,7 @@ public static class Callers
     /// who's calling, as <see cref="Get"/> does, so that a client can show the new name at
     /// once.
     /// </summary>
-    public static async Task<Results<Ok<Caller>, ValidationProblem>> UpdateDisplayNameAsync(
+    private static async Task<Results<Ok<Caller>, ValidationProblem>> UpdateDisplayNameAsync(
         DisplayNameRequest request,
         ClaimsPrincipal caller,
         CurrentMember member,

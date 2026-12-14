@@ -10,6 +10,16 @@
     <OpenApiGenerateDocumentsOptions>--file-name api</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <!--
+    The OpenAPI documents take their descriptions from the code's XML comments, which
+    the OpenAPI package's source generator reads once this is on. It also makes the
+    compiler ask for a comment on every public member (CS1591), which the code doesn't
+    need, since only what's in a contract reaches the documents.
+  -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <!--
     The image, which `nx package api` publishes to Podman, tagged with the
     commit's SHA. Chiseled, so it has no shell or package manager, and runs as
     the non-root `app` user, but the `-extra` variant, with ICU, and not in
