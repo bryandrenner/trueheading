@@ -23,6 +23,7 @@ import { readVerifyTargets } from './support/mise-config.ts'
 interface Target {
   executor?: string
   command?: string
+  options?: { command?: string }
   dependsOn?: unknown[]
   inputs?: unknown[]
 }
@@ -137,18 +138,30 @@ describe('each host', () => {
   })
 
   // So that it fails naming the fix, rather than partway through starting.
-  it.each([
-    ['api', 'start'],
-    ['app-host', 'start'],
-    ['identity', 'start'],
-    ['identity-spa', 'start'],
-    ['public-website', 'start'],
-    ['public-website', 'debug'],
-    ['web-client', 'start'],
-    ['web-client-spa', 'start'],
-  ])('%s checks everything before its %s', (host, name) => {
-    expect(target(host, name).dependsOn).toEqual(
-      expect.arrayContaining(checks('check-host', 'check-session')),
+  it('checks the HTTPS certificate before its start', () => {
+    const starts = targetsNamed('start')
+
+    expect(starts).not.toHaveLength(0)
+    for (const [project, { dependsOn }] of starts) {
+      expect(dependsOn, project).toContainEqual(check('check-host'))
+    }
+  })
+
+  // A dev server only serves files, so it can run without Podman.
+  it('checks the session before its start, unless it’s a dev server', () => {
+    const others = targetsNamed('start').filter(
+      ([, { options }]) => !/^(vite|astro dev)\b/.test(options?.command ?? ''),
+    )
+
+    expect(others).not.toHaveLength(0)
+    for (const [project, { dependsOn }] of others) {
+      expect(dependsOn, project).toContainEqual(check('check-session'))
+    }
+  })
+
+  it('checks the HTTPS certificate before the public website’s debug', () => {
+    expect(target('public-website', 'debug').dependsOn).toContainEqual(
+      check('check-host'),
     )
   })
 })
@@ -174,16 +187,6 @@ describe('building', () => {
       'podman build --no-cache ',
     )
   })
-
-  // So that it fails naming the fix, rather than partway through a build.
-  it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
-    '%s checks the session before it packages',
-    (host) => {
-      expect(target(host, 'package').dependsOn).toContainEqual(
-        check('check-session'),
-      )
-    },
-  )
 
   // So that the image holds the SPA's current build, rather than none, or a stale one.
   it.each([
@@ -474,38 +477,43 @@ describe('testing', () => {
 })
 
 describe('what needs containers', () => {
-  const infrastructure = [...PROJECTS.keys()].filter((name) =>
-    name.startsWith('infra-'),
-  )
+  // So that it fails naming the fix, rather than partway through.
+  it.each([
+    'package',
+    'scan-dependencies',
+    'scan-image',
+    'scan-secrets',
+    'tflint',
+  ])('every %s checks the session first', (name) => {
+    const found = targetsNamed(name)
 
-  it('covers the infrastructure', () => {
-    expect(infrastructure.length).toBeGreaterThan(0)
+    expect(found).not.toHaveLength(0)
+    for (const [project, { dependsOn }] of found) {
+      expect(dependsOn, project).toContainEqual(check('check-session'))
+    }
   })
 
-  it.each(infrastructure)('%s checks the session first', (project) => {
-    expect(target(project, 'tflint').dependsOn).toEqual([
-      check('check-session'),
-    ])
+  it('includes TFLint, for each OpenTofu configuration', () => {
+    const configurations = [...PROJECTS.keys()].filter((name) =>
+      name.startsWith('infra-'),
+    )
+
+    expect(configurations).not.toHaveLength(0)
+    expect(targetsNamed('tflint').map(([project]) => project)).toEqual(
+      expect.arrayContaining(configurations),
+    )
   })
 
-  it.each(['scan-dependencies', 'scan-secrets'])(
-    'the workspace checks the session before %s',
-    (name) => {
-      expect(target('workspace', name).dependsOn).toEqual([
-        check('check-session'),
-      ])
-    },
-  )
+  it('includes a scan of each image, once it’s packaged', () => {
+    const scans = targetsNamed('scan-image')
 
-  it.each(['api', 'db-migrator', 'identity', 'public-website', 'web-client'])(
-    '%s checks the session before it scans its image',
-    (project) => {
-      expect(target(project, 'scan-image').dependsOn).toEqual([
-        'package',
-        check('check-session'),
-      ])
-    },
-  )
+    expect(scans.map(([project]) => project)).toEqual(
+      targetsNamed('package').map(([project]) => project),
+    )
+    for (const [project, { dependsOn }] of scans) {
+      expect(dependsOn, project).toContain('package')
+    }
+  })
 })
 
 describe('the infrastructure targets', () => {

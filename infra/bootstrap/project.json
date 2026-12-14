@@ -9,9 +9,7 @@
     "provision-infra": {
       "dependsOn": [{ "projects": ["commands"], "target": "check-deploy-env" }]
     },
-    "tflint": {
-      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
-    },
+    "tflint": {},
     "tofu-check": {}
   }
 }

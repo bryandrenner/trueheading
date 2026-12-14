@@ -23,10 +23,7 @@
         "cwd": "{projectRoot}",
         "env": { "NODE_OPTIONS": "--inspect" }
       },
-      "dependsOn": [
-        { "projects": ["commands"], "target": "check-host" },
-        { "projects": ["commands"], "target": "check-session" }
-      ],
+      "dependsOn": [{ "projects": ["commands"], "target": "check-host" }],
       "continuous": true
     },
     "deploy": {},
@@ -42,19 +39,11 @@
     "package": {
       "command": "podman build --no-cache --file Containerfile --tag b2c-starter-{projectName}:$(git rev-parse HEAD) .",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [
-        "build",
-        { "projects": ["commands"], "target": "check-session" }
-      ],
+      "dependsOn": ["...", "build"],
       "cache": false
     },
     "publish": {},
-    "scan-image": {
-      "dependsOn": [
-        "package",
-        { "projects": ["commands"], "target": "check-session" }
-      ]
-    },
+    "scan-image": {},
     "smoke-test": {
       "command": "node tools/commands/src/smoke-test.ts {projectRoot}",
       "cache": false
@@ -62,10 +51,6 @@
     "start": {
       "command": "astro dev --ignore-lock",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [
-        { "projects": ["commands"], "target": "check-host" },
-        { "projects": ["commands"], "target": "check-session" }
-      ],
       "cache": false,
       "continuous": true
     },

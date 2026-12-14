@@ -15,30 +15,21 @@
       "command": "dotnet publish --no-restore -p:BuildProjectReferences=false --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
       "dependsOn": [
+        "...",
         "restore",
         "^build-release",
-        { "projects": ["identity-spa"], "target": "build" },
-        { "projects": ["commands"], "target": "check-session" }
+        { "projects": ["identity-spa"], "target": "build" }
       ],
       "cache": false
     },
-    "scan-image": {
-      "dependsOn": [
-        "package",
-        { "projects": ["commands"], "target": "check-session" }
-      ]
-    },
+    "scan-image": {},
     "start": {
       "command": "dotnet watch",
       "options": {
         "cwd": "{projectRoot}",
         "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
       },
-      "dependsOn": [
-        "restore",
-        { "projects": ["commands"], "target": "check-host" },
-        { "projects": ["commands"], "target": "check-session" }
-      ],
+      "dependsOn": ["...", "restore"],
       "cache": false,
       "continuous": true
     }

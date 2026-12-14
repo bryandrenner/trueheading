@@ -87,6 +87,9 @@
     "lint": {
       "cache": true
     },
+    "package": {
+      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
+    },
     "preview-infra": {
       "command": "node tools/commands/src/tofu.ts plan {projectRoot}",
       "cache": false
@@ -113,7 +116,10 @@
     ],
     "scan-image": {
       "command": "tools/osv-scanner.sh image {projectName} {projectRoot}",
-      "dependsOn": ["package"],
+      "dependsOn": [
+        "package",
+        { "projects": ["commands"], "target": "check-session" }
+      ],
       "cache": false
     },
     "smtp-test": {
@@ -122,11 +128,24 @@
         { "projects": ["commands"], "target": "check-session" }
       ]
     },
+    "start": [
+      {
+        "dependsOn": [
+          { "projects": ["commands"], "target": "check-host" },
+          { "projects": ["commands"], "target": "check-session" }
+        ]
+      },
+      {
+        "filter": { "projects": ["*-spa", "public-website"] },
+        "dependsOn": [{ "projects": ["commands"], "target": "check-host" }]
+      }
+    ],
     "test": {
       "cache": true
     },
     "tflint": {
       "command": "tools/tflint.sh {projectRoot}",
+      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }],
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*.tf",

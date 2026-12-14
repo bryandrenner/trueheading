@@ -14,11 +14,7 @@
         "cwd": "{projectRoot}",
         "env": { "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "1" }
       },
-      "dependsOn": [
-        "build",
-        { "projects": ["commands"], "target": "check-host" },
-        { "projects": ["commands"], "target": "check-session" }
-      ],
+      "dependsOn": ["...", "build"],
       "cache": false,
       "continuous": true
     }

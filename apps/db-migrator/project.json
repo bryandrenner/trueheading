@@ -21,19 +21,10 @@
     "package": {
       "command": "dotnet publish --no-restore -p:BuildProjectReferences=false --configuration Release -t:PublishContainer -p:ContainerImageTag=$(git rev-parse HEAD)",
       "options": { "cwd": "{projectRoot}" },
-      "dependsOn": [
-        "restore",
-        "^build-release",
-        { "projects": ["commands"], "target": "check-session" }
-      ],
+      "dependsOn": ["...", "restore", "^build-release"],
       "cache": false
     },
     "publish": {},
-    "scan-image": {
-      "dependsOn": [
-        "package",
-        { "projects": ["commands"], "target": "check-session" }
-      ]
-    }
+    "scan-image": {}
   }
 }

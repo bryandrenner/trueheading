@@ -3,9 +3,7 @@
   "name": "infra-public-website",
   "targets": {
     "clean": {},
-    "tflint": {
-      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }]
-    },
+    "tflint": {},
     "tofu-check": {}
   }
 }
