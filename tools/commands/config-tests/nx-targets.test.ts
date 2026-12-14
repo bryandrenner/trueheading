@@ -671,6 +671,17 @@ describe('the link check', () => {
   })
 })
 
+// The default inputs of a target of the whole repository leave out the files of every
+// project inside it, so a change to one of those would replay a cached pass.
+describe('the checks of every file', () => {
+  it.each([
+    ['workspace', 'check-format'],
+    ['commands', 'check-config'],
+  ])('%s runs %s again when any file changes', (project, name) => {
+    expect(target(project, name).inputs).toContain('{workspaceRoot}/**/*')
+  })
+})
+
 describe('the deploy targets', () => {
   const DEPLOY_WORKFLOW = readFileSync(
     join(REPOSITORY_ROOT, '.github/workflows/deploy.yml'),

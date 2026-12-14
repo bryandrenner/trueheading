@@ -3,7 +3,8 @@
   "name": "workspace",
   "targets": {
     "check-format": {
-      "command": "tools/check-format.sh"
+      "command": "tools/check-format.sh",
+      "inputs": ["{workspaceRoot}/**/*"]
     },
     "check-dependency-exceptions": {
       "command": "node tools/commands/src/check-dependency-exceptions.ts --quiet",
