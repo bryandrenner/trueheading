@@ -21,6 +21,14 @@
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <!--
+    Only where the build's paths are another machine's, since it replaces them in
+    the symbols, so that a debugger on this one can't find the source. `CI` is
+    `true` on a workstation too, for `CI=true mise verify`.
+  -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
