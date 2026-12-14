@@ -96,26 +96,6 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("/")]
-    [InlineData("/connect/authorize?client_id=web-client")]
-    public void IsLocalUrl_AcceptsAPathOnThisHost(string url)
-    {
-        Assert.True(EmailSignInEndpoints.IsLocalUrl(url));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("https://attacker.example.test/")]
-    [InlineData("//attacker.example.test/")]
-    [InlineData("/\\attacker.example.test/")]
-    [InlineData("connect/authorize")]
-    [InlineData("/connect\r\nLocation: https://attacker.example.test/")]
-    public void IsLocalUrl_RefusesAnythingThatCouldLeaveThisHost(string url)
-    {
-        Assert.False(EmailSignInEndpoints.IsLocalUrl(url));
-    }
-
     private async Task<HttpResponseMessage> PostJsonAsync(string path, string json)
     {
         using var client = factory.CreateClient();

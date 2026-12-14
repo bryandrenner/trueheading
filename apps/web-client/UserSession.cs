@@ -180,19 +180,16 @@ internal static partial class UserSession
         app.MapGet(UserPath, GetUser);
     }
 
-    /// <summary>
-    /// Whether a URL stays on this host, as ASP.NET Core's <c>IsLocalUrl</c> decides, so
-    /// that signing in can't send a browser to another site.
-    /// </summary>
-    private static bool IsLocalUrl(string url) =>
-        url.StartsWith('/')
-        && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'))
-        && !url.Any(char.IsControl);
+    // So that signing in can't send a browser to another site. ASP.NET Core counts `~/`,
+    // the app's root, as local, but resolves it only in a local redirect, and not where a
+    // sign-in returns to.
+    private static string LocalUrlOr(string fallback, string? url) =>
+        RedirectHttpResult.IsLocalUrl(url) && !url.StartsWith('~') ? url : fallback;
 
     // A browser that's already signed in goes straight back.
     private static IResult SignIn(HttpContext context, string? returnUrl)
     {
-        var redirectUri = returnUrl is not null && IsLocalUrl(returnUrl) ? returnUrl : "/";
+        var redirectUri = LocalUrlOr("/", returnUrl);
         if (context.User.Identity?.IsAuthenticated == true)
         {
             return TypedResults.LocalRedirect(redirectUri);
@@ -210,7 +207,7 @@ internal static partial class UserSession
     // that isn't signed in has no email to change, so it signs in.
     private static IResult ChangeEmail(HttpContext context, string? returnUrl)
     {
-        var redirectUri = returnUrl is not null && IsLocalUrl(returnUrl) ? returnUrl : AccountPath;
+        var redirectUri = LocalUrlOr(AccountPath, returnUrl);
         var email = context.User.FindFirstValue(EmailClaim);
         if (context.User.Identity?.IsAuthenticated != true || email is null)
         {
@@ -338,7 +335,7 @@ internal static partial class UserSession
             .HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(UserSession));
         var properties = context.Properties;
-        var returnUrl = properties?.RedirectUri is { } uri && IsLocalUrl(uri) ? uri : "/";
+        var returnUrl = LocalUrlOr("/", properties?.RedirectUri);
 
         if (properties?.Items.ContainsKey(RetriedItem) == true)
         {

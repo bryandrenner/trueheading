@@ -114,7 +114,10 @@ public sealed class UserSessionTests : IAsyncLifetime
     [Theory]
     [InlineData("https://elsewhere.example.test/")]
     [InlineData("//elsewhere.example.test/")]
-    public async Task SignIn_AskingToReturnToAnotherSite_ReturnsHome(string returnUrl)
+    [InlineData("/\\elsewhere.example.test/")]
+    // Local to ASP.NET Core, but a browser doesn't know the app's root by `~`.
+    [InlineData("~/items")]
+    public async Task SignIn_AskingToReturnToAnythingButALocalPath_ReturnsHome(string returnUrl)
     {
         using var browser = CreateBrowser();
 
@@ -409,7 +412,10 @@ public sealed class UserSessionTests : IAsyncLifetime
     [Theory]
     [InlineData("https://elsewhere.example.test/")]
     [InlineData("//elsewhere.example.test/")]
-    public async Task ChangeEmail_AskingToReturnToAnotherSite_ReturnsToAccountSettings(
+    [InlineData("/\\elsewhere.example.test/")]
+    // Local to ASP.NET Core, but a browser doesn't know the app's root by `~`.
+    [InlineData("~/items")]
+    public async Task ChangeEmail_AskingToReturnToAnythingButALocalPath_ReturnsToAccountSettings(
         string returnUrl
     )
     {

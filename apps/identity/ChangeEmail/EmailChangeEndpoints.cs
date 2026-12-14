@@ -123,8 +123,9 @@ internal static partial class EmailChangeEndpoints
             );
         }
 
+        // So that changing an email can't send a browser to another site.
         var returnUrl = request.ReturnUrl;
-        if (returnUrl is not null && !EmailSignInEndpoints.IsLocalUrl(returnUrl))
+        if (returnUrl is not null && !RedirectHttpResult.IsLocalUrl(returnUrl))
         {
             LogNonLocalReturnUrl(loggers.CreateLogger(typeof(EmailChangeEndpoints)));
             returnUrl = null;

@@ -101,15 +101,6 @@ internal static partial class EmailSignInEndpoints
         return app;
     }
 
-    /// <summary>
-    /// Whether a URL stays on this host, as ASP.NET Core's <c>IsLocalUrl</c> decides, so
-    /// that signing in can't send a browser to another site.
-    /// </summary>
-    public static bool IsLocalUrl(string url) =>
-        url.StartsWith('/')
-        && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'))
-        && !url.Any(char.IsControl);
-
     private static async Task<
         Results<NoContent, ValidationProblem, ProblemHttpResult>
     > RequestEmailAsync(
@@ -130,8 +121,9 @@ internal static partial class EmailSignInEndpoints
             );
         }
 
+        // So that signing in can't send a browser to another site.
         var returnUrl = request.ReturnUrl;
-        if (returnUrl is not null && !IsLocalUrl(returnUrl))
+        if (returnUrl is not null && !RedirectHttpResult.IsLocalUrl(returnUrl))
         {
             LogNonLocalReturnUrl(loggers.CreateLogger(typeof(EmailSignInEndpoints)));
             returnUrl = null;
