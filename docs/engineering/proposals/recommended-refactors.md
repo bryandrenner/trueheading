@@ -11,9 +11,9 @@ The repository is well documented, and its riskiest rules, tenancy and access, a
 - **The verify loop can't be fully trusted.** The config tests can replay a stale cached pass, and warnings fail only in CI ([WS-5](#ws-5-give-the-config-tests-complete-inputs), [WS-10](#ws-10-make-mise-verify-as-strict-as-ci)).
 - **The exemplar's flaws get copied.** CONTRIBUTING.md says to copy BusinessItems for a new entity, and the commit that added them touched 56 files in 12 projects. Several of those files should be shared or derived rather than copied, such as paging typed to one entity, and a flat SPA folder ([API-3](#api-3-make-keyset-paging-generic), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder)).
 - **Some docs describe the target as if it were built.** The README describes a staff console and CI/CD that don't exist yet ([DC-7](#dc-7-give-the-status-one-home-and-mark-whats-built)). Facts with more than one home have drifted ([DC-8](#dc-8-mark-what-enforces-each-convention)).
-- **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 61 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
-- **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, two copies of a framework security check, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [CF-2](#cf-2-use-the-frameworks-islocalurl), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
-- **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-1](#spa-1-lint-hooks-and-router-links-in-every-file), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
+- **Each new project repeats boilerplate that a test then checks row by row:** 47 `clean` stubs, 51 prerequisite entries, 8 `debug` stubs, and 44 launch configurations ([WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts)).
+- **Homegrown code stands where a standard tool fits:** three parsers written to avoid packages, a syntax check that passes unformatted files, Podman CLI fixtures beside Testcontainers, and writes outside TanStack Query's mutations ([TL-3](#tl-3-narrow-the-built-ins-only-rule), [TL-2](#tl-2-replace-two-homegrown-checks-with-standard-commands), [TS-6](#ts-6-build-the-image-test-fixtures-on-testcontainers), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis)).
+- **About half of the conventions are prose only.** Of the 51 rules in conventions.md, 25 are enforced by nothing ([enforcement](#enforcement-of-the-conventions), [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [SPA-5](#spa-5-lint-and-extract-formatjs-messages)).
 - **The dormant AWS layer sits on the daily path.** It's about 12,800 lines, and every first `mise prep` selects a torn-down environment ([DL-2](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)).
 
 The [index](#index) lists those still open, in a suggested order.
@@ -38,21 +38,9 @@ The index is in the suggested order: by wave, then by value, then by effort.
 
 | Wave | Recommendation | Kind | Effort | Value |
 | --- | --- | --- | --- | --- |
-| 0 | [SPA-1: Lint hooks and router links in every file](#spa-1-lint-hooks-and-router-links-in-every-file) | enforce | S | high |
-| 0 | [CF-1: Log and trace what a troubleshooter needs](#cf-1-log-and-trace-what-a-troubleshooter-needs) | document | S | high |
-| 0 | [API-1: Publish the contracts' docs in the OpenAPI documents](#api-1-publish-the-contracts-docs-in-the-openapi-documents) | document | S | high |
-| 0 | [DL-1: Run `tofu-check` on mise's OpenTofu](#dl-1-run-tofu-check-on-mises-opentofu) | consolidate | S | moderate |
-| 0 | [CF-2: Use the framework's `IsLocalUrl`](#cf-2-use-the-frameworks-islocalurl) | replace | S | moderate |
-| 0 | [API-2: Gather and extend the endpoint-convention tests](#api-2-gather-and-extend-the-endpoint-convention-tests) | enforce | S | moderate |
-| 0 | [ID-1: Complete "Send an email"](#id-1-complete-send-an-email) | document | S | moderate |
-| 0 | [SPA-2: Generate the route tree before typecheck](#spa-2-generate-the-route-tree-before-typecheck) | enforce | S | moderate |
-| 0 | [WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects](#web-2-give-libsui-the-libutils-that-shadcn-expects) | consolidate | S | moderate |
-| 0 | [DATA-2: Cover every table in the seeder's idempotency test](#data-2-cover-every-table-in-the-seeders-idempotency-test) | enforce | S | moderate |
 | 0 | [WS-3: Turn six prose-only rules into checks](#ws-3-turn-six-prose-only-rules-into-checks) | enforce | M | moderate |
 | 0 | [TL-2: Replace two homegrown checks with standard commands](#tl-2-replace-two-homegrown-checks-with-standard-commands) | replace | M | moderate |
 | 0 | [DC-6: Make three reference docs easier to navigate](#dc-6-make-three-reference-docs-easier-to-navigate) | restructure | M | moderate |
-| 0 | [WS-4: Tidy the root configuration](#ws-4-tidy-the-root-configuration) | delete | S | low |
-| 0 | [TS-1: Stop writing coverage that nothing reads](#ts-1-stop-writing-coverage-that-nothing-reads) | delete | S | low |
 | 0 | [SPA-3: Adopt three small SPA idioms](#spa-3-adopt-three-small-spa-idioms) | consolidate | M | low |
 | 1 | [WS-5: Give the config tests complete inputs](#ws-5-give-the-config-tests-complete-inputs) | restructure | M | high |
 | 1 | [WS-6: Declare target prerequisites once](#ws-6-declare-target-prerequisites-once) | consolidate | M | high |
@@ -64,9 +52,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 | 1 | [ID-2: Give the shared email-proof code a neutral home](#id-2-give-the-shared-email-proof-code-a-neutral-home) | restructure | M | high |
 | 1 | [SPA-4: Group BusinessItems' SPA code in a feature folder](#spa-4-group-businessitems-spa-code-in-a-feature-folder) | restructure | M | high |
 | 1 | [SPA-5: Lint and extract FormatJS messages](#spa-5-lint-and-extract-formatjs-messages) | enforce | M | high |
-| 1 | [WS-7: Slim the `@nx/dotnet` registrations](#ws-7-slim-the-nxdotnet-registrations) | consolidate | S | moderate |
-| 1 | [API-4: Name the response contract `BusinessItemResponse`](#api-4-name-the-response-contract-businessitemresponse) | rename | S | moderate |
-| 1 | [DATA-3: Configure each entity in its own class](#data-3-configure-each-entity-in-its-own-class) | restructure | S | moderate |
 | 1 | [WS-8: Delete the `clean` and `debug` stubs](#ws-8-delete-the-clean-and-debug-stubs) | delete | M | moderate |
 | 1 | [WS-10: Make `mise verify` as strict as CI](#ws-10-make-mise-verify-as-strict-as-ci) | restructure | M | moderate |
 | 1 | [WS-11: Define each pinned image once](#ws-11-define-each-pinned-image-once) | consolidate | M | moderate |
@@ -86,8 +71,6 @@ The index is in the suggested order: by wave, then by value, then by effort.
 | 2 | [SPA-7: Keep problem handling neutral and shared](#spa-7-keep-problem-handling-neutral-and-shared) | consolidate | M | moderate |
 | 2 | [SPA-8: Validate forms through React Aria's Form](#spa-8-validate-forms-through-react-arias-form) | replace | M | moderate |
 | 2 | [SPA-9: Gate and load in the router](#spa-9-gate-and-load-in-the-router) | replace | L | moderate |
-| 2 | [WS-12: Move the Podman commands into scripts](#ws-12-move-the-podman-commands-into-scripts) | restructure | S | low |
-| 2 | [DL-3: Delete the nightly teardown reminder](#dl-3-delete-the-nightly-teardown-reminder) | delete | S | low |
 
 ## Repository-wide
 
@@ -108,12 +91,6 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 
 - **Evidence:** `.editorconfig:14`, `Directory.Build.props:7`, `B2cStarter.slnx:27`, `docs/engineering/conventions.md:40`, `docs/engineering/technical-spec.md:270`, `apps/db-seeder/Upserts.cs:63`, `libs/ui/src/components/input.tsx:8`.
 
-#### WS-4: Tidy the root configuration
-
-- **Today:** some configuration is left over from earlier layouts. tsconfig.json includes `layers/**/*.ts`, which doesn't exist. .editorconfig has a `[*.py]` section, with no Python left. nx.json's production input excludes `**/*.Tests/**`, which matches nothing. .gitattributes repeats `text` for 20 names after `* text=auto`, and .prettierignore exempts one SPA's routeTree.gen.ts but not the other's. The API's `check-openapi` and api-client's `check-generated` run the same script under two names. And .gitattributes marks only the lockfiles as generated, though the OpenAPI documents, the generated clients, the route trees, and the EF snapshots are generated too.
-- **Recommend:** delete the leftovers. Rename `check-openapi` to `check-generated`, so `nx run-many -t check-generated` covers every generated file. Mark the generated paths `linguist-generated=true`, so GitHub collapses them in diffs and leaves them out of search.
-- **Evidence:** `tsconfig.json:14`, `.editorconfig:23`, `nx.json:10`, `.gitattributes:3`, `.prettierignore:5`, `apps/api/project.json:6`, `.gitattributes:28`.
-
 #### WS-5: Give the config tests complete inputs
 
 - **Today:** `commands:test` is cached, with a hand-kept list of inputs. But the tests that police the repository also read AppHost.cs, five test fixtures, four .csproj files, Directory.Packages.props, both workflows, package-lock.json, every tracked .md, .ts, and .cs file, and `mise usage`, and none of those is an input. Bump Mailpit in AppHost.cs alone, or mistype a `mise` command in CONTRIBUTING.md, and `mise verify` replays a cached pass. Only `nx reset` or an uncached run catches it.
@@ -126,19 +103,13 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 
 #### WS-6: Declare target prerequisites once
 
-- **Today:** 61 `dependsOn` entries name `commands:check-session` or `check-host`, and 21 more name `check-deploy-env`. Each project.json repeats them for the same target kinds: `tflint` and `tofu-check` in 10 infra projects, `scan-image` and `package` in 5 deployables, `start` in 7 hosts, and each container test kind. nx.json's `targetDefaults` already hold these targets' commands, but not their prerequisites. `nx-targets.test.ts` asserts each copy against hand-kept lists of projects, so a new host escapes the check unless its author edits the test too.
+- **Today:** 51 `dependsOn` entries name `commands:check-session` or `check-host`, and 21 more name `check-deploy-env`. Each project.json repeats them for the same target kinds: `tflint` in 10 infra projects, `scan-image` and `package` in 5 deployables, `start` in 7 hosts, and each container test kind. nx.json's `targetDefaults` already hold these targets' commands, but not their prerequisites. `nx-targets.test.ts` asserts each copy against hand-kept lists of projects, so a new host escapes the check unless its author edits the test too.
 - **Recommend:** put each target kind's prerequisites in `targetDefaults`, the job that Nx's "nx.json reference" gives them, and let a project add its own with Nx's `"..."` spread, which the installed Nx 24.1.0 merges. Scope each to need: Vite's and Astro's `start` take only `check-host`, since a dev server needs no container runtime. Replace the meta-test's per-project rows with one assertion per target kind. A local inference plugin would remove more, but it's custom TypeScript for a junior to learn, so stop at `targetDefaults`. Leave the dormant deploy targets as they are, under [DL-2](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path).
 - **First changeset:** the four container test kinds, whose 9 test projects then declare no targets of their own.
 - **Done when:** `git ls-files '*project.json' | xargs grep -oE '"target": "check-(session|host)"' | wc -l` prints 6 or fewer, and each project's `nx show project --json` matches a snapshot taken before.
 - **Case for keeping:** today each project.json states everything that its targets need. With defaults, a reader must open nx.json too.
 - **Risk:** a target that shares a name but differs in kind needs an override, such as public-website's `image-test`, which runs Vitest. Snapshot `nx show project --json` for all 47 projects first, and diff afterward.
 - **Evidence:** `nx.json:65`, `apps/api/project.json:36`, `apps/web-client-spa/project.json:26`, `infra/dns/project.json:16`, `tools/commands/src/nx-targets.test.ts:299`.
-
-#### WS-7: Slim the `@nx/dotnet` registrations
-
-- **Today:** nx.json registers `@nx/dotnet` five times, in 172 of its 263 lines, only to rename `test` for each test kind, as a recorded gotcha requires. Each registration repeats `publish: false`, and restore's and build's `dependsOn` and `ci` configuration. The plugin also infers `watch` on all 29 .NET projects and `pack` on the libraries, which nothing uses, and `nx watch api` runs without `start`'s checks.
-- **Recommend:** keep five registrations, since only a plugin option renames a target, but cut each to what differs: its include or exclude and its test target's name, plus `watch: false` and `pack: false`. Move build's and restore's shared settings into `targetDefaults` entries filtered to the plugin, which Nx 24.1 accepts, such as `"build": [{"filter": {"plugin": "@nx/dotnet"}, …}]`. Give every test kind the same `ci` configuration while there, or none ([TS-1](#ts-1-stop-writing-coverage-that-nothing-reads)). A wrong filter silently drops `restore` from `build`, so snapshot the 29 projects' targets before and after, and build from a fresh clone.
-- **Evidence:** `nx.json:140`, `nx.json:164`, `docs/engineering/technical-spec.md:97`, `node_modules/nx/schemas/nx-schema.json:1032`.
 
 #### WS-8: Delete the `clean` and `debug` stubs
 
@@ -167,12 +138,6 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 - **Recommend:** define each image once: MSBuild properties in Directory.Build.props for the .NET base images (`<ContainerBaseImage>$(ChiseledAspNetImage)</ContainerBaseImage>`), and one C# file of image constants that the AppHost and the fixtures share. Delete the regex tests, but keep the checks that can't be single-sourced, such as dotnet-ef against EF Core. Renovate, planned for epic 10, then has one place to update each image.
 - **Evidence:** `tools/commands/src/database-version-pins.test.ts:33`, `apps/app-host/AppHost.cs:30`, `apps/db-migrator/B2cStarter.DbMigrator.csproj:11`, `tools/commands/src/mailpit-version-pins.test.ts:20`.
 
-#### WS-12: Move the Podman commands into scripts
-
-- **Today:** `scan-image`, `tflint`, and `tofu-check` in nx.json, and `scan-dependencies` and `scan-secrets` in the root project.json, are one-line Podman commands of up to 560 characters, each pinning its image inline. JSON has no comments, so the reasons for their flags are written nowhere.
-- **Recommend:** one small script per tool under `tools/`, as tools/check-generated-files.sh already is, with its image pinned once under a `# renovate: datasource=docker` comment, the pattern of Renovate's regex managers, and each flag that isn't obvious explained. conventions.md keeps a command inline only until it needs real control flow, and these have `&&` chains and parameter expansion. Land it after [DL-1](#dl-1-run-tofu-check-on-mises-opentofu), which removes `tofu-check`'s.
-- **Evidence:** `nx.json:72`, `nx.json:77`, `docs/upcoming-epics.md:200`, `docs/engineering/conventions.md:90`.
-
 ### Custom tooling
 
 #### TL-2: Replace two homegrown checks with standard commands
@@ -198,14 +163,6 @@ Six rules are stated in the docs and checked by nothing, though each fits a chea
 
 Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and keeps AWS for prod, in epic 21. These entries change only what confuses a reader now, and how the dormant layer is checked.
 
-#### DL-1: Run `tofu-check` on mise's OpenTofu
-
-- **Today:** `tofu-check` runs OpenTofu from a pinned image through Podman, behind a `check-session` prerequisite in each of 10 infra projects. Every contributor already installs the same OpenTofu through mise, since the commit hook and `check-syntax` run `tofu fmt`. A test exists only to keep the two versions equal.
-- **Recommend:** run `tofu init -backend=false -input=false -lockfile=readonly && tofu validate && tofu test` with mise's `tofu`, with `TF_DATA_DIR` in the project's ignored `.local/`. Drop the image, the provider volume, the 10 prerequisites, the `fmt -check` that the format check already covers, and opentofu-version-pins.test.ts. Keep TFLint in its container, since mise doesn't install it. This changes how the frozen configurations are checked, not the configurations. On macOS, `tofu test` downloads the darwin provider, so run it on a Mac and on Linux before landing.
-- **Revisits:** technical-spec.md, Static analysis, OpenTofu: "They run from pinned upstream images with Podman, so contributors who never touch infrastructure needn't install them." What changed: since f507828, mise installs OpenTofu for every contributor, so the reason holds only for TFLint.
-- **Overlaps:** [`tofu-check` runs OpenTofu's tests](../debt.md#tofu-check-runs-opentofus-tests).
-- **Evidence:** `docs/engineering/technical-spec.md:209`, `mise.toml:30`, `nx.json:77`, `tools/commands/src/opentofu-version-pins.test.ts:2`.
-
 #### DL-2: Freeze the AWS layer, and take it off the daily path
 
 - **Today:** the AWS deploy layer is about 12,800 lines: the OpenTofu configurations, over half of tools/commands, three how-tos, and deploy.yml. It brings 10 Nx projects, 20 of the 118 tasks in `CI=true mise verify`, and 6 of the 24 visible mise tasks, yet only the how-tos say it's dormant. Every first `mise prep` copies example.env to `.env`, which selects `dev`, a torn-down environment whose settings still name the organization's management account. `prep` then checks its configs and secrets, and signs in to AWS, on every contributor's daily path.
@@ -216,13 +173,6 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 - **Risk:** the next deployer depends on `check-deploy-env` to set things up, so test that path when epic 9 starts.
 - **Overlaps:** [`dev`'s AWS settings point at the management account](../debt.md#devs-aws-settings-point-at-the-management-account).
 - **Evidence:** `example.env:7`, `mise.toml:74`, `mise.toml:193`, `tools/commands/src/check-configs.ts:61`, `.github/workflows/deploy.yml:1`, `docs/engineering/how-tos/deploying.md:7`.
-
-#### DL-3: Delete the nightly teardown reminder
-
-- **Today:** infra/cost-alerts holds a 231-line Step Functions and EventBridge Scheduler stack, 9 of its 18 test runs, 2 variables, and an output, to send an email each evening while an environment's hourly-charged layers are up. Only the torn-down AWS `dev` ever needed it. Prod, the one environment planned on AWS, never comes down at night.
-- **Recommend:** at the epic 9 checkpoint ([DL-2](#dl-2-freeze-the-aws-layer-and-take-it-off-the-daily-path)), delete teardown_reminder.tf, its test runs, its variables, its output, and its steps in infrastructure.md, and reduce the spec's Cost alerts row to AWS Budgets.
-- **Revisits:** technical-spec.md, Cost alerts: "The reminder emails while an environment's hourly-charged layers are up." What changed: bc054c4 moved `dev` to Hetzner, leaving AWS to prod alone.
-- **Evidence:** `infra/cost-alerts/teardown_reminder.tf:1`, `docs/engineering/technical-spec.md:233`, `docs/upcoming-epics.md:299`.
 
 ### Docs and agent-readiness
 
@@ -245,19 +195,12 @@ Nothing runs on AWS today, and the technical spec moves `dev` to Hetzner and kee
 #### DC-8: Mark what enforces each convention
 
 - **Today:** conventions.md says "Where a test or analyzer enforces one, it fails with a message", but not which. Of its 51 rules, 25 are prose only, and 12 are partly checked ([tally](#enforcement-of-the-conventions)). Meanwhile 8 of the 14 "Every story" bullets restate a rule that conventions.md owns, and upcoming-epics.md restates two of them again, so the AppHost, migration, and demo-data rules each have three homes.
-- **Recommend:** mark each conventions.md bullet with what enforces it, such as "(checked by TenancyTests)", "(analyzer: BannedSymbols.txt)", or "(review)". A reviewer's checklist is then the "(review)" bullets. In "Every story", keep only the story process, and one line: "Follows every convention in conventions.md." Add the markers after [WS-3](#ws-3-turn-six-prose-only-rules-into-checks) and [SPA-1](#spa-1-lint-hooks-and-router-links-in-every-file), which turn several prose rules into checks.
+- **Recommend:** mark each conventions.md bullet with what enforces it, such as "(checked by TenancyTests)", "(analyzer: BannedSymbols.txt)", or "(review)". A reviewer's checklist is then the "(review)" bullets. In "Every story", keep only the story process, and one line: "Follows every convention in conventions.md." Add the markers after [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), which turns several prose rules into checks.
 - **Evidence:** `docs/engineering/conventions.md:3`, `docs/upcoming-stories.md:22`, `docs/upcoming-epics.md:10`.
 
 ### Test architecture
 
 The split of .NET tests into one project per kind per subject, such as `api-tests`, `api-database-tests`, and `api-image-tests`, is sound, and stays ([Kept as is](#kept-as-is)). These entries change what sits around it.
-
-#### TS-1: Stop writing coverage that nothing reads
-
-- **Today:** the `ci` configuration passes `--coverlet` only to the main registration's `test`, so the database, SMTP, image, and cross-host suites write no coverage, though 12 test projects reference coverlet.MTP. No workflow reads TestResults/, yet checks-and-tests.md says that coverage "is reported".
-- **Recommend:** delete the coverlet arguments, the 12 package references, and the claim, until something consumes coverage. If coverage is wanted now, give every kind the same arguments ([WS-7](#ws-7-slim-the-nxdotnet-registrations)), and upload TestResults/ as a CI artifact.
-- **Revisits:** technical-spec.md, Testing: ".NET coverage: coverlet, through `coverlet.MTP`". What changed: in eight weeks no consumer appeared, and the per-kind registrations silently leave out the database suites, which exercise most endpoints.
-- **Evidence:** `nx.json:129`, `docs/engineering/how-tos/checks-and-tests.md:37`, `.github/workflows/ci.yml:80`.
 
 #### TS-2: Share each host's test settings and helpers
 
@@ -293,18 +236,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### API
 
-#### API-1: Publish the contracts' docs in the OpenAPI documents
-
-- **Today:** the API's C# carries 57 `<param>` docs, most of them on contract records, but `GenerateDocumentationFile` is off, so no schema property in either OpenAPI document has a description. Positional record parameters without defaults are marked required, so BusinessItemRequest lists `notes` and `draft` as required, though the API accepts a request without them.
-- **Recommend:** set `GenerateDocumentationFile` in the API's project, with CS1591 suppressed there. The installed Microsoft.AspNetCore.OpenApi 10.0.16 ships the source generator that copies XML comments into the documents. Then, in a second changeset, give each optional request parameter a default, such as `bool? Draft = null`, which makes the generated TypeScript fields optional.
-- **Evidence:** `apps/api/BusinessItems/BusinessItemContract.cs:11`, `apps/api/BusinessItems/BusinessItemContract.cs:30`, `apps/api/openapi/api_public.json:727`.
-
-#### API-2: Gather and extend the endpoint-convention tests
-
-- **Today:** three tests scan the API's endpoints for conventions, split between AccessTokensTests and ProductAccessTests. Nothing checks that each operation names its OpenAPI document, though ApiDocuments leaves an operation without one out of both documents, so it quietly gets no client type. Nothing checks `WithName` either, which gives the generated `operations` their keys. Every `internal` operation's path is under `/internal`, and no `public` one's is, but no doc says so, and nothing checks it.
-- **Recommend:** move the three scans into EndpointConventionsTests.cs, and add three: every product endpoint has a group name, of ApiDocuments.Public or Internal; it has an endpoint name; and its path is under `/internal` exactly when its group is Internal. Leave out `/health` and `/alive`. Each failure names the call to add, or the path to change. Add the path rule to conventions.md.
-- **Evidence:** `apps/api/ApiDocuments.cs:34`, `apps/api/Program.cs:46`, `apps/api-tests/AccessTokensTests.cs:118`, `apps/api-tests/ProductAccessTests.cs:117`, `docs/engineering/conventions.md:24`.
-
 #### API-3: Make keyset paging generic
 
 - **Today:** the cursor, the sort parser, and the expression-tree comparisons (BusinessItemCursor, BusinessItemSort, and BusinessItemSortField: 343 lines) are generic in all but a `using Item = B2cStarter.Database.BusinessItem` alias. conventions.md tells the next list to page "as BusinessItemCursor.cs does", so the next entity copies the trickiest code in the API, and a fix lands in one copy only.
@@ -316,12 +247,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 - **Overlaps:** [A deep page of BusinessItems reads past the pages before it](../debt.md#a-deep-page-of-businessitems-reads-past-the-pages-before-it), whose fix would then land once.
 - **Evidence:** `apps/api/BusinessItems/BusinessItemSortField.cs:74`, `apps/api/BusinessItems/BusinessItemCursor.cs:4`, `docs/engineering/conventions.md:29`.
 
-#### API-4: Name the response contract `BusinessItemResponse`
-
-- **Today:** `BusinessItem` names both the entity, in B2cStarter.Database, and the API's response record, so five files alias the entity as `Item`, and two write it as `Database.BusinessItem`. In the API it means the contract, and in the database tests the entity. The request records are already BusinessItemRequest and BusinessItemUpdateRequest.
-- **Recommend:** rename the response record BusinessItemResponse, as Microsoft's minimal API tutorial keeps TodoItemDTO apart from TodoItem. The public schema's name changes with it, which is cheap while the document says "Unstable". Land it after [API-3](#api-3-make-keyset-paging-generic), which removes most of the aliases.
-- **Evidence:** `apps/api/BusinessItems/BusinessItemContract.cs:99`, `apps/api/BusinessItems/BusinessItemEndpoints.cs:121`, `apps/web-client-spa/src/business-item-form.ts:6`.
-
 #### API-5: Finish the feature folders in the API and identity host
 
 - **Today:** in the API, feature folders hold BusinessItems and Joining, but the `/me` feature is a root file, Callers.cs, and Access and Joining depend on each other: ProductAccess calls Joining's `SubjectOf` and `JoinRequiredProblem`, while Joining uses Access's Members. DeviceLabels, which every entity's writes need, sits in BusinessItems, and BusinessItemEndpoints mixes mapping, handlers, and 110 lines of uniqueness handling. The identity host keeps its five OIDC files at the root, maps each JSON endpoint flat with a full path, and keeps the `/api` catch-all inside the sign-in feature and its SPA's page paths in five classes.
@@ -330,12 +255,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### Identity and email
 
-#### ID-1: Complete "Send an email"
-
-- **Today:** local-development.md's "Send an email" covers the template, its copy, `AddEmail`, and sending. It doesn't say how to test a new email, through an accessor on SentEmails and a reader in the e2e Mailpit helper, or what a host's first email needs: NeutralLanguage, an `_Imports.razor`, and, in a Web SDK host, `RequiresAspNetWebAssets=false`. conventions.md and the how-to name different exemplars, and libs/email's comments say every host's image runs in invariant globalization mode, which the identity host's doesn't.
-- **Recommend:** add those steps, name SignInEmail.razor as the one exemplar, say that a notice sent after a commit logs NotSent and carries on, as EmailChange's TellOldEmailAsync does, and correct the two comments.
-- **Evidence:** `docs/engineering/how-tos/local-development.md:95`, `libs/email/EmailLayout.razor:67`, `apps/identity/B2cStarter.Identity.csproj:30`, `libs/email/B2cStarter.Email.csproj:4`.
-
 #### ID-2: Give the shared email-proof code a neutral home
 
 - **Today:** ChangeEmail/ reaches into SignIn/ about 32 times: SignInSecrets, PendingSignInRules, EmailSignInOptions, and EmailSignInEndpoints' problem helper, Retry-After handling, IsLocalUrl, rate-limit partition, and paths. AddEmailChange depends on AddEmailSignIn, which also registers services for the whole host. Much of the rest is copied: about 127 lines are shared between EmailSignIn.cs and EmailChange.cs, and 76 between their endpoint classes. Epic 11 brings a third email proof.
@@ -343,18 +262,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 - **Evidence:** `apps/identity/ChangeEmail/EmailChangeEndpoints.cs:61`, `apps/identity/ChangeEmail/PendingEmailChangeRules.cs:18`, `apps/identity/ChangeEmail/EmailChange.cs:44`, `docs/upcoming-epics.md:210`.
 
 ### SPAs
-
-#### SPA-1: Lint hooks and router links in every file
-
-- **Today:** eslint.config.ts applies the React Hooks rules, with the React Compiler's, and the TanStack Query rules only to `**/*.tsx`. But 8 custom hooks and every `queryOptions` module are `.ts` files, so none of those rules checks them. And only prose says that a link to another page is `RouterLink`, not TanStack's `Link`.
-- **Recommend:** move both configs to a `**/*.{ts,tsx}` block, limited to the SPAs and libs/ui, as the Query plugin's docs apply it, and keep jsx-a11y on `.tsx`. Add core ESLint's `no-restricted-imports` for `Link` from `@tanstack/react-router`, with a message naming `RouterLink`.
-- **Evidence:** `eslint.config.ts:55`, `apps/web-client-spa/src/user-query.ts:41`, `apps/web-client-spa/src/business-item-trash.ts:15`, `docs/engineering/conventions.md:49`.
-
-#### SPA-2: Generate the route tree before typecheck
-
-- **Today:** only the Vite plugin writes routeTree.gen.ts, as a side effect of `start`, `build`, or a Vitest run, and `typecheck` depends on none of them. So a new route file fails tsc until something runs Vite, and nothing compares the committed tree with `routes/`.
-- **Recommend:** add a cached `generate-routes` target that runs TanStack Router's CLI, `tsr generate` from @tanstack/router-cli at the plugin's version, make `typecheck` depend on it, and add both SPAs' trees to `check-generated`.
-- **Evidence:** `apps/web-client-spa/project.json:39`, `apps/web-client-spa/vite.config.ts:15`, `libs/api-client/project.json:7`.
 
 #### SPA-3: Adopt three small SPA idioms
 
@@ -404,12 +311,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 
 ### Web client, UI library, and public website
 
-#### WEB-2: Give `libs/ui` the `lib/utils` that shadcn expects
-
-- **Today:** libs/ui's components.json points the `utils` alias at the package's `lib/utils` and `hooks` at its `hooks`, but neither exists, and all 16 components import `cn` from the `cn` package directly. local-development.md says to add components with `npx shadcn@latest add`, whose output imports `cn` through the alias, so each added component needs its imports fixed by hand.
-- **Recommend:** match shadcn/ui's monorepo template: add `src/lib/utils.ts`, which re-exports `cn`, add a `./hooks/*` export or drop that alias, and import `cn` through the alias everywhere. Try `npx shadcn@latest add separator` on a branch first, to see what the CLI writes today.
-- **Evidence:** `libs/ui/components.json:17`, `libs/ui/components.json:20`, `libs/ui/src/components/button.tsx:3`, `docs/engineering/how-tos/local-development.md:17`.
-
 #### WEB-3: Cover every form of the product's name
 
 - **Today:** reskinning.md's "Rename the product" covers only the display name, "B2C Starter", in 49 files, and says to search for the rest. A forker also meets `B2cStarter` in 263 files, `b2c-starter` in 78, `b2c_starter` in 17, and the npm scope in 47, which is the author's handle rather than the product's name. Nothing says which forms reach deployed state. The identity SPA writes the name into its messages' default text, while the web client passes it as an argument.
@@ -418,18 +319,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 - **Evidence:** `docs/engineering/how-tos/reskinning.md:27`, `apps/identity-spa/src/pages/sign-in-page.tsx:84`, `apps/web-client-spa/src/pages/join-page.tsx:91`, `libs/ui/package.json:2`.
 
 ### Data and runtime
-
-#### DATA-2: Cover every table in the seeder's idempotency test
-
-- **Today:** `SeedingAgain_WritesNothing` compares each row's `xmin` before and after reseeding, over a UNION that names five product tables and one identity table by hand, so a new entity's table isn't covered until someone edits that SQL. The class also starts a container for a test that reads no database.
-- **Recommend:** build the UNION from the two models' table names, through `Model.GetEntityTypes()`, quoting each identifier, and move the test that needs no database to a class of its own.
-- **Evidence:** `apps/db-seeder-database-tests/DemoDataSetTests.cs:268`, `apps/db-seeder-database-tests/DemoDataSetTests.cs:236`.
-
-#### DATA-3: Configure each entity in its own class
-
-- **Today:** one 407-line ProductDbContext holds every entity's table, keys, indexes, check constraints, relationships, and value converters, and BusinessItem's block alone is about 150 lines. Copying BusinessItems means copying an entity file plus a slice of a shared method.
-- **Recommend:** give each entity an `IEntityTypeConfiguration<T>` beside it, and call `ApplyConfigurationsFromAssembly`, the grouping that EF Core's docs describe. Keep in the context only what needs its instance, the collation and the tenancy filters, with a comment that says why.
-- **Evidence:** `libs/database/ProductDbContext.cs:201`, `libs/database/ProductDbContext.cs:355`.
 
 #### DATA-4: Register each DbContext in its library
 
@@ -440,18 +329,6 @@ The split of .NET tests into one project per kind per subject, such as `api-test
 ## Code and files
 
 These patterns recur across projects, so each entry spans several.
-
-### CF-1: Log and trace what a troubleshooter needs
-
-- **Today:** apps/api has no `ILogger` or `[LoggerMessage]` at all, while the identity host, the web client, the DB tools, and libs/email have 36 such methods. Permission refusals, join-required refusals, lost version races, and unique-index races go unlogged, and an operation copied from BusinessItems logs nothing. conventions.md has no logging rule, and EventIds collide: 2001 to 2003 are used by both identity's EmailSignIn and the web client's UserSession. The service defaults trace no database calls, so the Aspire dashboard shows no database spans under a request.
-- **Recommend:** add `[LoggerMessage]` methods to the exemplar's paths, logging IDs rather than emails: Warning for a permission refusal, Information for a user joining, and Debug for a lost race. Add a conventions.md rule: log through a `[LoggerMessage]` method in the class that logs, at the levels the principles give, with an EventId from the host's range, in a short table of ranges. Add `.AddSource("Npgsql")` and `.AddMeter("Npgsql")` to the service defaults' telemetry, as Aspire's Npgsql integration does, after checking the names in the dashboard.
-- **Evidence:** `apps/api/Access/ProductAccess.cs:124`, `apps/identity/SignIn/EmailSignIn.cs:343`, `apps/web-client/UserSession.cs:369`, `libs/service-defaults/ServiceDefaultsExtensions.cs:108`.
-
-### CF-2: Use the framework's `IsLocalUrl`
-
-- **Today:** the identity host and the BFF each reimplement the open-redirect check, each with a comment saying it decides "as ASP.NET Core's IsLocalUrl decides". ASP.NET Core 10 exposes that check as `RedirectHttpResult.IsLocalUrl`, and the copies already differ from it: they refuse `~/` paths.
-- **Recommend:** call `Microsoft.AspNetCore.Http.HttpResults.RedirectHttpResult.IsLocalUrl`, and delete both copies and the identity copy's unit tests, keeping the endpoint-level open-redirect tests. Where the result becomes a challenge's redirect URI rather than a local redirect, also refuse a leading `~`, and pin that with a test case.
-- **Evidence:** `apps/identity/SignIn/EmailSignInEndpoints.cs:108`, `apps/web-client/UserSession.cs:187`, `apps/identity-tests/EmailSignInEndpointsTests.cs:114`.
 
 ### CF-3: Build coded problems one way
 
@@ -473,11 +350,9 @@ Each reviewer followed the docs through one common task, counting the "Every sto
 | --- | --- | --- | --- | --- |
 | Add a .NET project, such as the planned worker | 7 | 19 | "Host" doesn't fit a worker. Prerequisites, launch configurations, and the solution entry are copied by hand, and the meta-tests check only the projects they list. | [WS-3](#ws-3-turn-six-prose-only-rules-into-checks), [WS-6](#ws-6-declare-target-prerequisites-once), [WS-8](#ws-8-delete-the-clean-and-debug-stubs), [WS-9](#ws-9-keep-launchjson-for-hosts) |
 | Add a repository-wide check | 5 | 10 | No doc says how. Five places list the checks, and a script can't import a package. | [TL-3](#tl-3-narrow-the-built-ins-only-rule), [DC-8](#dc-8-mark-what-enforces-each-convention) |
-| Add an API operation | 5 | 10 | Nothing checks the document name, there's no logging to copy, the XML docs don't reach the documents, and even a test of a 400 needs a container. | [API-1](#api-1-publish-the-contracts-docs-in-the-openapi-documents), [API-2](#api-2-gather-and-extend-the-endpoint-convention-tests), [CF-1](#cf-1-log-and-trace-what-a-troubleshooter-needs) |
-| Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, the entity's name clash, and DeviceLabels in BusinessItems. | [API-3](#api-3-make-keyset-paging-generic), [API-4](#api-4-name-the-response-contract-businessitemresponse), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) |
-| Add a team-owned entity, with a migration and demo data | 6 | 9 | The idempotency test's hand-written UNION, and FieldError in another entity's file. | [DATA-2](#data-2-cover-every-table-in-the-seeders-idempotency-test), [DATA-3](#data-3-configure-each-entity-in-its-own-class), [CF-3](#cf-3-build-coded-problems-one-way) |
-| Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, the write pattern varies by call site, and a new route fails typecheck. | [SPA-2](#spa-2-generate-the-route-tree-before-typecheck), [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
-| Add an email | 5 | 13 | Two exemplars, no word on testing a new email, and three project settings that a host's first email needs. | [ID-1](#id-1-complete-send-an-email) |
+| Add a resource like BusinessItems | 6 | 14 | 343 lines of paging to copy, and DeviceLabels in BusinessItems. | [API-3](#api-3-make-keyset-paging-generic), [API-5](#api-5-finish-the-feature-folders-in-the-api-and-identity-host) |
+| Add a team-owned entity, with a migration and demo data | 6 | 9 | FieldError is in another entity's file. | [CF-3](#cf-3-build-coded-problems-one-way) |
+| Add the SPA pages for a new resource | 4 | 11 | Nothing says where its 13 modules go, generic file names collide, problem.ts holds entity wording, and the write pattern varies by call site. | [SPA-4](#spa-4-group-businessitems-spa-code-in-a-feature-folder), [SPA-6](#spa-6-read-and-write-through-tanstack-querys-own-apis), [SPA-7](#spa-7-keep-problem-handling-neutral-and-shared) |
 | Rename the product | 4 | 10 | The guide covers the display name only, leaving over 400 files with its other forms. | [WEB-3](#web-3-cover-every-form-of-the-products-name) |
 | Add tests at each level for a new operation | 5 | 12 | Each database test starts its own container, a setting lives in three fixtures, and an identity-spa `.test.ts` never runs. | [TS-2](#ts-2-share-each-hosts-test-settings-and-helpers), [TS-3](#ts-3-share-one-database-server-and-one-apphost-per-test-assembly), [TS-4](#ts-4-give-every-browser-tested-project-the-same-vitest-projects) |
 
@@ -539,7 +414,7 @@ Each project-slice reviewer filled in the same fact sheet for its projects. The 
 | What `Add*` and `Map*` return | The builder | The builder | `void` | Not used: a top-level Program.cs |
 | Options | `AddValidatedOptions`, with `SectionName` | The same | The same, but 2 bound by literal | The same |
 | Problems with a code | `FieldProblems.Of`, and by hand in 4 places | A helper in the sign-in feature | A literal `"code"` key | None |
-| Logging | None | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]`, EventIds in blocks per class | `[LoggerMessage]` |
+| Logging | `[LoggerMessage]`, EventIds in blocks per class | The same | The same | The same |
 | Type visibility | Public, 41 of 42 types | Internal, with InternalsVisibleTo | Internal | Mostly internal |
 | DbContext registration | Its own | Its own | None | Their own, twice each |
 | Database test fixture | A container per test | A container per class | None | Migrator: a database per test; seeder: a container per test |
