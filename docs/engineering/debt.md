@@ -196,6 +196,14 @@ CONTRIBUTING.md links to the [dev handbook](https://github.com/bryandrenner/dev-
 - **Effect:** once this repository is public, or duplicated by a product org, anyone without access to the handbook can't follow those steps.
 - **Fix:** make the handbook public before this repository is, and check that each link from CONTRIBUTING.md still resolves.
 
+## Pointing `DOCKER_HOST` at Podman's socket fails the Testcontainers suites
+
+If Testcontainers can't find a Docker endpoint, [CONTRIBUTING.md](../../CONTRIBUTING.md#workstation-prerequisites) suggests running `podman-mac-helper`, or pointing `DOCKER_HOST` at the socket that `podman machine inspect` gives. On a Mac that has the helper's `/var/run/docker.sock`, setting `DOCKER_HOST` that way failed all four suites that use Testcontainers, and unsetting it fixed them.
+
+- **Effect:** every database and SMTP test fails with `DockerContainerNotFoundException`, as the resource reaper, the container that Testcontainers starts first, is gone before it's ready. Nothing in the error names `DOCKER_HOST`.
+- **Likely cause, unconfirmed:** Testcontainers mounts the socket at `DOCKER_HOST`'s path into the reaper, and that path exists on the Mac, but not in Podman's machine.
+- **Fix:** confirm the cause, then either drop the suggestion for macOS, or add the `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` that makes it work.
+
 ## Some workstation setup isn't specific to this repository
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) still describes setup that any repository using the same tools would repeat: Podman's machine and Testcontainers' socket, and pointing C# Dev Kit at mise's .NET.
