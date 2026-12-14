@@ -1,14 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Tests the DB migrator's image, as `nx package db-migrator` builds it, by running
-    it with Podman against PostgreSQL. It references no project, since it only runs
-    containers.
+    it through Testcontainers, against PostgreSQL. It doesn't reference the DB migrator,
+    since it only runs containers.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../libs/image-testing/B2cStarter.ImageTesting.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../app-host/PinnedImages.cs" Link="PinnedImages.cs" />

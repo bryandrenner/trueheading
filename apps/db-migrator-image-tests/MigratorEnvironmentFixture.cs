@@ -1,9 +1,9 @@
 using B2cStarter.AppHost;
+using B2cStarter.ImageTesting;
+using DotNet.Testcontainers.Containers;
+using Testcontainers.PostgreSql;
 
 namespace B2cStarter.DbMigrator.Image.Tests;
-
-/// <summary>How a run of the DB migrator's image ended, and all that it wrote.</summary>
-public sealed record MigratorRun(int ExitCode, string Output);
 
 /// <summary>
 /// Runs PostgreSQL once for a test class, as RDS does, with TLS on and a password
@@ -51,53 +51,28 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     /// <summary>Its password, which has what would break a statement, too.</summary>
     public const string IdentityRolePassword = "p;q=r s't";
 
-    // Long enough for a cold pull of the image on a CI runner.
-    private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+    // For PostgreSQL to start, or the migrator to finish. Long enough for a cold pull of
+    // PostgreSQL's image on a CI runner.
+    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
 
-    private string? _postgresId;
-    private string? _migratorImage;
+    // The image's default trusts a connection from inside its container, which is where
+    // the migrator's comes from, so nothing would check a password. The certificate is
+    // one that the image ships, which `SSL Mode=Require` accepts, as it does RDS's,
+    // without checking who signed it.
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(PinnedImages.Postgres)
+        .WithCreateParameterModifier(DeployableImage.PublishOnLoopback)
+        .WithUsername(Username)
+        .WithPassword(Password)
+        .WithEnvironment("POSTGRES_INITDB_ARGS", "--auth-host=scram-sha-256 --auth-local=trust")
+        .WithCommand("-c", "ssl=on")
+        .WithCommand("-c", "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem")
+        .WithCommand("-c", "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key")
+        .Build();
+
     private int _databaseCount;
 
-    private string PostgresId =>
-        _postgresId ?? throw new InvalidOperationException("PostgreSQL hasn't started.");
-
-    private string MigratorImage =>
-        _migratorImage
-        ?? throw new InvalidOperationException("The DB migrator's image wasn't found.");
-
-    public async ValueTask InitializeAsync()
-    {
-        using var timeout = new CancellationTokenSource(StartTimeout);
-        _migratorImage = await LocalImageAsync(timeout.Token);
-
-        // The image's default trusts a connection from inside its container, which
-        // is where the migrator's comes from, so nothing would check a password.
-        // The certificate is one that the image ships, which `SSL Mode=Require`
-        // accepts, as it does RDS's, without checking who signed it.
-        _postgresId = (
-            await PodmanAsync(
-                [
-                    "run",
-                    "--detach",
-                    "--env",
-                    $"POSTGRES_PASSWORD={Password}",
-                    "--env",
-                    "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --auth-local=trust",
-                    PinnedImages.Postgres,
-                    "-c",
-                    "ssl=on",
-                    "-c",
-                    "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem",
-                    "-c",
-                    "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key",
-                ],
-                timeout.Token
-            )
-        ).Trim();
-
-        await WaitUntilReadyAsync(timeout.Token);
-    }
+    public async ValueTask InitializeAsync() =>
+        await _postgres.StartOrExplainAsync(Timeout, TestContext.Current.CancellationToken);
 
     /// <summary>
     /// The identity database that goes with a product database from
@@ -109,10 +84,9 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     public async Task<string> CreateDatabaseAsync(CancellationToken cancellationToken)
     {
         var name = $"test_{Interlocked.Increment(ref _databaseCount)}";
-        await PodmanAsync(
-            ["exec", PostgresId, "createdb", "-U", Username, name],
-            cancellationToken
-        );
+        await _postgres
+            .ExecAsync(["createdb", "-U", Username, name], cancellationToken)
+            .ThrowOnFailure();
         return name;
     }
 
@@ -121,19 +95,19 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
         string database,
         string sql,
         CancellationToken cancellationToken
-    ) =>
-        (
-            await PodmanAsync(
-                ["exec", PostgresId, "psql", "-U", Username, "-d", database, "-tAc", sql],
-                cancellationToken
-            )
-        ).Trim();
+    )
+    {
+        var result = await _postgres
+            .ExecAsync(["psql", "-U", Username, "-d", database, "-tAc", sql], cancellationToken)
+            .ThrowOnFailure();
+        return result.Stdout.Trim();
+    }
 
     /// <summary>
     /// Runs SQL in the database as the API's role, signing in with the password, over
     /// TCP, as the API does, and returns how that went.
     /// </summary>
-    internal Task<ExternalCommand.Result> QueryAsApiRoleAsync(
+    public Task<ExecResult> QueryAsApiRoleAsync(
         string database,
         string sql,
         CancellationToken cancellationToken,
@@ -144,26 +118,24 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     /// Runs SQL in the database as the identity host's role, as
     /// <see cref="QueryAsApiRoleAsync"/> does as the API's.
     /// </summary>
-    internal Task<ExternalCommand.Result> QueryAsIdentityRoleAsync(
+    public Task<ExecResult> QueryAsIdentityRoleAsync(
         string database,
         string sql,
         CancellationToken cancellationToken
     ) => QueryAsRoleAsync(database, IdentityRole, IdentityRolePassword, sql, cancellationToken);
 
-    private async Task<ExternalCommand.Result> QueryAsRoleAsync(
+    // Testcontainers sets no environment variables for a command, so `env` does.
+    private Task<ExecResult> QueryAsRoleAsync(
         string database,
         string role,
         string password,
         string sql,
         CancellationToken cancellationToken
     ) =>
-        await ExternalCommand.RunAsync(
-            "podman",
+        _postgres.ExecAsync(
             [
-                "exec",
-                "--env",
+                "env",
                 $"PGPASSWORD={password}",
-                PostgresId,
                 "psql",
                 "--host",
                 "127.0.0.1",
@@ -183,138 +155,52 @@ public sealed class MigratorEnvironmentFixture : IAsyncLifetime
     /// Runs the image to completion against the database, and returns its exit
     /// code and output.
     /// </summary>
-    public async Task<MigratorRun> RunMigratorAsync(
+    public Task<ImageRun> RunMigratorAsync(
         string database,
         CancellationToken cancellationToken,
         string password = Password,
         string apiRolePassword = ApiRolePassword
-    )
-    {
+    ) =>
         // In PostgreSQL's network namespace, so that it needs no network of its own,
         // and no name resolution, which a runner may lack.
-        var result = await ExternalCommand.RunAsync(
-            "podman",
-            [
-                "run",
-                "--rm",
-                "--network",
-                $"container:{PostgresId}",
-                "--env",
-                "OTEL_SERVICE_NAME=db-migrator",
-                "--env",
-                $"ConnectionStrings__database=Host=localhost;Port=5432;Database={database};SSL Mode=Require;GSS Encryption Mode=Disable",
-                "--env",
-                $"ConnectionStrings__identityDatabase=Host=localhost;Port=5432;Database={IdentityDatabaseFor(database)};SSL Mode=Require;GSS Encryption Mode=Disable",
-                "--env",
-                $"PGUSER={Username}",
-                "--env",
-                $"PGPASSWORD={password}",
-                "--env",
-                $"ApiDatabaseRole__Username={ApiRole}",
-                "--env",
-                $"ApiDatabaseRole__Password={apiRolePassword}",
-                "--env",
-                $"IdentityDatabaseRole__Username={IdentityRole}",
-                "--env",
-                $"IdentityDatabaseRole__Password={IdentityRolePassword}",
-                MigratorImage,
-            ],
-            cancellationToken
-        );
-
-        return new MigratorRun(result.ExitCode, result.Output + result.Error);
-    }
+        DeployableImage
+            .NewContainer("db-migrator")
+            .WithCreateParameterModifier(parameters =>
+                parameters.HostConfig!.NetworkMode = $"container:{_postgres.Id}"
+            )
+            .WithEnvironment("OTEL_SERVICE_NAME", "db-migrator")
+            .WithEnvironment("ConnectionStrings__database", ConnectionStringTo(database))
+            .WithEnvironment(
+                "ConnectionStrings__identityDatabase",
+                ConnectionStringTo(IdentityDatabaseFor(database))
+            )
+            .WithEnvironment("PGUSER", Username)
+            .WithEnvironment("PGPASSWORD", password)
+            .WithEnvironment("ApiDatabaseRole__Username", ApiRole)
+            .WithEnvironment("ApiDatabaseRole__Password", apiRolePassword)
+            .WithEnvironment("IdentityDatabaseRole__Username", IdentityRole)
+            .WithEnvironment("IdentityDatabaseRole__Password", IdentityRolePassword)
+            .RunToExitAsync(Timeout, cancellationToken);
 
     /// <summary>
-    /// Runs the image to completion with only the settings that are given, each
-    /// such as <c>NAME=value</c>, and returns its exit code and output.
+    /// Runs the image to completion with only the settings that are given, and returns its
+    /// exit code and output.
     /// </summary>
-    public async Task<MigratorRun> RunMigratorWithSettingsAsync(
-        IReadOnlyList<string> settings,
+    public static Task<ImageRun> RunMigratorWithSettingsAsync(
+        IEnumerable<KeyValuePair<string, string>> settings,
         CancellationToken cancellationToken
-    )
-    {
-        var result = await ExternalCommand.RunAsync(
-            "podman",
-            [
-                "run",
-                "--rm",
-                .. settings.SelectMany(setting => new[] { "--env", setting }),
-                MigratorImage,
-            ],
-            cancellationToken
-        );
-
-        return new MigratorRun(result.ExitCode, result.Output + result.Error);
-    }
+    ) =>
+        DeployableImage
+            .NewContainer("db-migrator")
+            .WithEnvironment(new Dictionary<string, string>(settings))
+            .RunToExitAsync(Timeout, cancellationToken);
 
     /// <summary>The user that the image runs as, by name or UID.</summary>
-    public async Task<string> ImageUserAsync(CancellationToken cancellationToken) =>
-        (
-            await PodmanAsync(
-                ["image", "inspect", "--format", "{{.Config.User}}", MigratorImage],
-                cancellationToken
-            )
-        ).Trim();
+    public static Task<string> ImageUserAsync(CancellationToken cancellationToken) =>
+        DeployableImage.ImageUserAsync("db-migrator", cancellationToken);
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_postgresId is not null)
-        {
-            // `--volumes`, since the image declares one for its data, which would
-            // otherwise outlive the container, once per run.
-            await PodmanAsync(
-                ["rm", "--force", "--volumes", "--ignore", _postgresId],
-                CancellationToken.None
-            );
-        }
-    }
+    public ValueTask DisposeAsync() => _postgres.DisposeAsync();
 
-    // Named as `nx package db-migrator` tags it.
-    private static async Task<string> LocalImageAsync(CancellationToken cancellationToken)
-    {
-        var commit = (
-            await ExternalCommand.OutputOfAsync("git", ["rev-parse", "HEAD"], cancellationToken)
-        ).Trim();
-        var image = $"b2c-starter-db-migrator:{commit}";
-
-        var exists = await ExternalCommand.RunAsync(
-            "podman",
-            ["image", "exists", image],
-            cancellationToken
-        );
-        if (exists.ExitCode != 0)
-        {
-            throw new InvalidOperationException(
-                $"Podman has no image {image}. Build it with `nx package db-migrator`, and check that Podman is running."
-            );
-        }
-
-        return image;
-    }
-
-    // Over TCP, since the image's first start also runs a temporary server, for
-    // its setup, which listens only on its socket.
-    private async Task WaitUntilReadyAsync(CancellationToken cancellationToken)
-    {
-        for (; ; )
-        {
-            var ready = await ExternalCommand.RunAsync(
-                "podman",
-                ["exec", PostgresId, "pg_isready", "--host", "127.0.0.1", "--username", Username],
-                cancellationToken
-            );
-            if (ready.ExitCode == 0)
-            {
-                return;
-            }
-
-            await Task.Delay(PollInterval, cancellationToken);
-        }
-    }
-
-    private static Task<string> PodmanAsync(
-        IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken
-    ) => ExternalCommand.OutputOfAsync("podman", arguments, cancellationToken);
+    private static string ConnectionStringTo(string database) =>
+        $"Host=localhost;Port=5432;Database={database};SSL Mode=Require;GSS Encryption Mode=Disable";
 }

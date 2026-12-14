@@ -39,9 +39,7 @@ public static class DeployableImage
     /// </remarks>
     /// <param name="deployable">The deployable's Nx project, such as <c>api</c>.</param>
     public static ContainerBuilder NewContainer(string deployable) =>
-        new ContainerBuilder($"{RepositoryPrefix}{deployable}:{HeadCommit()}").WithImagePullPolicy(
-            PullPolicy.Never
-        );
+        new ContainerBuilder(NameOf(deployable)).WithImagePullPolicy(PullPolicy.Never);
 
     /// <summary>
     /// Publishes each port on loopback alone. Testcontainers publishes them on every
@@ -133,9 +131,7 @@ public static class DeployableImage
     {
         ArgumentNullException.ThrowIfNull(container);
 
-        using var engine = TestcontainersSettings
-            .OS.DockerEndpointAuthConfig.GetDockerClientBuilder()
-            .Build();
+        using var engine = NewEngineClient();
         var processes = await engine.Containers.ListProcessesAsync(
             container.Id,
             new ContainerListProcessesParameters(),
@@ -150,6 +146,27 @@ public static class DeployableImage
 
         return [.. processes.Processes.Select(process => process[0])];
     }
+
+    /// <summary>The user that a deployable's image runs as, by name or UID.</summary>
+    /// <param name="deployable">The deployable's Nx project, such as <c>api</c>.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public static async Task<string> ImageUserAsync(
+        string deployable,
+        CancellationToken cancellationToken
+    )
+    {
+        using var engine = NewEngineClient();
+        var image = await engine.Images.InspectImageAsync(NameOf(deployable), cancellationToken);
+
+        return image.Config?.User ?? string.Empty;
+    }
+
+    // Testcontainers shares no client of its own.
+    private static DockerClient NewEngineClient() =>
+        TestcontainersSettings.OS.DockerEndpointAuthConfig.GetDockerClientBuilder().Build();
+
+    private static string NameOf(string deployable) =>
+        $"{RepositoryPrefix}{deployable}:{HeadCommit()}";
 
     private static async Task FinishOrExplainAsync(
         IContainer container,

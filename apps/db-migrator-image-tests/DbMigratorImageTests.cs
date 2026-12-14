@@ -128,8 +128,8 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
             """,
             CancellationToken
         );
-        Assert.True(signedIn.ExitCode == 0, signedIn.Error);
-        Assert.Equal("f|f|f|f|f", signedIn.Output.Trim());
+        Assert.True(signedIn.ExitCode == 0, signedIn.Stderr);
+        Assert.Equal("f|f|f|f|f", signedIn.Stdout.Trim());
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
             CancellationToken
         );
 
-        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.True(result.ExitCode == 0, result.Stderr);
     }
 
     // So that a migration needs no grant of its own for the API to use its table.
@@ -169,7 +169,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
             CancellationToken
         );
 
-        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.True(result.ExitCode == 0, result.Stderr);
     }
 
     [Theory]
@@ -185,7 +185,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         var result = await environment.QueryAsApiRoleAsync(database, sql, CancellationToken);
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains(refusal, result.Error);
+        Assert.Contains(refusal, result.Stderr);
     }
 
     [Fact]
@@ -213,9 +213,9 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
             CancellationToken
         );
 
-        Assert.True(used.ExitCode == 0, used.Error);
-        Assert.True(role.ExitCode == 0, role.Error);
-        Assert.Equal("f|f|f", role.Output.Trim());
+        Assert.True(used.ExitCode == 0, used.Stderr);
+        Assert.True(role.ExitCode == 0, role.Stderr);
+        Assert.Equal("f|f|f", role.Stdout.Trim());
     }
 
     // Each role is granted what it may use only in its own host's database, so the
@@ -234,7 +234,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         );
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("permission denied for table", result.Error);
+        Assert.Contains("permission denied for table", result.Stderr);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
         );
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("permission denied for table", result.Error);
+        Assert.Contains("permission denied for table", result.Stderr);
     }
 
     [Fact]
@@ -284,14 +284,14 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
             CancellationToken,
             password: newPassword
         );
-        Assert.True(withNew.ExitCode == 0, withNew.Error);
+        Assert.True(withNew.ExitCode == 0, withNew.Stderr);
         var withOld = await environment.QueryAsApiRoleAsync(
             database,
             "SELECT 1",
             CancellationToken
         );
         Assert.NotEqual(0, withOld.ExitCode);
-        Assert.Contains("password authentication failed", withOld.Error);
+        Assert.Contains("password authentication failed", withOld.Stderr);
     }
 
     [Fact]
@@ -314,23 +314,19 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
     [InlineData("IdentityDatabaseRole__Password")]
     public async Task MissingSetting_ExitsNonzero_NamingIt(string missing)
     {
-        string[] every =
-        [
-            "OTEL_SERVICE_NAME=db-migrator",
-            "ConnectionStrings__database=Host=localhost",
-            "ConnectionStrings__identityDatabase=Host=localhost",
-            "ApiDatabaseRole__Username=someone",
-            "ApiDatabaseRole__Password=secret",
-            "IdentityDatabaseRole__Username=someone-else",
-            "IdentityDatabaseRole__Password=another-secret",
-        ];
+        var every = new Dictionary<string, string>
+        {
+            ["OTEL_SERVICE_NAME"] = "db-migrator",
+            ["ConnectionStrings__database"] = "Host=localhost",
+            ["ConnectionStrings__identityDatabase"] = "Host=localhost",
+            ["ApiDatabaseRole__Username"] = "someone",
+            ["ApiDatabaseRole__Password"] = "secret",
+            ["IdentityDatabaseRole__Username"] = "someone-else",
+            ["IdentityDatabaseRole__Password"] = "another-secret",
+        };
 
-        var result = await environment.RunMigratorWithSettingsAsync(
-            [
-                .. every.Where(setting =>
-                    !setting.StartsWith(missing + "=", StringComparison.Ordinal)
-                ),
-            ],
+        var result = await MigratorEnvironmentFixture.RunMigratorWithSettingsAsync(
+            every.Where(setting => setting.Key != missing),
             CancellationToken
         );
 
@@ -341,7 +337,7 @@ public sealed class DbMigratorImageTests(MigratorEnvironmentFixture environment)
     [Fact]
     public async Task Image_RunsAsANonRootUser()
     {
-        var user = await environment.ImageUserAsync(CancellationToken);
+        var user = await MigratorEnvironmentFixture.ImageUserAsync(CancellationToken);
 
         Assert.NotEmpty(user);
         Assert.False(user is "root" or "0", $"The image runs as {user}.");
