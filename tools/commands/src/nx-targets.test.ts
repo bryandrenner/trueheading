@@ -244,10 +244,11 @@ describe('the API client', () => {
     })
   })
 
-  it('fails all checks if the committed client is stale', () => {
-    expect(target('api-client', 'check-generated').dependsOn).toEqual([
-      'generate',
-    ])
+  it.each([
+    ['OpenAPI documents are', 'api', 'build'],
+    ['client is', 'api-client', 'generate'],
+  ])('fails all checks if the committed %s stale', (_what, project, writer) => {
+    expect(target(project, 'check-generated').dependsOn).toEqual([writer])
     expect(VERIFY_TARGETS.ci).toContain('check-generated')
   })
 })

@@ -84,7 +84,7 @@ Copy BusinessItems, a layer at a time, and leave out the parts that your entity 
 
 1. Change the API. Each build of it, such as in `mise verify`, regenerates its OpenAPI documents in [apps/api/openapi/](../../../apps/api/openapi): `public`, for outside consumers, and `internal`, for the product's own clients. Review what changed in them.
 1. Type-checking a SPA, such as in `mise verify`, regenerates the TypeScript clients in [libs/api-client/](../../../libs/api-client) first, so it fails where the SPA uses what changed. To regenerate them alone, run `nx run api-client:generate`.
-1. Commit the documents and the clients with the change. In `CI=true mise verify`, `nx check-openapi api` and `nx check-generated api-client` fail if they differ from what's staged.
+1. Commit the documents and the clients with the change. In `CI=true mise verify`, `nx check-generated api` and `nx check-generated api-client` fail if they differ from what's staged.
 
 A change to the `public` document must stay backward compatible (see [Backward compatibility by default](../engineering-principles.md#backward-compatibility-by-default)). The `internal` document's consumers deploy with the API, so it can change in step with them.
 

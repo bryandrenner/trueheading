@@ -19,6 +19,3 @@ indent_size = 4
 # columns.
 [**/Migrations/*.cs]
 generated_code = true
-
-[*.py]
-indent_size = 4

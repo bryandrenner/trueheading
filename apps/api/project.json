@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "api",
   "targets": {
-    "check-openapi": {
+    "check-generated": {
       "command": "tools/check-generated-files.sh apps/api/openapi",
       "dependsOn": ["build"],
       "cache": false

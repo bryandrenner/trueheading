@@ -1,31 +1,15 @@
 * text=auto eol=lf
 
-*.json            text
-*.md              text
-*.ts              text
-*.astro           text
-*.conf            text
-*.tf              text
-*.tfvars          text
-*.hcl             text
-Containerfile     text
-.containerignore  text
-*.cs              text
-*.csproj          text
-*.props           text
-*.slnx            text
+.vscode/*.json linguist-language=jsonc
 
-.husky/pre-commit text
-.gitattributes    text
-.gitignore        text
-.editorconfig     text
-.npmrc            text
-mise.toml         text
-mise.lock         text
-LICENSE           text
-
-.vscode/*.json    linguist-language=jsonc
-package-lock.json linguist-generated=true -merge
-mise.lock         linguist-generated=true
-mise.*.lock       linguist-generated=true
-.prettierignore   text
+# What tools write, and nobody edits, which GitHub collapses in a diff, and leaves
+# out of its search.
+package-lock.json                   linguist-generated=true -merge
+packages.lock.json                  linguist-generated=true
+mise.lock                           linguist-generated=true
+mise.*.lock                         linguist-generated=true
+apps/api/openapi/*.json             linguist-generated=true
+libs/api-client/src/*.gen.ts        linguist-generated=true
+apps/*-spa/src/routeTree.gen.ts     linguist-generated=true
+libs/*/Migrations/*.Designer.cs     linguist-generated=true
+libs/*/Migrations/*ModelSnapshot.cs linguist-generated=true

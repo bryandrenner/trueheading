@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fails if files that a build generates differ from what git has, so that a
 # change to them can't skip review. Run it after the build that regenerates
-# them, as the API's `check-openapi` Nx target does. It compares them with the
+# them, as the API's `check-generated` Nx target does. It compares them with the
 # index, not with HEAD, so locally, staging them is enough; in CI, the index is
 # the commit. See "Change the API's contract", in
 # docs/engineering/how-tos/local-development.md.

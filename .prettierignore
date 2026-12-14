@@ -1,8 +1,8 @@
-# Written by .NET tools, which would rewrite Prettier's formatting each time.
+# Written by tools that would undo Prettier's formatting each time.
 **/packages.lock.json
 dotnet-tools.json
 apps/api/openapi/
-apps/web-client-spa/src/routeTree.gen.ts
+apps/*-spa/src/routeTree.gen.ts
 libs/api-client/src/*.gen.ts
 # SOPS writes these. Its output isn't meant to be reformatted.
 **/*.enc.yaml

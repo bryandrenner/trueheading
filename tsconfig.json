@@ -11,5 +11,5 @@
     "noUncheckedIndexedAccess": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["*.ts", "layers/**/*.ts"]
+  "include": ["*.ts"]
 }
