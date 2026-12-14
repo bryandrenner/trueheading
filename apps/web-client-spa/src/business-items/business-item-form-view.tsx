@@ -1,21 +1,14 @@
-import { Button } from '@workspace/ui/components/button'
 import { Checkbox } from '@workspace/ui/components/checkbox'
 import { DateTimeField } from '@workspace/ui/components/date-time-field'
 import { RadioGroup } from '@workspace/ui/components/radio-group'
 import { TextField } from '@workspace/ui/components/text-field'
 import { getLocalTimeZone, now } from '@internationalized/date'
-import {
-  type ReactNode,
-  type Ref,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from 'react'
-import { Form } from 'react-aria-components'
-import { useIntl } from 'react-intl'
-import type { Problem, Result } from '../api/problem.ts'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import type { ValidationResult } from 'react-aria-components'
+import { type IntlShape, useIntl } from 'react-intl'
+import { ApiForm, FormButton, showMistakes } from '../api-form.tsx'
+import type { Problem } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
-import type { BusinessItem } from './business-item.ts'
 import {
   type BusinessItemField,
   type BusinessItemValues,
@@ -31,178 +24,87 @@ import {
 import { businessItemMessages } from './business-item-messages.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
 
-type Codes = Partial<Record<BusinessItemField, string>>
-
-type Save = (values: BusinessItemValues) => Promise<Result<BusinessItem>>
-
-/** What a caller can do with the form, beside what the user does. */
-export interface BusinessItemFormHandle {
-  /**
-   * Saves what the user entered through `save`, rather than the form's own, as pressing
-   * Save does, showing what it's refused with by each field.
-   */
-  saveWith: (save: Save) => void
-}
+// Which the draft flag decides whether to require, or nothing, as for the notes.
+const DRAFT_OPTIONAL_FIELDS = FIELDS.filter((field) => field !== 'canonicalId')
 
 /**
- * Where a user fills in a BusinessItem, to add it or to change it. Each mistake shows by
- * its field, from the client's schema, as the user types, once they've changed or left
- * the field, or tried to save, and from the API's problem, for what only it can tell, such
- * as a rank that another item has. A draft may leave every field but its canonical ID
- * empty, and clearing the draft flag shows each empty field that's then required.
- * A refusal that isn't any field's is offered to `onRefused` first, such as a conflict,
- * which the caller shows in `notice`. While the user has edits, leaving the page asks
- * first, so a navigation that the caller starts while it's shown, such as after a save,
- * passes the router's `ignoreBlocker`.
+ * Where a user fills in a BusinessItem, to add it or to change it. Each field shows its
+ * mistakes as an `ApiForm`'s do: those that the client's schema finds, and those that only
+ * the API can, such as a rank that another item has. A draft may leave every field but its
+ * canonical ID empty, and clearing the draft flag shows each empty field that's then
+ * required. While the user has edits, leaving the page asks first, so a navigation that
+ * the caller starts while it's shown, such as after a save, passes the router's
+ * `ignoreBlocker`.
  */
 export function BusinessItemForm({
   initialValues,
   isNew,
-  save,
-  onSaved,
-  onRefused,
+  isPending,
+  problem,
+  onSave,
   notice,
   cancel,
-  ref,
 }: {
   initialValues: BusinessItemValues
   /** Whether it's being added, when its canonical ID, which can't be changed, is asked for. */
   isNew: boolean
-  save: Save
-  onSaved: (item: BusinessItem) => void
-  /**
-   * Handles a refusal that isn't any field's, saying whether it did, so that the form
-   * doesn't show it too. The form stays pending until it says.
-   */
-  onRefused?: (problem: Problem, values: BusinessItemValues) => Promise<boolean>
-  /** What the caller shows above the buttons, such as how it handled a refusal. */
+  /** Whether what the user entered is being saved. */
+  isPending: boolean
+  /** What the last save was refused with, unless the caller shows it itself. */
+  problem: Problem | undefined
+  /** Saves what the user entered, which has no mistake that the schema finds. */
+  onSave: (values: BusinessItemValues) => void
+  /** What the caller shows above the buttons, such as how it handles a refusal. */
   notice?: ReactNode
   /** What leaves the form, beside what saves it. */
   cancel: ReactNode
-  ref?: Ref<BusinessItemFormHandle>
 }) {
   const intl = useIntl()
   const form = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState(initialValues)
-  const [touched, setTouched] = useState<ReadonlySet<BusinessItemField>>(
-    new Set(),
-  )
-  const [hasTriedToSave, setTriedToSave] = useState(false)
-  const [serverCodes, setServerCodes] = useState<Codes>({})
-  const [problem, setProblem] = useState<Problem>()
-  const [isPending, setPending] = useState(false)
+  const codes = fieldErrorCodes(values)
+  const refused = useMemo(() => refusedFields(intl, problem), [intl, problem])
 
-  const clientCodes = fieldErrorCodes(values)
-
-  function errorOf(field: BusinessItemField): string | undefined {
-    const code =
-      serverCodes[field] ??
-      (hasTriedToSave || touched.has(field) ? clientCodes[field] : undefined)
-    return code === undefined ? undefined : fieldErrorMessage(intl, field, code)
-  }
-
-  // Each field's value, how it changes, and its error, for a `ui` field.
+  // Each field's value, how it changes, and its mistakes, for a `ui` field.
   function bind<K extends BusinessItemField>(field: K) {
-    const error = errorOf(field)
+    const code = codes[field]
     return {
       name: field,
       value: values[field],
       onChange: (value: BusinessItemValues[K]) => {
         setValues((current) => ({ ...current, [field]: value }))
-        setTouched((current) => new Set(current).add(field))
-        // The API's error was about what the user is now changing.
-        setServerCodes((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([key]) => key !== field),
-          ),
-        )
       },
-      onBlur: () => {
-        setTouched((current) => new Set(current).add(field))
-      },
-      isInvalid: error !== undefined,
-      ...(error === undefined ? {} : { errorMessage: error }),
+      validate: () =>
+        code === undefined ? null : fieldErrorMessage(intl, field, code),
+      // React Aria doesn't ask `validate` about an empty date, which is the browser's to
+      // require, in words of its own.
+      errorMessage: ({
+        validationDetails,
+        validationErrors,
+      }: ValidationResult) =>
+        validationDetails.valueMissing
+          ? fieldErrorMessage(intl, field, 'required')
+          : validationErrors.join(' '),
     }
   }
-
-  // Clearing it asks for every rule, so each field shows what's wrong with it at once.
-  function setDraft(draft: boolean) {
-    setValues((current) => ({ ...current, draft }))
-    setServerCodes({})
-    if (!draft) {
-      setTouched(new Set(FIELDS))
-    }
-  }
-
-  async function trySave(saveValues: Save = save) {
-    setTriedToSave(true)
-    setProblem(undefined)
-    if (Object.keys(clientCodes).length > 0) {
-      focusFirstInvalidField()
-      return
-    }
-
-    setPending(true)
-    const result = await saveValues(values)
-
-    if (result.ok) {
-      setPending(false)
-      onSaved(result.data)
-      return
-    }
-
-    const codes = codesOf(result.problem)
-    if (Object.keys(codes).length > 0) {
-      setPending(false)
-      setServerCodes(codes)
-      focusFirstInvalidField()
-      return
-    }
-
-    const isHandled = (await onRefused?.(result.problem, values)) ?? false
-    setPending(false)
-    if (!isHandled) {
-      setProblem(result.problem)
-    }
-  }
-
-  // Once React has shown the errors, so that the user hears the first.
-  function focusFirstInvalidField() {
-    requestAnimationFrame(() => {
-      const invalid = form.current?.querySelector('[aria-invalid="true"]')
-      const target =
-        invalid?.matches('input, textarea, [tabindex]') === true
-          ? invalid
-          : invalid?.querySelector('input, [tabindex="0"]')
-      if (target instanceof HTMLElement) {
-        target.focus()
-      }
-    })
-  }
-
-  useImperativeHandle(ref, () => ({
-    saveWith: (other) => {
-      void trySave(other)
-    },
-  }))
 
   return (
-    <Form
-      ref={form}
+    <ApiForm
+      formRef={form}
       className="flex w-full max-w-md flex-col items-start gap-6"
-      // The fields show their own errors, from the schema and the API, so the
-      // browser's messages don't stand in.
-      validationBehavior="aria"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void trySave()
+      validationErrors={refused}
+      onSubmit={() => {
+        onSave(values)
       }}
     >
       <UnsavedEditsGuard hasEdits={hasEdits(values, initialValues)} />
       <Checkbox
         name="draft"
         isSelected={values.draft}
-        onChange={setDraft}
+        onChange={(isDraft) => {
+          setValues((current) => ({ ...current, draft: isDraft }))
+          showMistakes(form, DRAFT_OPTIONAL_FIELDS)
+        }}
         label={intl.formatMessage({
           id: 'businessItems.draft.label',
           defaultMessage: 'Save as a draft',
@@ -236,6 +138,12 @@ export function BusinessItemForm({
       />
       <DateTimeField
         {...bind('start')}
+        onBlur={() => {
+          // Which may be before the start now, or no longer.
+          if (values.end !== null) {
+            showMistakes(form, ['end'])
+          }
+        }}
         isRequired={!values.draft}
         granularity="minute"
         placeholderValue={now(getLocalTimeZone()).set({
@@ -294,31 +202,35 @@ export function BusinessItemForm({
         })}
       />
       {notice}
-      {problem === undefined ? null : (
+      {problem === undefined || Object.keys(refused).length > 0 ? null : (
         <p role="alert" className="text-sm text-destructive">
           {businessItemProblemMessage(intl, problem)}
         </p>
       )}
       <div className="flex gap-3">
-        <Button type="submit" isPending={isPending}>
+        <FormButton type="submit" isPending={isPending}>
           {intl.formatMessage({
             id: 'businessItems.new.save',
             defaultMessage: 'Save',
           })}
-        </Button>
+        </FormButton>
         {cancel}
       </div>
-    </Form>
+    </ApiForm>
   )
 }
 
-// The API's error codes, by field, for the fields this page has.
-function codesOf(problem: Problem): Codes {
-  const codes: Codes = {}
+// What the API refused, by field, in the user's language, for the fields this page has.
+function refusedFields(
+  intl: IntlShape,
+  problem: Problem | undefined,
+): Record<string, string> {
+  const messages: Record<string, string> = {}
   for (const field of FIELDS) {
-    if (problem.errors?.[field] !== undefined) {
-      codes[field] = problem.errorCodes?.[field]?.[0] ?? 'invalid'
+    if (problem?.errors?.[field] !== undefined) {
+      const code = problem.errorCodes?.[field]?.[0] ?? 'invalid'
+      messages[field] = fieldErrorMessage(intl, field, code)
     }
   }
-  return codes
+  return messages
 }

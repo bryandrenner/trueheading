@@ -1,13 +1,78 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { attempt, type Result } from '../api/problem.ts'
+import { attempt, type Problem, type Result } from '../api/problem.ts'
 import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from './business-item.ts'
+import {
+  type BusinessItemValues,
+  toRequest,
+  toUpdateRequest,
+} from './business-item-form.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 
 // Each write of a BusinessItem. It names the version that it was given, so that it can't
 // change a newer one unknowingly, and keeps what the web client has of the item, and of
 // the lists, up to date. Its `data` is a `Result`, so that a page shows a refusal by its
 // code, rather than catching an error.
+
+/** Adds an item, from what the form holds. */
+export function useCreateBusinessItem() {
+  const remember = useRememberBusinessItem()
+  return useMutation({
+    mutationFn: (values: BusinessItemValues) =>
+      attempt(() =>
+        publicApi.POST('/business-items', { body: toRequest(values) }),
+      ),
+    onSuccess: rememberIfOk(remember),
+  })
+}
+
+/**
+ * How saving an item's changes went. One that was refused because the item changed
+ * meanwhile has it as it is now, as `newer`, unless that couldn't be loaded.
+ */
+export type UpdateResult =
+  | { ok: true; data: BusinessItem }
+  | { ok: false; problem: Problem; newer?: BusinessItem }
+
+/** Changes every field of an item but its canonical ID, to what the form holds. */
+export function useUpdateBusinessItem() {
+  const remember = useRememberBusinessItem()
+  return useMutation({
+    mutationFn: async ({
+      item,
+      version,
+      values,
+    }: {
+      /** The item that the form was filled from. */
+      item: BusinessItem
+      /** The version to save over, which is a newer one's to overwrite it. */
+      version: number
+      values: BusinessItemValues
+    }): Promise<UpdateResult> => {
+      const path = { id: item.id }
+      const result = await attempt(() =>
+        publicApi.PUT('/business-items/{id}', {
+          params: { path, header: ifMatch(version) },
+          body: toUpdateRequest(values, item),
+        }),
+      )
+      if (result.ok || result.problem.code !== 'preconditionFailed') {
+        return result
+      }
+
+      const newer = await attempt(() =>
+        publicApi.GET('/business-items/{id}', { params: { path } }),
+      )
+      return newer.ok ? { ...result, newer: newer.data } : result
+    },
+    onSuccess: (result) => {
+      const current = result.ok ? result.data : result.newer
+      if (current !== undefined) {
+        remember(current)
+      }
+    },
+  })
+}
 
 /** Moves the item to the trash. */
 export function useTrashBusinessItem() {
@@ -19,7 +84,7 @@ export function useTrashBusinessItem() {
           params: { path: { id: item.id }, header: ifMatch(item.version) },
         }),
       ),
-    onSuccess: remember,
+    onSuccess: rememberIfOk(remember),
   })
 }
 
@@ -33,21 +98,26 @@ export function useRestoreBusinessItem() {
           params: { path: { id: item.id }, header: ifMatch(item.version) },
         }),
       ),
-    onSuccess: remember,
+    onSuccess: rememberIfOk(remember),
   })
 }
 
-// Keeps the item that a write answered with, unless the write was refused, which is a
-// success to TanStack Query, since it got an answer.
+// A refused write is a success to TanStack Query, since it got an answer.
+function rememberIfOk(remember: (item: BusinessItem) => void) {
+  return (result: Result<BusinessItem>) => {
+    if (result.ok) {
+      remember(result.data)
+    }
+  }
+}
+
+// Keeps the item as the API last answered with it.
 function useRememberBusinessItem() {
   const queryClient = useQueryClient()
-  return (result: Result<BusinessItem>) => {
-    if (!result.ok) {
-      return
-    }
+  return (item: BusinessItem) => {
     queryClient.setQueryData(
-      businessItemQueries.byCanonicalId(result.data.canonicalId).queryKey,
-      result.data,
+      businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
+      item,
     )
     // Not awaited, so that the write doesn't stay pending until the lists have loaded.
     void queryClient.invalidateQueries({

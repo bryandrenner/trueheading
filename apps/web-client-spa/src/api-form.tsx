@@ -1,5 +1,11 @@
 import { Button } from '@workspace/ui/components/button'
-import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import { flushSync } from 'react-dom'
 import { Form } from 'react-aria-components'
 
@@ -20,12 +26,16 @@ const NO_ERRORS: Record<string, string> = {}
 export function ApiForm({
   validationErrors,
   onSubmit,
+  formRef,
   ...props
 }: Omit<ComponentProps<typeof Form>, 'validationErrors' | 'onSubmit'> & {
   validationErrors: Record<string, string>
   onSubmit: (form: HTMLFormElement) => void
+  /** For a caller that calls `showMistakes`. */
+  formRef?: RefObject<HTMLFormElement | null>
 }) {
-  const ref = useRef<HTMLFormElement>(null)
+  const ownRef = useRef<HTMLFormElement>(null)
+  const ref = formRef ?? ownRef
   const [triedAgain, setTriedAgain] = useState<Record<string, string>>()
   const shownErrors =
     triedAgain === validationErrors ? NO_ERRORS : validationErrors
@@ -37,7 +47,7 @@ export function ApiForm({
     if (ref.current !== null) {
       ref.current.noValidate = true
     }
-  }, [])
+  }, [ref])
 
   // React Aria shows the API's errors without moving the focus. Reporting them moves it
   // to the first, as for a mistake that a field found, so that the user hears it.
@@ -45,7 +55,7 @@ export function ApiForm({
     if (Object.keys(shownErrors).length > 0) {
       ref.current?.reportValidity()
     }
-  }, [shownErrors])
+  }, [shownErrors, ref])
 
   return (
     <Form
@@ -65,6 +75,23 @@ export function ApiForm({
       }}
     />
   )
+}
+
+/**
+ * Shows what's wrong with each named field as it is now, or drops what no longer is, as
+ * leaving the field does, for fields that a change of another affects. It takes effect
+ * with the render that the caller's event causes, so it sees that change.
+ */
+export function showMistakes(
+  form: RefObject<HTMLFormElement | null>,
+  names: readonly string[],
+) {
+  for (const element of form.current?.elements ?? []) {
+    if (names.includes(element.getAttribute('name') ?? '')) {
+      // What React Aria's fields listen for. React ignores it, as no value changed.
+      element.dispatchEvent(new Event('change'))
+    }
+  }
 }
 
 /**

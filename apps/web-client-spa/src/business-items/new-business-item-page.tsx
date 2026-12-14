@@ -1,14 +1,12 @@
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
-import { attempt } from '../api/problem.ts'
-import { publicApi } from '../api/public-api.ts'
+import { refusalOf } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
-import { EMPTY_VALUES, toRequest } from './business-item-form.ts'
+import { type BusinessItemValues, EMPTY_VALUES } from './business-item-form.ts'
 import { BusinessItemForm } from './business-item-form-view.tsx'
-import { businessItemQueries } from './business-item-queries.ts'
+import { useCreateBusinessItem } from './business-item-mutations.ts'
 import { useLastListSearch } from './last-business-item-list-search.ts'
 
 /**
@@ -17,9 +15,21 @@ import { useLastListSearch } from './last-business-item-list-search.ts'
  */
 export function NewBusinessItemPage() {
   const intl = useIntl()
-  const queryClient = useQueryClient()
+  const create = useCreateBusinessItem()
   const navigate = useNavigate()
   const listSearch = useLastListSearch()
+
+  async function save(values: BusinessItemValues) {
+    const result = await create.mutateAsync(values)
+    if (result.ok) {
+      void navigate({
+        to: '/business-items/$canonicalId',
+        params: { canonicalId: result.data.canonicalId },
+        // The form still holds what was saved.
+        ignoreBlocker: true,
+      })
+    }
+  }
 
   return (
     <Page>
@@ -33,22 +43,10 @@ export function NewBusinessItemPage() {
       <BusinessItemForm
         initialValues={EMPTY_VALUES}
         isNew
-        save={(values) =>
-          attempt(() =>
-            publicApi.POST('/business-items', { body: toRequest(values) }),
-          )
-        }
-        onSaved={(item) => {
-          queryClient.setQueryData(
-            businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
-            item,
-          )
-          void navigate({
-            to: '/business-items/$canonicalId',
-            params: { canonicalId: item.canonicalId },
-            // The form still holds what was saved.
-            ignoreBlocker: true,
-          })
+        isPending={create.isPending}
+        problem={refusalOf(create.data)}
+        onSave={(values) => {
+          void save(values)
         }}
         cancel={
           <RouterLinkButton

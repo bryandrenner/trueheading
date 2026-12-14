@@ -465,6 +465,39 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Overwrite' }))
       .toBeVisible()
+
+    // Reloading starts afresh, though the newer version has the same rank.
+    await screen.getByRole('button', { name: 'Reload' }).click()
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Name' }))
+      .toHaveValue('Changed elsewhere')
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Rank' }))
+      .not.toHaveAttribute('aria-invalid')
+  })
+
+  it('names its own version, rather than the newer one, when saved after a conflict', async () => {
+    const fetch = stubConflict({
+      afterConflict: () => problem(412, 'preconditionFailed'),
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await startEditing(screen)
+    await saveEdits(screen)
+    await expect
+      .element(screen.getByRole('button', { name: 'Overwrite' }))
+      .toBeVisible()
+
+    // A mistake keeps it from overwriting, and what's saved next isn't an overwrite.
+    const name = screen.getByRole('textbox', { name: 'Name' })
+    await name.fill('')
+    await screen.getByRole('button', { name: 'Overwrite' }).click()
+    await expect.element(name).toHaveAccessibleDescription(/Enter a name\./)
+    await name.fill('Edited again')
+    await userEvent.keyboard('{Enter}')
+
+    await vi.waitFor(() => {
+      expect(ifMatches(fetch)).toEqual(['"3"', '"3"'])
+    })
   })
 
   it('says only that the item changed when the newer version can’t be loaded', async () => {

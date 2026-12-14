@@ -46,13 +46,11 @@ describe('adding a BusinessItem', () => {
     const { screen } = await renderRoute('/business-items/~/new')
 
     for (const name of ['Canonical ID', 'Name', 'Measure', 'Rank']) {
-      await expect
-        .element(screen.getByRole('textbox', { name }))
-        .toHaveAttribute('aria-required', 'true')
+      await expect.element(screen.getByRole('textbox', { name })).toBeRequired()
     }
     await expect
       .element(screen.getByRole('textbox', { name: 'Notes (optional)' }))
-      .not.toHaveAttribute('aria-required')
+      .not.toBeRequired()
     for (const label of ['Start', 'End']) {
       await expect
         .element(
@@ -68,13 +66,14 @@ describe('adding a BusinessItem', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
-  it('shows each mistake by its field, as the user types', async () => {
+  it('shows each mistake by its field, once the user leaves it', async () => {
     const fetch = stubSaving()
     const { screen } = await renderRoute('/business-items/~/new')
 
     await type(screen, 'Canonical ID', '-widget')
     await type(screen, 'Measure', '12,5')
     await type(screen, 'Rank', '2.5')
+    await userEvent.keyboard('{Tab}')
 
     await expectError(
       screen,
@@ -133,6 +132,13 @@ describe('adding a BusinessItem', () => {
     await expect
       .element(screen.getByRole('spinbutton', { name: /^month, End/ }))
       .toHaveAccessibleDescription(/Enter an end that isn’t before the start\./)
+
+    // Until the start is corrected, since that's as likely to be the mistake.
+    await enterDateTime(screen, 'Start', '111720260830A')
+    await screen.getByRole('textbox', { name: 'Name' }).click()
+    await expect
+      .element(screen.getByRole('spinbutton', { name: /^month, End/ }))
+      .not.toHaveAccessibleDescription(/Enter an end/)
   })
 
   it('sends nothing while a field has a mistake, showing each, and moving to the first', async () => {
@@ -148,6 +154,18 @@ describe('adding a BusinessItem', () => {
     await expectError(screen, 'Canonical ID', 'Enter a canonical ID.')
     await expectError(screen, 'Measure', 'Enter a measure.')
     await expectError(screen, 'Rank', 'Enter a rank.')
+    for (const [label, message] of [
+      ['Start', /Enter when it starts\./],
+      ['End', /Enter when it ends\./],
+    ] as const) {
+      await expect
+        .element(
+          screen.getByRole('spinbutton', {
+            name: new RegExp(`^month, ${label}`),
+          }),
+        )
+        .toHaveAccessibleDescription(message)
+    }
     await expect
       .element(screen.getByRole('radiogroup', { name: 'Tier' }))
       .toHaveAccessibleDescription(/Choose a tier\./)
@@ -253,6 +271,7 @@ describe('adding a BusinessItem', () => {
 
     // Until the user changes it.
     await type(screen, 'Canonical ID', 'widget-2')
+    await userEvent.keyboard('{Tab}')
     await expect
       .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
       .not.toHaveAttribute('aria-invalid')
@@ -280,11 +299,11 @@ describe('adding a BusinessItem', () => {
     for (const name of ['Name', 'Measure', 'Rank']) {
       await expect
         .element(screen.getByRole('textbox', { name }))
-        .not.toHaveAttribute('aria-required')
+        .not.toBeRequired()
     }
     await expect
       .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
-      .toHaveAttribute('aria-required', 'true')
+      .toBeRequired()
     await expectNoAccessibilityViolations(screen.container)
     await type(screen, 'Canonical ID', 'widget-1')
     await screen.getByRole('button', { name: 'Save' }).click()

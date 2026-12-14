@@ -1,4 +1,3 @@
-import { Button } from '@workspace/ui/components/button'
 import {
   getLocalTimeZone,
   isSameDay,
@@ -7,6 +6,7 @@ import {
 } from '@internationalized/date'
 import { useEffect, useRef } from 'react'
 import { useIntl } from 'react-intl'
+import { FormButton } from '../api-form.tsx'
 import type { BusinessItem } from './business-item.ts'
 
 /**
@@ -25,7 +25,8 @@ export function BusinessItemEditConflict({
   newer: BusinessItem
   isOverwriting: boolean
   onReload: () => void
-  onOverwrite: () => void
+  /** Overwrites it, through the form that this is in. */
+  onOverwrite: (form: HTMLFormElement) => void
 }) {
   const intl = useIntl()
   const message = useRef<HTMLParagraphElement>(null)
@@ -66,22 +67,31 @@ export function BusinessItemEditConflict({
         {changed} {choose}
       </p>
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline" onPress={onReload} isDisabled={isOverwriting}>
+        <FormButton
+          variant="outline"
+          onPress={onReload}
+          isDisabled={isOverwriting}
+        >
           {intl.formatMessage({
             id: 'businessItems.conflict.reload',
             defaultMessage: 'Reload',
           })}
-        </Button>
-        <Button
+        </FormButton>
+        <FormButton
           variant="destructive"
-          onPress={onOverwrite}
+          onPress={({ target }) => {
+            const form = target.closest('form')
+            if (form !== null) {
+              onOverwrite(form)
+            }
+          }}
           isPending={isOverwriting}
         >
           {intl.formatMessage({
             id: 'businessItems.conflict.overwrite',
             defaultMessage: 'Overwrite',
           })}
-        </Button>
+        </FormButton>
       </div>
     </div>
   )

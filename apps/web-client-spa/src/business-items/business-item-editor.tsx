@@ -1,11 +1,8 @@
-import { Button } from '@workspace/ui/components/button'
 import { Page, PageHeading } from '@workspace/ui/components/page'
 import { getLocalTimeZone } from '@internationalized/date'
-import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
-import { attempt, type Problem } from '../api/problem.ts'
-import { publicApi } from '../api/public-api.ts'
+import { FormButton } from '../api-form.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import { BusinessItemEditConflict } from './business-item-edit-conflict.tsx'
@@ -13,14 +10,10 @@ import {
   type BusinessItemValues,
   type EditableField,
   editedFields,
-  toUpdateRequest,
   toValues,
 } from './business-item-form.ts'
-import {
-  BusinessItemForm,
-  type BusinessItemFormHandle,
-} from './business-item-form-view.tsx'
-import { businessItemQueries } from './business-item-queries.ts'
+import { BusinessItemForm } from './business-item-form-view.tsx'
+import { useUpdateBusinessItem } from './business-item-mutations.ts'
 import { BusinessItemUnsavedEdits } from './business-item-unsaved-edits.tsx'
 
 /** A save that was refused because the item changed meanwhile. */
@@ -47,9 +40,8 @@ export function BusinessItemEditor({
   onCancel: () => void
 }) {
   const intl = useIntl()
-  const queryClient = useQueryClient()
+  const update = useUpdateBusinessItem()
   const heading = useRef<HTMLHeadingElement>(null)
-  const form = useRef<BusinessItemFormHandle>(null)
   // The version that the form was filled from, which saving names, until the user
   // reloads a newer one.
   const [base, setBase] = useState(item)
@@ -58,53 +50,25 @@ export function BusinessItemEditor({
     values: BusinessItemValues
     fields: EditableField[]
   }>()
-  const [isOverwriting, setOverwriting] = useState(false)
+  // What the next save saves over, which is the form's version, unless it overwrites.
+  const versionToOverwrite = useRef<number>(undefined)
 
   // Since the button that was pressed is gone.
   useEffect(() => {
     heading.current?.focus()
   }, [])
 
-  function update(values: BusinessItemValues, version: number) {
-    return attempt(() =>
-      publicApi.PUT('/business-items/{id}', {
-        params: {
-          path: { id: base.id },
-          header: { 'If-Match': `"${String(version)}"` },
-        },
-        body: toUpdateRequest(values, base),
-      }),
-    )
-  }
-
-  // A conflict is shown once the newer version is found, so that the message can say
-  // where and when it changed. Otherwise the form says only that it changed.
-  async function showConflict(
-    problem: Problem,
-    values: BusinessItemValues,
-  ): Promise<boolean> {
-    if (problem.code !== 'preconditionFailed') {
-      return false
+  async function save(values: BusinessItemValues) {
+    const version = versionToOverwrite.current ?? base.version
+    const result = await update.mutateAsync({ item: base, version, values })
+    if (result.ok) {
+      onSaved()
+    } else if (result.newer !== undefined) {
+      setConflict({ newer: result.newer, values })
     }
-
-    const newer = await attempt(() =>
-      publicApi.GET('/business-items/{id}', {
-        params: { path: { id: base.id } },
-      }),
-    )
-    if (!newer.ok) {
-      return false
-    }
-
-    setConflict({ newer: newer.data, values })
-    return true
   }
 
   function reload({ newer, values }: Conflict) {
-    queryClient.setQueryData(
-      businessItemQueries.byCanonicalId(newer.canonicalId).queryKey,
-      newer,
-    )
     // A user who edited nothing since an earlier reload still sees what they edited
     // before it.
     const fields = editedFields(values, base, getLocalTimeZone())
@@ -116,18 +80,18 @@ export function BusinessItemEditor({
     }
     setBase(newer)
     setConflict(undefined)
+    update.reset()
   }
 
-  function overwrite({ newer }: Conflict) {
-    form.current?.saveWith(async (values) => {
-      setOverwriting(true)
-      try {
-        return await update(values, newer.version)
-      } finally {
-        setOverwriting(false)
-      }
-    })
+  // As pressing Save does, so that nothing is sent while a field has a mistake. The form
+  // saves before `requestSubmit` returns, if it does.
+  function overwrite({ newer }: Conflict, form: HTMLFormElement) {
+    versionToOverwrite.current = newer.version
+    form.requestSubmit()
+    versionToOverwrite.current = undefined
   }
+
+  const refusal = update.data?.ok === false ? update.data : undefined
 
   return (
     <Page>
@@ -152,39 +116,38 @@ export function BusinessItemEditor({
       <BusinessItemForm
         // So that reloading fills it from the newer version.
         key={base.version}
-        ref={form}
         initialValues={toValues(base, getLocalTimeZone())}
         isNew={false}
-        save={(values) => update(values, base.version)}
-        onRefused={showConflict}
+        isPending={update.isPending}
+        // The notice says more about a conflict, once the newer version is found.
+        problem={refusal?.newer === undefined ? refusal?.problem : undefined}
+        onSave={(values) => {
+          void save(values)
+        }}
         notice={
           conflict === undefined ? null : (
             <BusinessItemEditConflict
               newer={conflict.newer}
-              isOverwriting={isOverwriting}
+              isOverwriting={
+                update.isPending &&
+                update.variables.version === conflict.newer.version
+              }
               onReload={() => {
                 reload(conflict)
               }}
-              onOverwrite={() => {
-                overwrite(conflict)
+              onOverwrite={(form) => {
+                overwrite(conflict, form)
               }}
             />
           )
         }
-        onSaved={(saved) => {
-          queryClient.setQueryData(
-            businessItemQueries.byCanonicalId(saved.canonicalId).queryKey,
-            saved,
-          )
-          onSaved()
-        }}
         cancel={
-          <Button variant="outline" onPress={onCancel}>
+          <FormButton variant="outline" onPress={onCancel}>
             {intl.formatMessage({
               id: 'businessItems.edit.cancel',
               defaultMessage: 'Cancel',
             })}
-          </Button>
+          </FormButton>
         }
       />
     </Page>
