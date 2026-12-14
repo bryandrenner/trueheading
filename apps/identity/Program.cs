@@ -28,8 +28,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 
 app.MapOidcEndpoints();
-app.MapEmailSignIn();
-app.MapEmailChange();
+app.MapIdentityApi();
 
 // The sign-in UI, at every path that the identity host doesn't serve itself, such as
 // `/sign-in`.

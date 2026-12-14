@@ -26,12 +26,12 @@ internal static partial class EmailChangeEndpoints
     /// <summary>The change-email UI's page, which the sign-in UI serves.</summary>
     public const string PagePath = "/change-email";
 
-    public const string CurrentEmailPath = "/api/email-change/current";
-    public const string RequestPath = "/api/email-change/email";
-    public const string CodePath = "/api/email-change/code";
-    public const string LinkPath = "/api/email-change/link";
-    public const string LinkEmailPath = "/api/email-change/link/email";
-    public const string StatusPath = "/api/email-change/status";
+    public const string CurrentEmailPath = GroupPath + CurrentEmailRoute;
+    public const string RequestPath = GroupPath + RequestRoute;
+    public const string CodePath = GroupPath + CodeRoute;
+    public const string LinkPath = GroupPath + LinkRoute;
+    public const string LinkEmailPath = GroupPath + LinkEmailRoute;
+    public const string StatusPath = GroupPath + StatusRoute;
 
     /// <summary>
     /// Holds the random value that binds a code, and the change's status, to the browser
@@ -53,7 +53,14 @@ internal static partial class EmailChangeEndpoints
         public const string Taken = "emailTaken";
     }
 
-    private const string CookiePath = "/api/email-change";
+    private const string GroupRoute = "/email-change";
+    private const string GroupPath = IdentityApi.Path + GroupRoute;
+    private const string CurrentEmailRoute = "/current";
+    private const string RequestRoute = "/email";
+    private const string CodeRoute = "/code";
+    private const string LinkRoute = "/link";
+    private const string LinkEmailRoute = "/link/email";
+    private const string StatusRoute = "/status";
 
     // Its own, so that changing an email and signing in don't count towards each
     // other's limit, which is the same.
@@ -70,19 +77,20 @@ internal static partial class EmailChangeEndpoints
         return builder;
     }
 
-    public static WebApplication MapEmailChange(this WebApplication app)
+    public static IEndpointRouteBuilder MapEmailChange(this IEndpointRouteBuilder api)
     {
-        app.MapGet(CurrentEmailPath, CurrentEmailAsync);
-        app.MapPost(RequestPath, RequestEmailAsync).RequireRateLimiting(PerIpPolicy);
-        app.MapPost(CodePath, RedeemCodeAsync);
-        app.MapPost(LinkPath, RedeemLinkAsync);
-        app.MapPost(StatusPath, CheckStatusAsync);
+        var change = api.MapGroup(GroupRoute);
+        change.MapGet(CurrentEmailRoute, CurrentEmailAsync);
+        change.MapPost(RequestRoute, RequestEmailAsync).RequireRateLimiting(PerIpPolicy);
+        change.MapPost(CodeRoute, RedeemCodeAsync);
+        change.MapPost(LinkRoute, RedeemLinkAsync);
+        change.MapPost(StatusRoute, CheckStatusAsync);
 
         // A POST, though it changes nothing, so that the token travels in a body, rather
         // than in a URL that logs and traces would record.
-        app.MapPost(LinkEmailPath, NewEmailForLinkAsync);
+        change.MapPost(LinkEmailRoute, NewEmailForLinkAsync);
 
-        return app;
+        return api;
     }
 
     private static async Task<Results<Ok<CurrentEmail>, ProblemHttpResult>> CurrentEmailAsync(
@@ -395,7 +403,7 @@ internal static partial class EmailChangeEndpoints
             HttpOnly = true,
             IsEssential = true,
             MaxAge = EmailProofRules.Lifetime,
-            Path = CookiePath,
+            Path = GroupPath,
             SameSite = SameSiteMode.Strict,
             Secure =
                 context.Request.IsHttps

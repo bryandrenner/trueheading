@@ -20,10 +20,10 @@ namespace B2cStarter.Identity.SignIn;
 /// </remarks>
 internal static partial class EmailSignInEndpoints
 {
-    public const string RequestPath = "/api/sign-in/email";
-    public const string CodePath = "/api/sign-in/code";
-    public const string LinkPath = "/api/sign-in/link";
-    public const string LinkEmailPath = "/api/sign-in/link/email";
+    public const string RequestPath = GroupPath + RequestRoute;
+    public const string CodePath = GroupPath + CodeRoute;
+    public const string LinkPath = GroupPath + LinkRoute;
+    public const string LinkEmailPath = GroupPath + LinkEmailRoute;
 
     /// <summary>
     /// The sign-in UI's page for a browser that's signed in with no client to return to.
@@ -45,8 +45,12 @@ internal static partial class EmailSignInEndpoints
         public const string Expired = "signInExpired";
     }
 
-    private const string ApiPrefix = "/api";
-    private const string CookiePath = "/api/sign-in";
+    private const string GroupRoute = "/sign-in";
+    private const string GroupPath = IdentityApi.Path + GroupRoute;
+    private const string RequestRoute = "/email";
+    private const string CodeRoute = "/code";
+    private const string LinkRoute = "/link";
+    private const string LinkEmailRoute = "/link/email";
     private const string PerIpPolicy = "sign-in-email-per-ip";
 
     /// <remarks>After <c>AddEmailProofs</c>, whose options, email, and rate limiter it uses.</remarks>
@@ -60,22 +64,18 @@ internal static partial class EmailSignInEndpoints
         return builder;
     }
 
-    public static WebApplication MapEmailSignIn(this WebApplication app)
+    public static IEndpointRouteBuilder MapEmailSignIn(this IEndpointRouteBuilder api)
     {
-        app.MapPost(RequestPath, RequestEmailAsync).RequireRateLimiting(PerIpPolicy);
-        app.MapPost(CodePath, RedeemCodeAsync);
-        app.MapPost(LinkPath, RedeemLinkAsync);
+        var signIn = api.MapGroup(GroupRoute);
+        signIn.MapPost(RequestRoute, RequestEmailAsync).RequireRateLimiting(PerIpPolicy);
+        signIn.MapPost(CodeRoute, RedeemCodeAsync);
+        signIn.MapPost(LinkRoute, RedeemLinkAsync);
 
         // A POST, though it changes nothing, so that the token travels in a body, rather
         // than in a URL that logs and traces would record.
-        app.MapPost(LinkEmailPath, EmailForLinkAsync);
+        signIn.MapPost(LinkEmailRoute, EmailForLinkAsync);
 
-        // So that a path under the prefix that nothing serves, or a request that one of
-        // the above refuses to match, such as for a body that isn't JSON, gets a 404,
-        // rather than the sign-in UI, which every other path goes to.
-        app.Map($"{ApiPrefix}/{{**path}}", () => TypedResults.NotFound());
-
-        return app;
+        return api;
     }
 
     private static async Task<
@@ -250,7 +250,7 @@ internal static partial class EmailSignInEndpoints
             HttpOnly = true,
             IsEssential = true,
             MaxAge = EmailProofRules.Lifetime,
-            Path = CookiePath,
+            Path = GroupPath,
             SameSite = SameSiteMode.Strict,
             Secure =
                 context.Request.IsHttps
