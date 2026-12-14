@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -534,18 +535,9 @@ public sealed class ApiForwarderTests : IAsyncLifetime
     private static async Task AssertIsRejectedAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        using var problem = await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(CancellationToken),
-            cancellationToken: CancellationToken
-        );
-        Assert.Equal(
-            "invalidAntiforgeryToken",
-            problem.RootElement.GetProperty("code").GetString()
-        );
-        Assert.False(
-            string.IsNullOrWhiteSpace(problem.RootElement.GetProperty("traceId").GetString())
-        );
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("invalidAntiforgeryToken", problem.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("traceId").GetString()));
     }
 
     private async Task StopApiAsync()

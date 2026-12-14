@@ -4,6 +4,7 @@ using System.Text.Json;
 using B2cStarter.Api.Joining;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.HostTesting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -388,8 +389,7 @@ public sealed class JoiningTests : IAsyncLifetime
     private static async Task AssertJoinRequiredAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal("joinRequired", problem.GetProperty("code").GetString());
     }
 

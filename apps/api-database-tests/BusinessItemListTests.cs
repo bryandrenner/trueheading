@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.HostTesting;
 
 namespace B2cStarter.Api.Database.Tests;
 
@@ -355,11 +356,8 @@ public sealed class BusinessItemListTests : IAsyncLifetime
         using var response = await client.GetAsync($"/business-items?{query}", CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        var field = Assert.Single(problem.GetProperty("errorCodes").EnumerateObject());
-        Assert.Equal(parameter, field.Name);
-        Assert.Equal(code, Assert.Single(field.Value.EnumerateArray()).GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal([(parameter, code)], problem.FieldErrorCodes());
     }
 
     private static byte[] FromBase64Url(string text) =>

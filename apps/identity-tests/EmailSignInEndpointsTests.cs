@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using B2cStarter.HostTesting;
 using B2cStarter.Identity.SignIn;
 
 namespace B2cStarter.Identity.Tests;
@@ -119,8 +120,7 @@ public sealed class EmailSignInEndpointsTests(IdentityFactory factory)
     )
     {
         Assert.Equal(status, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal(code, problem.GetProperty("code").GetString());
 
         return problem;

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -32,20 +32,13 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal("badRequest", problem.RootElement.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("badRequest", problem.GetProperty("code").GetString());
         Assert.Equal(
             ["attestsMinimumAge"],
-            problem.RootElement.GetProperty("errors").EnumerateObject().Select(field => field.Name)
+            problem.GetProperty("errors").EnumerateObject().Select(field => field.Name)
         );
-        Assert.Equal(
-            ["required"],
-            problem
-                .RootElement.GetProperty("errorCodes")
-                .GetProperty("attestsMinimumAge")
-                .EnumerateArray()
-                .Select(code => code.GetString())
-        );
+        Assert.Equal([("attestsMinimumAge", "required")], problem.FieldErrorCodes());
     }
 
     [Fact]
@@ -66,8 +59,8 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         );
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal("legalDocumentsChanged", problem.RootElement.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("legalDocumentsChanged", problem.GetProperty("code").GetString());
     }
 
     [Fact]
@@ -104,14 +97,5 @@ public sealed class JoinEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         );
 
         Assert.Contains(variable, error.Message, StringComparison.Ordinal);
-    }
-
-    private static async Task<JsonDocument> ReadProblemAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        return await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(CancellationToken),
-            cancellationToken: CancellationToken
-        );
     }
 }

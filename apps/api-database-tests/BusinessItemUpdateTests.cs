@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.HostTesting;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Database.Tests;
@@ -129,7 +130,8 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
-        Assert.Equal("preconditionFailed", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("preconditionFailed", problem.GetProperty("code").GetString());
         var stored = await StoredAsync();
         Assert.Equal(("Edited widget", 2), (stored.Name, stored.Version));
     }
@@ -154,7 +156,8 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.PreconditionRequired, response.StatusCode);
-        Assert.Equal("preconditionRequired", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("preconditionRequired", problem.GetProperty("code").GetString());
         var stored = await StoredAsync();
         Assert.Equal(("Widget", 1), (stored.Name, stored.Version));
     }
@@ -237,6 +240,8 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
             }
         );
 
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal(
             [
                 ("end", "beforeStart"),
@@ -245,7 +250,7 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
                 ("rank", "invalid"),
                 ("tier", "invalid"),
             ],
-            await FieldErrorsAsync(response)
+            problem.FieldErrorCodes()
         );
         Assert.Equal(1, (await StoredAsync()).Version);
     }
@@ -270,7 +275,9 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
             Edited(rank: 3)
         );
 
-        Assert.Equal([("rank", "taken")], await FieldErrorsAsync(refused));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var problem = await refused.ReadProblemAsync(CancellationToken);
+        Assert.Equal([("rank", "taken")], problem.FieldErrorCodes());
         Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
     }
 
@@ -295,7 +302,9 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
             Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
             foreach (var refused in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
             {
-                Assert.Equal([("rank", "taken")], await FieldErrorsAsync(refused));
+                Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+                var problem = await refused.ReadProblemAsync(CancellationToken);
+                Assert.Equal([("rank", "taken")], problem.FieldErrorCodes());
             }
         }
         finally
@@ -333,6 +342,8 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.OK, drafted.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var problem = await refused.ReadProblemAsync(CancellationToken);
         Assert.Equal(
             [
                 ("end", "required"),
@@ -341,7 +352,7 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
                 ("start", "required"),
                 ("tier", "required"),
             ],
-            await FieldErrorsAsync(refused)
+            problem.FieldErrorCodes()
         );
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
         Assert.False((await StoredAsync()).IsDraft);
@@ -360,7 +371,8 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
         using var response = await UpdateAsync(grace, created.Headers.Location!, ifMatch, Edited());
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("notFound", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("notFound", problem.GetProperty("code").GetString());
         Assert.Equal(1, (await StoredAsync()).Version);
     }
 
@@ -435,27 +447,4 @@ public sealed class BusinessItemUpdateTests : IAsyncLifetime
         (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
             .GetProperty("version")
             .GetInt32();
-
-    private static async Task<string?> ProblemCodeAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        return problem.GetProperty("code").GetString();
-    }
-
-    private static async Task<List<(string Field, string Code)>> FieldErrorsAsync(
-        HttpResponseMessage response
-    )
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        return
-        [
-            .. problem
-                .GetProperty("errorCodes")
-                .EnumerateObject()
-                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
-                .OrderBy(f => f.Name),
-        ];
-    }
 }

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
-using System.Text.Json;
+using B2cStarter.HostTesting;
 using B2cStarter.Identity.ChangeEmail;
 
 namespace B2cStarter.Identity.Tests;
@@ -58,7 +58,7 @@ public sealed class EmailChangeEndpointsTests(IdentityFactory factory)
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal("emailChangeExpired", problem.GetProperty("code").GetString());
     }
 
@@ -87,8 +87,7 @@ public sealed class EmailChangeEndpointsTests(IdentityFactory factory)
     private static async Task AssertSignedOutAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal("signedOut", problem.GetProperty("code").GetString());
     }
 }

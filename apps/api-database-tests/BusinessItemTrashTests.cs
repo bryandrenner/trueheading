@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.HostTesting;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Database.Tests;
@@ -168,7 +169,8 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         using var response = await client.SendAsync(request, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("inTrash", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("inTrash", problem.GetProperty("code").GetString());
         var stored = await StoredAsync();
         Assert.Equal(("Widget", 2), (stored.Name, stored.Version));
     }
@@ -188,7 +190,8 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         using var response = await DeleteAsync(client, created.Headers.Location!, ifMatch);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("inTrash", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("inTrash", problem.GetProperty("code").GetString());
         Assert.Equal(2, (await StoredAsync()).Version);
     }
 
@@ -201,7 +204,8 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         using var response = await RestoreAsync(client, created.Headers.Location!, "\"1\"");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("notInTrash", await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("notInTrash", problem.GetProperty("code").GetString());
         Assert.Equal(1, (await StoredAsync()).Version);
     }
 
@@ -221,7 +225,8 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         using var response = await DeleteAsync(client, created.Headers.Location!, ifMatch);
 
         Assert.Equal(status, response.StatusCode);
-        Assert.Equal(code, await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal(code, problem.GetProperty("code").GetString());
         var stored = await StoredAsync();
         Assert.Equal((null, 1), (stored.DeletedAt, stored.Version));
     }
@@ -245,7 +250,8 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         using var response = await RestoreAsync(client, created.Headers.Location!, ifMatch);
 
         Assert.Equal(status, response.StatusCode);
-        Assert.Equal(code, await ProblemCodeAsync(response));
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal(code, problem.GetProperty("code").GetString());
         var stored = await StoredAsync();
         Assert.Equal((TestTokens.Now, 2), (stored.DeletedAt, stored.Version));
     }
@@ -306,9 +312,11 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
             CancellationToken
         );
 
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal(
             [("canonicalId", "takenInTrash"), ("rank", "takenInTrash")],
-            await FieldErrorsAsync(response)
+            problem.FieldErrorCodes()
         );
     }
 
@@ -329,7 +337,9 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
         request.Headers.TryAddWithoutValidation("If-Match", "\"1\"");
         using var response = await client.SendAsync(request, CancellationToken);
 
-        Assert.Equal([("rank", "takenInTrash")], await FieldErrorsAsync(response));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal([("rank", "takenInTrash")], problem.FieldErrorCodes());
     }
 
     // Not `403`, which would say that it exists.
@@ -426,29 +436,6 @@ public sealed class BusinessItemTrashTests : IAsyncLifetime
             .. page.GetProperty("items")
                 .EnumerateArray()
                 .Select(item => item.GetProperty("canonicalId").GetString()!),
-        ];
-    }
-
-    private static async Task<string?> ProblemCodeAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        return problem.GetProperty("code").GetString();
-    }
-
-    private static async Task<List<(string Field, string Code)>> FieldErrorsAsync(
-        HttpResponseMessage response
-    )
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        return
-        [
-            .. problem
-                .GetProperty("errorCodes")
-                .EnumerateObject()
-                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
-                .OrderBy(f => f.Name),
         ];
     }
 }

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.HostTesting;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Database.Tests;
@@ -138,7 +139,7 @@ public sealed class DisplayNameTests : IAsyncLifetime
         using var response = await PutDisplayNameAsync(client, "Ada");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal("joinRequired", problem.GetProperty("code").GetString());
         await using var context = _database.NewContext();
         Assert.Equal(0, await context.Users.CountAsync(CancellationToken));
@@ -159,8 +160,7 @@ public sealed class DisplayNameTests : IAsyncLifetime
     private static async Task AssertRefusedAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal("badRequest", problem.GetProperty("code").GetString());
         Assert.Equal(
             ["Enter a name of 1 to 100 characters, on one line."],

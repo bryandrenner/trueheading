@@ -46,7 +46,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [InlineData("""{ "email": "not an email" }""")]
     public async Task Request_WithoutAnEmailAddress_IsAValidationProblem(string body)
     {
-        using var browser = await SignedInAsync("invalid-request@example.test");
+        using var browser = await identity.SignedInAsync("invalid-request@example.test");
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
         using var response = await browser.PostAsync(
@@ -55,25 +55,25 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
             CancellationToken
         );
 
-        var problem = await AssertProblemAsync(response, "badRequest");
+        var problem = await IdentityDatabaseFixture.AssertProblemAsync(response, "badRequest");
         Assert.True(problem.GetProperty("errors").TryGetProperty("email", out _));
     }
 
     [Fact]
     public async Task Code_ThatIsntSixDigits_IsAValidationProblem()
     {
-        using var browser = await SignedInAsync("invalid-code@example.test");
+        using var browser = await identity.SignedInAsync("invalid-code@example.test");
 
         using var response = await RedeemCodeAsync(browser, "12345");
 
-        var problem = await AssertProblemAsync(response, "badRequest");
+        var problem = await IdentityDatabaseFixture.AssertProblemAsync(response, "badRequest");
         Assert.True(problem.GetProperty("errors").TryGetProperty("code", out _));
     }
 
     [Fact]
     public async Task Request_EmailsALinkToTheChangeEmailUi_AndASixDigitCode_ToTheNewAddress()
     {
-        using var browser = await SignedInAsync("emailed-old@example.test");
+        using var browser = await identity.SignedInAsync("emailed-old@example.test");
 
         using var response = await RequestAsync(browser, "emailed-new@example.test");
 
@@ -95,7 +95,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Request_SetsAStrictHttpOnlyCookie_ForTheEmailChangeEndpoints()
     {
-        using var browser = await SignedInAsync("cookie-old@example.test");
+        using var browser = await identity.SignedInAsync("cookie-old@example.test");
 
         using var response = await RequestAsync(browser, "cookie-new@example.test");
 
@@ -111,11 +111,11 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Request_ForTheCurrentEmail_TypedAnotherWay_IsRefusedAtOnce()
     {
-        using var browser = await SignedInAsync("same@example.test");
+        using var browser = await identity.SignedInAsync("same@example.test");
 
         using var response = await RequestAsync(browser, "  SAME@Example.test ");
 
-        await AssertProblemAsync(response, "currentEmail");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "currentEmail");
         Assert.Equal(1, identity.Emails.CountTo("same@example.test"));
     }
 
@@ -124,7 +124,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     public async Task Request_ForATakenAndAFreeAddress_GetsTheSameResponse()
     {
         await identity.CreateIdentityAsync("taken-or-free-taken@example.test");
-        using var browser = await SignedInAsync("taken-or-free@example.test");
+        using var browser = await identity.SignedInAsync("taken-or-free@example.test");
 
         using var taken = await RequestAsync(browser, "taken-or-free-taken@example.test");
         using var free = await RequestAsync(browser, "taken-or-free-free@example.test");
@@ -164,7 +164,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_TellsTheOldAddress_WhichAddressAndWhen()
     {
-        using var browser = await SignedInAsync("told-old@example.test");
+        using var browser = await identity.SignedInAsync("told-old@example.test");
 
         await ChangeAsync(browser, "told-new@example.test");
 
@@ -205,7 +205,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_KeepsTheBrowserSignedIn()
     {
-        using var browser = await SignedInAsync("kept-old@example.test");
+        using var browser = await identity.SignedInAsync("kept-old@example.test");
         await ChangeAsync(browser, "kept-new@example.test");
         identity.Clock.Advance(TimeSpan.FromMinutes(31));
 
@@ -243,7 +243,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_GivesBackTheLocalUrlToReturnTo()
     {
-        using var browser = await SignedInAsync("return-old@example.test");
+        using var browser = await identity.SignedInAsync("return-old@example.test");
         await RequestAsync(browser, "return-new@example.test", "/connect/authorize?client_id=x");
 
         using var response = await RedeemCodeAsync(
@@ -257,7 +257,7 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_OfARequestToReturnElsewhere_GoesToTheSignedInPage()
     {
-        using var browser = await SignedInAsync("elsewhere-old@example.test");
+        using var browser = await identity.SignedInAsync("elsewhere-old@example.test");
         await RequestAsync(browser, "elsewhere-new@example.test", "https://attacker.example.test/");
 
         using var response = await RedeemCodeAsync(
@@ -273,23 +273,23 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Code_InAnotherBrowser_HasExpired()
     {
-        using var asking = await SignedInAsync("other-browser@example.test");
+        using var asking = await identity.SignedInAsync("other-browser@example.test");
         await RequestAsync(asking, "other-browser-new@example.test");
-        using var other = await SignedInAsync("other-browser@example.test");
+        using var other = await identity.SignedInAsync("other-browser@example.test");
 
         using var response = await RedeemCodeAsync(
             other,
             identity.Emails.LatestEmailChangeCodeTo("other-browser-new@example.test")
         );
 
-        await AssertProblemAsync(response, "emailChangeExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "emailChangeExpired");
         Assert.NotNull(await identity.IdentityIdAsync("other-browser@example.test"));
     }
 
     [Fact]
     public async Task Code_WorksOnce()
     {
-        using var browser = await SignedInAsync("once-old@example.test");
+        using var browser = await identity.SignedInAsync("once-old@example.test");
         await RequestAsync(browser, "once-new@example.test");
         var code = identity.Emails.LatestEmailChangeCodeTo("once-new@example.test");
         using var first = await RedeemCodeAsync(browser, code);
@@ -297,13 +297,13 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         using var second = await RedeemCodeAsync(browser, code);
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        await AssertProblemAsync(second, "emailChangeExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(second, "emailChangeExpired");
     }
 
     [Fact]
     public async Task Code_After15Minutes_HasExpired()
     {
-        using var browser = await SignedInAsync("late-old@example.test");
+        using var browser = await identity.SignedInAsync("late-old@example.test");
         await RequestAsync(browser, "late-new@example.test");
         identity.Clock.Advance(Lifetime);
 
@@ -312,29 +312,29 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
             identity.Emails.LatestEmailChangeCodeTo("late-new@example.test")
         );
 
-        await AssertProblemAsync(response, "emailChangeExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "emailChangeExpired");
         Assert.NotNull(await identity.IdentityIdAsync("late-old@example.test"));
     }
 
     [Fact]
     public async Task WrongCode_FiveTimes_StopsTheCodeWorking()
     {
-        using var browser = await SignedInAsync("guessed-old@example.test");
+        using var browser = await identity.SignedInAsync("guessed-old@example.test");
         await RequestAsync(browser, "guessed-new@example.test");
         var code = identity.Emails.LatestEmailChangeCodeTo("guessed-new@example.test");
         var wrong = code == "000000" ? "000001" : "000000";
         for (var attempt = 1; attempt < 5; attempt++)
         {
             using var guess = await RedeemCodeAsync(browser, wrong);
-            var problem = await AssertProblemAsync(guess, "wrongCode");
+            var problem = await IdentityDatabaseFixture.AssertProblemAsync(guess, "wrongCode");
             Assert.Equal(5 - attempt, problem.GetProperty("attemptsLeft").GetInt32());
         }
 
         using var fifth = await RedeemCodeAsync(browser, wrong);
         using var right = await RedeemCodeAsync(browser, code);
 
-        await AssertProblemAsync(fifth, "tooManyWrongCodes");
-        await AssertProblemAsync(right, "tooManyWrongCodes");
+        await IdentityDatabaseFixture.AssertProblemAsync(fifth, "tooManyWrongCodes");
+        await IdentityDatabaseFixture.AssertProblemAsync(right, "tooManyWrongCodes");
         Assert.NotNull(await identity.IdentityIdAsync("guessed-old@example.test"));
     }
 
@@ -342,15 +342,15 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task NewerRequest_StopsTheEarliersCodeWorking()
     {
-        using var browser = await SignedInAsync("superseded@example.test");
+        using var browser = await identity.SignedInAsync("superseded@example.test");
         await RequestAsync(browser, "superseded-first@example.test");
         var earlierCode = identity.Emails.LatestEmailChangeCodeTo("superseded-first@example.test");
-        using var otherBrowser = await SignedInAsync("superseded@example.test");
+        using var otherBrowser = await identity.SignedInAsync("superseded@example.test");
         await RequestAsync(otherBrowser, "superseded-second@example.test");
 
         using var earlier = await RedeemCodeAsync(browser, earlierCode);
 
-        await AssertProblemAsync(earlier, "emailChangeExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(earlier, "emailChangeExpired");
         Assert.NotNull(await identity.IdentityIdAsync("superseded@example.test"));
     }
 
@@ -367,8 +367,12 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         using var response = await RedeemCodeAsync(browser, code);
         using var again = await RedeemCodeAsync(browser, code);
 
-        await AssertProblemAsync(response, "emailTaken", HttpStatusCode.Conflict);
-        await AssertProblemAsync(again, "emailChangeExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            response,
+            "emailTaken",
+            HttpStatusCode.Conflict
+        );
+        await IdentityDatabaseFixture.AssertProblemAsync(again, "emailChangeExpired");
         Assert.Equal(own, await identity.IdentityIdAsync("taken-own@example.test"));
         Assert.Equal(other, await identity.IdentityIdAsync("taken-other@example.test"));
         Assert.Empty(identity.Emails.EmailChangedNoticesTo("taken-own@example.test"));
@@ -378,16 +382,20 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
     [Fact]
     public async Task Request_WhenTheEmailIsntSent_IsAProblem_AndTheLastCodeStillWorks()
     {
-        using var browser = await SignedInAsync("unsent-old@example.test");
+        using var browser = await identity.SignedInAsync("unsent-old@example.test");
         await RequestAsync(browser, "unsent-new@example.test");
         var code = identity.Emails.LatestEmailChangeCodeTo("unsent-new@example.test");
-        using var otherBrowser = await SignedInAsync("unsent-old@example.test");
+        using var otherBrowser = await identity.SignedInAsync("unsent-old@example.test");
         identity.Emails.RefuseNext();
 
         using var refused = await RequestAsync(otherBrowser, "unsent-newer@example.test");
         using var redeemed = await RedeemCodeAsync(browser, code);
 
-        await AssertProblemAsync(refused, "emailNotSent", HttpStatusCode.ServiceUnavailable);
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            refused,
+            "emailNotSent",
+            HttpStatusCode.ServiceUnavailable
+        );
         Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
     }
 
@@ -403,7 +411,11 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         using var third = await RequestAsync(browser, "limit-new@example.test");
 
         Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
-        await AssertProblemAsync(third, "tooManyEmailChangeEmails", HttpStatusCode.TooManyRequests);
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            third,
+            "tooManyEmailChangeEmails",
+            HttpStatusCode.TooManyRequests
+        );
         Assert.NotNull(third.Headers.RetryAfter);
         Assert.Equal(2, identity.Emails.CountTo("limit-new@example.test"));
     }
@@ -446,16 +458,12 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         using var third = await RequestAsync(browser, "ip-3@example.test");
 
         Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
-        await AssertProblemAsync(third, "tooManyRequests", HttpStatusCode.TooManyRequests);
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            third,
+            "tooManyRequests",
+            HttpStatusCode.TooManyRequests
+        );
         Assert.Equal(0, identity.Emails.CountTo("ip-3@example.test"));
-    }
-
-    private async Task<HttpClient> SignedInAsync(string email)
-    {
-        var browser = identity.CreateClient();
-        await identity.SignInAsync(browser, email);
-
-        return browser;
     }
 
     private async Task ChangeAsync(HttpClient browser, string email)
@@ -490,18 +498,5 @@ public sealed class EmailChangeTests(IdentityDatabaseFixture identity)
         return (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
             .GetProperty("returnUrl")
             .GetString();
-    }
-
-    private static async Task<JsonElement> AssertProblemAsync(
-        HttpResponseMessage response,
-        string code,
-        HttpStatusCode status = HttpStatusCode.BadRequest
-    )
-    {
-        Assert.Equal(status, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(code, problem.GetProperty("code").GetString());
-
-        return problem;
     }
 }

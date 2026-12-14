@@ -175,8 +175,8 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         );
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        await AssertProblemAsync(second, "signInExpired");
-        await AssertProblemAsync(inspected, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(second, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(inspected, "signInExpired");
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
 
         using var response = await RedeemLinkAsync(browser, LinkTokenTo("link-late@example.test"));
 
-        await AssertProblemAsync(response, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "signInExpired");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
 
         using var response = await RedeemLinkAsync(browser, "not-a-token-anyone-was-sent");
 
-        await AssertProblemAsync(response, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "signInExpired");
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
 
         using var response = await RedeemCodeAsync(other, CodeTo("elsewhere@example.test"));
 
-        await AssertProblemAsync(response, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "signInExpired");
         Assert.Null(await identity.IdentityIdAsync("elsewhere@example.test"));
     }
 
@@ -239,7 +239,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         using var second = await RedeemCodeAsync(browser, code);
 
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        await AssertProblemAsync(second, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(second, "signInExpired");
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
 
         using var response = await RedeemCodeAsync(browser, CodeTo("code-late@example.test"));
 
-        await AssertProblemAsync(response, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(response, "signInExpired");
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
 
         using var response = await RedeemCodeAsync(browser, WrongCode("wrong@example.test"));
 
-        var problem = await AssertProblemAsync(response, "wrongCode");
+        var problem = await IdentityDatabaseFixture.AssertProblemAsync(response, "wrongCode");
         Assert.Equal(4, problem.GetProperty("attemptsLeft").GetInt32());
     }
 
@@ -275,14 +275,14 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         for (var attempt = 1; attempt < 5; attempt++)
         {
             using var guess = await RedeemCodeAsync(browser, wrong);
-            await AssertProblemAsync(guess, "wrongCode");
+            await IdentityDatabaseFixture.AssertProblemAsync(guess, "wrongCode");
         }
 
         using var fifth = await RedeemCodeAsync(browser, wrong);
         using var right = await RedeemCodeAsync(browser, CodeTo("guessed@example.test"));
 
-        await AssertProblemAsync(fifth, "tooManyWrongCodes");
-        await AssertProblemAsync(right, "tooManyWrongCodes");
+        await IdentityDatabaseFixture.AssertProblemAsync(fifth, "tooManyWrongCodes");
+        await IdentityDatabaseFixture.AssertProblemAsync(right, "tooManyWrongCodes");
         Assert.Null(await identity.IdentityIdAsync("guessed@example.test"));
     }
 
@@ -300,8 +300,8 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         using var code = await RedeemCodeAsync(browser, earlierCode);
         using var newer = await RedeemCodeAsync(otherBrowser, CodeTo("superseded@example.test"));
 
-        await AssertProblemAsync(link, "signInExpired");
-        await AssertProblemAsync(code, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(link, "signInExpired");
+        await IdentityDatabaseFixture.AssertProblemAsync(code, "signInExpired");
         Assert.Equal(HttpStatusCode.OK, newer.StatusCode);
     }
 
@@ -370,7 +370,11 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         using var refused = await RequestAsync(identity.CreateClient(), "unsent@example.test");
         using var redeemed = await RedeemLinkAsync(browser, token);
 
-        await AssertProblemAsync(refused, "emailNotSent", HttpStatusCode.ServiceUnavailable);
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            refused,
+            "emailNotSent",
+            HttpStatusCode.ServiceUnavailable
+        );
         Assert.Equal(HttpStatusCode.OK, redeemed.StatusCode);
     }
 
@@ -406,19 +410,6 @@ public sealed class EmailSignInTests(IdentityDatabaseFixture identity)
         return (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
             .GetProperty("returnUrl")
             .GetString();
-    }
-
-    private static async Task<JsonElement> AssertProblemAsync(
-        HttpResponseMessage response,
-        string code,
-        HttpStatusCode status = HttpStatusCode.BadRequest
-    )
-    {
-        Assert.Equal(status, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
-        Assert.Equal(code, problem.GetProperty("code").GetString());
-
-        return problem;
     }
 
     private static bool IsIdentityCookie(string setCookie) =>

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
+using B2cStarter.HostTesting;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Options;
 
@@ -120,12 +120,8 @@ public sealed class AccessTokensTests(ApiFactory factory) : IClassFixture<ApiFac
             response.StatusCode == HttpStatusCode.Unauthorized,
             $"A token that's {because} got {response.StatusCode}."
         );
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        using var problem = await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(CancellationToken),
-            cancellationToken: CancellationToken
-        );
-        Assert.Equal("unauthorized", problem.RootElement.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("unauthorized", problem.GetProperty("code").GetString());
         Assert.Equal("Bearer", Assert.Single(response.Headers.WwwAuthenticate).Scheme);
     }
 }

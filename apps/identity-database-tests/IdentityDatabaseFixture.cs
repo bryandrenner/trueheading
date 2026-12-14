@@ -1,6 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Email;
+using B2cStarter.HostTesting;
 using B2cStarter.Identity.SignIn;
 using B2cStarter.Identity.Tests;
 using B2cStarter.IdentityStore;
@@ -154,6 +156,35 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 
         return await IdentityIdAsync(email)
             ?? throw new InvalidOperationException($"Signing in as {email} created no identity.");
+    }
+
+    /// <summary>
+    /// A client, as <see cref="CreateClient"/> makes it, whose browser is signed in with
+    /// the email.
+    /// </summary>
+    public async Task<HttpClient> SignedInAsync(string email)
+    {
+        var browser = CreateClient();
+        await SignInAsync(browser, email);
+
+        return browser;
+    }
+
+    /// <summary>
+    /// Asserts that the identity host refused a request with the code, and returns the
+    /// problem, for what else it says.
+    /// </summary>
+    public static async Task<JsonElement> AssertProblemAsync(
+        HttpResponseMessage response,
+        string code,
+        HttpStatusCode status = HttpStatusCode.BadRequest
+    )
+    {
+        Assert.Equal(status, response.StatusCode);
+        var problem = await response.ReadProblemAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(code, problem.GetProperty("code").GetString());
+
+        return problem;
     }
 
     /// <summary>The ID of the email's identity, if it has one.</summary>

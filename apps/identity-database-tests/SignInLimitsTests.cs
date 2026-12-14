@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using B2cStarter.Identity.SignIn;
 
 namespace B2cStarter.Identity.Database.Tests;
@@ -33,8 +32,11 @@ public sealed class SignInLimitsTests(IdentityDatabaseFixture identity)
         identity.Clock.Advance(TimeSpan.FromDays(1) - TimeSpan.FromMinutes(10));
         using var later = await RequestAsync(browser, "flooded@example.test");
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
-        Assert.Equal("tooManySignInEmails", await CodeAsync(refused));
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            refused,
+            "tooManySignInEmails",
+            HttpStatusCode.TooManyRequests
+        );
         Assert.Equal(
             TimeSpan.FromDays(1) - TimeSpan.FromMinutes(10),
             refused.Headers.RetryAfter?.Delta
@@ -73,17 +75,15 @@ public sealed class SignInLimitsTests(IdentityDatabaseFixture identity)
         using var third = await RequestAsync(browser, "ip-3@example.test");
 
         Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
-        Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
-        Assert.Equal("tooManyRequests", await CodeAsync(third));
+        await IdentityDatabaseFixture.AssertProblemAsync(
+            third,
+            "tooManyRequests",
+            HttpStatusCode.TooManyRequests
+        );
         Assert.NotNull(third.Headers.RetryAfter);
         Assert.Equal(0, identity.Emails.CountTo("ip-3@example.test"));
     }
 
     private static Task<HttpResponseMessage> RequestAsync(HttpClient browser, string email) =>
         browser.PostAsJsonAsync(EmailSignInEndpoints.RequestPath, new { email }, CancellationToken);
-
-    private static async Task<string?> CodeAsync(HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken))
-            .GetProperty("code")
-            .GetString();
 }

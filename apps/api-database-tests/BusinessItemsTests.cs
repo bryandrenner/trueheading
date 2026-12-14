@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using B2cStarter.Api.Tests;
 using B2cStarter.Database;
+using B2cStarter.HostTesting;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Database.Tests;
@@ -120,12 +121,11 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        var root = problem.RootElement;
-        Assert.Equal("badRequest", root.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("badRequest", problem.GetProperty("code").GetString());
         Assert.Equal(
             ["canonicalId", "end", "measure", "name", "rank", "tier"],
-            root.GetProperty("errors").EnumerateObject().Select(f => f.Name).Order()
+            problem.GetProperty("errors").EnumerateObject().Select(f => f.Name).Order()
         );
         Assert.Equal(
             [
@@ -136,10 +136,7 @@ public sealed class BusinessItemsTests : IAsyncLifetime
                 ("rank", "invalid"),
                 ("tier", "invalid"),
             ],
-            root.GetProperty("errorCodes")
-                .EnumerateObject()
-                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
-                .OrderBy(f => f.Name)
+            problem.FieldErrorCodes()
         );
         await using var context = _database.NewContext();
         Assert.False(
@@ -161,15 +158,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal(
-            [("canonicalId", "taken"), ("rank", "taken")],
-            problem
-                .RootElement.GetProperty("errorCodes")
-                .EnumerateObject()
-                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
-                .OrderBy(f => f.Name)
-        );
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal([("canonicalId", "taken"), ("rank", "taken")], problem.FieldErrorCodes());
         await using var context = _database.NewContext();
         var stored = await context
             .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
@@ -211,15 +201,13 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         using var response = await CreateAsync(client, new { canonicalId = "widget-1" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
+        var problem = await response.ReadProblemAsync(CancellationToken);
         Assert.Equal(
             ["end", "measure", "name", "rank", "start", "tier"],
             problem
-                .RootElement.GetProperty("errorCodes")
-                .EnumerateObject()
-                .Where(f => Assert.Single(f.Value.EnumerateArray()).GetString() == "required")
-                .Select(f => f.Name)
-                .Order()
+                .FieldErrorCodes()
+                .Where(field => field.Code == "required")
+                .Select(field => field.Field)
         );
     }
 
@@ -255,15 +243,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal(
-            [("canonicalId", "taken"), ("rank", "taken")],
-            problem
-                .RootElement.GetProperty("errorCodes")
-                .EnumerateObject()
-                .Select(f => (f.Name, Assert.Single(f.Value.EnumerateArray()).GetString()!))
-                .OrderBy(f => f.Name)
-        );
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal([("canonicalId", "taken"), ("rank", "taken")], problem.FieldErrorCodes());
     }
 
     // So that nothing but a draft can be stored without a required field, even by a write
@@ -324,11 +305,11 @@ public sealed class BusinessItemsTests : IAsyncLifetime
             foreach (var refused in responses.Where(r => r.StatusCode != HttpStatusCode.Created))
             {
                 Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-                using var problem = await ReadProblemAsync(refused);
+                var problem = await refused.ReadProblemAsync(CancellationToken);
                 Assert.Equal(
                     ["taken"],
                     problem
-                        .RootElement.GetProperty("errorCodes")
+                        .GetProperty("errorCodes")
                         .GetProperty(field)
                         .EnumerateArray()
                         .Select(code => code.GetString())
@@ -368,8 +349,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         using var response = await grace.GetAsync(created.Headers.Location, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal("notFound", problem.RootElement.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("notFound", problem.GetProperty("code").GetString());
         Assert.Empty(await ListAsync(grace, "widget-1"));
     }
 
@@ -381,8 +362,8 @@ public sealed class BusinessItemsTests : IAsyncLifetime
         using var response = await CreateAsync(client, Widget());
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        using var problem = await ReadProblemAsync(response);
-        Assert.Equal("joinRequired", problem.RootElement.GetProperty("code").GetString());
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("joinRequired", problem.GetProperty("code").GetString());
     }
 
     private static object Widget(
@@ -420,14 +401,5 @@ public sealed class BusinessItemsTests : IAsyncLifetime
                 .EnumerateArray()
                 .Select(i => i.GetProperty("id").GetGuid()),
         ];
-    }
-
-    private static async Task<JsonDocument> ReadProblemAsync(HttpResponseMessage response)
-    {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        return await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(CancellationToken),
-            cancellationToken: CancellationToken
-        );
     }
 }
