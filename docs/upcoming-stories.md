@@ -24,26 +24,9 @@ Besides its own acceptance scenarios, each story:
 
 ## Epic 7: Subitems
 
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories, and each story keeps to the vision's [subitem rules](product/product-vision.md#the-businessitem-exemplar). Each story extends the end-to-end journey with what it adds. Story 62 can run in parallel with story 61.
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories, and each story keeps to the vision's [subitem rules](product/product-vision.md#the-businessitem-exemplar). Each story extends the end-to-end journey with what it adds.
 
 ### Adding, finding, and editing
-
-#### Story 61: List a business item's subitems on its page, by month
-
-As a user, I want to see a business item's subitems on its page, by month, so that I find each one without leaving it.
-
-Depends on [story 60](#story-60-add-a-subitem-and-open-it).
-
-Acceptance:
-
-- A business item's page, at any of its addresses, lists its subitems by month, with each one's canonical ID, linked to its page, its name, and its month. With none, it says so, and offers adding one, outside the trash.
-- It loads more, a page at a time, and no page repeats or skips a subitem while others are added.
-- A cursor from another business item's list, or from another sort or filter, is refused by its field.
-
-Notes:
-
-- `listSubitems` already answers `{ items }`, by `month` then ID, with `limit`. This story adds `cursor` and `nextCursor`. It sorts only as the pages need: by `month` here, as its default. Stories 63 and 64 add `updatedAt` and `deletedAt`. Each sort has an index that begins with `business_item_id`, and [apps/api/Paging/](../apps/api/Paging) pages it, as it does business items.
-- The cursor's fingerprint includes the business item, so that a cursor from another business item's list is refused.
 
 #### Story 62: Edit a subitem, and resolve its edit conflicts
 
@@ -171,3 +154,7 @@ Each of a business item's three addresses is a parent route, which loads the ite
 #### Story 60: Add a subitem, and open it
 
 A business item's page, outside the trash, offers **Add a subitem**, whose form takes a canonical ID, a name, and a month, chosen as a month of the year and a year, and goes to the subitem's page, under each of the business item's addresses. `createSubitem`, `getSubitem`, and `listSubitems`, which filters by canonical ID and answers a page of subitems by month, without a cursor yet, are in the `public` document. The `subitems` table has the draft flag and `deleted_at` that later stories use, and the demo users' business items have subitems.
+
+#### Story 61: List a business item's subitems on its page, by month
+
+A business item's page, at each of its addresses, lists its finished subitems by month, with each one's canonical ID, linked to its page, its name, and its month, and loads more a page at a time. With none, it says so, and offers adding one, outside the trash. `listSubitems` takes `sort`, only `month` or `-month` for now, and `cursor`, and answers `nextCursor`, paged by [apps/api/Paging/](../apps/api/Paging). A cursor from another business item's list, or another sort or filter, is refused as `mismatched`, a code that every list's cursor now shares.

@@ -283,8 +283,12 @@ describe('editing a BusinessItem', () => {
       .element(screen.getByRole('heading', { name: 'Edited widget' }))
       .toHaveFocus()
     await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent('Your changes are saved.')
+      .element(
+        screen
+          .getByRole('status')
+          .filter({ hasText: 'Your changes are saved.' }),
+      )
+      .toBeVisible()
     await expectNoAccessibilityViolations(screen.container)
     const [saved] = requestsTo(fetch, PUT)
     expect(saved?.headers.get('If-Match')).toBe('"3"')
@@ -441,8 +445,12 @@ describe('editing a BusinessItem', () => {
       .element(screen.getByRole('heading', { name: 'Edited widget' }))
       .toHaveFocus()
     await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent('Your changes are saved.')
+      .element(
+        screen
+          .getByRole('status')
+          .filter({ hasText: 'Your changes are saved.' }),
+      )
+      .toBeVisible()
     expect(ifMatches(fetch)).toEqual(['"3"', '"9"'])
     const overwritten: unknown = await requestsTo(fetch, PUT)[1]?.json()
     expect(overwritten).toMatchObject({ name: 'Edited widget', rank: 3 })

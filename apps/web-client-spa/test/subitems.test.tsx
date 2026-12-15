@@ -2,6 +2,7 @@ import { expectNoAccessibilityViolations } from '@workspace/browser-testing/acce
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
+import type { Subitem } from '../src/subitems/subitem.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
   ANTIFORGERY_TOKEN,
@@ -11,6 +12,7 @@ import {
   requestsTo,
   stubApi,
   SUBITEM,
+  subitemPage,
   subitems,
 } from './support/stub-api.ts'
 
@@ -25,6 +27,14 @@ const DRAFT: BusinessItem = { ...ITEM, draft: true }
 const TRASHED: BusinessItem = {
   ...ITEM,
   deletedAt: '2026-12-15T09:00:00+00:00',
+}
+
+const APRIL: Subitem = {
+  ...SUBITEM,
+  id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e51',
+  canonicalId: 'april-delivery',
+  name: 'April delivery',
+  month: '2027-04',
 }
 
 // Stands in for the API, with `ITEM` at its canonical ID, and its subitem `SUBITEM`.
@@ -289,6 +299,166 @@ describe('a subitem’s page', () => {
 
     await expect
       .element(screen.getByRole('heading', { name: 'Business item not found' }))
+      .toBeVisible()
+  })
+})
+
+describe('a business item’s subitems', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['finished', ITEM, '/business-items/widget-1'],
+    ['draft', DRAFT, `/business-items/~/drafts/${ITEM.id}`],
+    ['trashed', TRASHED, `/business-items/~/trash/${ITEM.id}`],
+  ])(
+    'are listed on a %s business item’s page, by month, each linked to its page under the address',
+    async (_, item, address) => {
+      const fetch = stubItemWithSubitem({
+        [LIST_ITEMS]: () => businessItems(item),
+        [GET_ITEM]: () => Response.json(item),
+        [LIST_SUBITEMS]: () => subitems(SUBITEM, APRIL),
+      })
+      const { screen, router } = await renderRoute(address)
+
+      const list = screen.getByRole('grid', { name: 'Subitems' })
+      await expect
+        .element(list.getByRole('rowheader', { name: 'march-delivery' }))
+        .toBeVisible()
+      await expect
+        .element(list.getByRole('row', { name: /^april-delivery/ }))
+        .toHaveTextContent('april-deliveryApril deliveryApril 2027')
+      await expect
+        .element(screen.getByRole('status').filter({ hasText: 'shown' }))
+        .toHaveTextContent('2 subitems shown.')
+      await expectNoAccessibilityViolations(screen.container)
+      const [request] = requestsTo(fetch, LIST_SUBITEMS)
+      expect([...new URL(request?.url ?? '').searchParams]).toEqual([])
+
+      await list.getByRole('link', { name: 'march-delivery' }).click()
+
+      await expect
+        .element(screen.getByRole('heading', { name: 'March delivery' }))
+        .toBeVisible()
+      expect(router.state.location.pathname).toBe(
+        `${address}/subitems/march-delivery`,
+      )
+    },
+  )
+
+  it('says when there are none, and offers adding one', async () => {
+    stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems() })
+    const { screen } = await renderRoute('/business-items/widget-1')
+
+    await expect
+      .element(screen.getByText('This business item has no subitems.'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Add a subitem' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('grid', { name: 'Subitems' }))
+      .not.toBeInTheDocument()
+  })
+
+  it('says when there are none in the trash, without offering to add one', async () => {
+    stubItemWithSubitem({
+      [GET_ITEM]: () => Response.json(TRASHED),
+      [LIST_SUBITEMS]: () => subitems(),
+    })
+    const { screen } = await renderRoute(`/business-items/~/trash/${ITEM.id}`)
+
+    await expect
+      .element(screen.getByText('This business item has no subitems.'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Add a subitem' }))
+      .not.toBeInTheDocument()
+  })
+
+  it('loads more, a page at a time, from the cursor that the last page ended with', async () => {
+    const fetch = stubItemWithSubitem({
+      [LIST_SUBITEMS]: (request) =>
+        new URL(request.url).searchParams.get('cursor') === 'after-march'
+          ? subitems(APRIL)
+          : subitemPage([SUBITEM], 'after-march'),
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+    const status = screen.getByRole('status').filter({ hasText: 'shown' })
+    await expect
+      .element(status)
+      .toHaveTextContent('1 subitem shown. There are more to load.')
+
+    await screen.getByRole('button', { name: 'Load more subitems' }).click()
+
+    await expect
+      .element(screen.getByRole('rowheader', { name: 'april-delivery' }))
+      .toBeVisible()
+    await expect.element(status).toHaveTextContent('2 subitems shown.')
+    // The button is gone, so the focus moves to what says so.
+    await expect.element(status).toHaveFocus()
+    await expect
+      .element(screen.getByRole('button', { name: 'Load more subitems' }))
+      .not.toBeInTheDocument()
+    expect(
+      requestsTo(fetch, LIST_SUBITEMS).map((request) =>
+        new URL(request.url).searchParams.get('cursor'),
+      ),
+    ).toEqual([null, 'after-march'])
+  })
+
+  it('says when they can’t be loaded, and tries again', async () => {
+    let fails = true
+    stubItemWithSubitem({
+      [LIST_SUBITEMS]: () =>
+        fails ? problem(500, 'serverError') : subitems(SUBITEM),
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        "We couldn't load this business item's subitems. Please try again in a moment.",
+      )
+    await expect
+      .element(screen.getByRole('heading', { name: 'Widget', level: 1 }))
+      .toBeVisible()
+    fails = false
+    await screen.getByRole('button', { name: 'Try again' }).click()
+
+    await expect
+      .element(screen.getByRole('rowheader', { name: 'march-delivery' }))
+      .toBeVisible()
+  })
+
+  it('lists one that the user added, once they go back to the business item', async () => {
+    let added = false
+    stubItemWithSubitem({
+      [LIST_SUBITEMS]: (request) =>
+        new URL(request.url).searchParams.has('canonicalId') || added
+          ? subitems(SUBITEM)
+          : subitems(),
+      [CREATE_SUBITEM]: () => {
+        added = true
+        return Response.json(SUBITEM, { status: 201 })
+      },
+    })
+    const { screen } = await renderRoute('/business-items/widget-1')
+    await expect
+      .element(screen.getByText('This business item has no subitems.'))
+      .toBeVisible()
+    await screen.getByRole('link', { name: 'Add a subitem' }).click()
+    await fillInEverything(screen)
+    await screen.getByRole('button', { name: 'Save' }).click()
+    await expect
+      .element(screen.getByRole('heading', { name: 'March delivery' }))
+      .toBeVisible()
+
+    await screen.getByRole('link', { name: 'Widget' }).click()
+
+    await expect
+      .element(screen.getByRole('rowheader', { name: 'march-delivery' }))
       .toBeVisible()
   })
 })

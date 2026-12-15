@@ -58,16 +58,6 @@ internal sealed class BusinessItemListRequest
     public string? Cursor { get; init; }
 }
 
-/// <summary>
-/// The code of each error that a list's parameter can have, besides those that any field
-/// can, in <see cref="FieldErrorCodes"/>.
-/// </summary>
-internal static class BusinessItemListErrorCodes
-{
-    /// <summary>The cursor is from a list with another sort, or other filters.</summary>
-    public const string Mismatched = "mismatched";
-}
-
 /// <summary>What a client asks a list for, once checked: its filters, its order, and its page.</summary>
 internal sealed class BusinessItemListQuery
 {
@@ -180,7 +170,7 @@ internal sealed class BusinessItemListQuery
             errors.Add(
                 new FieldError(
                     BusinessItemListRequest.CursorParameter,
-                    BusinessItemListErrorCodes.Mismatched,
+                    CursorErrorCodes.Mismatched,
                     "This cursor is from a list with another sort, or other filters. Use the ones it came from, or leave it out to start again."
                 )
             );

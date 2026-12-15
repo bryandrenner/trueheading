@@ -1,0 +1,32 @@
+using B2cStarter.Api.Paging;
+using B2cStarter.Database;
+
+namespace B2cStarter.Api.Subitems;
+
+/// <summary>
+/// What a list of a business item's subitems can be sorted by: only what the web client's
+/// pages list them by, each over an index that begins with the business item.
+/// </summary>
+internal static class SubitemSort
+{
+    /// <summary>A list's order when the caller gives none.</summary>
+    public const string Default = SubitemFields.MonthField;
+
+    private static readonly SortField<Subitem> Id = new SortField<Subitem, Guid>(
+        "id",
+        subitem => subitem.Id
+    );
+
+    private static readonly SortField<Subitem>[] Fields =
+    [
+        // How the business item's page lists its finished subitems, over the unique index
+        // of their months.
+        new SortField<Subitem, DateOnly?>(SubitemFields.MonthField, subitem => subitem.Month),
+    ];
+
+    /// <summary>
+    /// The sorts in <paramref name="text"/>, and then by the ID, or nothing, if one isn't a
+    /// field, or is there twice.
+    /// </summary>
+    public static IReadOnlyList<Sort<Subitem>>? Parse(string text) => Sort.Parse(text, Fields, Id);
+}

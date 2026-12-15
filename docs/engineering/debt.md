@@ -116,9 +116,9 @@ The web client's user menu saves a choice of light, dark, or the OS's scheme in 
 
 ### The tables' item links are link-styled buttons
 
-The business items list and the trash link each row to its item with a `RouterLinkButton` whose variant is `link`, which underlines only on hover, while every other link to a page is now `ui`'s text link, `RouterLink`, which is always underlined, as story 45 made the pages' other links.
+The business items list and the trash link each row to its item with a `RouterLinkButton` whose variant is `link`, which underlines only on hover, while every other link to a page is now `ui`'s text link, `RouterLink`, which is always underlined, as story 45 made the pages' other links. A business item's list of subitems links each row with a `RouterLink` already.
 
-- **Fix:** make them `RouterLink`s, and check that a row still reads well with its link underlined, when the tables next change, such as for subitems.
+- **Fix:** make them `RouterLink`s, as the subitems' table does, when the tables next change.
 
 ### Signing in and changing an email repeat each other's steps
 

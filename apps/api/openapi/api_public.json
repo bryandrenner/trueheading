@@ -655,8 +655,8 @@
         "tags": [
           "Subitems"
         ],
-        "summary": "A BusinessItem's subitems that the filter matches, by month.",
-        "description": "`canonicalId` ignores case. `limit` is 25 when left out, and at most 100.",
+        "summary": "A BusinessItem's finished subitems that the filter matches, a page at a time.",
+        "description": "`canonicalId` ignores case. `sort` is `month`, or `-month` for the latest first, and is `month` when left out. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filter, for the next page. No page repeats or skips a subitem while others are added.",
         "operationId": "listSubitems",
         "parameters": [
           {
@@ -676,11 +676,25 @@
             }
           },
           {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1207,7 +1221,8 @@
       },
       "SubitemPage": {
         "required": [
-          "items"
+          "items",
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -1216,7 +1231,14 @@
             "items": {
               "$ref": "#/components/schemas/SubitemResponse"
             },
-            "description": "The subitems."
+            "description": "The page's subitems."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What to give as `cursor`, with the same sort and filter, for the next page, or\nnone, on the last."
           }
         },
         "description": "A page of the subitems that a list found, in its order."

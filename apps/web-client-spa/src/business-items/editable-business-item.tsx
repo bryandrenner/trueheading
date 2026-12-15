@@ -1,14 +1,12 @@
 import { Button } from '@workspace/ui/components/button'
-import { AddIcon, DeleteIcon, EditIcon } from '@workspace/ui/components/icons'
+import { DeleteIcon, EditIcon } from '@workspace/ui/components/icons'
 import { Page } from '@workspace/ui/components/page'
 import { useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { type Problem, problemMessage } from '../api/problem.ts'
-import { RouterLinkButton } from '../router-links.ts'
 import { useToasts } from '../shell/toasts.ts'
-import { newSubitemAddress } from '../subitems/subitem-address.ts'
-import { subitemMessages } from '../subitems/subitem-messages.ts'
+import { SubitemList } from '../subitems/subitem-list.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { businessItemAddress } from './business-item-address.ts'
 import { BackFromItemLink } from './business-item-back-links.tsx'
@@ -181,7 +179,6 @@ function ItemDetails({
 }) {
   const intl = useIntl()
   const heading = useRef<HTMLHeadingElement>(null)
-  const subitemsHeadingId = useId()
 
   // Since the form, which had the focus, is gone.
   useEffect(() => {
@@ -216,18 +213,7 @@ function ItemDetails({
           })}
         </Button>
       </div>
-      <section
-        aria-labelledby={subitemsHeadingId}
-        className="flex w-full flex-col items-start gap-3"
-      >
-        <h2 id={subitemsHeadingId} className="text-lg font-medium">
-          {intl.formatMessage(subitemMessages.heading)}
-        </h2>
-        <RouterLinkButton {...newSubitemAddress(item)} variant="outline">
-          <AddIcon />
-          {intl.formatMessage(subitemMessages.add)}
-        </RouterLinkButton>
-      </section>
+      <SubitemList businessItem={item} />
     </Page>
   )
 }

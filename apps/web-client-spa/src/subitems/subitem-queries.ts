@@ -1,4 +1,8 @@
-import { type QueryClient, queryOptions } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+} from '@tanstack/react-query'
 import { dataOf } from '../api/data-of.ts'
 import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from '../business-items/business-item.ts'
@@ -15,6 +19,31 @@ export const subitemQueries = {
   /** What the keys of one business item's subitems start with. */
   of: (businessItemId: string) =>
     [...subitemQueries.all(), businessItemId] as const,
+
+  /** What the keys of every list of one business item's subitems start with. */
+  lists: (businessItemId: string) =>
+    [...subitemQueries.of(businessItemId), 'list'] as const,
+
+  /**
+   * The business item's finished subitems outside the trash, by month, a page at a time,
+   * each from the cursor that the one before it ended with.
+   */
+  byMonth: (businessItemId: string) =>
+    infiniteQueryOptions({
+      queryKey: [...subitemQueries.lists(businessItemId), 'byMonth'] as const,
+      queryFn: ({ pageParam, signal }) =>
+        dataOf(
+          publicApi.GET('/business-items/{businessItemId}/subitems', {
+            params: {
+              path: { businessItemId },
+              query: pageParam === null ? {} : { cursor: pageParam },
+            },
+            signal,
+          }),
+        ),
+      initialPageParam: null as string | null,
+      getNextPageParam: (page) => page.nextCursor,
+    }),
 
   /**
    * The business item's finished subitem outside the trash with the canonical ID,

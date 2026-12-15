@@ -1,4 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
+using System.Security.Cryptography;
+using System.Text.Json;
+using B2cStarter.Api.Paging;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Mvc;
@@ -9,34 +13,50 @@ namespace B2cStarter.Api.Subitems;
 internal sealed class SubitemListRequest
 {
     public const string CanonicalIdParameter = "canonicalId";
+    public const string SortParameter = "sort";
     public const string LimitParameter = "limit";
+    public const string CursorParameter = "cursor";
 
     [FromQuery(Name = CanonicalIdParameter)]
     public string? CanonicalId { get; init; }
 
+    [FromQuery(Name = SortParameter)]
+    public string? Sort { get; init; }
+
     [FromQuery(Name = LimitParameter)]
     public int? Limit { get; init; }
+
+    [FromQuery(Name = CursorParameter)]
+    public string? Cursor { get; init; }
 }
 
 /// <summary>
 /// What a client asks a list of a business item's subitems for, once checked: its filter,
-/// and how many it shows. It lists the finished subitems outside the trash, by month.
+/// its order, and its page. It lists the finished subitems outside the trash.
 /// </summary>
+/// <remarks>
+/// It repeats <see cref="BusinessItems.BusinessItemListQuery"/>'s cursor and fingerprint,
+/// rather than sharing them, until a third entity's list shows what every list needs.
+/// </remarks>
 internal sealed class SubitemListQuery
 {
     // Part of the contract, so neither can be lowered, as a BusinessItem list's.
     public const int DefaultLimit = 25;
     public const int MaxLimit = 100;
 
+    private Guid _businessItemId;
     private string? _canonicalId;
+    private IReadOnlyList<Sort<Subitem>> _sorts = [];
+    private Expression<Func<Subitem, bool>>? _isOnPage;
 
     private SubitemListQuery() { }
 
     /// <summary>The most subitems that the page has.</summary>
     public int Limit { get; private set; }
 
-    /// <summary>The query, or every parameter's error.</summary>
+    /// <summary>The query of the business item's subitems, or every parameter's error.</summary>
     public static bool TryParse(
+        Guid businessItemId,
         SubitemListRequest request,
         [NotNullWhen(true)] out SubitemListQuery? query,
         out IReadOnlyList<FieldError> errors
@@ -47,9 +67,16 @@ internal sealed class SubitemListQuery
         var found = new List<FieldError>();
         var parsed = new SubitemListQuery
         {
+            _businessItemId = businessItemId,
             Limit = ParseLimit(request.Limit, found),
             _canonicalId = request.CanonicalId?.Trim(),
+            _sorts = ParseSort(request.Sort, found),
         };
+        // A cursor belongs to a list, so it's read only for one that has no mistake.
+        if (request.Cursor is { } cursor && found.Count == 0)
+        {
+            parsed._isOnPage = parsed.ParseCursor(cursor, found);
+        }
 
         errors = found;
         query = found.Count == 0 ? parsed : null;
@@ -57,14 +84,14 @@ internal sealed class SubitemListQuery
     }
 
     /// <summary>
-    /// The business item's finished subitems outside the trash that the filter matches, by
-    /// month, which no two share, then by ID, up to the limit.
+    /// The business item's finished subitems outside the trash that the filter matches,
+    /// after the cursor, in the list's order.
     /// </summary>
-    public IQueryable<Subitem> ApplyTo(IQueryable<Subitem> subitems, Guid businessItemId)
+    public IQueryable<Subitem> ApplyTo(IQueryable<Subitem> subitems)
     {
         // As the unique indexes' filter is written, so that PostgreSQL reads them in order.
         subitems = subitems.Where(s =>
-            s.BusinessItemId == businessItemId && !s.IsDraft && s.DeletedAt == null
+            s.BusinessItemId == _businessItemId && !s.IsDraft && s.DeletedAt == null
         );
 
         if (_canonicalId is { } canonicalId)
@@ -73,8 +100,65 @@ internal sealed class SubitemListQuery
             subitems = subitems.Where(s => s.CanonicalId == canonicalId);
         }
 
-        return subitems.OrderBy(s => s.Month).ThenBy(s => s.Id).Take(Limit);
+        if (_isOnPage is not null)
+        {
+            subitems = subitems.Where(_isOnPage);
+        }
+
+        return Sort.Order(subitems, _sorts);
     }
+
+    /// <summary>The cursor of the page after the one that ends with the subitem.</summary>
+    public KeysetCursor CursorAfter(Subitem subitem) =>
+        KeysetCursor.After(subitem, Fingerprint(), _sorts);
+
+    private Expression<Func<Subitem, bool>>? ParseCursor(string text, List<FieldError> errors)
+    {
+        var cursor = KeysetCursor.Parse(text);
+        if (cursor is not null && cursor.List != Fingerprint())
+        {
+            errors.Add(
+                new FieldError(
+                    SubitemListRequest.CursorParameter,
+                    CursorErrorCodes.Mismatched,
+                    "This cursor is from another business item's subitems, or a list with another sort, or another filter. Use the ones it came from, or leave it out to start again."
+                )
+            );
+            return null;
+        }
+
+        var isOnPage = cursor?.IsBefore(_sorts);
+        if (isOnPage is null)
+        {
+            errors.Add(
+                Invalid(
+                    SubitemListRequest.CursorParameter,
+                    "Use a page's nextCursor, as it was given."
+                )
+            );
+        }
+
+        return isOnPage;
+    }
+
+    // Of what decides which subitems the list has, and their order, but not of the limit,
+    // which changes neither. The business item's ID is in it, so that a cursor from
+    // another business item's list is refused, rather than going on from a subitem that
+    // this list doesn't have. A hash, so that a cursor doesn't grow with the filters.
+    private string Fingerprint() =>
+        Convert.ToHexStringLower(
+            SHA256.HashData(
+                JsonSerializer.SerializeToUtf8Bytes(
+                    new object?[]
+                    {
+                        _businessItemId,
+                        string.Join(',', _sorts),
+                        // Canonical IDs are ASCII, and ignore case.
+                        _canonicalId?.ToUpperInvariant(),
+                    }
+                )
+            )
+        )[..16];
 
     private static int ParseLimit(int? input, List<FieldError> errors)
     {
@@ -82,14 +166,29 @@ internal sealed class SubitemListQuery
         if (limit is < 1 or > MaxLimit)
         {
             errors.Add(
-                new FieldError(
-                    SubitemListRequest.LimitParameter,
-                    FieldErrorCodes.Invalid,
-                    $"Ask for 1 to {MaxLimit} subitems."
-                )
+                Invalid(SubitemListRequest.LimitParameter, $"Ask for 1 to {MaxLimit} subitems.")
             );
         }
 
         return limit;
     }
+
+    private static IReadOnlyList<Sort<Subitem>> ParseSort(string? input, List<FieldError> errors)
+    {
+        if (SubitemSort.Parse(input ?? SubitemSort.Default) is { } sorts)
+        {
+            return sorts;
+        }
+
+        errors.Add(
+            Invalid(
+                SubitemListRequest.SortParameter,
+                "Sort by month, with a hyphen before it for the latest first, as -month."
+            )
+        );
+        return [];
+    }
+
+    private static FieldError Invalid(string parameter, string message) =>
+        new(parameter, FieldErrorCodes.Invalid, message);
 }

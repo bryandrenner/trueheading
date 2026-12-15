@@ -100,9 +100,17 @@ export const SUBITEM = {
   updatedDevice: 'iPhone · Safari',
 } satisfies Subitem
 
-/** What the API answers a list of a business item's subitems with. */
+/** What the API answers a list of a business item's subitems with, on its only page. */
 export function subitems(...items: Subitem[]): Response {
-  return Response.json({ items } satisfies SubitemPage)
+  return subitemPage(items, null)
+}
+
+/** What the API answers a page of a business item's subitems with. */
+export function subitemPage(
+  items: Subitem[],
+  nextCursor: string | null,
+): Response {
+  return Response.json({ items, nextCursor } satisfies SubitemPage)
 }
 
 /** The antiforgery token that the BFF gives, unless a test says otherwise. */
@@ -151,8 +159,8 @@ export type Routes = Partial<Record<string, Respond>>
 /**
  * Stands in for the BFF: `/bff/user` answers with `user`, or as signed out for `null`,
  * `/bff/antiforgery-token` with a token, the API's join status as joined, `/internal/me`
- * as `CALLER`, which the app shell's user menu asks for on every page, and each call in
- * `routes` as it says. Any other call fails, as if nothing answered. Restore it with
+ * as `CALLER`, which the app shell's user menu asks for on every page, `ITEM`'s subitems
+ * as none, which its page lists, and each call in `routes` as it says. Any other call fails, as if nothing answered. Restore it with
  * `vi.restoreAllMocks`.
  *
  * @returns The spy, whose calls each hold what the page asked for.
@@ -166,6 +174,7 @@ export function stubApi(
       Response.json({ requestToken: ANTIFORGERY_TOKEN }),
     'GET /api/internal/join': () => joinStatus(),
     'GET /api/internal/me': () => me(),
+    [`GET /api/business-items/${ITEM.id}/subitems`]: () => subitems(),
     ...routes,
   }
 

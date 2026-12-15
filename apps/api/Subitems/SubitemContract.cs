@@ -90,5 +90,9 @@ internal sealed record SubitemResponse(
 }
 
 /// <summary>A page of the subitems that a list found, in its order.</summary>
-/// <param name="Items">The subitems.</param>
-internal sealed record SubitemPage(IReadOnlyList<SubitemResponse> Items);
+/// <param name="Items">The page's subitems.</param>
+/// <param name="NextCursor">
+/// What to give as <c>cursor</c>, with the same sort and filter, for the next page, or
+/// none, on the last.
+/// </param>
+internal sealed record SubitemPage(IReadOnlyList<SubitemResponse> Items, string? NextCursor);

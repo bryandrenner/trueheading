@@ -1,4 +1,5 @@
 using B2cStarter.Api.Access;
+using B2cStarter.Api.Paging;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -37,9 +38,11 @@ internal static partial class SubitemEndpoints
         endpoints
             .MapGet("", ListAsync)
             .WithName("listSubitems")
-            .WithSummary("A BusinessItem's subitems that the filter matches, by month.")
+            .WithSummary(
+                "A BusinessItem's finished subitems that the filter matches, a page at a time."
+            )
             .WithDescription(
-                $"`canonicalId` ignores case. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}."
+                $"`canonicalId` ignores case. `sort` is `month`, or `-month` for the latest first, and is `{SubitemSort.Default}` when left out. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filter, for the next page. No page repeats or skips a subitem while others are added."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequirePermission(ProductScopes.SubitemsRead);
@@ -163,15 +166,20 @@ internal static partial class SubitemEndpoints
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
-        if (!SubitemListQuery.TryParse(request, out var query, out var errors))
+        if (!SubitemListQuery.TryParse(businessItemId, request, out var query, out var errors))
         {
             return FieldProblems.Of(errors);
         }
 
-        var subitems = await query
-            .ApplyTo(database.Subitems.AsNoTracking(), businessItemId)
-            .ToListAsync(cancellationToken);
-        return TypedResults.Ok(new SubitemPage([.. subitems.Select(SubitemResponse.From)]));
+        var page = await KeysetPage.ReadAsync(
+            query.ApplyTo(database.Subitems.AsNoTracking()),
+            query.Limit,
+            query.CursorAfter,
+            cancellationToken
+        );
+        return TypedResults.Ok(
+            new SubitemPage([.. page.Items.Select(SubitemResponse.From)], page.NextCursor)
+        );
     }
 
     [LoggerMessage(

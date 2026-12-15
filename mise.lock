@@ -31,6 +31,10 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.6.pkg"
 checksum = "sha256:c26b8c6e26e2cf1347fb7d57c1c696a3d72e1b1224af99f939d69149c55f67bf"
 url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.6.pkg"
 
+[tools.aws-cli."platforms.windows-x64"]
+checksum = "sha256:8c7623c4c1057950c304a96e23f692ae61818e9ddec38ee26d9b3adad95681ce"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.6.msi"
+
 [[tools.dotnet]]
 version = "10.0.405"
 backend = "core:dotnet"

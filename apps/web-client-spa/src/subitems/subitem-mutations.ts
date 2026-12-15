@@ -27,6 +27,10 @@ export function useCreateSubitem(businessItem: BusinessItem) {
             .queryKey,
           result.data,
         )
+        // Its business item's page lists it, in its month.
+        void queryClient.invalidateQueries({
+          queryKey: subitemQueries.lists(businessItem.id),
+        })
       }
     },
   })

@@ -4,6 +4,7 @@ import { Page } from '@workspace/ui/components/page'
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
+import { SubitemList } from '../subitems/subitem-list.tsx'
 import type { BusinessItem } from './business-item.ts'
 import type { BusinessItemAtAddress } from './business-item-at-address.ts'
 import { businessItemLabel } from './business-item-label.ts'
@@ -141,6 +142,7 @@ export function TrashedBusinessItemPage({
           </Button>
         )}
       </div>
+      <SubitemList businessItem={item} />
     </Page>
   )
 }

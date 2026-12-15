@@ -78,8 +78,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A BusinessItem's subitems that the filter matches, by month.
-         * @description `canonicalId` ignores case. `limit` is 25 when left out, and at most 100.
+         * A BusinessItem's finished subitems that the filter matches, a page at a time.
+         * @description `canonicalId` ignores case. `sort` is `month`, or `-month` for the latest first, and is `month` when left out. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filter, for the next page. No page repeats or skips a subitem while others are added.
          */
         get: operations["listSubitems"];
         put?: never;
@@ -285,8 +285,13 @@ export interface components {
         };
         /** @description A page of the subitems that a list found, in its order. */
         SubitemPage: {
-            /** @description The subitems. */
+            /** @description The page's subitems. */
             items: components["schemas"]["SubitemResponse"][];
+            /**
+             * @description What to give as `cursor`, with the same sort and filter, for the next page, or
+             *     none, on the last.
+             */
+            nextCursor: null | string;
         };
         /**
          * @description What a client gives for a subitem of a BusinessItem. Every field is required. Each
@@ -778,7 +783,9 @@ export interface operations {
         parameters: {
             query?: {
                 canonicalId?: string;
+                sort?: string;
                 limit?: number;
+                cursor?: string;
             };
             header?: never;
             path: {

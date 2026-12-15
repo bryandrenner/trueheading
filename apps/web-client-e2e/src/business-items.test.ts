@@ -20,7 +20,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * undoes it, opens it in the trash, by its ID, gives its canonical ID and rank to
  * another, which refuses restoring it as it was, so restores it as a draft, and fixes
  * them to finish it. They add a subitem to an item, open it at its own page, under the
- * item's, and are refused its canonical ID and month for another of the item's subitems.
+ * item's, and are refused its canonical ID and month for another of the item's subitems,
+ * so give that one others, then find both on the item's page, by month.
  * Each test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -613,7 +614,7 @@ test.describe('trashing a BusinessItem', () => {
 })
 
 test.describe('adding a subitem', () => {
-  test('saves it under its business item, shows it, and refuses its canonical ID and month for another of the item’s', async ({
+  test('saves it under its business item, shows it, refuses its canonical ID and month for another of the item’s, and lists each on the item’s page, by month', async ({
     page,
     request,
   }) => {
@@ -665,6 +666,33 @@ test.describe('adding a subitem', () => {
       }),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
+
+    // Another canonical ID and month, which no other subitem of the item has.
+    await page
+      .getByRole('textbox', { name: 'Canonical ID' })
+      .fill('january-delivery')
+    await page.getByRole('button', { name: /Month/ }).click()
+    await page.getByRole('option', { name: 'January' }).click()
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/business-items/widget-1/subitems/january-delivery`,
+    )
+
+    // Each is listed on the item's page, by month, linked to its own.
+    await followBackLink(page, 'Widget')
+    const subitems = page.getByRole('grid', { name: 'Subitems' })
+    await expect(subitems.getByRole('rowheader')).toHaveText([
+      'january-delivery',
+      'march-delivery',
+    ])
+    await expect(
+      subitems.getByRole('row', { name: /^march-delivery/ }),
+    ).toContainText('March 2027')
+    await expectNoAccessibilityViolations(page)
+    await subitems.getByRole('link', { name: 'march-delivery' }).click()
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/business-items/widget-1/subitems/march-delivery`,
+    )
 
     // Found by its canonical ID, ignoring case, when its URL is opened.
     await page.goto(
