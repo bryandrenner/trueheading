@@ -28,24 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Drafts and the trash
 
-#### Story 64: Trash and restore a subitem, as it was or as a draft
-
-As a user, I want a deleted subitem to go to its business item's trash, and to restore it, as a draft when another subitem has its values now, so that deleting by mistake costs nothing.
-
-Depends on [story 63](#story-63-save-a-subitem-as-a-draft).
-
-Acceptance:
-
-- **Delete**, on a subitem's page, moves it to the trash, goes to its business item's page, and shows a toast that undoes it.
-- A business item's trashed subitems are listed at `…/subitems/~/trash`, with the latest deleted first, and when each was deleted. Each opens at `…/subitems/~/trash/{id}`, read-only, with **Restore**. Changing a trashed subitem is a `409` problem whose `code` is `inTrash`.
-- A new or a finished subitem may take a trashed one's canonical ID or month. Restoring a finished subitem whose canonical ID or month another finished subitem now has is refused, saying which, by field, and offers **Restore as a draft**, which brings back the same subitem, as a draft. A trashed draft always comes back as it was.
-- `deleteSubitem` and `restoreSubitem`, with its `asDraft`, are in the `public` OpenAPI document.
-- The demo data has a trashed subitem, and another whose month a finished subitem now has.
-
-Notes:
-
-- `listSubitems` gains a `trashed` filter, and the `deletedAt` sort, as `listBusinessItems` has.
-
 #### Story 65: Keep a trashed business item's subitems
 
 As a user, I want trashing a business item to leave its subitems as they are, so that restoring it brings them all back.
@@ -129,3 +111,7 @@ A business item's page, at each of its addresses, lists its finished subitems by
 #### Story 63: Save a subitem as a draft
 
 Adding or editing a subitem saves it as a draft, which may leave out any field, and may share a canonical ID or a month, though a month of the year needs its year, and a year its month. Finishing one refuses another finished subitem's canonical ID or month, by field, even when two saves finish drafts at once, and a draft's canonical ID can change until then. A business item's subitem drafts are listed at `…/subitems/~/drafts`, linked from its page, with the latest changed first, and each opens at `…/subitems/~/drafts/{id}`, marked as a draft. `listSubitems` takes `draft`, and sorts by `updatedAt`, over an index of its own, and the demo data has a subitem draft.
+
+#### Story 64: Trash and restore a subitem, as it was or as a draft
+
+**Delete**, on a subitem's page outside a business item's trash, moves it to the business item's subitem trash, and goes to the business item's page, with a toast that undoes it. The trash is listed at `…/subitems/~/trash`, with the latest deleted first, and each trashed subitem opens read-only at `…/subitems/~/trash/{id}`, with **Restore**, under each of the business item's addresses. Restoring a finished subitem whose canonical ID or month another finished subitem now has is a `409` `restoreConflict`, by field, and offers **Restore as a draft**. Changing a trashed subitem is a `409` `inTrash`. `deleteSubitem` and `restoreSubitem` are in the `public` document, `listSubitems` takes `trashed` and sorts by `deletedAt`, over an index of its own, and the demo data has two trashed subitems, one whose month a finished subitem now has.

@@ -18,6 +18,7 @@ import {
   newSubitemAddress,
   subitemAddress,
   subitemDraftsAddress,
+  subitemTrashAddress,
 } from './subitem-address.ts'
 import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
@@ -26,8 +27,8 @@ import { subitemQueries } from './subitem-queries.ts'
 
 /**
  * The business item's finished subitems, by month, in a table that the user loads more
- * of, each linked to its page under the business item's address, and a link to its
- * subitem drafts. Outside the trash, it offers adding one. The business item's page is of
+ * of, each linked to its page under the business item's address, and links to its
+ * subitem drafts and its subitem trash. Outside the trash, it offers adding one. The business item's page is of
  * use without them, so the section shows that they're loading, or failed, itself.
  */
 export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
@@ -61,6 +62,9 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
         ) : null}
         <RouterLink {...subitemDraftsAddress(businessItem)}>
           {intl.formatMessage(subitemMessages.draftsHeading)}
+        </RouterLink>
+        <RouterLink {...subitemTrashAddress(businessItem)}>
+          {intl.formatMessage(subitemMessages.trashHeading)}
         </RouterLink>
       </div>
       {/* Always there, so that assistive technology announces each change to it. */}

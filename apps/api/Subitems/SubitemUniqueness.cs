@@ -17,20 +17,21 @@ internal static class SubitemUniqueness
     /// The error of each of a finished subitem's values, its canonical ID and its month,
     /// that another finished subitem of the business item outside the trash has too, other
     /// than the one with <paramref name="exceptId"/>, which is the subitem itself, when
-    /// it's changed, or none, for a draft, which takes any value.
+    /// it's changed or restored, or none, for a draft, which takes any value.
     /// </summary>
     public static async Task<List<FieldError>> TakenAsync(
         ProductDbContext database,
         Guid businessItemId,
-        SubitemContent content,
+        string? canonicalId,
+        DateOnly? month,
+        bool isDraft,
         Guid? exceptId,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(database);
-        ArgumentNullException.ThrowIfNull(content);
-        // A finished subitem has both, as `SubitemContent` makes sure.
-        if (content is not { IsDraft: false, CanonicalId: { } canonicalId, Month: { } month })
+        // A finished subitem has both, as `SubitemContent` and a check constraint make sure.
+        if (isDraft || canonicalId is null || month is null)
         {
             return [];
         }

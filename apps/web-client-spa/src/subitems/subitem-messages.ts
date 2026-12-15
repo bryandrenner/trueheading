@@ -51,4 +51,38 @@ export const subitemMessages = defineMessages({
     id: 'subitems.notFound.heading',
     defaultMessage: 'Subitem not found',
   },
+  // The page that lists a business item's subitem trash, and the links to it.
+  trashHeading: {
+    id: 'subitems.trash.heading',
+    defaultMessage: 'Subitem trash',
+  },
+  restore: {
+    id: 'subitems.trash.restore',
+    defaultMessage: 'Restore',
+  },
+  restoreAsDraft: {
+    id: 'subitems.trash.restoreAsDraft',
+    defaultMessage: 'Restore as a draft',
+  },
+  // When deleting or restoring a subitem is refused, since it has a newer version.
+  changedSinceLoaded: {
+    id: 'subitems.trash.changed',
+    defaultMessage:
+      'This subitem changed after you loaded it, so nothing was done. Check it, then try again.',
+  },
+})
+
+/** What says that a subitem is restored, from its page in the trash or from a toast. */
+export const subitemRestoredMessages = defineMessages<{
+  restoredToast: { subitem: string }
+  restoredAsDraftToast: { subitem: string }
+}>({
+  restoredToast: {
+    id: 'subitems.trash.restoredToast',
+    defaultMessage: 'Restored {subitem}.',
+  },
+  restoredAsDraftToast: {
+    id: 'subitems.trash.restoredAsDraftToast',
+    defaultMessage: 'Restored {subitem} as a draft.',
+  },
 })

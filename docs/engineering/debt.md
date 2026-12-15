@@ -150,6 +150,13 @@ A subitem's page under `/business-items/~/drafts/{id}` or `/business-items/~/tra
 - **Effect:** a user who opens an old link to a draft's or a trashed item's subitem lands on its business item, and must open the subitem again.
 - **Fix:** let the parent route's answer take the path under it, and add it to the business item's address.
 
+### The subitem trash restores from each subitem's page, rather than its row
+
+The business items' trash has a **Restore** button in each row, and offers **Restore as a draft** above the table when one is refused. A business item's subitem trash only links each row to the subitem's page in the trash, which restores it, as story 64 asks.
+
+- **Effect:** restoring a subitem takes one more click than restoring a business item, and the two trashes look alike but don't work alike.
+- **Fix, if users want it:** give the subitem trash's rows the business items' trash's **Restore**, or take it from the business items', when [the recipe](../upcoming-stories.md#story-42-write-the-recipe-for-adding-a-business-entity) decides which one every entity's trash follows.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

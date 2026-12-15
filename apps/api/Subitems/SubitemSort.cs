@@ -15,6 +15,9 @@ internal static class SubitemSort
     /// <summary>The name of the field that says when a subitem was last changed.</summary>
     public const string UpdatedAtName = "updatedAt";
 
+    /// <summary>The name of the field that says when a subitem was moved to the trash.</summary>
+    public const string DeletedAtName = "deletedAt";
+
     private static readonly SortField<Subitem> Id = new SortField<Subitem, Guid>(
         "id",
         subitem => subitem.Id
@@ -27,6 +30,8 @@ internal static class SubitemSort
         new SortField<Subitem, DateOnly?>(SubitemFields.MonthField, subitem => subitem.Month),
         // How the drafts are listed, with the latest changed first.
         new SortField<Subitem, DateTimeOffset>(UpdatedAtName, subitem => subitem.UpdatedAt),
+        // How the trash is listed, with the latest deleted first.
+        new SortField<Subitem, DateTimeOffset?>(DeletedAtName, subitem => subitem.DeletedAt),
     ];
 
     /// <summary>

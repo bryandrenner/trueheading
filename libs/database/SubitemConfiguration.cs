@@ -84,6 +84,13 @@ internal sealed class SubitemConfiguration : IEntityTypeConfiguration<Subitem>
             s.UpdatedAt,
             s.Id,
         });
+        // How the trash is listed, with the latest deleted first.
+        subitem.HasIndex(s => new
+        {
+            s.BusinessItemId,
+            s.DeletedAt,
+            s.Id,
+        });
 
         subitem.HasIndex(s => s.CreatedBy);
         subitem.HasIndex(s => s.UpdatedBy);

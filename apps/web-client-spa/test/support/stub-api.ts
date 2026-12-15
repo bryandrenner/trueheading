@@ -99,6 +99,7 @@ export const SUBITEM = {
   updatedAt: '2026-12-15T12:00:00+00:00',
   updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
   updatedDevice: 'iPhone · Safari',
+  deletedAt: null,
 } satisfies Subitem
 
 /** What the API answers a list of a business item's subitems with, on its only page. */

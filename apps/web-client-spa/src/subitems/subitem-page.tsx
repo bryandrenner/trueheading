@@ -1,25 +1,32 @@
 import { Button } from '@workspace/ui/components/button'
-import { EditIcon } from '@workspace/ui/components/icons'
-import { Page, PageHeading } from '@workspace/ui/components/page'
+import { DeleteIcon, EditIcon } from '@workspace/ui/components/icons'
+import { Page } from '@workspace/ui/components/page'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Navigate, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { useIntl } from 'react-intl'
+import { type IntlShape, useIntl } from 'react-intl'
+import type { Problem } from '../api/problem.ts'
 import type { BusinessItem } from '../business-items/business-item.ts'
+import { businessItemAddress } from '../business-items/business-item-address.ts'
 import type { BusinessItemAtAddress } from '../business-items/business-item-at-address.ts'
 import { useToasts } from '../shell/toasts.ts'
 import type { Subitem } from './subitem.ts'
-import { subitemAddress } from './subitem-address.ts'
+import { subitemAddress, trashedSubitemAddress } from './subitem-address.ts'
 import {
   BackToBusinessItemLink,
   BackToSubitemDraftsLink,
 } from './subitem-back-link.tsx'
-import { SubitemDraftBadge } from './subitem-draft-badge.tsx'
+import {
+  SubitemFields,
+  SubitemHeading,
+  SubitemNotFound,
+} from './subitem-details.tsx'
 import { SubitemEditor } from './subitem-editor.tsx'
-import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
-import { formatMonth } from './subitem-month.ts'
+import { useTrashSubitem } from './subitem-mutations.ts'
+import { subitemProblemMessage } from './subitem-problem.ts'
 import { subitemQueries } from './subitem-queries.ts'
+import { useSubitemTrashToast } from './subitem-trash-toast.ts'
 
 /**
  * The page of the business item's finished subitem with the canonical ID, ignoring case,
@@ -50,7 +57,7 @@ export function SubitemPage({
 /**
  * The page of the business item's subitem draft with the ID, since a finished subitem may
  * have its canonical ID, under whichever of the item's addresses it's opened at. Once it's
- * finished, however that happened, it goes to the subitem's own address. When the item
+ * finished, or in the trash, however that happened, it goes to the subitem's own address. When the item
  * isn't at the address, it shows `absent`, as the item's own page does.
  */
 export function DraftSubitemPage({
@@ -85,7 +92,7 @@ function SubitemAtCanonicalId({
       subitem={subitem}
       backLink={<BackToBusinessItemLink item={businessItem} />}
       absent={
-        <NotFound
+        <SubitemNotFound
           backLink={<BackToBusinessItemLink item={businessItem} />}
           canonicalId={canonicalId}
         />
@@ -109,11 +116,13 @@ function DraftSubitemAtId({
   return (
     <EditableSubitem
       businessItem={businessItem}
-      subitem={subitem?.draft === true ? subitem : null}
+      subitem={
+        subitem?.draft === true && subitem.deletedAt === null ? subitem : null
+      }
       backLink={<BackToSubitemDraftsLink item={businessItem} />}
       absent={
         subitem === null ? (
-          <NotFound
+          <SubitemNotFound
             backLink={<BackToSubitemDraftsLink item={businessItem} />}
           />
         ) : (
@@ -129,9 +138,10 @@ function DraftSubitemAtId({
 type LastChange = 'saved' | 'cancelled'
 
 /**
- * The page of a subitem, finished or a draft, which the user edits in place, then sees
- * again, unless its business item is in the trash. Saving it as a draft, or finishing it,
- * moves its page, which the user goes to.
+ * The page of a subitem outside the trash, finished or a draft, which the user edits in
+ * place, then sees again, unless its business item is in the trash. Saving it as a draft,
+ * or finishing it, moves its page, which the user goes to. Deleting it moves it to the
+ * trash, and goes to its business item's page, with a toast that undoes it.
  *
  * While the user edits it, the editor stays, whatever is fetched meanwhile, since it saves
  * over only the version that editing started from, and says when that's no longer the
@@ -157,11 +167,14 @@ function EditableSubitem({
   const intl = useIntl()
   const navigate = useNavigate()
   const toasts = useToasts()
+  const trash = useTrashSubitem(businessItem)
+  const showTrashToast = useSubitemTrashToast(businessItem)
   // The subitem as it was when editing started, rather than as it's fetched, so that
   // saving can't overwrite a newer version unknowingly, and nothing fetched takes the
   // form away.
   const [editing, setEditing] = useState<Subitem>()
   const [lastChange, setLastChange] = useState<LastChange>()
+  const [refusal, setRefusal] = useState<string>()
 
   function saved(before: Subitem, after: Subitem) {
     if (after.draft === before.draft) {
@@ -182,6 +195,41 @@ function EditableSubitem({
       // The form still holds what was saved.
       ignoreBlocker: true,
     })
+  }
+
+  async function moveToTrash(current: Subitem) {
+    setRefusal(undefined)
+    const result = await trash.mutateAsync(current)
+    if (result.ok) {
+      showTrashToast(result.data)
+      void navigate(businessItemAddress(businessItem))
+      return
+    }
+
+    if (result.problem.code === 'inTrash') {
+      // Someone else moved it there, so its page is there now.
+      toasts.add(
+        {
+          title: intl.formatMessage({
+            id: 'subitems.trash.alreadyTrashed',
+            defaultMessage: 'This subitem was already moved to the trash.',
+          }),
+        },
+        { timeout: 5000 },
+      )
+      void navigate({
+        ...trashedSubitemAddress(businessItem, current.id),
+        replace: true,
+      })
+      return
+    }
+
+    // It changed elsewhere, which the page then shows, so that the user can try again
+    // with the newer version.
+    if (result.problem.code === 'preconditionFailed') {
+      void refetch()
+    }
+    setRefusal(refusalMessage(intl, result.problem))
   }
 
   if (editing !== undefined) {
@@ -207,18 +255,29 @@ function EditableSubitem({
     return absent
   }
 
+  // As a business item in the trash takes no new subitem, none of its subitems is
+  // changed, or deleted, there.
+  const isChangeable = businessItem.deletedAt === null
   return (
     <Page>
       {backLink}
       <SubitemDetails
         subitem={subitem}
         lastChange={lastChange}
-        // As a business item in the trash takes no new subitem, none of its subitems
-        // is changed there.
+        refusal={refusal}
+        isDeleting={trash.isPending}
         onEdit={
-          businessItem.deletedAt === null
+          isChangeable
             ? () => {
+                setRefusal(undefined)
                 setEditing(subitem)
+              }
+            : undefined
+        }
+        onDelete={
+          isChangeable
+            ? () => {
+                void moveToTrash(subitem)
               }
             : undefined
         }
@@ -227,16 +286,30 @@ function EditableSubitem({
   )
 }
 
+function refusalMessage(intl: IntlShape, problem: Problem): string {
+  return problem.code === 'preconditionFailed'
+    ? intl.formatMessage(subitemMessages.changedSinceLoaded)
+    : subitemProblemMessage(intl, problem)
+}
+
 function SubitemDetails({
   subitem,
   lastChange,
+  refusal,
+  isDeleting,
   onEdit,
+  onDelete,
 }: {
   subitem: Subitem
   /** How the user last changed it, if they have, on this page. */
   lastChange: LastChange | undefined
+  /** Why deleting it was refused, if it was. */
+  refusal: string | undefined
+  isDeleting: boolean
   /** Edits it, unless it can't be changed. */
   onEdit: (() => void) | undefined
+  /** Moves it to the trash, unless it can't be changed. */
+  onDelete: (() => void) | undefined
 }) {
   const intl = useIntl()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -250,116 +323,39 @@ function SubitemDetails({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <PageHeading ref={heading} tabIndex={-1}>
-          {subitem.name ?? subitemLabel(intl, subitem)}
-        </PageHeading>
-        {subitem.draft ? <SubitemDraftBadge /> : null}
-      </div>
+      <SubitemHeading subitem={subitem} ref={heading} />
       {lastChange === 'saved' ? (
         <p role="status">{intl.formatMessage(subitemMessages.saved)}</p>
       ) : null}
+      {refusal === undefined ? null : <p role="alert">{refusal}</p>}
       <SubitemFields subitem={subitem} />
-      {onEdit === undefined ? null : (
+      {onEdit === undefined && onDelete === undefined ? null : (
         <div className="flex flex-wrap gap-3">
-          <Button onPress={onEdit}>
-            <EditIcon />
-            {intl.formatMessage({
-              id: 'subitems.item.edit',
-              defaultMessage: 'Edit',
-            })}
-          </Button>
+          {onEdit === undefined ? null : (
+            <Button onPress={onEdit}>
+              <EditIcon />
+              {intl.formatMessage({
+                id: 'subitems.item.edit',
+                defaultMessage: 'Edit',
+              })}
+            </Button>
+          )}
+          {/* Rather than asking first, since the toast that says so undoes it. */}
+          {onDelete === undefined ? null : (
+            <Button
+              variant="destructive"
+              isPending={isDeleting}
+              onPress={onDelete}
+            >
+              <DeleteIcon />
+              {intl.formatMessage({
+                id: 'subitems.item.delete',
+                defaultMessage: 'Delete',
+              })}
+            </Button>
+          )}
         </div>
       )}
-    </>
-  )
-}
-
-/**
- * That the business item has no subitem at the address: none with the canonical ID, or,
- * without one, none with the ID.
- */
-function NotFound({
-  backLink,
-  canonicalId,
-}: {
-  backLink: ReactNode
-  canonicalId?: string
-}) {
-  const intl = useIntl()
-  return (
-    <Page>
-      {backLink}
-      <PageHeading>
-        {intl.formatMessage(subitemMessages.notFoundHeading)}
-      </PageHeading>
-      <p>
-        {canonicalId === undefined
-          ? intl.formatMessage({
-              id: 'subitems.notFoundById',
-              defaultMessage: 'This business item has no subitem with this ID.',
-            })
-          : intl.formatMessage(
-              {
-                id: 'subitems.notFound',
-                defaultMessage:
-                  'This business item has no subitem with the canonical ID {canonicalId}.',
-              },
-              { canonicalId },
-            )}
-      </p>
-    </Page>
-  )
-}
-
-/**
- * Every field of the subitem, with its month in the user's locale, and who wrote it,
- * when, and on what device. Each field that a draft leaves out shows as not set.
- */
-function SubitemFields({ subitem }: { subitem: Subitem }) {
-  const intl = useIntl()
-  const notSet = intl.formatMessage(subitemMessages.notSet)
-  const written = (at: string, device: string | null) => {
-    const when = intl.formatDate(at, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    })
-    return device === null
-      ? when
-      : intl.formatMessage(
-          { id: 'subitems.writtenOn', defaultMessage: '{when}, on {device}' },
-          { when, device },
-        )
-  }
-
-  return (
-    <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-      <Detail term={intl.formatMessage(subitemMessages.canonicalId)}>
-        {subitem.canonicalId ?? notSet}
-      </Detail>
-      <Detail term={intl.formatMessage(subitemMessages.month)}>
-        {subitem.month === null ? notSet : formatMonth(intl, subitem.month)}
-      </Detail>
-      <Detail
-        term={intl.formatMessage({
-          id: 'subitems.created',
-          defaultMessage: 'Added',
-        })}
-      >
-        {written(subitem.createdAt, subitem.createdDevice)}
-      </Detail>
-      <Detail term={intl.formatMessage(subitemMessages.updated)}>
-        {written(subitem.updatedAt, subitem.updatedDevice)}
-      </Detail>
-    </dl>
-  )
-}
-
-function Detail({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="font-medium">{term}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
     </>
   )
 }

@@ -32,6 +32,10 @@ export const subitemQueries = {
   drafts: (businessItemId: string) =>
     pagesOf(businessItemId, { draft: true, sort: '-updatedAt' }),
 
+  /** The business item's subitem trash, with the latest deleted first, a page at a time. */
+  trash: (businessItemId: string) =>
+    pagesOf(businessItemId, { trashed: true, sort: '-deletedAt' }),
+
   /**
    * The business item's finished subitem outside the trash with the canonical ID,
    * ignoring case, or `null` when it has none, or isn't there. The API names a subitem
@@ -64,8 +68,9 @@ export const subitemQueries = {
     }),
 
   /**
-   * The business item's subitem with the ID, whether or not it's a draft, or `null` when
-   * it has none, as for a draft's page, at `…/subitems/~/drafts/{id}`.
+   * The business item's subitem with the ID, whether or not it's a draft, or in the
+   * trash, or `null` when it has none, as for a draft's page, at `…/subitems/~/drafts/{id}`,
+   * or a trashed subitem's, at `…/subitems/~/trash/{id}`.
    */
   byId: (businessItemId: string, id: string) =>
     queryOptions({

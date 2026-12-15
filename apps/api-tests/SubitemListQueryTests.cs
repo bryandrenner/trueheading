@@ -56,8 +56,11 @@ public sealed class SubitemListQueryTests
     // The ID breaks ties in the last one's direction.
     [InlineData("-month", new[] { "-month", "-id" })]
     [InlineData("-updatedAt", new[] { "-updatedAt", "-id" })]
-    public void ParseSort_OfMonthOrWhenItChanged_EndsWithTheId(string text, string[] expected) =>
-        Assert.Equal(expected, SubitemSort.Parse(text)?.Select(sort => sort.ToString()));
+    [InlineData("-deletedAt", new[] { "-deletedAt", "-id" })]
+    public void ParseSort_OfMonthOrWhenItChangedOrWasDeleted_EndsWithTheId(
+        string text,
+        string[] expected
+    ) => Assert.Equal(expected, SubitemSort.Parse(text)?.Select(sort => sort.ToString()));
 
     // Only what the pages list subitems by, until another page needs another.
     [Theory]
@@ -159,6 +162,41 @@ public sealed class SubitemListQueryTests
         );
 
         Assert.Equal([("cursor", "mismatched")], errors.Select(e => (e.Field, e.Code)));
+    }
+
+    // Since the trash and the finished subitems are other lists.
+    [Fact]
+    public void Cursor_FromTheTrash_IsMismatched_OutsideIt()
+    {
+        var cursor = CursorAfterMarch(BusinessItemId, new() { Trashed = true });
+
+        Assert.False(
+            SubitemListQuery.TryParse(
+                BusinessItemId,
+                new() { Cursor = cursor },
+                out _,
+                out var errors
+            )
+        );
+
+        Assert.Equal([("cursor", "mismatched")], errors.Select(e => (e.Field, e.Code)));
+    }
+
+    // Outside the trash, a list without `draft` is the list of finished subitems.
+    [Fact]
+    public void Cursor_OutsideTheTrash_IsTheSameList_WithDraftFalseOrLeftOut()
+    {
+        var cursor = CursorAfterMarch(BusinessItemId, new());
+
+        Assert.True(
+            SubitemListQuery.TryParse(
+                BusinessItemId,
+                new() { Draft = false, Cursor = cursor },
+                out _,
+                out var errors
+            )
+        );
+        Assert.Empty(errors);
     }
 
     // As its collation does, and as the default sort is the same sort when named.

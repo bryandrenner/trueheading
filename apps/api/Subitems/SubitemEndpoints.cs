@@ -13,8 +13,11 @@ namespace B2cStarter.Api.Subitems;
 /// of a child entity's. Each acts in the caller's team, so another team's business item, and
 /// its subitems, aren't found, rather than forbidden, which would say that they exist. Only
 /// a finished subitem's canonical ID and month are unique, among its business item's
-/// finished subitems, so another business item's may have them, and a draft may take any.
-/// A draft's canonical ID can change until it's finished.
+/// finished subitems outside the trash, so another business item's may have them, and a
+/// draft may take any. A draft's canonical ID can change until it's finished. Deleting a
+/// subitem moves it to its business item's subitem trash, from which it can be restored,
+/// and while it's there, it can't be changed, and another subitem may take its canonical ID
+/// or month.
 /// </summary>
 internal static partial class SubitemEndpoints
 {
@@ -22,6 +25,25 @@ internal static partial class SubitemEndpoints
     /// Under the business item's own path, by its ID, as each entity is named in the API.
     /// </summary>
     public const string Path = "/business-items/{businessItemId:guid}/subitems";
+
+    /// <summary>
+    /// The <c>code</c> of each problem that's specific to subitems, each as a BusinessItem's
+    /// is, so that a client words both alike.
+    /// </summary>
+    internal static class Codes
+    {
+        /// <summary>The subitem is in the trash, so it can't be changed until it's restored.</summary>
+        public const string InTrash = "inTrash";
+
+        /// <summary>The subitem isn't in the trash, so there's nothing to restore.</summary>
+        public const string NotInTrash = "notInTrash";
+
+        /// <summary>
+        /// Another finished subitem of its business item outside the trash has the trashed
+        /// finished subitem's canonical ID or month now, so it can't be restored as it was.
+        /// </summary>
+        public const string RestoreConflict = "restoreConflict";
+    }
 
     private const string IfMatchDescription =
         "Give the subitem's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version.";
@@ -45,9 +67,38 @@ internal static partial class SubitemEndpoints
             .WithName("updateSubitem")
             .WithSummary("Replaces every field of a subitem of a BusinessItem.")
             .WithDescription(
-                $"{IfMatchDescription} A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another."
+                $"{IfMatchDescription} A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `{Codes.InTrash}`."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .RequirePermission(ProductScopes.SubitemsWrite);
+        endpoints
+            .MapDelete("/{id:guid}", DeleteAsync)
+            .WithName("deleteSubitem")
+            .WithSummary(
+                "Moves a subitem of a BusinessItem to its subitem trash, from which it can be restored."
+            )
+            .WithDescription(
+                $"{IfMatchDescription} The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
+            )
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .RequirePermission(ProductScopes.SubitemsWrite);
+        endpoints
+            .MapPost("/{id:guid}/restore", RestoreAsync)
+            .WithName("restoreSubitem")
+            .WithSummary(
+                "Brings a subitem of a BusinessItem back from the trash, as it was, or as a draft."
+            )
+            .WithDescription(
+                $"{IfMatchDescription} A subitem that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{SubitemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back."
+            )
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status412PreconditionFailed)
             .ProducesProblem(StatusCodes.Status428PreconditionRequired)
             .RequirePermission(ProductScopes.SubitemsWrite);
@@ -55,10 +106,10 @@ internal static partial class SubitemEndpoints
             .MapGet("", ListAsync)
             .WithName("listSubitems")
             .WithSummary(
-                "A BusinessItem's finished subitems, or its drafts, that every filter matches, a page at a time."
+                "A BusinessItem's finished subitems, its drafts, or its trash, that every filter matches, a page at a time."
             )
             .WithDescription(
-                $"`canonicalId` ignores case. Drafts are listed only when `draft` is `true`, and then alone. `sort` is `month` or `{SubitemSort.UpdatedAtName}`, with a hyphen before it for the latest first, such as `-month`, and is `{SubitemSort.Default}` when left out. A draft's empty month comes after every month, and so first when descending. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added."
+                $"`canonicalId` ignores case. The trash's subitems are listed only when `trashed` is `true`, and then alone. Outside the trash, drafts are listed only when `draft` is `true`, and then alone, while the trash lists both, unless `draft` is given. `sort` is `month`, `{SubitemSort.UpdatedAtName}`, or `{SubitemSort.DeletedAtName}`, with a hyphen before it for the latest first, such as `-month`, and is `{SubitemSort.Default}` when left out. A draft's empty month comes after every month, and so first when descending, as does `{SubitemSort.DeletedAtName}` outside the trash. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequirePermission(ProductScopes.SubitemsRead);
@@ -100,7 +151,9 @@ internal static partial class SubitemEndpoints
         var taken = await SubitemUniqueness.TakenAsync(
             database,
             businessItem.Id,
-            content,
+            content.CanonicalId,
+            content.Month,
+            content.IsDraft,
             exceptId: null,
             cancellationToken
         );
@@ -179,6 +232,12 @@ internal static partial class SubitemEndpoints
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
+        // Before the version, since no version of it can be changed there.
+        if (subitem.IsInTrash)
+        {
+            return ConflictProblem(Codes.InTrash);
+        }
+
         // Before the content, which was written for the version that's named.
         if (EntityVersions.Check(ifMatch, subitem.Version) is { } refusal)
         {
@@ -202,7 +261,9 @@ internal static partial class SubitemEndpoints
         var taken = await SubitemUniqueness.TakenAsync(
             database,
             businessItemId,
-            content,
+            content.CanonicalId,
+            content.Month,
+            content.IsDraft,
             exceptId: id,
             cancellationToken
         );
@@ -217,6 +278,149 @@ internal static partial class SubitemEndpoints
             if (await SaveAsync(database, subitem, loggers, cancellationToken) is { } takenField)
             {
                 return FieldProblems.Of([SubitemUniqueness.TakenError(takenField)]);
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another save took the version first.
+            var logger = loggers.CreateLogger(typeof(SubitemEndpoints));
+            LogVersionRaceLost(logger, businessItemId, subitem.Id);
+            database.ChangeTracker.Clear();
+            return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed);
+        }
+
+        EntityVersions.Set(http.Response, subitem.Version);
+        return TypedResults.Ok(SubitemResponse.From(subitem));
+    }
+
+    private static Task<Results<Ok<SubitemResponse>, ProblemHttpResult>> DeleteAsync(
+        Guid businessItemId,
+        Guid id,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CurrentMember member,
+        ProductDbContext database,
+        TimeProvider clock,
+        ILoggerFactory loggers,
+        HttpContext http,
+        CancellationToken cancellationToken
+    ) =>
+        MoveAsync(
+            businessItemId,
+            id,
+            ifMatch,
+            Move.Trash,
+            WriteOf(clock.GetUtcNow(), member, http),
+            database,
+            loggers,
+            http,
+            cancellationToken
+        );
+
+    private static Task<Results<Ok<SubitemResponse>, ProblemHttpResult>> RestoreAsync(
+        Guid businessItemId,
+        Guid id,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        [FromQuery] bool? asDraft,
+        CurrentMember member,
+        ProductDbContext database,
+        TimeProvider clock,
+        ILoggerFactory loggers,
+        HttpContext http,
+        CancellationToken cancellationToken
+    ) =>
+        MoveAsync(
+            businessItemId,
+            id,
+            ifMatch,
+            asDraft == true ? Move.RestoreAsDraft : Move.Restore,
+            WriteOf(clock.GetUtcNow(), member, http),
+            database,
+            loggers,
+            http,
+            cancellationToken
+        );
+
+    // Where a subitem moves, to the trash, or back from it, as it was, or as a draft.
+    private enum Move
+    {
+        Trash,
+        Restore,
+        RestoreAsDraft,
+    }
+
+    // Moves the subitem to the trash, or back, as the version that's named.
+    private static async Task<Results<Ok<SubitemResponse>, ProblemHttpResult>> MoveAsync(
+        Guid businessItemId,
+        Guid id,
+        string? ifMatch,
+        Move move,
+        SubitemWrite write,
+        ProductDbContext database,
+        ILoggerFactory loggers,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        var subitem = await database.Subitems.SingleOrDefaultAsync(
+            s => s.BusinessItemId == businessItemId && s.Id == id,
+            cancellationToken
+        );
+        if (subitem is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
+
+        // Before the version, since it's already where it's going, whichever version it is.
+        var toTrash = move == Move.Trash;
+        if (subitem.IsInTrash == toTrash)
+        {
+            return ConflictProblem(toTrash ? Codes.InTrash : Codes.NotInTrash);
+        }
+
+        if (EntityVersions.Check(ifMatch, subitem.Version) is { } refusal)
+        {
+            return TypedResults.Problem(statusCode: refusal);
+        }
+
+        switch (move)
+        {
+            case Move.Trash:
+                subitem.Trash(write);
+                break;
+            case Move.RestoreAsDraft:
+                // Whichever values another subitem has, since a draft holds nothing unique.
+                subitem.RestoreAsDraft(write);
+                break;
+            case Move.Restore:
+                // Each that's taken, together, though the unique indexes are what decide,
+                // below, when another save takes one first. None, for a draft.
+                var taken = await SubitemUniqueness.TakenAsync(
+                    database,
+                    businessItemId,
+                    subitem.CanonicalId,
+                    subitem.Month,
+                    subitem.IsDraft,
+                    exceptId: subitem.Id,
+                    cancellationToken
+                );
+                if (taken.Count > 0)
+                {
+                    return RestoreConflictProblem(taken);
+                }
+
+                subitem.Restore(write);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(move), move, "An unknown move.");
+        }
+
+        try
+        {
+            // Only restoring a finished subitem can be refused by a unique index, since
+            // drafts and the trash are outside them.
+            if (await SaveAsync(database, subitem, loggers, cancellationToken) is { } takenField)
+            {
+                return RestoreConflictProblem([SubitemUniqueness.TakenError(takenField)]);
             }
         }
         catch (DbUpdateConcurrencyException)
@@ -295,6 +499,23 @@ internal static partial class SubitemEndpoints
             return takenField;
         }
     }
+
+    private static ProblemHttpResult ConflictProblem(string code) =>
+        CodedProblems.Of(
+            StatusCodes.Status409Conflict,
+            code,
+            code == Codes.InTrash
+                ? "The subitem is in the trash. Restore it to change it."
+                : "The subitem isn't in the trash."
+        );
+
+    private static ProblemHttpResult RestoreConflictProblem(IEnumerable<FieldError> taken) =>
+        FieldProblems.Coded(
+            StatusCodes.Status409Conflict,
+            Codes.RestoreConflict,
+            "Another subitem of this business item has this one's canonical ID or month, so it can't be restored as it was.",
+            taken
+        );
 
     [LoggerMessage(
         EventId = 1401,

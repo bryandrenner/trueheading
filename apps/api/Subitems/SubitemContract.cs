@@ -12,14 +12,14 @@ namespace B2cStarter.Api.Subitems;
 /// <param name="CanonicalId">
 /// What its business item's users call it: 1 to 64 letters, digits, <c>.</c>, <c>_</c>, and
 /// <c>-</c>, starting with a letter or digit, as a BusinessItem's is, unique among its
-/// business item's finished subitems, ignoring case. Another business item's subitems may
+/// business item's finished subitems outside the trash, ignoring case. Another business item's subitems may
 /// have it. A draft's may be shared, changed, or left out, but a finished subitem's can't
 /// be changed.
 /// </param>
 /// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
 /// <param name="Month">
 /// A year and a month, as ISO 8601 writes them, such as <c>2027-03</c>, unique among its
-/// business item's finished subitems. Drafts don't collide.
+/// business item's finished subitems outside the trash. Drafts don't collide.
 /// </param>
 /// <param name="Draft">
 /// Whether it's a draft, which may leave out every field. Left out, it isn't one.
@@ -118,6 +118,10 @@ internal sealed record SubitemUpdateRequest(
 /// <param name="UpdatedAt">When it was last changed.</param>
 /// <param name="UpdatedBy">The ID of the user who last changed it.</param>
 /// <param name="UpdatedDevice">A coarse label of the device that last changed it.</param>
+/// <param name="DeletedAt">
+/// When it was moved to its business item's subitem trash, or none, when it isn't there. A
+/// subitem in the trash can't be changed until it's restored.
+/// </param>
 internal sealed record SubitemResponse(
     Guid Id,
     Guid BusinessItemId,
@@ -131,7 +135,8 @@ internal sealed record SubitemResponse(
     string? CreatedDevice,
     DateTimeOffset UpdatedAt,
     Guid UpdatedBy,
-    string? UpdatedDevice
+    string? UpdatedDevice,
+    DateTimeOffset? DeletedAt
 )
 {
     public static SubitemResponse From(Subitem subitem)
@@ -151,7 +156,8 @@ internal sealed record SubitemResponse(
             subitem.CreatedDevice,
             subitem.UpdatedAt,
             subitem.UpdatedBy,
-            subitem.UpdatedDevice
+            subitem.UpdatedDevice,
+            subitem.DeletedAt
         );
     }
 }

@@ -3,8 +3,8 @@ using B2cStarter.Database;
 namespace B2cStarter.Database.Tests;
 
 /// <summary>
-/// What creating a subitem records of it, and of its business item, and what changing it
-/// records.
+/// What creating a subitem records of it, and of its business item, and what changing it,
+/// trashing it, and restoring it record.
 /// </summary>
 public sealed class SubitemTests
 {
@@ -173,6 +173,128 @@ public sealed class SubitemTests
         Assert.Equal(
             ("march-delivery", null, true, 2),
             (subitem.CanonicalId, subitem.Name, subitem.IsDraft, subitem.Version)
+        );
+    }
+
+    [Fact]
+    public void Create_IsNotInTheTrash()
+    {
+        var subitem = NewSubitem();
+
+        Assert.False(subitem.IsInTrash);
+    }
+
+    [Fact]
+    public void Trash_MovesItToTheTrash_AsTheNextVersion_KeepingItsContent()
+    {
+        var subitem = NewSubitem();
+        var write = new SubitemWrite(Now.AddHours(2), Guid.CreateVersion7(Now), "Windows · Edge");
+
+        subitem.Trash(write);
+
+        Assert.True(subitem.IsInTrash);
+        Assert.Equal(write.At, subitem.DeletedAt);
+        Assert.Equal(2, subitem.Version);
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (subitem.UpdatedAt, subitem.UpdatedBy, subitem.UpdatedDevice)
+        );
+        Assert.Equal(
+            ("march-delivery", "March delivery", new DateOnly(2027, 3, 1)),
+            (subitem.CanonicalId, subitem.Name, subitem.Month)
+        );
+    }
+
+    [Fact]
+    public void Restore_BringsItBackAsItWas_AsTheNextVersion()
+    {
+        var subitem = NewSubitem();
+        subitem.Trash(new SubitemWrite(Now.AddHours(2), subitem.CreatedBy, null));
+        var write = new SubitemWrite(Now.AddHours(3), Guid.CreateVersion7(Now), "Windows · Edge");
+
+        subitem.Restore(write);
+
+        Assert.False(subitem.IsInTrash);
+        Assert.Null(subitem.DeletedAt);
+        Assert.False(subitem.IsDraft);
+        Assert.Equal(3, subitem.Version);
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (subitem.UpdatedAt, subitem.UpdatedBy, subitem.UpdatedDevice)
+        );
+    }
+
+    [Fact]
+    public void RestoreAsDraft_BringsItBackAsADraft_WithItsContent_AsTheNextVersion()
+    {
+        var subitem = NewSubitem();
+        subitem.Trash(new SubitemWrite(Now.AddHours(2), subitem.CreatedBy, null));
+
+        subitem.RestoreAsDraft(new SubitemWrite(Now.AddHours(3), subitem.CreatedBy, null));
+
+        Assert.False(subitem.IsInTrash);
+        Assert.True(subitem.IsDraft);
+        Assert.Equal(3, subitem.Version);
+        Assert.Equal(
+            ("march-delivery", "March delivery", new DateOnly(2027, 3, 1)),
+            (subitem.CanonicalId, subitem.Name, subitem.Month)
+        );
+    }
+
+    [Fact]
+    public void Trash_InTheTrash_IsABug()
+    {
+        var subitem = NewSubitem();
+        var trashedAt = Now.AddHours(2);
+        subitem.Trash(new SubitemWrite(trashedAt, subitem.CreatedBy, null));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            subitem.Trash(new SubitemWrite(Now.AddHours(3), subitem.CreatedBy, null))
+        );
+
+        Assert.Equal((trashedAt, 2), (subitem.DeletedAt, subitem.Version));
+    }
+
+    [Fact]
+    public void RestoreAndRestoreAsDraft_OutOfTheTrash_AreBugs()
+    {
+        var subitem = NewSubitem();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            subitem.Restore(new SubitemWrite(Now, subitem.CreatedBy, null))
+        );
+        Assert.Throws<InvalidOperationException>(() =>
+            subitem.RestoreAsDraft(new SubitemWrite(Now, subitem.CreatedBy, null))
+        );
+
+        Assert.Equal((false, 1), (subitem.IsDraft, subitem.Version));
+    }
+
+    [Fact]
+    public void Update_InTheTrash_IsABug()
+    {
+        var subitem = NewSubitem();
+        subitem.Trash(new SubitemWrite(Now.AddHours(2), subitem.CreatedBy, null));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            subitem.Update(
+                Content(name: "Edited"),
+                new SubitemWrite(Now.AddHours(3), subitem.CreatedBy, null)
+            )
+        );
+
+        Assert.Equal(("March delivery", 2), (subitem.Name, subitem.Version));
+    }
+
+    // A finished subitem, in its first version.
+    private static Subitem NewSubitem()
+    {
+        var businessItem = BusinessItemOf(teamId: Guid.CreateVersion7(Now));
+        return Subitem.Create(
+            Guid.CreateVersion7(Now),
+            businessItem,
+            Content(),
+            WriteBy(businessItem)
         );
     }
 

@@ -78,8 +78,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A BusinessItem's finished subitems, or its drafts, that every filter matches, a page at a time.
-         * @description `canonicalId` ignores case. Drafts are listed only when `draft` is `true`, and then alone. `sort` is `month` or `updatedAt`, with a hyphen before it for the latest first, such as `-month`, and is `month` when left out. A draft's empty month comes after every month, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added.
+         * A BusinessItem's finished subitems, its drafts, or its trash, that every filter matches, a page at a time.
+         * @description `canonicalId` ignores case. The trash's subitems are listed only when `trashed` is `true`, and then alone. Outside the trash, drafts are listed only when `draft` is `true`, and then alone, while the trash lists both, unless `draft` is given. `sort` is `month`, `updatedAt`, or `deletedAt`, with a hyphen before it for the latest first, such as `-month`, and is `month` when left out. A draft's empty month comes after every month, and so first when descending, as does `deletedAt` outside the trash. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added.
          */
         get: operations["listSubitems"];
         put?: never;
@@ -102,10 +102,34 @@ export interface paths {
         get: operations["getSubitem"];
         /**
          * Replaces every field of a subitem of a BusinessItem.
-         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `inTrash`.
          */
         put: operations["updateSubitem"];
         post?: never;
+        /**
+         * Moves a subitem of a BusinessItem to its subitem trash, from which it can be restored.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `inTrash`.
+         */
+        delete: operations["deleteSubitem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-items/{businessItemId}/subitems/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Brings a subitem of a BusinessItem back from the trash, as it was, or as a draft.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back.
+         */
+        post: operations["restoreSubitem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -307,7 +331,7 @@ export interface components {
             /**
              * @description What its business item's users call it: 1 to 64 letters, digits, `.`, `_`, and
              *     `-`, starting with a letter or digit, as a BusinessItem's is, unique among its
-             *     business item's finished subitems, ignoring case. Another business item's subitems may
+             *     business item's finished subitems outside the trash, ignoring case. Another business item's subitems may
              *     have it. A draft's may be shared, changed, or left out, but a finished subitem's can't
              *     be changed.
              */
@@ -316,7 +340,7 @@ export interface components {
             name?: null | string;
             /**
              * @description A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its
-             *     business item's finished subitems. Drafts don't collide.
+             *     business item's finished subitems outside the trash. Drafts don't collide.
              */
             month?: null | string;
             /** @description Whether it's a draft, which may leave out every field. Left out, it isn't one. */
@@ -380,6 +404,12 @@ export interface components {
             updatedBy: string;
             /** @description A coarse label of the device that last changed it. */
             updatedDevice: null | string;
+            /**
+             * Format: date-time
+             * @description When it was moved to its business item's subitem trash, or none, when it isn't there. A
+             *     subitem in the trash can't be changed until it's restored.
+             */
+            deletedAt: null | string;
         };
         /**
          * @description What a client gives to change a subitem, which replaces every field. Each is as
@@ -823,6 +853,7 @@ export interface operations {
             query?: {
                 canonicalId?: string;
                 draft?: boolean;
+                trashed?: boolean;
                 sort?: string;
                 limit?: number;
                 cursor?: string;
@@ -1050,6 +1081,175 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteSubitem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                businessItemId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    restoreSubitem: {
+        parameters: {
+            query?: {
+                asDraft?: boolean;
+            };
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                businessItemId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

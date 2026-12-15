@@ -6,12 +6,10 @@ namespace B2cStarter.Database;
 /// <see cref="SubitemContent"/> checks them. Its canonical ID and its month are unique among
 /// its business item's finished subitems outside the trash. A draft may leave out every
 /// field, and holds nothing unique. It records who wrote it, when, and on what device, from
-/// its first row, since none of that can be backfilled.
+/// its first row, since none of that can be backfilled. Deleting it moves it to its business
+/// item's subitem trash, from which it can be restored, and while it's there, it can't be
+/// changed, and another subitem may take its canonical ID or month.
 /// </summary>
-/// <remarks>
-/// Its table has a trash already, so that its unique indexes, which leave it out, were
-/// written once, though no subitem can be trashed yet.
-/// </remarks>
 public sealed class Subitem : ITeamOwned
 {
     /// <summary>The longest label of the device that wrote a subitem.</summary>
@@ -55,6 +53,9 @@ public sealed class Subitem : ITeamOwned
 
     /// <summary>When it was moved to the trash, or none, while it isn't there.</summary>
     public DateTimeOffset? DeletedAt { get; private set; }
+
+    /// <summary>Whether it's in the trash.</summary>
+    public bool IsInTrash => DeletedAt is not null;
 
     public required DateTimeOffset CreatedAt { get; init; }
 
@@ -110,6 +111,7 @@ public sealed class Subitem : ITeamOwned
     /// <exception cref="ArgumentException">
     /// It's finished, and the content has another canonical ID, which can't be changed.
     /// </exception>
+    /// <exception cref="InvalidOperationException">It's in the trash.</exception>
     public void Update(SubitemContent content, SubitemWrite write)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -122,6 +124,11 @@ public sealed class Subitem : ITeamOwned
             );
         }
 
+        if (IsInTrash)
+        {
+            throw new InvalidOperationException("A subitem in the trash can't be changed.");
+        }
+
         CanonicalId = content.CanonicalId;
         IsDraft = content.IsDraft;
         Name = content.Name;
@@ -129,7 +136,55 @@ public sealed class Subitem : ITeamOwned
         Record(write);
     }
 
-    // Each write is a version, which a conflict names by its device and time.
+    /// <summary>
+    /// Moves it to the trash, as its next version, keeping its content, canonical ID, and
+    /// month, though another subitem may then take them.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It's in the trash already.</exception>
+    public void Trash(SubitemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (IsInTrash)
+        {
+            throw new InvalidOperationException("The subitem is in the trash already.");
+        }
+
+        DeletedAt = write.At;
+        Record(write);
+    }
+
+    /// <summary>
+    /// Brings it back from the trash, as it was, as its next version. Whether another
+    /// finished subitem has a finished one's canonical ID or month now is for the caller to
+    /// check. A draft holds nothing unique, so it always comes back.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
+    public void Restore(SubitemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (!IsInTrash)
+        {
+            throw new InvalidOperationException("The subitem isn't in the trash.");
+        }
+
+        DeletedAt = null;
+        Record(write);
+    }
+
+    /// <summary>
+    /// Brings it back from the trash as a draft, with its content, as its next version, so
+    /// that it comes back even when another finished subitem has its canonical ID or month
+    /// now, since a draft holds nothing unique. Finishing it checks them again.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
+    public void RestoreAsDraft(SubitemWrite write)
+    {
+        Restore(write);
+        IsDraft = true;
+    }
+
+    // Each write is a version, which a conflict names by its device and time, whether it
+    // changed the content or moved the subitem to or from the trash.
     private void Record(SubitemWrite write)
     {
         UpdatedAt = write.At;

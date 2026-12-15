@@ -4,7 +4,7 @@ import type { BusinessItem } from '../business-items/business-item.ts'
 import { businessItemAddress } from '../business-items/business-item-address.ts'
 import { businessItemLabel } from '../business-items/business-item-label.ts'
 import { RouterLink } from '../router-links.ts'
-import { subitemDraftsAddress } from './subitem-address.ts'
+import { subitemDraftsAddress, subitemTrashAddress } from './subitem-address.ts'
 import { subitemMessages } from './subitem-messages.ts'
 
 /**
@@ -30,6 +30,18 @@ export function BackToSubitemDraftsLink({ item }: { item: BusinessItem }) {
     <RouterLink {...subitemDraftsAddress(item)}>
       <BackIcon />
       {intl.formatMessage(subitemMessages.draftsHeading)}
+    </RouterLink>
+  )
+}
+
+/** Back to the business item's subitem trash, from a trashed subitem's page. */
+export function BackToSubitemTrashLink({ item }: { item: BusinessItem }) {
+  const intl = useIntl()
+
+  return (
+    <RouterLink {...subitemTrashAddress(item)}>
+      <BackIcon />
+      {intl.formatMessage(subitemMessages.trashHeading)}
     </RouterLink>
   )
 }

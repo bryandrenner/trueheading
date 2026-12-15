@@ -165,11 +165,12 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
         var items = await product
             .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
             .ToListAsync(CancellationToken);
-        Assert.Equal(DemoDataSet.Users.Count * DemoDataSet.Subitems.Count, subitems.Count);
+        var perUser = DemoDataSet.Subitems.Count + DemoDataSet.TrashedSubitems.Count;
+        Assert.Equal(DemoDataSet.Users.Count * perUser, subitems.Count);
         foreach (var demoUser in DemoDataSet.Users)
         {
             var theirs = subitems.Where(s => s.TeamId == demoUser.PersonalTeamId).ToList();
-            Assert.Equal(DemoDataSet.Subitems.Count, theirs.Count);
+            Assert.Equal(perUser, theirs.Count);
             Assert.All(
                 theirs,
                 subitem =>
@@ -197,6 +198,20 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
                         && other.Month == subitem.Month
                     )
             );
+            // So that the demo shows a subitem restored from the trash as it was, and another
+            // whose month a finished subitem of its business item has now, which is restored
+            // as a draft instead.
+            var trashed = theirs.Where(s => s.IsInTrash).ToList();
+            Assert.Equal(DemoDataSet.TrashedSubitems.Count, trashed.Count);
+            bool MonthIsTaken(Subitem subitem) =>
+                theirs.Any(other =>
+                    !other.IsDraft
+                    && !other.IsInTrash
+                    && other.BusinessItemId == subitem.BusinessItemId
+                    && other.Month == subitem.Month
+                );
+            Assert.Contains(trashed, subitem => !MonthIsTaken(subitem));
+            Assert.Contains(trashed, MonthIsTaken);
             // So that the demo shows that only a subitem of the same business item can't
             // share a canonical ID or a month.
             Assert.Contains(
