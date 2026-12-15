@@ -8,7 +8,7 @@ import { DateTimeField } from '@workspace/ui/components/date-time-field'
 import { RadioGroup } from '@workspace/ui/components/radio-group'
 import { Tag, TagGroup } from '@workspace/ui/components/tag-group'
 import { type CalendarDate, parseDate } from '@internationalized/date'
-import { type ReactNode, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Disclosure, DisclosurePanel, Form } from 'react-aria-components'
 import { defineMessages, type IntlShape, useIntl } from 'react-intl'
 import { TIERS } from './business-item-form.ts'
@@ -27,23 +27,22 @@ const ANY = 'any'
 
 /**
  * The list's filters, in a panel that starts collapsed, behind a toggle that shows how
- * many apply. Beside the toggle is what the page puts there, such as how many items are
- * shown, then a tag for each filter that applies, which removes it at once, then a
- * button that clears them all. The panel's filters apply together, once the user says
- * so, rather than as they type a date. Clearing or removing them keeps the sort.
+ * many apply. Beside the toggle is a tag for each filter that applies, which removes it
+ * at once, then a button that clears them all. The panel's filters apply together, once
+ * the user says so, rather than as they type a date, and the panel closes too if they
+ * say so. Clearing or removing them keeps the sort.
  */
 export function BusinessItemFilters({
   search,
   onSearchChange,
-  children,
 }: {
   search: BusinessItemListSearch
   onSearchChange: (search: BusinessItemListSearch) => void
-  /** What sits beside the toggle, such as the list's status. */
-  children?: ReactNode
 }) {
   const intl = useIntl()
   const toggle = useRef<HTMLButtonElement>(null)
+  const applyAndClose = useRef<HTMLButtonElement>(null)
+  const [isExpanded, setExpanded] = useState(false)
   const [tier, setTier] = useState(tierOf(search))
   const [startFrom, setStartFrom] = useState(dateOf(search.startFrom))
   const [startTo, setStartTo] = useState(dateOf(search.startTo))
@@ -82,7 +81,11 @@ export function BusinessItemFilters({
   }
 
   return (
-    <Disclosure className="w-full">
+    <Disclosure
+      isExpanded={isExpanded}
+      onExpandedChange={setExpanded}
+      className="w-full"
+    >
       <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
         <Button ref={toggle} slot="trigger" variant="outline">
           <FiltersIcon />
@@ -95,7 +98,6 @@ export function BusinessItemFilters({
           )}
           <ExpandIcon className="transition-transform group-aria-expanded/button:rotate-180" />
         </Button>
-        {children}
         {filters.length === 0 ? null : (
           <TagGroup
             aria-label={intl.formatMessage({
@@ -146,6 +148,17 @@ export function BusinessItemFilters({
                 startTo: startTo?.toString(),
               }),
             )
+            // Apply keeps the panel open, so that the user can try others. Both buttons
+            // submit, so that the form checks its fields either way.
+            const { nativeEvent } = event
+            if (
+              nativeEvent instanceof SubmitEvent &&
+              nativeEvent.submitter === applyAndClose.current
+            ) {
+              setExpanded(false)
+              // The panel hides the button, which would take the focus with it.
+              toggle.current?.focus()
+            }
           }}
         >
           <div className="flex flex-wrap gap-x-8 gap-y-4">
@@ -182,12 +195,20 @@ export function BusinessItemFilters({
               />
             </div>
           </div>
-          <Button type="submit" variant="outline">
-            {intl.formatMessage({
-              id: 'businessItems.filters.apply',
-              defaultMessage: 'Apply filters',
-            })}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" variant="outline">
+              {intl.formatMessage({
+                id: 'businessItems.filters.apply',
+                defaultMessage: 'Apply',
+              })}
+            </Button>
+            <Button ref={applyAndClose} type="submit">
+              {intl.formatMessage({
+                id: 'businessItems.filters.applyAndClose',
+                defaultMessage: 'Apply and close',
+              })}
+            </Button>
+          </div>
         </Form>
       </DisclosurePanel>
     </Disclosure>

@@ -479,8 +479,11 @@ test.describe('finding BusinessItems', () => {
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
       .click()
-    await page.getByRole('button', { name: 'Apply filters' }).click()
+    await page.getByRole('button', { name: 'Apply and close' }).click()
     await expect(itemLinks(page)).toHaveText(['widget-2'])
+    await expect(
+      page.getByRole('button', { name: /^Filters/ }),
+    ).toHaveAttribute('aria-expanded', 'false')
     await expect(page).toHaveURL(
       `${WEB_CLIENT_URL}/business-items?sort=-name&tier=B`,
     )

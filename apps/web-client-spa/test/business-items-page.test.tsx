@@ -38,6 +38,11 @@ async function openFilters(screen: Screen) {
   await filtersToggle(screen).click()
 }
 
+// Rather than Apply and close.
+function applyButton(screen: Screen) {
+  return screen.getByRole('button', { name: 'Apply', exact: true })
+}
+
 describe('the list of BusinessItems', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -277,15 +282,44 @@ describe('the list of BusinessItems', () => {
       .getByText('B', { exact: true })
       .click()
     expect(requestsTo(fetch, LIST)).toHaveLength(1)
-    await screen.getByRole('button', { name: 'Apply filters' }).click()
+    await applyButton(screen).click()
 
     await vi.waitFor(() => {
       expect(lastQuery(fetch)).toEqual({ tier: 'B' })
     })
     expect(router.state.location.search).toEqual({ tier: 'B' })
+    await expect.element(applyButton(screen)).toHaveFocus()
     await expect
-      .element(screen.getByRole('button', { name: 'Apply filters' }))
-      .toHaveFocus()
+      .element(filtersToggle(screen))
+      .toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('applies what’s chosen, and closes the filters, when asked', async () => {
+    const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
+    const { screen, router } = await renderRoute('/business-items?sort=-name')
+    await openFilters(screen)
+    await screen
+      .getByRole('radiogroup', { name: 'Tier' })
+      .getByText('B', { exact: true })
+      .click()
+
+    await screen.getByRole('button', { name: 'Apply and close' }).click()
+
+    await vi.waitFor(() => {
+      expect(lastQuery(fetch)).toEqual({ sort: '-name', tier: 'B' })
+    })
+    expect(router.state.location.search).toEqual({ sort: '-name', tier: 'B' })
+    const toggle = filtersToggle(screen)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false')
+    // The button that had the focus is hidden.
+    await expect.element(toggle).toHaveFocus()
+    expect(screen.getByRole('radiogroup', { name: 'Tier' }).all()).toHaveLength(
+      0,
+    )
+    await expect
+      .element(screen.getByRole('row', { name: 'Tier: B' }))
+      .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
   })
 
   it('keeps what’s chosen, and not yet applied, while sorting', async () => {
@@ -315,7 +349,7 @@ describe('the list of BusinessItems', () => {
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
       .click()
-    await screen.getByRole('button', { name: 'Apply filters' }).click()
+    await applyButton(screen).click()
     await vi.waitFor(() => {
       expect(router.state.location.search).toEqual({ tier: 'B' })
     })
