@@ -1,5 +1,5 @@
 import { Button } from '@workspace/ui/components/button'
-import { AddIcon } from '@workspace/ui/components/icons'
+import { AddIcon, DraftsIcon, TrashIcon } from '@workspace/ui/components/icons'
 import {
   Table,
   TableBody,
@@ -53,19 +53,23 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
       aria-labelledby={headingId}
       className="flex w-full flex-col items-start gap-3"
     >
-      <h2 id={headingId} className="text-lg font-medium">
-        {intl.formatMessage(subitemMessages.heading)}
-      </h2>
-      <div className="flex flex-wrap items-center gap-3">
-        {takesSubitems && subitems?.length !== 0 ? (
-          <AddSubitemLink businessItem={businessItem} />
-        ) : null}
-        <RouterLink {...subitemDraftsAddress(businessItem)}>
-          {intl.formatMessage(subitemMessages.draftsHeading)}
-        </RouterLink>
-        <RouterLink {...subitemTrashAddress(businessItem)}>
-          {intl.formatMessage(subitemMessages.trashHeading)}
-        </RouterLink>
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 id={headingId} className="text-lg font-medium">
+          {intl.formatMessage(subitemMessages.heading)}
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <RouterLink {...subitemDraftsAddress(businessItem)}>
+            <DraftsIcon />
+            {intl.formatMessage(subitemMessages.draftsHeading)}
+          </RouterLink>
+          <RouterLink {...subitemTrashAddress(businessItem)}>
+            <TrashIcon />
+            {intl.formatMessage(subitemMessages.trashHeading)}
+          </RouterLink>
+          {takesSubitems && subitems?.length !== 0 ? (
+            <AddSubitemLink businessItem={businessItem} />
+          ) : null}
+        </div>
       </div>
       {/* Always there, so that assistive technology announces each change to it. */}
       <p

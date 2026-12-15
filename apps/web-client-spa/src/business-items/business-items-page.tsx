@@ -61,18 +61,20 @@ export function BusinessItemsPage({
 
   return (
     <Page width="wide">
-      <PageHeading>{listHeading(intl)}</PageHeading>
-      <div className="flex flex-wrap items-center gap-3">
-        {isEmpty ? null : <AddItemLink />}
-        {/* Links, rather than buttons, since each goes to a page, and changes nothing. */}
-        <RouterLink to="/business-items/~/drafts">
-          <DraftsIcon />
-          {intl.formatMessage(businessItemMessages.draftsHeading)}
-        </RouterLink>
-        <RouterLink to="/business-items/~/trash">
-          <TrashIcon />
-          {intl.formatMessage(businessItemMessages.trashHeading)}
-        </RouterLink>
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <PageHeading>{listHeading(intl)}</PageHeading>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {/* Links, rather than buttons, since each goes to a page, and changes nothing. */}
+          <RouterLink to="/business-items/~/drafts">
+            <DraftsIcon />
+            {intl.formatMessage(businessItemMessages.draftsHeading)}
+          </RouterLink>
+          <RouterLink to="/business-items/~/trash">
+            <TrashIcon />
+            {intl.formatMessage(businessItemMessages.trashHeading)}
+          </RouterLink>
+          {isEmpty ? null : <AddItemLink />}
+        </div>
       </div>
       <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
       {/* Always there, so that assistive technology announces each change to it. */}
