@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BusinessItemPage } from '../business-items/business-item-page.tsx'
-import { businessItemQueries } from '../business-items/business-item-queries.ts'
+import {
+  businessItemQueries,
+  itemLoaderStaleTime,
+} from '../business-items/business-item-queries.ts'
 
 export const Route = createFileRoute('/_signed-in/business-items/$canonicalId')(
   {
@@ -11,7 +14,7 @@ export const Route = createFileRoute('/_signed-in/business-items/$canonicalId')(
       if (hasJoined) {
         await queryClient.query({
           ...businessItemQueries.byCanonicalId(canonicalId),
-          staleTime: 'static',
+          staleTime: itemLoaderStaleTime,
         })
       }
     },

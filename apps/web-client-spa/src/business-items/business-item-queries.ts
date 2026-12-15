@@ -2,6 +2,7 @@ import { getLocalTimeZone } from '@internationalized/date'
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  type Query,
   queryOptions,
 } from '@tanstack/react-query'
 import { dataOf } from '../api/data-of.ts'
@@ -38,10 +39,10 @@ export const businessItemQueries = {
   trash: () => pagesOf({ trashed: true, sort: '-deletedAt' }),
 
   /**
-   * The BusinessItem with the canonical ID, ignoring case, whether or not it's in the
-   * trash, or `null` when the team has none. The API names an item by its ID, which never
-   * changes, so the web client finds the item at `/business-items/{canonicalId}` through
-   * the list's canonical ID filter, and then, for one it doesn't find, the trash's.
+   * The BusinessItem outside the trash with the canonical ID, ignoring case, or `null`
+   * when the team has none. The API names an item by its ID, which never changes, so the
+   * web client finds the item at `/business-items/{canonicalId}` through the list's
+   * canonical ID filter, which leaves out the trash.
    */
   byCanonicalId: (canonicalId: string) =>
     queryOptions({
@@ -50,11 +51,46 @@ export const businessItemQueries = {
         'byCanonicalId',
         canonicalId.toLowerCase(),
       ] as const,
-      queryFn: async ({ signal }): Promise<BusinessItem | null> =>
-        (await find({ canonicalId }, signal)) ??
-        // The list leaves the trash out, unless it's asked for the trash alone.
-        (await find({ canonicalId, trashed: true }, signal)),
+      queryFn: async ({ signal }): Promise<BusinessItem | null> => {
+        const { items } = await dataOf(
+          publicApi.GET('/business-items', {
+            params: { query: { canonicalId } },
+            signal,
+          }),
+        )
+        return items[0] ?? null
+      },
     }),
+
+  /**
+   * The BusinessItem with the ID, whether or not it's in the trash, or `null` when the
+   * team has none, as for a trashed item's page, at `/business-items/~/trash/{id}`.
+   */
+  byId: (id: string) =>
+    queryOptions({
+      queryKey: [...businessItemQueries.all(), 'byId', id] as const,
+      queryFn: async ({ signal }): Promise<BusinessItem | null> => {
+        const call = publicApi.GET('/business-items/{id}', {
+          params: { path: { id } },
+          signal,
+        })
+        const { response } = await call
+        // Also for an ID that isn't a UUID, which the API's route doesn't match.
+        return response.status === 404 ? null : dataOf(call)
+      },
+    }),
+}
+
+/**
+ * The `staleTime` of a loader that loads an item. It takes what's cached, as the other
+ * loaders do, since the page refreshes it once it's shown, unless a write has invalidated
+ * it, as trashing an item does its canonical ID's entry. `'static'` alone would take that
+ * entry too, and the page would show an item that's no longer there.
+ */
+export function itemLoaderStaleTime(query: {
+  state: Pick<Query['state'], 'isInvalidated'>
+}): 0 | 'static' {
+  return query.state.isInvalidated ? 0 : 'static'
 }
 
 // A list's pages, each from the cursor that the one before it ended with.
@@ -76,14 +112,4 @@ function pagesOf(query: BusinessItemListQuery) {
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
   })
-}
-
-async function find(
-  query: BusinessItemListQuery,
-  signal: AbortSignal,
-): Promise<BusinessItem | null> {
-  const { items } = await dataOf(
-    publicApi.GET('/business-items', { params: { query }, signal }),
-  )
-  return items[0] ?? null
 }

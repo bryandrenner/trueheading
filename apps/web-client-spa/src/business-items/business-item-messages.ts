@@ -56,6 +56,12 @@ export const businessItemMessages = defineMessages({
     id: 'businessItems.trash.restore',
     defaultMessage: 'Restore',
   },
+  // When deleting or restoring an item is refused, since it has a newer version.
+  changedSinceLoaded: {
+    id: 'businessItems.trash.changed',
+    defaultMessage:
+      'This business item changed after you loaded it, so nothing was done. Check it, then try again.',
+  },
   loadMore: {
     id: 'businessItems.list.loadMore',
     defaultMessage: 'Load more',
@@ -83,5 +89,15 @@ export const businessItemCountMessages = defineMessages<{
     id: 'businessItems.list.countWithMore',
     defaultMessage:
       '{count, plural, one {# business item shown.} other {# business items shown.}} There are more to load.',
+  },
+})
+
+/** What says that an item is restored, from its page in the trash or from a toast. */
+export const businessItemRestoredMessages = defineMessages<{
+  restoredToast: { canonicalId: string }
+}>({
+  restoredToast: {
+    id: 'businessItems.trash.restoredToast',
+    defaultMessage: 'Restored {canonicalId}.',
   },
 })

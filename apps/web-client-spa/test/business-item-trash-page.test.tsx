@@ -61,7 +61,7 @@ describe('the trash', () => {
     const latest = rows.nth(1)
     await expect
       .element(latest.getByRole('link', { name: 'widget-1' }))
-      .toHaveAttribute('href', '/business-items/widget-1')
+      .toHaveAttribute('href', `/business-items/~/trash/${TRASHED.id}`)
     await expect
       .element(latest.getByText('Widget', { exact: true }))
       .toBeVisible()

@@ -28,24 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The trash
 
-#### Story 54: Open a trashed item at its own address
-
-As a user, I want each item in the trash to have a page of its own, by its ID, so that I can open it however many items share its canonical ID.
-
-Acceptance:
-
-- Each row of the trash links to its item's page, at `/business-items/~/trash/{id}`, which shows the item as it is, with when it was deleted, and **Restore**, but no **Edit** or **Delete**. Its back link goes to the trash.
-- **Restore** brings the item back, and goes to its page at `/business-items/{canonicalId}`, with a toast that says it's restored.
-- `/business-items/{canonicalId}` shows only an item outside the trash. For a canonical ID that only a trashed item has, it says that no item has it, and offers the trash, besides adding one.
-- `/business-items/~/trash/{id}` for an item that isn't in the trash goes to its page at `/business-items/{canonicalId}`. One for an ID that the team has no item with says that no item in the trash has it.
-- Deleting an item that someone else has already moved to the trash goes to its page in the trash, and says that it was already there. Restoring one that someone else has already restored goes to its page, and says that it was already restored.
-
-Notes:
-
-- The page loads the item through `getBusinessItem`, which answers with a trashed item too, so the API doesn't change. `byCanonicalId`, in [business-item-queries.ts](../apps/web-client-spa/src/business-items/business-item-queries.ts), stops looking in the trash.
-- The item's page, in [business-item-page.tsx](../apps/web-client-spa/src/business-items/business-item-page.tsx), shows both a finished item and a trashed one today. The trashed item's page shares its details with it.
-- A write keeps what the web client has of the item under both its ID and its canonical ID. A trashed item leaves its canonical ID's entry, which a loader with `staleTime: 'static'` would otherwise go on showing, since that skips an invalidated entry too.
-
 #### Story 55: Free the trash's canonical IDs and ranks
 
 As a user, I want to give a new or a finished item the canonical ID or the rank of an item in the trash, so that what I've deleted doesn't hold values that I need.
@@ -168,4 +150,6 @@ Notes:
 
 ## Done
 
-None yet, since Epic 5's stories left Done with it.
+#### Story 54: Open a trashed item at its own address
+
+A trashed item's page is at `/business-items/~/trash/{id}`, which the trash links to, and which goes to the item's page at its canonical ID once it's restored. `/business-items/{canonicalId}` no longer shows an item in the trash, and offers the trash instead.

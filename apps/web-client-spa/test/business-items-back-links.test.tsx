@@ -97,13 +97,12 @@ describe('the business items pages’ links', () => {
 
   it('lead from a trashed item back to the trash, which it no longer repeats', async () => {
     stubApi({
-      'GET /api/business-items': (request) =>
-        new URL(request.url).searchParams.get('trashed') === 'true'
-          ? businessItems(TRASHED)
-          : businessItems(),
+      [`GET /api/business-items/${TRASHED.id}`]: () => Response.json(TRASHED),
     })
 
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const { screen } = await renderRoute(
+      `/business-items/~/trash/${TRASHED.id}`,
+    )
 
     await expectBackLink(screen, {
       name: 'Trash',

@@ -191,8 +191,8 @@ function TrashTable({
           <TableRow>
             <TableCell>
               <RouterLinkButton
-                to="/business-items/$canonicalId"
-                params={{ canonicalId: item.canonicalId }}
+                to="/business-items/~/trash/$id"
+                params={{ id: item.id }}
                 variant="link"
                 className="h-auto px-0"
               >

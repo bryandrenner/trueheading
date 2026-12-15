@@ -14,9 +14,11 @@ import {
   stubApi,
 } from './support/stub-api.ts'
 
+const GET = `GET /api/business-items/${ITEM.id}`
 const DELETE = `DELETE /api/business-items/${ITEM.id}`
 const RESTORE = `POST /api/business-items/${ITEM.id}/restore`
 const DELETED_AT = '2026-11-18T09:15:00+00:00'
+const TRASHED_PAGE = `/business-items/~/trash/${ITEM.id}`
 
 // Toasts show over every page, outside the app's own element.
 const toasts = () => page.getByRole('alertdialog')
@@ -50,6 +52,7 @@ function stubTrash(item: BusinessItem, routes: Routes = {}) {
         }
   }
   return stubApi({
+    [GET]: () => Response.json(found),
     'GET /api/business-items': (request) => {
       const isTrash =
         new URL(request.url).searchParams.get('trashed') === 'true'
@@ -99,6 +102,24 @@ describe('trashing a BusinessItem', () => {
     const [restored] = requestsTo(fetch, RESTORE)
     expect(restored?.headers.get('If-Match')).toBe('"4"')
     expect(restored?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
+  })
+
+  it('no longer shows it at its canonical ID', async () => {
+    stubTrash(ITEM, { [DELETE]: () => Response.json(TRASHED) })
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+    await screen.getByRole('button', { name: 'Delete' }).click()
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items')
+
+    await router.navigate({
+      to: '/business-items/$canonicalId',
+      params: { canonicalId: 'widget-1' },
+    })
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Business item not found' }))
+      .toBeVisible()
   })
 
   it('says when undoing fails, and offers the trash', async () => {
@@ -183,10 +204,37 @@ describe('trashing a BusinessItem', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
-  it('shows an item in the trash as it is, with when it was deleted, and no way to edit it', async () => {
+  it('goes to the item’s page in the trash, saying so, when someone else has moved it there', async () => {
+    stubApi({
+      'GET /api/business-items': () => businessItems(ITEM),
+      [GET]: () => Response.json(TRASHED),
+      [DELETE]: () => problem(409, 'inTrash'),
+    })
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+
+    await screen.getByRole('button', { name: 'Delete' }).click()
+
+    await expect
+      .element(
+        toasts().getByText(
+          'This business item was already moved to the trash.',
+        ),
+      )
+      .toBeVisible()
+    await expect.element(screen.getByText(/^In the trash since /)).toBeVisible()
+    expect(router.state.location.pathname).toBe(TRASHED_PAGE)
+  })
+})
+
+describe('a BusinessItem in the trash', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('is found by its ID, and shows as it is, with when it was deleted, and no way to edit it', async () => {
     const fetch = stubTrash(TRASHED)
 
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const { screen } = await renderRoute(TRASHED_PAGE)
 
     await expect
       .element(screen.getByRole('heading', { name: 'Widget' }))
@@ -198,66 +246,144 @@ describe('trashing a BusinessItem', () => {
         ),
       )
       .toBeVisible()
+    await expect
+      .element(screen.getByRole('term').filter({ hasText: 'Rank' }))
+      .toBeVisible()
     expect(screen.getByRole('button', { name: 'Edit' }).all()).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Delete' }).all()).toHaveLength(0)
     await expect
       .element(screen.getByRole('link', { name: 'Trash' }))
       .toBeVisible()
     await expectNoAccessibilityViolations(screen.container)
-    // In the list, then in the trash.
+    expect(requestsTo(fetch, GET)).toHaveLength(1)
+  })
+
+  it('isn’t at its canonical ID, which offers the trash', async () => {
+    const fetch = stubTrash(TRASHED)
+
+    const { screen } = await renderRoute('/business-items/widget-1')
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Business item not found' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'trash', exact: true }))
+      .toHaveAttribute('href', '/business-items/~/trash')
+    await expectNoAccessibilityViolations(screen.container)
+    // Only outside the trash.
     const searched = requestsTo(fetch, 'GET /api/business-items').map(
       (request) => new URL(request.url).searchParams.get('trashed'),
     )
-    expect(searched).toEqual([null, 'true'])
+    expect(searched).toEqual([null])
   })
 
-  it('restores an item in the trash, naming its version, then shows it as it was', async () => {
+  it('restores it, naming its version, then goes to its page, with a toast that says so', async () => {
     const fetch = stubTrash(TRASHED, {
       [RESTORE]: () => Response.json(RESTORED),
     })
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
 
     await screen.getByRole('button', { name: 'Restore' }).click()
 
-    await expect
-      .element(screen.getByRole('heading', { name: 'Widget' }))
-      .toHaveFocus()
-    await expect
-      .element(screen.getByRole('status'))
-      .toHaveTextContent('Restored from the trash.')
+    await expect.element(toasts().getByText('Restored widget-1.')).toBeVisible()
     await expect
       .element(screen.getByRole('button', { name: 'Edit' }))
       .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
     await expectNoAccessibilityViolations(screen.container)
     const [restored] = requestsTo(fetch, RESTORE)
     expect(restored?.headers.get('If-Match')).toBe('"4"')
+    expect(restored?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
   })
 
-  it('says when an item in the trash was already restored elsewhere, and shows it', async () => {
+  it('goes to its page, saying so, when someone else has already restored it', async () => {
     let answered = false
     stubApi({
-      'GET /api/business-items': (request) => {
-        const item = answered ? RESTORED : TRASHED
-        const isTrash =
-          new URL(request.url).searchParams.get('trashed') === 'true'
-        return (item.deletedAt !== null) === isTrash
-          ? businessItems(item)
-          : businessItems()
-      },
+      [GET]: () => Response.json(answered ? RESTORED : TRASHED),
+      'GET /api/business-items': () => businessItems(RESTORED),
       [RESTORE]: () => {
         answered = true
         return problem(409, 'notInTrash')
       },
     })
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
+
+    await screen.getByRole('button', { name: 'Restore' }).click()
+
+    await expect
+      .element(toasts().getByText('This business item was already restored.'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Edit' }))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
+  })
+
+  it('says that it changed, rather than restoring a newer version, and shows it', async () => {
+    let answered = false
+    stubApi({
+      [GET]: () =>
+        Response.json(
+          answered
+            ? { ...TRASHED, name: 'Changed elsewhere', version: 5 }
+            : TRASHED,
+        ),
+      [RESTORE]: () => {
+        answered = true
+        return problem(412, 'preconditionFailed')
+      },
+    })
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
 
     await screen.getByRole('button', { name: 'Restore' }).click()
 
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('This business item was already restored.')
+      .toHaveTextContent(
+        'This business item changed after you loaded it, so nothing was done. Check it, then try again.',
+      )
+    await expect
+      .element(screen.getByRole('heading', { name: 'Changed elsewhere' }))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe(TRASHED_PAGE)
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('goes to its page at its canonical ID, once it isn’t in the trash', async () => {
+    stubTrash(ITEM)
+
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
+
     await expect
       .element(screen.getByRole('button', { name: 'Edit' }))
       .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items/widget-1')
+  })
+
+  it('says so when no item has the ID', async () => {
+    stubApi({ [GET]: () => problem(404, 'notFound') })
+
+    const { screen } = await renderRoute(TRASHED_PAGE)
+
+    await expect
+      .element(screen.getByRole('heading', { name: 'Business item not found' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByText('No business item of yours has this ID.'))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Trash' }))
+      .toHaveAttribute('href', '/business-items/~/trash')
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('is at the trash’s link to it', async () => {
+    stubTrash(TRASHED)
+    const { screen, router } = await renderRoute('/business-items/~/trash')
+
+    await screen.getByRole('link', { name: 'widget-1' }).click()
+
+    await expect.element(screen.getByText(/^In the trash since /)).toBeVisible()
+    expect(router.state.location.pathname).toBe(TRASHED_PAGE)
   })
 })

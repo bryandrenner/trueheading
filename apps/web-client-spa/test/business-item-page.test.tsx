@@ -118,7 +118,7 @@ describe('a BusinessItem', () => {
     await expect
       .element(
         screen.getByText(
-          'No business item of yours has the canonical ID widget-9.',
+          'No business item of yours has the canonical ID widget-9. If you deleted it, look in the trash.',
         ),
       )
       .toBeVisible()

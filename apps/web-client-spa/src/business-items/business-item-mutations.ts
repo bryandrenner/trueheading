@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { attempt, type Problem, type Result } from '../api/problem.ts'
 import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from './business-item.ts'
@@ -76,6 +80,7 @@ export function useUpdateBusinessItem() {
 
 /** Moves the item to the trash. */
 export function useTrashBusinessItem() {
+  const queryClient = useQueryClient()
   const remember = useRememberBusinessItem()
   return useMutation({
     mutationFn: (item: BusinessItem) =>
@@ -84,7 +89,14 @@ export function useTrashBusinessItem() {
           params: { path: { id: item.id }, header: ifMatch(item.version) },
         }),
       ),
-    onSuccess: rememberIfOk(remember),
+    onSuccess: (result, item) => {
+      if (result.ok) {
+        remember(result.data)
+      } else if (result.problem.code === 'inTrash') {
+        // Someone else moved it there, so it's no longer at its canonical ID.
+        forgetCanonicalId(queryClient, item)
+      }
+    },
   })
 }
 
@@ -111,19 +123,35 @@ function rememberIfOk(remember: (item: BusinessItem) => void) {
   }
 }
 
-// Keeps the item as the API last answered with it.
+// Keeps the item as the API last answered with it, under its ID, and, unless it's in the
+// trash, its canonical ID.
 function useRememberBusinessItem() {
   const queryClient = useQueryClient()
   return (item: BusinessItem) => {
-    queryClient.setQueryData(
-      businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
-      item,
-    )
+    queryClient.setQueryData(businessItemQueries.byId(item.id).queryKey, item)
+    if (item.deletedAt === null) {
+      queryClient.setQueryData(
+        businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
+        item,
+      )
+    } else {
+      forgetCanonicalId(queryClient, item)
+    }
     // Not awaited, so that the write doesn't stay pending until the lists have loaded.
     void queryClient.invalidateQueries({
       queryKey: businessItemQueries.lists(),
     })
   }
+}
+
+// Marks the item's canonical ID's entry as wrong, for a trashed item, which the page at
+// its canonical ID no longer shows, so that a loader asks again. Not refetched now, since
+// the page that trashed it may still be showing it, and would say that it's not found.
+function forgetCanonicalId(queryClient: QueryClient, item: BusinessItem) {
+  void queryClient.invalidateQueries({
+    queryKey: businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
+    refetchType: 'none',
+  })
 }
 
 function ifMatch(version: number) {

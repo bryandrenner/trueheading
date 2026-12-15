@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemRestoredMessages } from './business-item-messages.ts'
 import { useRestoreBusinessItem } from './business-item-mutations.ts'
 
 /**
@@ -24,11 +25,10 @@ export function useTrashToast(): (trashed: BusinessItem) => void {
       toasts.add(
         {
           title: intl.formatMessage(
+            businessItemRestoredMessages.restoredToast,
             {
-              id: 'businessItems.trash.restoredToast',
-              defaultMessage: 'Restored {canonicalId}.',
+              canonicalId: trashed.canonicalId,
             },
-            { canonicalId: trashed.canonicalId },
           ),
         },
         { timeout: 5000 },

@@ -1,48 +1,40 @@
 import { Button } from '@workspace/ui/components/button'
-import {
-  AddIcon,
-  DeleteIcon,
-  EditIcon,
-  RestoreIcon,
-} from '@workspace/ui/components/icons'
-import { Page, PageHeading } from '@workspace/ui/components/page'
+import { AddIcon, DeleteIcon, EditIcon } from '@workspace/ui/components/icons'
+import { Page } from '@workspace/ui/components/page'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { type Problem, problemMessage } from '../api/problem.ts'
-import { RouterLinkButton } from '../router-links.ts'
+import { RouterLink, RouterLinkButton } from '../router-links.ts'
+import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
+import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import {
-  BackToBusinessItemsLink,
-  BackToTrashLink,
-} from './business-item-back-links.tsx'
-import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
+  BusinessItemFields,
+  BusinessItemHeading,
+  BusinessItemNotFoundHeading,
+} from './business-item-details.tsx'
 import { BusinessItemEditor } from './business-item-editor.tsx'
 import { businessItemMessages } from './business-item-messages.ts'
-import {
-  useRestoreBusinessItem,
-  useTrashBusinessItem,
-} from './business-item-mutations.ts'
+import { useTrashBusinessItem } from './business-item-mutations.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 import { useTrashToast } from './business-item-trash-toast.ts'
 
 /**
- * A BusinessItem, found by its canonical ID, ignoring case, with when it starts and ends,
- * in the browser's time zone, and who wrote it, when, and on what device. A draft says
- * so in text, and each field it leaves out shows as not set. The user edits it in place,
- * then sees it again. Deleting it moves it to the trash, and goes to the list, with a toast
- * that undoes it. An item in the trash shows as it is, with when it was deleted, and
- * can't be edited until it's restored.
+ * A BusinessItem outside the trash, found by its canonical ID, ignoring case. A draft
+ * says so in text. The user edits it in place, then sees it again. Deleting it moves it
+ * to the trash, and goes to the list, with a toast that undoes it. An item in the trash
+ * has a page of its own, by its ID, which `TrashedBusinessItemPage` shows.
  */
 export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
   const intl = useIntl()
   const navigate = useNavigate()
+  const toasts = useToasts()
   const { data: item, refetch } = useSuspenseQuery(
     businessItemQueries.byCanonicalId(canonicalId),
   )
   const trash = useTrashBusinessItem()
-  const restore = useRestoreBusinessItem()
   const showTrashToast = useTrashToast()
   // The item as it was when editing started, rather than as it's fetched, so that saving
   // can't overwrite a newer version unknowingly, and nothing fetched takes the form away.
@@ -59,26 +51,33 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
       void navigate({ to: '/business-items' })
       return
     }
-    refuse(result.problem)
-  }
 
-  async function bringBack(current: BusinessItem) {
-    setRefusal(undefined)
-    const result = await restore.mutateAsync(current)
-    if (result.ok) {
-      setLastChange('restored')
+    if (result.problem.code === 'inTrash') {
+      // Someone else moved it there, so its page is there now.
+      toasts.add(
+        {
+          title: intl.formatMessage({
+            id: 'businessItems.trash.alreadyTrashed',
+            defaultMessage:
+              'This business item was already moved to the trash.',
+          }),
+        },
+        { timeout: 5000 },
+      )
+      void navigate({
+        to: '/business-items/~/trash/$id',
+        params: { id: current.id },
+        replace: true,
+      })
       return
     }
-    refuse(result.problem)
-  }
 
-  function refuse(problem: Problem) {
     // It changed elsewhere, which the page then shows, so that the user can try again
-    // with the newer version, or sees that there's nothing to do.
-    if (CHANGED_ELSEWHERE.includes(problem.code)) {
+    // with the newer version.
+    if (result.problem.code === 'preconditionFailed') {
       void refetch()
     }
-    setRefusal(refusalMessage(intl, problem))
+    setRefusal(refusalMessage(intl, result.problem))
   }
 
   if (editing !== undefined) {
@@ -101,28 +100,29 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
 
   if (item === null) {
     return (
-      <ItemPage>
-        <PageHeading>
-          {intl.formatMessage({
-            id: 'businessItems.item.notFound.heading',
-            defaultMessage: 'Business item not found',
-          })}
-        </PageHeading>
+      <Page>
+        <BackToBusinessItemsLink />
+        <BusinessItemNotFoundHeading />
         <p>
           {intl.formatMessage(
             {
               id: 'businessItems.item.notFound',
               defaultMessage:
-                'No business item of yours has the canonical ID {canonicalId}.',
+                'No business item of yours has the canonical ID {canonicalId}. If you deleted it, look in the <trash>trash</trash>.',
             },
-            { canonicalId },
+            {
+              canonicalId,
+              trash: (chunks) => (
+                <RouterLink to="/business-items/~/trash">{chunks}</RouterLink>
+              ),
+            },
           )}
         </p>
         <RouterLinkButton to="/business-items/~/new">
           <AddIcon />
           {intl.formatMessage(businessItemMessages.add)}
         </RouterLinkButton>
-      </ItemPage>
+      </Page>
     )
   }
 
@@ -131,7 +131,7 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
       item={item}
       lastChange={lastChange}
       refusal={refusal}
-      isMoving={trash.isPending || restore.isPending}
+      isDeleting={trash.isPending}
       onEdit={() => {
         setRefusal(undefined)
         setEditing(item)
@@ -139,110 +139,50 @@ export function BusinessItemPage({ canonicalId }: { canonicalId: string }) {
       onDelete={() => {
         void moveToTrash(item)
       }}
-      onRestore={() => {
-        void bringBack(item)
-      }}
     />
   )
 }
 
 /** How the user last changed the item on this page, if they have. */
-type LastChange = 'saved' | 'cancelled' | 'restored'
-
-// The codes of a refusal that means the item changed, or moved, since it was loaded.
-const CHANGED_ELSEWHERE = ['preconditionFailed', 'inTrash', 'notInTrash']
+type LastChange = 'saved' | 'cancelled'
 
 function refusalMessage(intl: IntlShape, problem: Problem): string {
-  switch (problem.code) {
-    case 'preconditionFailed':
-      return intl.formatMessage({
-        id: 'businessItems.trash.changed',
-        defaultMessage:
-          'This business item changed after you loaded it, so nothing was done. Check it, then try again.',
-      })
-    case 'inTrash':
-      return intl.formatMessage({
-        id: 'businessItems.trash.alreadyTrashed',
-        defaultMessage: 'This business item was already moved to the trash.',
-      })
-    case 'notInTrash':
-      return intl.formatMessage({
-        id: 'businessItems.trash.alreadyRestored',
-        defaultMessage: 'This business item was already restored.',
-      })
-    default:
-      return problemMessage(intl, problem)
-  }
+  return problem.code === 'preconditionFailed'
+    ? intl.formatMessage(businessItemMessages.changedSinceLoaded)
+    : problemMessage(intl, problem)
 }
 
 function ItemDetails({
   item,
   lastChange,
   refusal,
-  isMoving,
+  isDeleting,
   onEdit,
   onDelete,
-  onRestore,
 }: {
   item: BusinessItem
   /** How the user last changed it, if they have, on this page. */
   lastChange: LastChange | undefined
-  /** Why deleting or restoring it was refused, if it was. */
+  /** Why deleting it was refused, if it was. */
   refusal: string | undefined
-  /** Whether it's being deleted or restored. */
-  isMoving: boolean
+  isDeleting: boolean
   onEdit: () => void
   onDelete: () => void
-  onRestore: () => void
 }) {
   const intl = useIntl()
   const heading = useRef<HTMLHeadingElement>(null)
-  const isInTrash = item.deletedAt !== null
 
-  // Since the form, or the button that restored it, which had the focus, is gone.
+  // Since the form, which had the focus, is gone.
   useEffect(() => {
     if (lastChange !== undefined) {
       heading.current?.focus()
     }
   }, [lastChange])
 
-  const dateTime = (value: string) =>
-    intl.formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
-  // Only a draft leaves a field out.
-  const notSet = intl.formatMessage(businessItemMessages.notSet)
-  const written = (at: string, device: string | null) =>
-    device === null
-      ? dateTime(at)
-      : intl.formatMessage(
-          {
-            id: 'businessItems.item.writtenOn',
-            defaultMessage: '{when}, on {device}',
-          },
-          { when: dateTime(at), device },
-        )
-
   return (
-    <ItemPage
-      back={isInTrash ? <BackToTrashLink /> : <BackToBusinessItemsLink />}
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <PageHeading ref={heading} tabIndex={-1}>
-          {item.name ?? item.canonicalId}
-        </PageHeading>
-        {item.draft ? <BusinessItemDraftBadge /> : null}
-      </div>
-      {item.deletedAt === null ? null : (
-        <p>
-          {intl.formatMessage(
-            {
-              id: 'businessItems.item.inTrash',
-              defaultMessage:
-                'In the trash since {when}. Restore it to edit it.',
-            },
-            { when: dateTime(item.deletedAt) },
-          )}
-        </p>
-      )}
+    <Page>
+      <BackToBusinessItemsLink />
+      <BusinessItemHeading item={item} ref={heading} />
       {lastChange === 'saved' ? (
         <p role="status">
           {intl.formatMessage({
@@ -250,114 +190,26 @@ function ItemDetails({
             defaultMessage: 'Your changes are saved.',
           })}
         </p>
-      ) : lastChange === 'restored' && !isInTrash ? (
-        <p role="status">
-          {intl.formatMessage({
-            id: 'businessItems.item.restored',
-            defaultMessage: 'Restored from the trash.',
-          })}
-        </p>
       ) : null}
       {refusal === undefined ? null : <p role="alert">{refusal}</p>}
-      <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
-        <Detail term={intl.formatMessage(businessItemMessages.canonicalId)}>
-          {item.canonicalId}
-        </Detail>
-        <Detail term={intl.formatMessage(businessItemMessages.start)}>
-          {item.start === null ? notSet : dateTime(item.start)}
-        </Detail>
-        <Detail term={intl.formatMessage(businessItemMessages.end)}>
-          {item.end === null ? notSet : dateTime(item.end)}
-        </Detail>
-        <Detail term={intl.formatMessage(businessItemMessages.measure)}>
-          {item.measure ?? notSet}
-        </Detail>
-        <Detail term={intl.formatMessage(businessItemMessages.rank)}>
-          {item.rank === null ? notSet : intl.formatNumber(item.rank)}
-        </Detail>
-        <Detail term={intl.formatMessage(businessItemMessages.tier)}>
-          {item.tier ?? notSet}
-        </Detail>
-        {item.notes === null ? null : (
-          <Detail term={intl.formatMessage(businessItemMessages.notes)}>
-            <span className="whitespace-pre-line">{item.notes}</span>
-          </Detail>
-        )}
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.item.created',
-            defaultMessage: 'Added',
-          })}
-        >
-          {written(item.createdAt, item.createdDevice)}
-        </Detail>
-        <Detail
-          term={intl.formatMessage({
-            id: 'businessItems.item.updated',
-            defaultMessage: 'Last changed',
-          })}
-        >
-          {written(item.updatedAt, item.updatedDevice)}
-        </Detail>
-      </dl>
+      <BusinessItemFields item={item} />
       <div className="flex flex-wrap gap-3">
-        {isInTrash ? (
-          <Button isPending={isMoving} onPress={onRestore}>
-            <RestoreIcon />
-            {intl.formatMessage(businessItemMessages.restore)}
-          </Button>
-        ) : (
-          <>
-            <Button onPress={onEdit}>
-              <EditIcon />
-              {intl.formatMessage({
-                id: 'businessItems.item.edit',
-                defaultMessage: 'Edit',
-              })}
-            </Button>
-            {/* Rather than asking first, since the toast that says so undoes it. */}
-            <Button
-              variant="destructive"
-              isPending={isMoving}
-              onPress={onDelete}
-            >
-              <DeleteIcon />
-              {intl.formatMessage({
-                id: 'businessItems.item.delete',
-                defaultMessage: 'Delete',
-              })}
-            </Button>
-          </>
-        )}
+        <Button onPress={onEdit}>
+          <EditIcon />
+          {intl.formatMessage({
+            id: 'businessItems.item.edit',
+            defaultMessage: 'Edit',
+          })}
+        </Button>
+        {/* Rather than asking first, since the toast that says so undoes it. */}
+        <Button variant="destructive" isPending={isDeleting} onPress={onDelete}>
+          <DeleteIcon />
+          {intl.formatMessage({
+            id: 'businessItems.item.delete',
+            defaultMessage: 'Delete',
+          })}
+        </Button>
       </div>
-    </ItemPage>
-  )
-}
-
-/**
- * @param back The link above the heading, to the page above this one: the list, unless
- * the item is in the trash.
- */
-function ItemPage({
-  back = <BackToBusinessItemsLink />,
-  children,
-}: {
-  back?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <Page>
-      {back}
-      {children}
     </Page>
-  )
-}
-
-function Detail({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="font-medium">{term}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
   )
 }
