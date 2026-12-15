@@ -2,7 +2,7 @@
 
 The stories that deliver the [immediate epics](upcoming-epics.md), in the order they should land, all on a workstation, under `mise start`. The epics say what each delivers and why it comes when it does. This document says how to get there in small, verifiable steps.
 
-So far, only the first and the last epics have their stories. [Subitems](upcoming-epics.md#epic-7-subitems-local) gets its stories here once [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local) is nearly done.
+So far, only the last epic has its stories. [Subitems](upcoming-epics.md#epic-7-subitems-local), which comes first, gets its stories here next, now that [drafts, the trash, and uniqueness](upcoming-epics.md#epic-6-drafts-the-trash-and-uniqueness-local) is done.
 
 ## How to read this document
 
@@ -22,32 +22,9 @@ Besides its own acceptance scenarios, each story:
 - Follows every convention in [conventions.md](engineering/conventions.md). A review looks for those that no check enforces, which it marks.
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `mise start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true mise verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
 
-## Epic 6: Drafts, the trash, and uniqueness
-
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Until story 56 lands, restoring a finished item whose canonical ID or rank another finished item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
-
-### The trash
-
-#### Story 56: Restore an item as a draft
-
-As a user, I want to restore an item whose canonical ID or rank is taken as a draft, so that I get it back, and fix what's taken, rather than losing it.
-
-Depends on [story 57](#story-57-list-drafts-and-open-each-by-its-id) and [story 58](#story-58-let-drafts-share-change-or-leave-out-a-canonical-id-and-rank), since a restored draft may share a finished item's canonical ID or rank, which only drafts' own addresses, and unique indexes that leave drafts out, allow.
-
-Acceptance:
-
-- When restoring an item is refused because its values are taken, the trash, and the trashed item's page, each say which, and offer **Restore as a draft**.
-- **Restore as a draft** brings back the same item, with its ID, its values, and its history, as a draft.
-- The demo data has a trashed item whose rank a finished item has, so that a demo can restore it as a draft.
-
-Notes:
-
-- `restoreBusinessItem` takes `asDraft`, such as a query parameter, and the restored draft's page is at `/business-items/~/drafts/{id}`.
-- The demo data is in [DemoDataSet.cs](../apps/db-seeder/DataSets/DemoDataSet.cs).
-
 ## Epic 8: The local demo
 
-The epic's [decisions](upcoming-epics.md#decisions-2) apply to each of its stories.
+The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stories.
 
 ### The demo and the recipe
 
@@ -60,7 +37,7 @@ Depends on every story of the epics before it.
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes-1): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
+- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
 - `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
 - After a demo, `mise drop-db`, then `mise start`, returns the local system to its demo data.
 
@@ -91,18 +68,4 @@ Notes:
 
 ## Done
 
-#### Story 58: Let drafts share, change, or leave out a canonical ID and rank
-
-The unique indexes on a BusinessItem's canonical ID and rank leave out drafts, as well as the trash, so a draft may share either with any item, and `canonical_id` is required only of a finished item. A draft's canonical ID can be changed, or left out, and one without it shows as "Untitled draft". `updateBusinessItem` takes `canonicalId` for a draft, and keeps a finished item's when it's left out, while another is an `unchangeable` error. Finishing a draft refuses a canonical ID or a rank that a finished item outside the trash has, by its field.
-
-#### Story 57: List drafts, and open each by its ID
-
-Drafts are listed at `/business-items/~/drafts`, beside the trash, with the latest changed first, and each opens at `/business-items/~/drafts/{id}`. The list of business items has only finished items, and no draft filter, since `listBusinessItems` leaves drafts out, outside the trash, unless `draft` is `true`, and its `draft` sort gives way to `updatedAt`. Adding, saving, finishing, or restoring an item goes to its page at its address.
-
-#### Story 55: Free the trash's canonical IDs and ranks
-
-The unique indexes on a BusinessItem's canonical ID and rank leave out the trash, so a new or a finished item may take a trashed item's, and `takenInTrash` is retired. Restoring an item whose canonical ID or rank an item outside the trash has now is a `409` problem whose `code` is `restoreConflict`, naming each field, which the trash and the trashed item's page word by field.
-
-#### Story 54: Open a trashed item at its own address
-
-A trashed item's page is at `/business-items/~/trash/{id}`, which the trash links to, and which goes to the item's page at its canonical ID once it's restored. `/business-items/{canonicalId}` no longer shows an item in the trash, and offers the trash instead.
+No story is done since the last epic was. [Done](upcoming-epics.md#done), in the epics, summarizes each finished epic.

@@ -395,7 +395,7 @@ describe('a BusinessItem in the trash', () => {
       says: 'This business item’s canonical ID and rank are taken, so it can’t be restored as it was.',
     },
   ])(
-    'says when another item has its $taken, which refuses restoring it, and stays in the trash',
+    'says when another item has its $taken, which refuses restoring it, stays in the trash, and offers to restore it as a draft',
     async ({ taken, says }) => {
       stubTrash(TRASHED, {
         [RESTORE]: () =>
@@ -413,10 +413,41 @@ describe('a BusinessItem in the trash', () => {
       await screen.getByRole('button', { name: 'Restore' }).click()
 
       await expect.element(screen.getByRole('alert')).toHaveTextContent(says)
+      await expect
+        .element(screen.getByRole('button', { name: 'Restore as a draft' }))
+        .toBeVisible()
       expect(router.state.location.pathname).toBe(TRASHED_PAGE)
       await expectNoAccessibilityViolations(screen.container)
     },
   )
+
+  it('restores it as a draft, when another item has its values, then goes to its page among the drafts', async () => {
+    const fetch = stubTrash(TRASHED, {
+      [RESTORE]: (request) =>
+        new URL(request.url).searchParams.get('asDraft') === 'true'
+          ? Response.json({ ...RESTORED, draft: true })
+          : problem(409, 'restoreConflict', {
+              errors: { rank: ['Another item has it.'] },
+              errorCodes: { rank: ['taken'] },
+            }),
+    })
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
+    await screen.getByRole('button', { name: 'Restore' }).click()
+
+    await screen.getByRole('button', { name: 'Restore as a draft' }).click()
+
+    await expect
+      .element(toasts().getByText('Restored widget-1 as a draft.'))
+      .toBeVisible()
+    await expect.poll(() => router.state.location.pathname).toBe(DRAFT_PAGE)
+    await expect
+      .element(screen.getByText('Draft', { exact: true }))
+      .toBeVisible()
+    const [asItWas, asDraft] = requestsTo(fetch, RESTORE).map(
+      (request) => new URL(request.url).search,
+    )
+    expect([asItWas, asDraft]).toEqual(['', '?asDraft=true'])
+  })
 
   it('goes to its page at its canonical ID, once it isn’t in the trash', async () => {
     stubTrash(ITEM)

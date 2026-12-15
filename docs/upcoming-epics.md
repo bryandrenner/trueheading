@@ -16,58 +16,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, `dev` stays down (see [Status](../README.md#status)). Bringing it back before the live epic would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
-## Epic 6: Drafts, the trash, and uniqueness (local)
-
-### Goal
-
-Drafts and the trash stop holding values that finished items need. Only a team's finished items outside the trash must have unique canonical IDs and ranks. Drafts and trashed items have addresses of their own, by their database ID, and drafts have their own list. A draft's canonical ID can change, or be left out, and restoring a trashed item whose values another item now has brings it back as a draft.
-
-Why now:
-
-- A trashed item keeps its canonical ID and rank until it's purged, and nothing purges the trash until the worker arrives, so today it holds them for good.
-- Subitems follow the same rules, so the rules settle before subitems' first migration.
-
-[Upcoming stories](upcoming-stories.md#epic-6-drafts-the-trash-and-uniqueness) breaks the epic into stories.
-
-### Outcomes
-
-Users:
-
-- Give a new or a finished item the canonical ID or the rank of one in the trash.
-- Save drafts that share a canonical ID or a rank with each other, or with a finished item, and change a draft's canonical ID, or leave it out. Finishing a draft checks that its canonical ID and its rank are unique, by field.
-- Find their drafts at `/business-items/~/drafts`, beside the trash, and only finished items in the list of business items.
-- Open each draft at `/business-items/~/drafts/{id}`, and each trashed item at `/business-items/~/trash/{id}`, however many share its canonical ID.
-- Restore a trashed item whose canonical ID or rank another item now has, by choosing to restore it as a draft.
-
-Contributing developers, human or agent:
-
-- Copy the pattern: unique indexes that cover only finished items outside the trash, and a restore that offers a draft when the item can't come back as it was.
-
-### Decisions
-
-- **Drafts and the trash hold nothing unique.** Each unique index on `business_items` becomes partial, `WHERE NOT is_draft AND deleted_at IS NULL`, so that the database still decides concurrent saves of finished items.
-- **One table holds drafts, finished items, and the trash,** as now, rather than a table for each.
-  - Why: a subitem keeps one foreign key to its business item, whatever its state, so finishing, trashing, and restoring move no rows. WordPress keeps drafts, published posts, and trashed posts in one table too, and needs unique slugs only among published posts.
-- **Addresses:** a finished item is at `/business-items/{canonicalId}`, a draft at `/business-items/~/drafts/{id}`, and a trashed item at `/business-items/~/trash/{id}`, by its database ID. Finishing a draft, or turning a finished item back into one, moves its page to its new address. The web client finds a draft or a trashed item by its ID, through `getBusinessItem`, rather than looking its canonical ID up in the list, then in the trash. The API's paths don't change, since they already name an item by its ID.
-- **A draft's canonical ID is optional, and can change,** while a finished item's can't. A draft's page no longer needs it, so the vision's rule that a draft skips what's required covers it too. `updateBusinessItem` takes `canonicalId` for an item that's a draft before the update, so that finishing a draft can set it.
-- **An item is restored as it was, or as a draft.** `restoreBusinessItem` refuses a finished item whose canonical ID or rank a finished item outside the trash now has, with a `409` problem, such as `restoreConflict`, naming each field, and restores it as a draft when asked to, such as with `asDraft`. The same item comes back, with its ID and its history, and, once they exist, its subitems. A trashed draft always comes back as it was. WordPress, since 5.6, restores every trashed post as a draft.
-- **`takenInTrash` retires,** since the trash holds nothing that another item can take, and with it the race that the debt list recorded. This reverses the [convention](engineering/conventions.md#api-operations) that an entity in the trash keeps its unique values, and the comment on the indexes in [BusinessItemConfiguration](../libs/database/BusinessItemConfiguration.cs), which its stories update.
-- **Drafts get their own list,** which sorts and pages as the trash does, and the list of business items loses its draft filter.
-- **The demo data** gains a draft that shares a finished item's canonical ID, and a trashed item whose rank a finished item now has, so that a demo can restore it as a draft.
-
-### Out of scope
-
-| Left out | Arrives with |
-| --- | --- |
-| Purging the trash, and its retention setting | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
-| Generating canonical IDs, and changing a finished item's | [After the MVP](#after-the-mvp), as the vision leaves them untagged |
-
-### Done when
-
-- A demo user gives a new item a trashed item's canonical ID, saves two drafts with the same canonical ID, changes one's and finishes it, and restores a trashed item whose rank is taken, as a draft.
-- A database test shows the partial index deciding two saves that finish drafts with the same canonical ID at once.
-- The end-to-end journey covers each of the above.
-
 ## Epic 7: Subitems (local)
 
 ### Goal
@@ -399,5 +347,16 @@ A signed-in user changes their display name and their verified email in account 
 - **Change**, beside the email, asks the identity host for the change, through an account action on a new authorization request. Its change-email page proves the new address with an emailed link or code, as signing in does, held in `pending_email_changes`, then returns to account settings, which says that the email changed. A proven address that another identity has is refused.
 - The old address is told of the change, by email.
 - A token refresh takes the session's email from the new ID token, so the user's other sessions show the new address within an access token's lifetime. A Playwright journey covers changing the display name, and the email with the code, and with the link, in the browser that asked and in another. The BFF's tests cover the other sessions, since a journey can't wait out a real access token.
+
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### Epic 6: Drafts, the trash, and uniqueness (local)
+
+Drafts and the trash hold nothing unique, so only a team's finished items outside the trash must have unique canonical IDs and ranks, which partial unique indexes, `WHERE NOT is_draft AND deleted_at IS NULL`, decide, even between concurrent saves.
+
+- A new or a finished item may take a trashed item's canonical ID or rank, and drafts may share them with any item. A draft's canonical ID can change, or be left out, which shows it as untitled, and finishing a draft checks both, by field.
+- Drafts are listed at `/business-items/~/drafts`, beside the trash, and the list of business items has only finished items. Each draft opens at `/business-items/~/drafts/{id}`, and each trashed item at `/business-items/~/trash/{id}`, by its database ID.
+- Restoring a finished item whose canonical ID or rank another finished item now has is refused, by field, and offers **Restore as a draft**, which brings back the same item, as a draft.
+- The demo data has a draft that shares a finished item's canonical ID, and a trashed item whose rank a finished item has. A Playwright journey covers each of the above.
 
 The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.

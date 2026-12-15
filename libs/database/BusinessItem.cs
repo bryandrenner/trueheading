@@ -190,6 +190,18 @@ public sealed class BusinessItem : ITeamOwned
         Record(write);
     }
 
+    /// <summary>
+    /// Brings it back from the trash as a draft, with its content, as its next version, so
+    /// that it comes back even when another finished item has its canonical ID or rank now,
+    /// since a draft holds nothing unique. Finishing it checks them again.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
+    public void RestoreAsDraft(BusinessItemWrite write)
+    {
+        Restore(write);
+        IsDraft = true;
+    }
+
     // Each write is a version, which a conflict names by its device and time, whether it
     // changed the content or moved the item to or from the trash.
     private void Record(BusinessItemWrite write)

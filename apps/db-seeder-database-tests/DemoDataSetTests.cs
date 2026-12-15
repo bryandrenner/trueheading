@@ -127,10 +127,18 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
             Assert.True(theirs.Count > 25);
             // So that adding an item with a trashed one's rank shows that the trash holds nothing
             // unique.
-            Assert.Contains(trashed, item => item.Rank is not null);
-            Assert.DoesNotContain(
-                theirs,
-                item => trashed.Any(t => t.Rank is not null && t.Rank == item.Rank)
+            Assert.Contains(
+                trashed,
+                t => t.Rank is not null && !theirs.Any(item => item.Rank == t.Rank)
+            );
+            // So that the demo shows restoring an item whose rank a finished item has now, as
+            // a draft.
+            Assert.Contains(
+                trashed,
+                t =>
+                    !t.IsDraft
+                    && theirs.Any(item => !item.IsDraft && item.Rank == t.Rank)
+                    && !theirs.Any(item => item.CanonicalId == t.CanonicalId)
             );
             Assert.All(
                 theirs.Concat(trashed),

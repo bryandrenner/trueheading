@@ -154,6 +154,41 @@ public sealed class BusinessItemTests
     }
 
     [Fact]
+    public void RestoreAsDraft_BringsItBackAsADraft_WithItsContent_AsTheNextVersion()
+    {
+        var item = NewFinishedItem();
+        item.Trash(new BusinessItemWrite(Now.AddHours(1), item.CreatedBy, null));
+        var write = new BusinessItemWrite(
+            Now.AddHours(2),
+            Guid.CreateVersion7(Now),
+            "Mac · Safari"
+        );
+
+        item.RestoreAsDraft(write);
+
+        Assert.False(item.IsInTrash);
+        Assert.True(item.IsDraft);
+        Assert.Equal(3, item.Version);
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (item.UpdatedAt, item.UpdatedBy, item.UpdatedDevice)
+        );
+        Assert.Equal(("widget", "Widget"), (item.CanonicalId, item.Name));
+    }
+
+    [Fact]
+    public void RestoreAsDraft_OutOfTheTrash_IsABug()
+    {
+        var item = NewFinishedItem();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            item.RestoreAsDraft(new BusinessItemWrite(Now, item.CreatedBy, null))
+        );
+
+        Assert.Equal((1, false), (item.Version, item.IsDraft));
+    }
+
+    [Fact]
     public void Update_InTheTrash_IsABug()
     {
         var item = NewItem();
@@ -174,6 +209,14 @@ public sealed class BusinessItemTests
             Guid.CreateVersion7(Now),
             Guid.CreateVersion7(Now),
             Content("widget", name: "Widget"),
+            new BusinessItemWrite(Now, Guid.CreateVersion7(Now), "iPhone · Safari")
+        );
+
+    private static BusinessItem NewFinishedItem() =>
+        BusinessItem.Create(
+            Guid.CreateVersion7(Now),
+            Guid.CreateVersion7(Now),
+            Finished("widget"),
             new BusinessItemWrite(Now, Guid.CreateVersion7(Now), "iPhone · Safari")
         );
 

@@ -404,6 +404,109 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         Assert.Equal((TestTokens.Now, 2), (stored.DeletedAt, stored.Version));
     }
 
+    [Fact]
+    public async Task Restore_AsADraft_WhenAnItemOutsideTheTrashHasItsValues_BringsItBackAsADraft_WithThem_AsItsNextVersion()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+        using var other = await CreateAsync(client);
+
+        using var restored = await RestoreAsync(
+            client,
+            trashed.Headers.Location!,
+            "\"2\"",
+            asDraft: "true"
+        );
+
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.Equal("\"3\"", restored.Headers.ETag?.ToString());
+        var body = await restored.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("deletedAt").ValueKind);
+        Assert.True(body.GetProperty("draft").GetBoolean());
+        var stored = await StoredAsync(trashed.Headers.Location!);
+        Assert.Equal(
+            (null, true, "widget-1", "Widget", 3, "Fragile.", 3),
+            (
+                stored.DeletedAt,
+                stored.IsDraft,
+                stored.CanonicalId,
+                stored.Name,
+                stored.Rank,
+                stored.Notes,
+                stored.Version
+            )
+        );
+        Assert.Equal(["widget-1"], await CanonicalIdsAsync(client, "/business-items?draft=true"));
+    }
+
+    [Fact]
+    public async Task Restore_AsADraft_WhenNothingHasItsValues_StillBringsItBackAsADraft()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+
+        using var restored = await RestoreAsync(
+            client,
+            trashed.Headers.Location!,
+            "\"2\"",
+            asDraft: "true"
+        );
+
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.True((await StoredAsync()).IsDraft);
+    }
+
+    [Fact]
+    public async Task Restore_NotAsADraft_BringsItBackAsItWas()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+
+        using var restored = await RestoreAsync(
+            client,
+            trashed.Headers.Location!,
+            "\"2\"",
+            asDraft: "false"
+        );
+
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        var stored = await StoredAsync();
+        Assert.Equal((null, false), (stored.DeletedAt, stored.IsDraft));
+    }
+
+    [Fact]
+    public async Task Restore_WithAnAsDraftThatIsntABoolean_IsABadRequest_ChangingNothing()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+
+        using var response = await RestoreAsync(
+            client,
+            trashed.Headers.Location!,
+            "\"2\"",
+            asDraft: "maybe"
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var stored = await StoredAsync();
+        Assert.Equal(
+            (TestTokens.Now, false, 2),
+            (stored.DeletedAt, stored.IsDraft, stored.Version)
+        );
+    }
+
     // Since a draft holds nothing unique, whatever finished items have.
     [Fact]
     public async Task Restore_OfADraftWhoseValuesAFinishedItemHas_BringsItBackAsItWas()
@@ -550,15 +653,22 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         string? ifMatch
     ) => SendAsync(client, HttpMethod.Delete, location, ifMatch);
 
+    // As it was, or with `asDraft` as it's given, such as `true`.
     private static Task<HttpResponseMessage> RestoreAsync(
         HttpClient client,
         Uri location,
-        string? ifMatch
+        string? ifMatch,
+        string? asDraft = null
     ) =>
         SendAsync(
             client,
             HttpMethod.Post,
-            new Uri($"{location}/restore", UriKind.Relative),
+            new Uri(
+                asDraft is null
+                    ? $"{location}/restore"
+                    : $"{location}/restore?asDraft={Uri.EscapeDataString(asDraft)}",
+                UriKind.Relative
+            ),
             ifMatch
         );
 

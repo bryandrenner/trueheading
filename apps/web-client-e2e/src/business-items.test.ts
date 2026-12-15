@@ -18,7 +18,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * it, is asked before leaving
  * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
  * undoes it, opens it in the trash, by its ID, gives its canonical ID and rank to
- * another, which refuses restoring it until that's in the trash too, then restores it.
+ * another, which refuses restoring it as it was, so restores it as a draft, and fixes
+ * them to finish it.
  * Each test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -504,7 +505,7 @@ test.describe('finding BusinessItems', () => {
 })
 
 test.describe('trashing a BusinessItem', () => {
-  test('deletes it, undoes it, deletes it again, opens it in the trash, frees its canonical ID and rank for another, and restores it once they are free again', async ({
+  test('deletes it, undoes it, deletes it again, opens it in the trash, frees its canonical ID and rank for another, and restores it as a draft, to fix them', async ({
     page,
     request,
   }) => {
@@ -575,7 +576,7 @@ test.describe('trashing a BusinessItem', () => {
       page.getByRole('heading', { name: 'Another widget' }),
     ).toBeVisible()
 
-    // Which refuses restoring it, as it was.
+    // Which refuses restoring it, as it was, so it comes back as a draft instead.
     await page.goto(trashedPage)
     await page.getByRole('button', { name: 'Restore' }).click()
     await expect(page.getByRole('alert')).toHaveText(
@@ -583,25 +584,30 @@ test.describe('trashing a BusinessItem', () => {
     )
     await expect(page).toHaveURL(trashedPage)
     await expectNoAccessibilityViolations(page)
+    await page.getByRole('button', { name: 'Restore as a draft' }).click()
 
-    // Until the other is in the trash too.
-    await page.goto(`${WEB_CLIENT_URL}/business-items/WIDGET-1`)
+    await expect(page).toHaveURL(DRAFT_URL)
     await expect(
-      page.getByRole('heading', { name: 'Another widget' }),
-    ).toBeVisible()
-    await page.getByRole('button', { name: 'Delete' }).click()
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items`)
-    await page.goto(trashedPage)
-    await page.getByRole('button', { name: 'Restore' }).click()
-
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
-    await expect(
-      page.getByRole('alertdialog').getByText('Restored widget-1.'),
+      page.getByRole('alertdialog').getByText('Restored widget-1 as a draft.'),
     ).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
+    await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    // Then it's finished, with a canonical ID and a rank of its own.
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await draftCheckbox(page).click()
+    await fillInItem(page, {
+      canonicalId: 'widget-2',
+      name: 'Widget',
+      rank: '4',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-2`)
+    await expect(page.getByText('Draft', { exact: true })).toBeHidden()
     await followBackLink(page, 'Business items')
-    await expect(itemLinks(page)).toHaveText(['widget-1'])
+    await expect(itemLinks(page)).toHaveText(['WIDGET-1', 'widget-2'])
   })
 })
 

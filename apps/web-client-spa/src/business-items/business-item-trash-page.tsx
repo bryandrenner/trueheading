@@ -24,14 +24,23 @@ import { useRestoreBusinessItem } from './business-item-mutations.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 
-/** What the page last said about restoring an item, if anything. */
+/**
+ * What the page last said about restoring an item, if anything, and, when another item
+ * has its canonical ID or rank, the item, which it offers to restore as a draft.
+ */
 type Outcome =
-  { kind: 'restored'; label: string } | { kind: 'refused'; message: string }
+  | { kind: 'restored'; label: string; asDraft: boolean }
+  | {
+      kind: 'refused'
+      message: string
+      restorableAsDraft: BusinessItem | undefined
+    }
 
 /**
  * The team's trash: the BusinessItems that its users deleted, with the latest first, and
- * when each was deleted, each of which a user restores as it was. Nothing purges the trash
- * yet, so it promises no date.
+ * when each was deleted, each of which a user restores as it was, or, when another item
+ * has its canonical ID or rank, as a draft. Nothing purges the trash yet, so it promises
+ * no date.
  */
 export function BusinessItemTrashPage() {
   const intl = useIntl()
@@ -49,10 +58,14 @@ export function BusinessItemTrashPage() {
     }
   }
 
-  async function bringBack(item: BusinessItem) {
-    const result = await restore.mutateAsync(item)
+  async function bringBack(item: BusinessItem, asDraft: boolean) {
+    const result = await restore.mutateAsync({ item, asDraft })
     if (result.ok) {
-      setOutcome({ kind: 'restored', label: businessItemLabel(intl, item) })
+      setOutcome({
+        kind: 'restored',
+        label: businessItemLabel(intl, item),
+        asDraft,
+      })
       // Its row, and the button that had the focus, are gone.
       status.current?.focus()
       return
@@ -73,6 +86,8 @@ export function BusinessItemTrashPage() {
               { item: businessItemLabel(intl, item) },
             )
           : businessItemProblemMessage(intl, result.problem),
+      restorableAsDraft:
+        result.problem.code === 'restoreConflict' ? item : undefined,
     })
   }
 
@@ -98,18 +113,32 @@ export function BusinessItemTrashPage() {
           isLoading: list.isPending,
           count: items?.length,
           hasMore: list.hasNextPage,
-          restored: outcome?.kind === 'restored' ? outcome.label : undefined,
+          restored: outcome?.kind === 'restored' ? outcome : undefined,
         })}
       </p>
       {outcome?.kind === 'refused' ? (
         <p role="alert">{outcome.message}</p>
       ) : null}
+      {outcome?.kind === 'refused' &&
+      outcome.restorableAsDraft !== undefined ? (
+        <RestoreAsDraftButton
+          item={outcome.restorableAsDraft}
+          isPending={restore.isPending}
+          onRestore={(item) => {
+            void bringBack(item, true)
+          }}
+        />
+      ) : null}
       {items !== undefined && items.length > 0 ? (
         <TrashTable
           items={items}
-          restoring={restore.isPending ? restore.variables.id : undefined}
+          restoring={
+            restore.isPending && !restore.variables.asDraft
+              ? restore.variables.item.id
+              : undefined
+          }
           onRestore={(item) => {
-            void bringBack(item)
+            void bringBack(item, false)
           }}
         />
       ) : items?.length === 0 ? (
@@ -238,6 +267,39 @@ function TrashTable({
   )
 }
 
+// Since the alert above it says which item, and why, the button names the item too, so
+// that it's clear which one it restores.
+function RestoreAsDraftButton({
+  item,
+  isPending,
+  onRestore,
+}: {
+  item: BusinessItem
+  isPending: boolean
+  onRestore: (item: BusinessItem) => void
+}) {
+  const intl = useIntl()
+  return (
+    <div>
+      <Button
+        isPending={isPending}
+        onPress={() => {
+          onRestore(item)
+        }}
+      >
+        <RestoreIcon />
+        {intl.formatMessage(
+          {
+            id: 'businessItems.trash.restoreItemAsDraft',
+            defaultMessage: 'Restore {item} as a draft',
+          },
+          { item: businessItemLabel(intl, item) },
+        )}
+      </Button>
+    </div>
+  )
+}
+
 function trashHeading(intl: IntlShape): string {
   return intl.formatMessage(businessItemMessages.trashHeading)
 }
@@ -253,8 +315,8 @@ function statusMessage(
     isLoading: boolean
     count: number | undefined
     hasMore: boolean
-    /** What names the item that was just restored, if one was. */
-    restored: string | undefined
+    /** What names the item that was just restored, if one was, and whether as a draft. */
+    restored: { label: string; asDraft: boolean } | undefined
   },
 ): string {
   if (isLoading) {
@@ -269,13 +331,22 @@ function statusMessage(
       : hasMore
         ? intl.formatMessage(businessItemCountMessages.countWithMore, { count })
         : intl.formatMessage(businessItemCountMessages.count, { count })
-  return restored === undefined
-    ? shown
+  if (restored === undefined) {
+    return shown
+  }
+  return restored.asDraft
+    ? intl.formatMessage(
+        {
+          id: 'businessItems.trash.restoredAsDraftStatus',
+          defaultMessage: 'Restored {item} as a draft. {shown}',
+        },
+        { item: restored.label, shown },
+      )
     : intl.formatMessage(
         {
           id: 'businessItems.trash.restoredStatus',
           defaultMessage: 'Restored {item}. {shown}',
         },
-        { item: restored, shown },
+        { item: restored.label, shown },
       )
 }

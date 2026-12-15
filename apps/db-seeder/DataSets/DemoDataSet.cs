@@ -140,10 +140,11 @@ internal sealed class DemoDataSet : IDataSet
     ];
 
     /// <summary>
-    /// The BusinessItems in each demo user's trash, numbered 31 and 32, which no item in
-    /// <see cref="Items"/> has, with when each was deleted. One has the rank that the
+    /// The BusinessItems in each demo user's trash, numbered 31, 32, and 34, which no item
+    /// in <see cref="Items"/> has, with when each was deleted. One has the rank that the
     /// finished items above leave free, so that adding an item with it shows that the trash
-    /// holds nothing unique.
+    /// holds nothing unique. Another has a finished item's rank, so that restoring it is
+    /// refused, and it can be restored as a draft instead.
     /// </summary>
     public static readonly IReadOnlyList<(
         int Number,
@@ -180,6 +181,21 @@ internal sealed class DemoDataSet : IDataSet
                 Draft: true
             ),
             new DateTimeOffset(2026, 1, 2, 11, 0, 0, TimeSpan.Zero)
+        ),
+        (
+            34,
+            new BusinessItemFields(
+                CanonicalId: "juniper-shelf",
+                Name: "Juniper wall shelf",
+                Start: new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 9, 1, 17, 0, 0, TimeSpan.Zero),
+                Measure: "24",
+                Rank: 3,
+                Tier: "A",
+                Notes: "Its rank went to the cedar bench while it was in the trash.",
+                Draft: false
+            ),
+            new DateTimeOffset(2026, 1, 4, 10, 0, 0, TimeSpan.Zero)
         ),
     ];
 

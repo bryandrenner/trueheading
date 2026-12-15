@@ -21,7 +21,8 @@ export function useTrashToast(): (trashed: BusinessItem) => void {
    * may outlive the page that deleted it, and says how it went in another.
    */
   async function undo(trashed: BusinessItem) {
-    const result = await restore(trashed)
+    // As it was, since the user has only just deleted it.
+    const result = await restore({ item: trashed, asDraft: false })
     if (result.ok) {
       toasts.add(
         {

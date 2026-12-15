@@ -76,6 +76,26 @@ public sealed class ServiceDefaultsTests
         Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("traceId").GetString()));
     }
 
+    // In Development too, where ASP.NET Core throws what it can't bind, rather than
+    // answering it.
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task RequestThatCantBeBound_GetsABadRequestProblem(string environmentName)
+    {
+        await using var host = await ServiceDefaultsHost.StartAsync(environmentName);
+        using var client = host.CreateClient();
+
+        using var response = await client.GetAsync(
+            $"{ServiceDefaultsHost.FlagPath}?flag=maybe",
+            CancellationToken
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("badRequest", problem.GetProperty("code").GetString());
+    }
+
     // An exception's response too, which the exception handler clears before it writes.
     [Theory]
     [InlineData("/alive")]

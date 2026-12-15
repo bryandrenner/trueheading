@@ -9,13 +9,16 @@ using Microsoft.Extensions.Hosting;
 namespace B2cStarter.ServiceDefaults.Tests;
 
 /// <summary>
-/// A host with nothing but the service defaults, a dependency that's failing, and an
-/// endpoint that throws. It runs in memory.
+/// A host with nothing but the service defaults, a dependency that's failing, an endpoint
+/// that throws, and one that takes a boolean. It runs in memory.
 /// </summary>
 internal sealed class ServiceDefaultsHost(WebApplication app) : IAsyncDisposable
 {
     public const string ThrowingPath = "/throws";
     public const string ExceptionMessage = "A detail that must not reach the client";
+
+    /// <summary>An endpoint that takes a boolean, `flag`, from its query.</summary>
+    public const string FlagPath = "/flag";
 
     /// <exception cref="Exception">The host refused to start, such as for a missing setting.</exception>
     public static async Task<ServiceDefaultsHost> StartAsync(
@@ -46,6 +49,7 @@ internal sealed class ServiceDefaultsHost(WebApplication app) : IAsyncDisposable
                 ThrowingPath,
                 string () => throw new InvalidOperationException(ExceptionMessage)
             );
+            app.MapGet(FlagPath, (bool? flag) => flag is true ? "on" : "off");
             await app.StartAsync(TestContext.Current.CancellationToken);
         }
         catch

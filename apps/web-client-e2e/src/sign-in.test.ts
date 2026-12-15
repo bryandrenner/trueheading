@@ -159,7 +159,7 @@ test.describe('signing in as a demo user', () => {
     await page.getByRole('link', { name: 'Trash' }).click()
     await expect(
       page.getByRole('grid', { name: 'Trash' }).getByRole('link'),
-    ).toHaveText(['hazel-crate', 'iris-vase'])
+    ).toHaveText(['juniper-shelf', 'hazel-crate', 'iris-vase'])
     await expectNoAccessibilityViolations(page)
 
     // But not at the paths that the business items pages left, which the app shell says

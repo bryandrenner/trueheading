@@ -60,8 +60,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Brings a BusinessItem back from the trash, as it was.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. A draft, which holds nothing unique, always comes back.
+         * Brings a BusinessItem back from the trash, as it was, or as a draft.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back.
          */
         post: operations["restoreBusinessItem"];
         delete?: never;
@@ -582,7 +582,9 @@ export interface operations {
     };
     restoreBusinessItem: {
         parameters: {
-            query?: never;
+            query?: {
+                asDraft?: boolean;
+            };
             header?: {
                 "If-Match"?: string;
             };

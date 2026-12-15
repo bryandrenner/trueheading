@@ -80,9 +80,9 @@ internal static partial class BusinessItemEndpoints
         endpoints
             .MapPost("/{id:guid}/restore", RestoreAsync)
             .WithName("restoreBusinessItem")
-            .WithSummary("Brings a BusinessItem back from the trash, as it was.")
+            .WithSummary("Brings a BusinessItem back from the trash, as it was, or as a draft.")
             .WithDescription(
-                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing. A draft, which holds nothing unique, always comes back."
+                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -270,7 +270,7 @@ internal static partial class BusinessItemEndpoints
         MoveAsync(
             id,
             ifMatch,
-            toTrash: true,
+            Move.Trash,
             WriteOf(clock.GetUtcNow(), member, http),
             database,
             loggers,
@@ -281,6 +281,7 @@ internal static partial class BusinessItemEndpoints
     private static Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> RestoreAsync(
         Guid id,
         [FromHeader(Name = "If-Match")] string? ifMatch,
+        [FromQuery] bool? asDraft,
         CurrentMember member,
         ProductDbContext database,
         TimeProvider clock,
@@ -291,7 +292,7 @@ internal static partial class BusinessItemEndpoints
         MoveAsync(
             id,
             ifMatch,
-            toTrash: false,
+            asDraft == true ? Move.RestoreAsDraft : Move.Restore,
             WriteOf(clock.GetUtcNow(), member, http),
             database,
             loggers,
@@ -299,11 +300,19 @@ internal static partial class BusinessItemEndpoints
             cancellationToken
         );
 
+    // Where an item moves, to the trash, or back from it, as it was, or as a draft.
+    private enum Move
+    {
+        Trash,
+        Restore,
+        RestoreAsDraft,
+    }
+
     // Moves the item to the trash, or back, as the version that's named.
     private static async Task<Results<Ok<BusinessItemResponse>, ProblemHttpResult>> MoveAsync(
         Guid id,
         string? ifMatch,
-        bool toTrash,
+        Move move,
         BusinessItemWrite write,
         ProductDbContext database,
         ILoggerFactory loggers,
@@ -321,6 +330,7 @@ internal static partial class BusinessItemEndpoints
         }
 
         // Before the version, since it's already where it's going, whichever version it is.
+        var toTrash = move == Move.Trash;
         if (item.IsInTrash == toTrash)
         {
             return ConflictProblem(toTrash ? Codes.InTrash : Codes.NotInTrash);
@@ -331,28 +341,35 @@ internal static partial class BusinessItemEndpoints
             return TypedResults.Problem(statusCode: refusal);
         }
 
-        if (toTrash)
+        switch (move)
         {
-            item.Trash(write);
-        }
-        else
-        {
-            // Each that's taken, together, though the unique indexes are what decide,
-            // below, when another save takes one first. None, for a draft.
-            var taken = await BusinessItemUniqueness.TakenAsync(
-                database,
-                item.CanonicalId,
-                item.Rank,
-                item.IsDraft,
-                exceptId: item.Id,
-                cancellationToken
-            );
-            if (taken.Count > 0)
-            {
-                return RestoreConflictProblem(taken);
-            }
+            case Move.Trash:
+                item.Trash(write);
+                break;
+            case Move.RestoreAsDraft:
+                // Whichever values another item has, since a draft holds nothing unique.
+                item.RestoreAsDraft(write);
+                break;
+            case Move.Restore:
+                // Each that's taken, together, though the unique indexes are what decide,
+                // below, when another save takes one first. None, for a draft.
+                var taken = await BusinessItemUniqueness.TakenAsync(
+                    database,
+                    item.CanonicalId,
+                    item.Rank,
+                    item.IsDraft,
+                    exceptId: item.Id,
+                    cancellationToken
+                );
+                if (taken.Count > 0)
+                {
+                    return RestoreConflictProblem(taken);
+                }
 
-            item.Restore(write);
+                item.Restore(write);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(move), move, "An unknown move.");
         }
 
         try

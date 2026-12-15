@@ -58,6 +58,16 @@ public static class ServiceDefaultsExtensions
         builder.Services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = ProblemCodes.AddCode
         );
+        // In Development, ASP.NET Core throws a request that it can't bind, such as a
+        // query's `true` that isn't a boolean, rather than answering it, so that the
+        // developer exception page can show it. Without this, the handler would answer it
+        // as an internal error, rather than as the bad request that it is everywhere else.
+        builder.Services.Configure<ExceptionHandlerOptions>(options =>
+            options.StatusCodeSelector = exception =>
+                exception is BadHttpRequestException badRequest
+                    ? badRequest.StatusCode
+                    : StatusCodes.Status500InternalServerError
+        );
 
         // Code reads the clock only through an injected `TimeProvider`, so that
         // tests can control time. BannedSymbols.txt bans every other clock.

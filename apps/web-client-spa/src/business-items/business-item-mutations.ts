@@ -100,14 +100,29 @@ export function useTrashBusinessItem() {
   })
 }
 
-/** Brings the item back from the trash. */
+/** What to bring back from the trash, and how. */
+export interface BusinessItemRestore {
+  item: BusinessItem
+  /**
+   * Whether it comes back as a draft, which it does whichever of its values another item
+   * has, rather than as it was, which such an item refuses.
+   */
+  asDraft: boolean
+}
+
+/** Brings the item back from the trash, as it was, or as a draft. */
 export function useRestoreBusinessItem() {
   const remember = useRememberBusinessItem()
   return useMutation({
-    mutationFn: (item: BusinessItem) =>
+    mutationFn: ({ item, asDraft }: BusinessItemRestore) =>
       attempt(() =>
         publicApi.POST('/business-items/{id}/restore', {
-          params: { path: { id: item.id }, header: ifMatch(item.version) },
+          params: {
+            path: { id: item.id },
+            header: ifMatch(item.version),
+            // Only when it's asked for, so that restoring as it was names nothing new.
+            ...(asDraft ? { query: { asDraft } } : {}),
+          },
         }),
       ),
     onSuccess: rememberIfOk(remember),

@@ -195,6 +195,51 @@ describe('the trash', () => {
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
       .toBeVisible()
+    await expect
+      .element(
+        screen.getByRole('button', { name: 'Restore widget-1 as a draft' }),
+      )
+      .toBeVisible()
     await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('restores an item as a draft, when another item has its values, which then leaves the trash', async () => {
+    let restored = false
+    const fetch = stubApi({
+      [LIST]: () =>
+        restored ? businessItems(DRAFT) : businessItems(TRASHED, DRAFT),
+      [RESTORE]: (request) => {
+        if (new URL(request.url).searchParams.get('asDraft') !== 'true') {
+          return problem(409, 'restoreConflict', {
+            errors: { rank: ['Another item in your team has this rank.'] },
+            errorCodes: { rank: ['taken'] },
+          })
+        }
+        restored = true
+        return Response.json({
+          ...TRASHED,
+          draft: true,
+          version: 5,
+          deletedAt: null,
+        })
+      },
+    })
+    const { screen } = await renderRoute('/business-items/~/trash')
+    await screen.getByRole('button', { name: 'Restore widget-1' }).click()
+
+    await screen
+      .getByRole('button', { name: 'Restore widget-1 as a draft' })
+      .click()
+
+    await expect
+      .element(screen.getByRole('status'))
+      .toHaveTextContent('Restored widget-1 as a draft. 1 business item shown.')
+    await expect.element(screen.getByRole('status')).toHaveFocus()
+    expect(screen.getByRole('alert').all()).toHaveLength(0)
+    expect(screen.getByRole('link', { name: 'widget-1' }).all()).toHaveLength(0)
+    await expectNoAccessibilityViolations(screen.container)
+    const [, asDraft] = requestsTo(fetch, RESTORE)
+    expect(new URL(asDraft?.url ?? '').search).toBe('?asDraft=true')
+    expect(asDraft?.headers.get('If-Match')).toBe('"4"')
   })
 })

@@ -23,10 +23,17 @@ import { useRestoreBusinessItem } from './business-item-mutations.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 
+/** Why restoring the item was refused, and whether it can come back as a draft instead. */
+interface Refusal {
+  message: string
+  canRestoreAsDraft: boolean
+}
+
 /**
  * A BusinessItem in the trash, found by its ID, since an item outside the trash may have
  * its canonical ID. It shows as it is, with when it was deleted, and can't be edited until
- * it's restored. Once it's out of the trash, however that happened, the page goes to the
+ * it's restored. When another item has its canonical ID or rank, it offers to restore it
+ * as a draft. Once it's out of the trash, however that happened, the page goes to the
  * item's own, at its canonical ID, or among the drafts, for a draft.
  */
 export function TrashedBusinessItemPage({ id }: { id: string }) {
@@ -34,17 +41,19 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
   const toasts = useToasts()
   const { data: item, refetch } = useSuspenseQuery(businessItemQueries.byId(id))
   const restore = useRestoreBusinessItem()
-  const [refusal, setRefusal] = useState<string>()
+  const [refusal, setRefusal] = useState<Refusal>()
 
-  async function bringBack(current: BusinessItem) {
+  async function bringBack(current: BusinessItem, asDraft: boolean) {
     setRefusal(undefined)
-    const result = await restore.mutateAsync(current)
+    const result = await restore.mutateAsync({ item: current, asDraft })
     // Either way, the item has left the trash, and the page follows it.
     if (result.ok) {
       toasts.add(
         {
           title: intl.formatMessage(
-            businessItemRestoredMessages.restoredToast,
+            asDraft
+              ? businessItemRestoredMessages.restoredAsDraftToast
+              : businessItemRestoredMessages.restoredToast,
             { item: businessItemLabel(intl, current) },
           ),
         },
@@ -70,10 +79,16 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
       // It changed elsewhere, which the page then shows, so that the user can try again
       // with the newer version.
       void refetch()
-      setRefusal(intl.formatMessage(businessItemMessages.changedSinceLoaded))
+      setRefusal({
+        message: intl.formatMessage(businessItemMessages.changedSinceLoaded),
+        canRestoreAsDraft: false,
+      })
       return
     }
-    setRefusal(businessItemProblemMessage(intl, result.problem))
+    setRefusal({
+      message: businessItemProblemMessage(intl, result.problem),
+      canRestoreAsDraft: result.problem.code === 'restoreConflict',
+    })
   }
 
   if (item === null) {
@@ -108,18 +123,30 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
           },
         )}
       </p>
-      {refusal === undefined ? null : <p role="alert">{refusal}</p>}
+      {refusal === undefined ? null : <p role="alert">{refusal.message}</p>}
       <BusinessItemFields item={item} />
       <div className="flex flex-wrap gap-3">
-        <Button
-          isPending={restore.isPending}
-          onPress={() => {
-            void bringBack(item)
-          }}
-        >
-          <RestoreIcon />
-          {intl.formatMessage(businessItemMessages.restore)}
-        </Button>
+        {refusal?.canRestoreAsDraft ? (
+          <Button
+            isPending={restore.isPending}
+            onPress={() => {
+              void bringBack(item, true)
+            }}
+          >
+            <RestoreIcon />
+            {intl.formatMessage(businessItemMessages.restoreAsDraft)}
+          </Button>
+        ) : (
+          <Button
+            isPending={restore.isPending}
+            onPress={() => {
+              void bringBack(item, false)
+            }}
+          >
+            <RestoreIcon />
+            {intl.formatMessage(businessItemMessages.restore)}
+          </Button>
+        )}
       </div>
     </Page>
   )
