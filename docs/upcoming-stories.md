@@ -24,26 +24,7 @@ Besides its own acceptance scenarios, each story:
 
 ## Epic 6: Drafts, the trash, and uniqueness
 
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Story 57 can run in parallel with story 56. Until story 56 lands, restoring an item whose canonical ID or rank another item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
-
-### The trash
-
-#### Story 56: Restore an item as a draft
-
-As a user, I want to restore an item whose canonical ID or rank is taken as a draft, so that I get it back, and fix what's taken, rather than losing it.
-
-Depends on [story 55](#story-55-free-the-trashs-canonical-ids-and-ranks).
-
-Acceptance:
-
-- When restoring an item is refused because its values are taken, the trash, and the trashed item's page, each say which, and offer **Restore as a draft**.
-- **Restore as a draft** brings back the same item, with its ID, its values, and its history, as a draft.
-- The demo data has a trashed item whose rank a finished item has, so that a demo can restore it as a draft.
-
-Notes:
-
-- `restoreBusinessItem` takes `asDraft`, such as a query parameter, and the restored draft's page is at `/business-items/{canonicalId}` until [story 57](#story-57-list-drafts-and-open-each-by-its-id) gives drafts their own address.
-- The demo data is in [DemoDataSet.cs](../apps/db-seeder/DataSets/DemoDataSet.cs).
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Until story 56 lands, restoring an item whose canonical ID or rank another item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
 
 ### Drafts
 
@@ -84,6 +65,25 @@ Notes:
 - `updateBusinessItem` takes `canonicalId` for an item that's a draft before the update, and ignores it, or refuses it, for a finished one. Its summary, "every field … but its canonical ID", changes with it.
 - `BusinessItemContent`'s canonical ID becomes optional for a draft, as its other required fields are, and the form's canonical ID field becomes editable while the item is a draft.
 - The list's sort by canonical ID puts a missing one last, as it does a draft's other empty fields.
+
+### The trash
+
+#### Story 56: Restore an item as a draft
+
+As a user, I want to restore an item whose canonical ID or rank is taken as a draft, so that I get it back, and fix what's taken, rather than losing it.
+
+Depends on [story 57](#story-57-list-drafts-and-open-each-by-its-id) and [story 58](#story-58-let-drafts-share-change-or-leave-out-a-canonical-id-and-rank), since a restored draft may share a finished item's canonical ID or rank, which only drafts' own addresses, and unique indexes that leave drafts out, allow.
+
+Acceptance:
+
+- When restoring an item is refused because its values are taken, the trash, and the trashed item's page, each say which, and offer **Restore as a draft**.
+- **Restore as a draft** brings back the same item, with its ID, its values, and its history, as a draft.
+- The demo data has a trashed item whose rank a finished item has, so that a demo can restore it as a draft.
+
+Notes:
+
+- `restoreBusinessItem` takes `asDraft`, such as a query parameter, and the restored draft's page is at `/business-items/~/drafts/{id}`.
+- The demo data is in [DemoDataSet.cs](../apps/db-seeder/DataSets/DemoDataSet.cs).
 
 ## Epic 8: The local demo
 
