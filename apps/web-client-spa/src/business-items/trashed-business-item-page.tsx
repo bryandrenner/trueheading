@@ -1,19 +1,16 @@
 import { Button } from '@workspace/ui/components/button'
 import { RestoreIcon } from '@workspace/ui/components/icons'
 import { Page } from '@workspace/ui/components/page'
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { Navigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
-import { businessItemAddress } from './business-item-address.ts'
+import type { BusinessItemAtAddress } from './business-item-at-address.ts'
 import { businessItemLabel } from './business-item-label.ts'
 import { BackToTrashLink } from './business-item-back-links.tsx'
 import {
   BusinessItemFields,
   BusinessItemHeading,
-  BusinessItemNotFoundHeading,
 } from './business-item-details.tsx'
 import {
   businessItemMessages,
@@ -21,7 +18,6 @@ import {
 } from './business-item-messages.ts'
 import { useRestoreBusinessItem } from './business-item-mutations.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
-import { businessItemQueries } from './business-item-queries.ts'
 
 /** Why restoring the item was refused, and whether it can come back as a draft instead. */
 interface Refusal {
@@ -30,16 +26,18 @@ interface Refusal {
 }
 
 /**
- * A BusinessItem in the trash, found by its ID, since an item outside the trash may have
- * its canonical ID. It shows as it is, with when it was deleted, and can't be edited until
- * it's restored. When another item has its canonical ID or rank, it offers to restore it
- * as a draft. Once it's out of the trash, however that happened, the page goes to the
- * item's own, at its canonical ID, or among the drafts, for a draft.
+ * The page of a BusinessItem in the trash, which shows it as it is, with when it was
+ * deleted, and can't be edited until it's restored. When another item has its canonical
+ * ID or rank, it offers to restore it as a draft. Once it's out of the trash, the page
+ * shows `absent`, which goes to the item's own, as `TrashedBusinessItemAtId` decides.
  */
-export function TrashedBusinessItemPage({ id }: { id: string }) {
+export function TrashedBusinessItemPage({
+  item,
+  absent,
+  refetch,
+}: BusinessItemAtAddress) {
   const intl = useIntl()
   const toasts = useToasts()
-  const { data: item, refetch } = useSuspenseQuery(businessItemQueries.byId(id))
   const restore = useRestoreBusinessItem()
   const [refusal, setRefusal] = useState<Refusal>()
 
@@ -92,17 +90,12 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
   }
 
   if (item === null) {
-    return (
-      <Page>
-        <BackToTrashLink />
-        <BusinessItemNotFoundHeading />
-        <p>{intl.formatMessage(businessItemMessages.notFoundById)}</p>
-      </Page>
-    )
+    return absent
   }
-
+  // Only a trashed item is at the trash's address, as its route decides. This tells the
+  // compiler so.
   if (item.deletedAt === null) {
-    return <Navigate {...businessItemAddress(item)} replace />
+    return absent
   }
 
   return (

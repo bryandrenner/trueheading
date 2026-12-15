@@ -26,22 +26,6 @@ Besides its own acceptance scenarios, each story:
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories, and each story keeps to the vision's [subitem rules](product/product-vision.md#the-businessitem-exemplar). Each story extends the end-to-end journey with what it adds. Story 62 can run in parallel with story 61.
 
-### The business item's pages
-
-#### Story 59: Load a business item once for the pages under it
-
-As a contributing developer, I want each of a business item's three addresses to be a parent route, so that a subitem's pages can sit under whichever address its business item is at.
-
-Acceptance:
-
-- `/business-items/{canonicalId}`, `/business-items/~/drafts/{id}`, and `/business-items/~/trash/{id}` each load the business item in a parent route, whose index route shows its page.
-- The parent route, rather than the page, decides whether the item is at the address that's opened, and goes to the item's own when it isn't, as each page does today, so that a page under it gets the same answer.
-- Nothing that a user sees changes, and the component and end-to-end tests pass without changes to what they check.
-
-Notes:
-
-- In TanStack Router's flat files, `_signed-in.business-items.$canonicalId.tsx` becomes the parent, with the loader, and renders an `Outlet`, and `_signed-in.business-items.$canonicalId.index.tsx` renders the page. The same goes for the drafts' and the trash's `$id`.
-
 ### Adding, finding, and editing
 
 #### Story 60: Add a subitem, and open it
@@ -204,4 +188,6 @@ Notes:
 
 ## Done
 
-No story is done since the last epic was. [Done](upcoming-epics.md#done), in the epics, summarizes each finished epic.
+#### Story 59: Load a business item once for the pages under it
+
+Each of a business item's three addresses is a parent route, which loads the item, decides whether it's at the address, and gives the pages under it its answer through `useBusinessItemAtAddress`: the item, or what to show instead, that it isn't found, or going to the item's own address. Each page shows that once it no longer shows the item, so that the editor stays while the user edits it, as before.
