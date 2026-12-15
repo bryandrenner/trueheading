@@ -8,6 +8,7 @@ import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
 import { businessItemAddress } from './business-item-address.ts'
+import { businessItemLabel } from './business-item-label.ts'
 import { BackToTrashLink } from './business-item-back-links.tsx'
 import {
   BusinessItemFields,
@@ -44,9 +45,7 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
         {
           title: intl.formatMessage(
             businessItemRestoredMessages.restoredToast,
-            {
-              canonicalId: current.canonicalId,
-            },
+            { item: businessItemLabel(intl, current) },
           ),
         },
         { timeout: 5000 },

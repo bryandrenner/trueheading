@@ -1,17 +1,19 @@
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 
 namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>
 /// What a client gives for a BusinessItem. Every field but <c>notes</c> is required,
-/// unless it's a draft, which needs only its <c>canonicalId</c>. Whatever is given is
-/// checked, draft or not, and each mistake is answered by its field, in a validation
-/// problem's <c>errors</c>, with a stable code for each in its <c>errorCodes</c>.
+/// unless it's a draft, which may leave out every field. Whatever is given is checked,
+/// draft or not, and each mistake is answered by its field, in a validation problem's
+/// <c>errors</c>, with a stable code for each in its <c>errorCodes</c>.
 /// </summary>
 /// <param name="CanonicalId">
 /// What the team's users call it: 1 to 64 letters, digits, <c>.</c>, <c>_</c>, and
-/// <c>-</c>, starting with a letter or digit, unique within the team, ignoring case. It
-/// can't be changed once saved.
+/// <c>-</c>, starting with a letter or digit, unique among the team's finished items,
+/// ignoring case. A draft's may be shared, changed, or left out, but a finished item's
+/// can't be changed.
 /// </param>
 /// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
 /// <param name="Start">When it starts.</param>
@@ -21,17 +23,16 @@ namespace B2cStarter.Api.BusinessItems;
 /// and 4 after it.
 /// </param>
 /// <param name="Rank">
-/// A whole number, from 1, unique within the team. Saving it doesn't shift another
-/// item's. Drafts without one don't collide.
+/// A whole number, from 1, unique among the team's finished items. Saving it doesn't
+/// shift another item's. Drafts don't collide.
 /// </param>
 /// <param name="Tier"><c>A</c>, <c>B</c>, or <c>C</c>.</param>
 /// <param name="Notes">Anything else, of at most 4,000 characters.</param>
 /// <param name="Draft">
-/// Whether it's a draft, which may leave out every field but <c>canonicalId</c>. Left
-/// out, it isn't one.
+/// Whether it's a draft, which may leave out every field. Left out, it isn't one.
 /// </param>
 internal sealed record BusinessItemRequest(
-    string? CanonicalId,
+    string? CanonicalId = null,
     string? Name = null,
     DateTimeOffset? Start = null,
     DateTimeOffset? End = null,
@@ -47,11 +48,13 @@ internal sealed record BusinessItemRequest(
 }
 
 /// <summary>
-/// What a client gives to change a BusinessItem, which replaces every field but the
-/// <c>canonicalId</c>, which can't be changed. Each is as
-/// <see cref="BusinessItemRequest"/> says, and one that's left out is empty.
+/// What a client gives to change a BusinessItem, which replaces every field. Each is as
+/// <see cref="BusinessItemRequest"/> says, and one that's left out is empty, but the
+/// <c>canonicalId</c> of an item that's finished before the update, which can't be
+/// changed. For one, it's kept when it's left out, and refused when it's another.
 /// </summary>
 internal sealed record BusinessItemUpdateRequest(
+    string? CanonicalId = null,
     string? Name = null,
     DateTimeOffset? Start = null,
     DateTimeOffset? End = null,
@@ -62,21 +65,59 @@ internal sealed record BusinessItemUpdateRequest(
     bool? Draft = null
 )
 {
-    public BusinessItemFields ToFields(string canonicalId) =>
-        new(canonicalId, Name, Start, End, Measure, Rank, Tier, Notes, Draft ?? false);
+    /// <summary>
+    /// The fields, with the item's own canonical ID, if it's finished, or the request's,
+    /// if it's a draft.
+    /// </summary>
+    public BusinessItemFields ToFields(BusinessItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new(
+            item.IsDraft ? CanonicalId : item.CanonicalId,
+            Name,
+            Start,
+            End,
+            Measure,
+            Rank,
+            Tier,
+            Notes,
+            Draft ?? false
+        );
+    }
+
+    /// <summary>
+    /// The error of a canonical ID that would change a finished item's, which can't be
+    /// changed, if the request gives one.
+    /// </summary>
+    public FieldError? UnchangeableCanonicalId(BusinessItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return item.IsDraft || CanonicalId is null || CanonicalId.Trim() == item.CanonicalId
+            ? null
+            : new FieldError(
+                BusinessItemFields.CanonicalIdField,
+                BusinessItemErrorCodes.Unchangeable,
+                "A finished item's canonical ID can't be changed. Leave it out, or give the one it has."
+            );
+    }
 }
 
 /// <summary>
 /// A team's BusinessItem. Each field but <c>notes</c> is present, unless it's a draft.
 /// </summary>
 /// <param name="Id">Its ID, which names it in the API, and never changes.</param>
-/// <param name="CanonicalId">What the team's users call it, which never changes.</param>
+/// <param name="CanonicalId">
+/// What the team's users call it, which a finished item has, and never changes, while a
+/// draft's may be shared, changed, or left out.
+/// </param>
 /// <param name="Draft">Whether it's a draft, which may leave out every other field.</param>
 /// <param name="Name">What it's called.</param>
 /// <param name="Start">When it starts.</param>
 /// <param name="End">When it ends.</param>
 /// <param name="Measure">A decimal, as text, so that no digit is lost, such as <c>12.5</c>.</param>
-/// <param name="Rank">A whole number, unique within the team.</param>
+/// <param name="Rank">A whole number, unique among the team's finished items.</param>
 /// <param name="Tier">Its tier.</param>
 /// <param name="Notes">Anything else, if given.</param>
 /// <param name="Version">
@@ -98,7 +139,7 @@ internal sealed record BusinessItemUpdateRequest(
 /// </param>
 internal sealed record BusinessItemResponse(
     Guid Id,
-    string CanonicalId,
+    string? CanonicalId,
     bool Draft,
     string? Name,
     DateTimeOffset? Start,

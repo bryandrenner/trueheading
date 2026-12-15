@@ -14,6 +14,8 @@ import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemAddress } from './business-item-address.ts'
+import { businessItemLabel } from './business-item-label.ts'
 import { BusinessItemFilters } from './business-item-filters.tsx'
 import {
   type BusinessItemListSearch,
@@ -199,12 +201,11 @@ function ItemsTable({
           <TableRow>
             <TableCell>
               <RouterLinkButton
-                to="/business-items/$canonicalId"
-                params={{ canonicalId: item.canonicalId }}
+                {...businessItemAddress(item)}
                 variant="link"
                 className="h-auto px-0"
               >
-                {item.canonicalId}
+                {businessItemLabel(intl, item)}
               </RouterLinkButton>
             </TableCell>
             <TableCell className="max-w-64 truncate">

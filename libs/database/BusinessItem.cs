@@ -6,7 +6,7 @@ namespace B2cStarter.Database;
 /// The exemplar of a business entity, which every later one copies: a team's item, with
 /// a canonical ID that its users choose, a name, a period, a measure, a rank, a tier, and
 /// notes, each as <see cref="BusinessItemContent"/> checks them. A draft may leave out
-/// every field but its canonical ID. It records who wrote it, when, and on what device,
+/// every field, and holds nothing unique. It records who wrote it, when, and on what device,
 /// from its first row, since none of that can be backfilled. Deleting it moves it to the
 /// trash, from which it can be restored as it was, so that deleting by mistake costs
 /// nothing.
@@ -21,15 +21,16 @@ public sealed class BusinessItem : ITeamOwned
     public required Guid TeamId { get; init; }
 
     /// <summary>
-    /// What the team's users call the item, unique within the team, ignoring case, outside
-    /// the trash. It can't be changed once the item is saved, so nothing that refers to an
-    /// item should key by it.
+    /// What the team's users call the item, unique among the team's finished items
+    /// outside the trash, ignoring case. A draft's can be changed, shared, or left out,
+    /// but a finished item's can't be changed, so nothing that refers to an item should
+    /// key by it.
     /// </summary>
-    public required string CanonicalId { get; init; }
+    public required string? CanonicalId { get; set; }
 
     /// <summary>
-    /// Whether it's a draft, which may leave out every field but its canonical ID. One
-    /// that isn't has each field but its notes, as a check constraint makes sure.
+    /// Whether it's a draft, which may leave out every field. One that isn't has each
+    /// field but its notes, as a check constraint makes sure.
     /// </summary>
     public required bool IsDraft { get; set; }
 
@@ -42,8 +43,8 @@ public sealed class BusinessItem : ITeamOwned
     public required decimal? Measure { get; set; }
 
     /// <summary>
-    /// Unique within the team, outside the trash, when it's given. Saving another item's
-    /// rank doesn't shift it, and drafts without one don't collide.
+    /// Unique among the team's finished items outside the trash. Saving another item's
+    /// rank doesn't shift it, and drafts don't collide.
     /// </summary>
     public required int? Rank { get; set; }
 
@@ -118,19 +119,23 @@ public sealed class BusinessItem : ITeamOwned
     }
 
     /// <summary>
-    /// The item's next version, with the content, as the user writes it.
+    /// The item's next version, with the content, as the user writes it. While it's a
+    /// draft, that may change its canonical ID, as finishing it may.
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// The content has another canonical ID, which can't be changed.
+    /// It's finished, and the content has another canonical ID, which can't be changed.
     /// </exception>
     /// <exception cref="InvalidOperationException">It's in the trash.</exception>
     public void Update(BusinessItemContent content, BusinessItemWrite write)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(write);
-        if (content.CanonicalId != CanonicalId)
+        if (!IsDraft && content.CanonicalId != CanonicalId)
         {
-            throw new ArgumentException("A canonical ID can't be changed.", nameof(content));
+            throw new ArgumentException(
+                "A finished item's canonical ID can't be changed.",
+                nameof(content)
+            );
         }
 
         if (IsInTrash)
@@ -138,6 +143,7 @@ public sealed class BusinessItem : ITeamOwned
             throw new InvalidOperationException("An item in the trash can't be changed.");
         }
 
+        CanonicalId = content.CanonicalId;
         IsDraft = content.IsDraft;
         Name = content.Name;
         StartsAt = content.StartsAt;
@@ -167,8 +173,9 @@ public sealed class BusinessItem : ITeamOwned
     }
 
     /// <summary>
-    /// Brings it back from the trash, as it was, as its next version. Whether another item
-    /// has its canonical ID or rank now is for the caller to check.
+    /// Brings it back from the trash, as it was, as its next version. Whether another
+    /// finished item has a finished one's canonical ID or rank now is for the caller to
+    /// check. A draft holds nothing unique, so it always comes back.
     /// </summary>
     /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
     public void Restore(BusinessItemWrite write)
@@ -218,8 +225,8 @@ public enum BusinessItemTier
 }
 
 /// <summary>
-/// The names of the unique indexes that keep a canonical ID and a rank to one item in a
-/// team, by which a refused save says which was taken.
+/// The names of the unique indexes that keep a canonical ID and a rank to one of a team's
+/// finished items outside the trash, by which a refused save says which was taken.
 /// </summary>
 public static class BusinessItemIndexes
 {

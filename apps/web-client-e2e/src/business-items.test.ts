@@ -11,9 +11,9 @@ import { WEB_CLIENT_URL } from './support/system.ts'
 /**
  * A new user adds a BusinessItem from the list, and sees it at its canonical ID, such as
  * `new`, which no page has, then adds another with the same canonical ID and rank, which
- * the API refuses, by each field, saves a draft with only a canonical ID, which opens
- * among the drafts, by its ID, edits it until it's finished, which moves it to its
- * canonical ID, finds their finished items by sorting and filtering the list, and their
+ * the API refuses, by each field, saves a draft with nothing, then two with one canonical
+ * ID, which open among the drafts, by their IDs, edits one until it's finished, changing
+ * its canonical ID, which moves it to that ID, finds their finished items by sorting and filtering the list, and their
  * drafts in a list of their own, follows each page's back link to the list as they left
  * it, is asked before leaving
  * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
@@ -63,12 +63,12 @@ test.describe('adding a BusinessItem', () => {
     await expect(
       page.getByRole('textbox', { name: 'Canonical ID' }),
     ).toHaveAccessibleDescription(
-      /Another business item in your team has this canonical ID\./,
+      /Another finished business item in your team has this canonical ID\./,
     )
     await expect(
       page.getByRole('textbox', { name: 'Rank' }),
     ).toHaveAccessibleDescription(
-      /Another business item in your team has this rank\./,
+      /Another finished business item in your team has this rank\./,
     )
     await expectNoAccessibilityViolations(page)
 
@@ -79,7 +79,7 @@ test.describe('adding a BusinessItem', () => {
 })
 
 test.describe('saving a BusinessItem as a draft', () => {
-  test('saves it with only a canonical ID, and marks it as a draft, among the drafts', async ({
+  test('saves it with nothing, or with another draft’s canonical ID, and marks each as a draft, among the drafts', async ({
     page,
     request,
   }) => {
@@ -87,21 +87,36 @@ test.describe('saving a BusinessItem as a draft', () => {
     await startAddingItem(page)
 
     await draftCheckbox(page).click()
-    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await expectNoAccessibilityViolations(page)
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page).toHaveURL(DRAFT_URL)
-    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Untitled draft' }),
+    ).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeVisible()
     await expectNoAccessibilityViolations(page)
-    const draftUrl = page.url()
+    const untitledUrl = page.url()
+
+    // Two drafts may share a canonical ID, as neither is finished.
+    for (const name of ['Sketch', 'Second sketch']) {
+      await startAddingItem(page)
+      await draftCheckbox(page).click()
+      await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
+      await page.getByRole('textbox', { name: 'Name' }).fill(name)
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('heading', { name })).toBeVisible()
+    }
 
     await followBackLink(page, 'Drafts')
-    await expect(draftLinks(page)).toHaveText(['sketch-1'])
+    await expect(draftLinks(page)).toHaveText([
+      'sketch-1',
+      'sketch-1',
+      'Untitled draft',
+    ])
     await expectNoAccessibilityViolations(page)
-    await draftLinks(page).first().click()
-    await expect(page).toHaveURL(draftUrl)
+    await draftLinks(page).last().click()
+    await expect(page).toHaveURL(untitledUrl)
 
     // The list of business items has only finished ones.
     await navigateTo(page, 'Business items')
@@ -162,7 +177,7 @@ test.describe('saving a BusinessItem as a draft', () => {
 })
 
 test.describe('editing a BusinessItem', () => {
-  test('saves the changes, again and again, and finishes a draft, which moves it to its canonical ID', async ({
+  test('saves the changes, again and again, and finishes a draft, changing its canonical ID, which moves it to that ID', async ({
     page,
     request,
   }) => {
@@ -188,13 +203,18 @@ test.describe('editing a BusinessItem', () => {
     // Over the version that it just saved.
     await page.getByRole('button', { name: 'Edit' }).click()
     await draftCheckbox(page).click()
-    await fillInFields(page, { name: 'Finished widget', rank: '5' })
+    await fillInItem(page, {
+      canonicalId: 'widget-1',
+      name: 'Finished widget',
+      rank: '5',
+    })
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(
       page.getByRole('heading', { name: 'Finished widget' }),
     ).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeHidden()
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
+
     await expect(
       page.getByRole('alertdialog').getByText('Your changes are saved.'),
     ).toBeVisible()
@@ -206,6 +226,13 @@ test.describe('editing a BusinessItem', () => {
     await expect(
       page.getByRole('definition').filter({ hasText: '12.5' }),
     ).toBeVisible()
+
+    // Once it's finished, its canonical ID can't be changed.
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await expect(
+      page.getByRole('textbox', { name: 'Canonical ID' }),
+    ).toBeHidden()
+    await page.getByRole('button', { name: 'Cancel' }).click()
   })
 })
 
@@ -634,7 +661,7 @@ async function fillInItem(
   await fillInFields(page, item)
 }
 
-// Every field but the canonical ID, which can't be edited.
+// Every field but the canonical ID, which a finished item can't change.
 async function fillInFields(
   page: Page,
   item: { name: string; rank: string; tier?: string },

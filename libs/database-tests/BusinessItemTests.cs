@@ -34,19 +34,43 @@ public sealed class BusinessItemTests
         Assert.Equal((createdBy, createdAt, id), (item.CreatedBy, item.CreatedAt, item.Id));
     }
 
-    [Fact]
-    public void Update_WithAnotherCanonicalId_IsABug()
+    [Theory]
+    [InlineData("gadget")]
+    [InlineData(null)]
+    public void Update_OfADraft_ChangesItsCanonicalId_OrLeavesItOut(string? canonicalId)
     {
         var item = NewItem();
 
-        Assert.Throws<ArgumentException>(() =>
-            item.Update(
-                Content("gadget", name: "Edited"),
-                new BusinessItemWrite(Now, item.CreatedBy, null)
-            )
+        item.Update(
+            Content(canonicalId, name: "Edited"),
+            new BusinessItemWrite(Now, item.CreatedBy, null)
         );
 
-        Assert.Equal(("Widget", 1), (item.Name, item.Version));
+        Assert.Equal((canonicalId, "Edited", 2), (item.CanonicalId, item.Name, item.Version));
+    }
+
+    // As finishing a draft may set it.
+    [Fact]
+    public void Update_ThatFinishesADraft_ChangesItsCanonicalId()
+    {
+        var item = NewItem();
+
+        item.Update(Finished("gadget"), new BusinessItemWrite(Now, item.CreatedBy, null));
+
+        Assert.Equal(("gadget", false), (item.CanonicalId, item.IsDraft));
+    }
+
+    [Fact]
+    public void Update_OfAFinishedItem_WithAnotherCanonicalId_IsABug()
+    {
+        var item = NewItem();
+        item.Update(Finished("widget"), new BusinessItemWrite(Now, item.CreatedBy, null));
+
+        Assert.Throws<ArgumentException>(() =>
+            item.Update(Finished("gadget"), new BusinessItemWrite(Now, item.CreatedBy, null))
+        );
+
+        Assert.Equal(("widget", 2), (item.CanonicalId, item.Version));
     }
 
     [Fact]
@@ -153,7 +177,8 @@ public sealed class BusinessItemTests
             new BusinessItemWrite(Now, Guid.CreateVersion7(Now), "iPhone · Safari")
         );
 
-    private static BusinessItemContent Content(string canonicalId, string name) =>
+    // A draft's, which may leave out every field.
+    private static BusinessItemContent Content(string? canonicalId, string name) =>
         BusinessItemContent.Parse(
             new BusinessItemFields(
                 CanonicalId: canonicalId,
@@ -165,6 +190,22 @@ public sealed class BusinessItemTests
                 Tier: null,
                 Notes: null,
                 Draft: true
+            )
+        );
+
+    // A finished item's, which has every field but its notes.
+    private static BusinessItemContent Finished(string canonicalId) =>
+        BusinessItemContent.Parse(
+            new BusinessItemFields(
+                CanonicalId: canonicalId,
+                Name: "Widget",
+                Start: Now,
+                End: Now.AddHours(1),
+                Measure: "12.5",
+                Rank: 1,
+                Tier: "B",
+                Notes: null,
+                Draft: false
             )
         );
 }

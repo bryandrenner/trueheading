@@ -113,10 +113,10 @@ export const businessItemCountMessages = defineMessages<{
 
 /** What says that an item is restored, from its page in the trash or from a toast. */
 export const businessItemRestoredMessages = defineMessages<{
-  restoredToast: { canonicalId: string }
+  restoredToast: { item: string }
 }>({
   restoredToast: {
     id: 'businessItems.trash.restoredToast',
-    defaultMessage: 'Restored {canonicalId}.',
+    defaultMessage: 'Restored {item}.',
   },
 })

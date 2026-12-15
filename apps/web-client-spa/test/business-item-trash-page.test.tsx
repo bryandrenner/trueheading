@@ -87,6 +87,19 @@ describe('the trash', () => {
     expect(query.get('sort')).toBe('-deletedAt')
   })
 
+  it('names a draft without a canonical ID as untitled', async () => {
+    stubApi({ [LIST]: () => businessItems({ ...DRAFT, canonicalId: null }) })
+
+    const { screen } = await renderRoute('/business-items/~/trash')
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Untitled draft' }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('button', { name: 'Restore Untitled draft' }))
+      .toBeVisible()
+  })
+
   it('says when the trash is empty', async () => {
     stubApi({ [LIST]: () => businessItems() })
 

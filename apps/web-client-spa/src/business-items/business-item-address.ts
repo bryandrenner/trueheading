@@ -22,6 +22,16 @@ export function businessItemAddress(item: BusinessItem) {
   }
   return linkOptions({
     to: '/business-items/$canonicalId',
-    params: { canonicalId: item.canonicalId },
+    params: { canonicalId: finishedCanonicalId(item) },
   })
+}
+
+// A finished item's, which it always has, as the API makes sure.
+function finishedCanonicalId(item: BusinessItem): string {
+  if (item.canonicalId === null) {
+    throw new Error(
+      `The finished business item ${item.id} has no canonical ID.`,
+    )
+  }
+  return item.canonicalId
 }

@@ -35,14 +35,14 @@ export interface paths {
         /** A BusinessItem, by its ID. */
         get: operations["getBusinessItem"];
         /**
-         * Replaces every field of a BusinessItem but its canonical ID.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.
+         * Replaces every field of a BusinessItem.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that's a draft before the update takes its `canonicalId`, which may finish it. A finished item's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.
          */
         put: operations["updateBusinessItem"];
         post?: never;
         /**
          * Moves a BusinessItem to the trash, from which it can be restored.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it. An item that's in the trash already is a `409` whose `code` is `inTrash`.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. An item that's in the trash already is a `409` whose `code` is `inTrash`.
          */
         delete: operations["deleteBusinessItem"];
         options?: never;
@@ -61,7 +61,7 @@ export interface paths {
         put?: never;
         /**
          * Brings a BusinessItem back from the trash, as it was.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. One whose canonical ID or rank another item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. A draft, which holds nothing unique, always comes back.
          */
         post: operations["restoreBusinessItem"];
         delete?: never;
@@ -86,17 +86,18 @@ export interface components {
         };
         /**
          * @description What a client gives for a BusinessItem. Every field but `notes` is required,
-         *     unless it's a draft, which needs only its `canonicalId`. Whatever is given is
-         *     checked, draft or not, and each mistake is answered by its field, in a validation
-         *     problem's `errors`, with a stable code for each in its `errorCodes`.
+         *     unless it's a draft, which may leave out every field. Whatever is given is checked,
+         *     draft or not, and each mistake is answered by its field, in a validation problem's
+         *     `errors`, with a stable code for each in its `errorCodes`.
          */
         BusinessItemRequest: {
             /**
              * @description What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and
-             *     `-`, starting with a letter or digit, unique within the team, ignoring case. It
-             *     can't be changed once saved.
+             *     `-`, starting with a letter or digit, unique among the team's finished items,
+             *     ignoring case. A draft's may be shared, changed, or left out, but a finished item's
+             *     can't be changed.
              */
-            canonicalId: null | string;
+            canonicalId?: null | string;
             /** @description What it's called: 1 to 200 characters, on one line. */
             name?: null | string;
             /**
@@ -116,18 +117,15 @@ export interface components {
             measure?: null | string;
             /**
              * Format: double
-             * @description A whole number, from 1, unique within the team. Saving it doesn't shift another
-             *     item's. Drafts without one don't collide.
+             * @description A whole number, from 1, unique among the team's finished items. Saving it doesn't
+             *     shift another item's. Drafts don't collide.
              */
             rank?: null | number;
             /** @description `A`, `B`, or `C`. */
             tier?: null | string;
             /** @description Anything else, of at most 4,000 characters. */
             notes?: null | string;
-            /**
-             * @description Whether it's a draft, which may leave out every field but `canonicalId`. Left
-             *     out, it isn't one.
-             */
+            /** @description Whether it's a draft, which may leave out every field. Left out, it isn't one. */
             draft?: null | boolean;
         };
         /** @description A team's BusinessItem. Each field but `notes` is present, unless it's a draft. */
@@ -137,8 +135,11 @@ export interface components {
              * @description Its ID, which names it in the API, and never changes.
              */
             id: string;
-            /** @description What the team's users call it, which never changes. */
-            canonicalId: string;
+            /**
+             * @description What the team's users call it, which a finished item has, and never changes, while a
+             *     draft's may be shared, changed, or left out.
+             */
+            canonicalId: null | string;
             /** @description Whether it's a draft, which may leave out every other field. */
             draft: boolean;
             /** @description What it's called. */
@@ -157,7 +158,7 @@ export interface components {
             measure: null | string;
             /**
              * Format: int32
-             * @description A whole number, unique within the team.
+             * @description A whole number, unique among the team's finished items.
              */
             rank: null | number;
             tier: null | components["schemas"]["BusinessItemTier"];
@@ -206,11 +207,13 @@ export interface components {
         /** @enum {string} */
         BusinessItemTier: "A" | "B" | "C";
         /**
-         * @description What a client gives to change a BusinessItem, which replaces every field but the
-         *     `canonicalId`, which can't be changed. Each is as
-         *     BusinessItemRequest says, and one that's left out is empty.
+         * @description What a client gives to change a BusinessItem, which replaces every field. Each is as
+         *     BusinessItemRequest says, and one that's left out is empty, but the
+         *     `canonicalId` of an item that's finished before the update, which can't be
+         *     changed. For one, it's kept when it's left out, and refused when it's another.
          */
         BusinessItemUpdateRequest: {
+            canonicalId?: null | string;
             name?: null | string;
             /** Format: date-time */
             start?: null | string;

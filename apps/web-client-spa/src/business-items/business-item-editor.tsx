@@ -5,6 +5,7 @@ import { useIntl } from 'react-intl'
 import { FormButton } from '../api-form.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { BackFromItemLink } from './business-item-back-links.tsx'
+import { businessItemLabel } from './business-item-label.ts'
 import { BusinessItemEditConflict } from './business-item-edit-conflict.tsx'
 import {
   type BusinessItemValues,
@@ -24,7 +25,8 @@ interface Conflict {
 }
 
 /**
- * Where a user changes every field of a BusinessItem but its canonical ID. It saves over
+ * Where a user changes every field of a BusinessItem, its canonical ID too, while it's a
+ * draft. It saves over
  * only the version that it was given, so the caller keeps giving it the one that editing
  * started from, whatever has been fetched since. When the item changed meanwhile, it says
  * where and when, and the user reloads the newer version, with their edits listed beside
@@ -101,9 +103,9 @@ export function BusinessItemEditor({
         {intl.formatMessage(
           {
             id: 'businessItems.edit.heading',
-            defaultMessage: 'Edit {canonicalId}',
+            defaultMessage: 'Edit {item}',
           },
-          { canonicalId: item.canonicalId },
+          { item: businessItemLabel(intl, item) },
         )}
       </PageHeading>
       {unsaved === undefined ? null : (
@@ -118,7 +120,7 @@ export function BusinessItemEditor({
         // So that reloading fills it from the newer version.
         key={base.version}
         initialValues={toValues(base, getLocalTimeZone())}
-        isNew={false}
+        isCanonicalIdEditable={base.draft}
         isPending={update.isPending}
         // The notice says more about a conflict, once the newer version is found.
         problem={refusal?.newer === undefined ? refusal?.problem : undefined}

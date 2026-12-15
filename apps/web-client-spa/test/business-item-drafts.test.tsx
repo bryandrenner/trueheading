@@ -85,6 +85,16 @@ describe('the drafts', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
+  it('names a draft without a canonical ID as untitled, and links it by its ID', async () => {
+    stubApi({ [LIST]: () => businessItems({ ...DRAFT, canonicalId: null }) })
+
+    const { screen } = await renderRoute('/business-items/~/drafts')
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Untitled draft' }))
+      .toHaveAttribute('href', DRAFT_PAGE)
+  })
+
   it('says when there are none', async () => {
     stubApi({ [LIST]: () => businessItems() })
 

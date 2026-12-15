@@ -250,8 +250,8 @@
         "tags": [
           "BusinessItems"
         ],
-        "summary": "Replaces every field of a BusinessItem but its canonical ID.",
-        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.",
+        "summary": "Replaces every field of a BusinessItem.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that's a draft before the update takes its `canonicalId`, which may finish it. A finished item's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another. An item in the trash can't be changed, which is a `409` whose `code` is `inTrash`.",
         "operationId": "updateBusinessItem",
         "parameters": [
           {
@@ -369,7 +369,7 @@
           "BusinessItems"
         ],
         "summary": "Moves a BusinessItem to the trash, from which it can be restored.",
-        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it. An item that's in the trash already is a `409` whose `code` is `inTrash`.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. An item that's in the trash already is a `409` whose `code` is `inTrash`.",
         "operationId": "deleteBusinessItem",
         "parameters": [
           {
@@ -469,7 +469,7 @@
           "BusinessItems"
         ],
         "summary": "Brings a BusinessItem back from the trash, as it was.",
-        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. One whose canonical ID or rank another item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing.",
+        "description": "Give the item's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. A draft, which holds nothing unique, always comes back.",
         "operationId": "restoreBusinessItem",
         "parameters": [
           {
@@ -591,9 +591,6 @@
         "description": "A page of the items that a list found, in its order."
       },
       "BusinessItemRequest": {
-        "required": [
-          "canonicalId"
-        ],
         "type": "object",
         "properties": {
           "canonicalId": {
@@ -601,7 +598,7 @@
               "null",
               "string"
             ],
-            "description": "What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and\n`-`, starting with a letter or digit, unique within the team, ignoring case. It\ncan't be changed once saved."
+            "description": "What the team's users call it: 1 to 64 letters, digits, `.`, `_`, and\n`-`, starting with a letter or digit, unique among the team's finished items,\nignoring case. A draft's may be shared, changed, or left out, but a finished item's\ncan't be changed."
           },
           "name": {
             "type": [
@@ -638,7 +635,7 @@
               "null",
               "number"
             ],
-            "description": "A whole number, from 1, unique within the team. Saving it doesn't shift another\nitem's. Drafts without one don't collide.",
+            "description": "A whole number, from 1, unique among the team's finished items. Saving it doesn't\nshift another item's. Drafts don't collide.",
             "format": "double"
           },
           "tier": {
@@ -660,10 +657,10 @@
               "null",
               "boolean"
             ],
-            "description": "Whether it's a draft, which may leave out every field but `canonicalId`. Left\nout, it isn't one."
+            "description": "Whether it's a draft, which may leave out every field. Left out, it isn't one."
           }
         },
-        "description": "What a client gives for a BusinessItem. Every field but `notes` is required,\nunless it's a draft, which needs only its `canonicalId`. Whatever is given is\nchecked, draft or not, and each mistake is answered by its field, in a validation\nproblem's `errors`, with a stable code for each in its `errorCodes`."
+        "description": "What a client gives for a BusinessItem. Every field but `notes` is required,\nunless it's a draft, which may leave out every field. Whatever is given is checked,\ndraft or not, and each mistake is answered by its field, in a validation problem's\n`errors`, with a stable code for each in its `errorCodes`."
       },
       "BusinessItemResponse": {
         "required": [
@@ -694,8 +691,11 @@
             "format": "uuid"
           },
           "canonicalId": {
-            "type": "string",
-            "description": "What the team's users call it, which never changes."
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the team's users call it, which a finished item has, and never changes, while a\ndraft's may be shared, changed, or left out."
           },
           "draft": {
             "type": "boolean",
@@ -736,7 +736,7 @@
               "null",
               "integer"
             ],
-            "description": "A whole number, unique within the team.",
+            "description": "A whole number, unique among the team's finished items.",
             "format": "int32"
           },
           "tier": {
@@ -818,6 +818,12 @@
       "BusinessItemUpdateRequest": {
         "type": "object",
         "properties": {
+          "canonicalId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "name": {
             "type": [
               "null",
@@ -870,7 +876,7 @@
             ]
           }
         },
-        "description": "What a client gives to change a BusinessItem, which replaces every field but the\n`canonicalId`, which can't be changed. Each is as\nBusinessItemRequest says, and one that's left out is empty."
+        "description": "What a client gives to change a BusinessItem, which replaces every field. Each is as\nBusinessItemRequest says, and one that's left out is empty, but the\n`canonicalId` of an item that's finished before the update, which can't be\nchanged. For one, it's kept when it's left out, and refused when it's another."
       },
       "HttpValidationProblemDetails": {
         "type": "object",

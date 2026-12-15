@@ -11,9 +11,11 @@ namespace B2cStarter.Api.BusinessItems;
 /// <summary>
 /// The BusinessItem operations, in the <c>public</c> document: the exemplar of a business
 /// entity's. Each acts in the caller's team, so another team's item isn't found, rather
-/// than forbidden, which would say that it exists. Deleting an item moves it to the trash,
-/// from which it can be restored, and while it's there, it can't be changed, and another
-/// item may take its canonical ID or rank.
+/// than forbidden, which would say that it exists. Only a finished item's canonical ID
+/// and rank are unique, among the team's finished items outside the trash, so a draft
+/// may take any, and its canonical ID can change until it's finished. Deleting an item
+/// moves it to the trash, from which it can be restored, and while it's there, it can't
+/// be changed, and another item may take its canonical ID or rank.
 /// </summary>
 internal static partial class BusinessItemEndpoints
 {
@@ -29,8 +31,8 @@ internal static partial class BusinessItemEndpoints
         public const string NotInTrash = "notInTrash";
 
         /// <summary>
-        /// Another item outside the trash has the trashed item's canonical ID or rank now, so
-        /// it can't be restored as it was.
+        /// Another finished item outside the trash has the trashed finished item's canonical
+        /// ID or rank now, so it can't be restored as it was.
         /// </summary>
         public const string RestoreConflict = "restoreConflict";
     }
@@ -54,9 +56,9 @@ internal static partial class BusinessItemEndpoints
         endpoints
             .MapPut("/{id:guid}", UpdateAsync)
             .WithName("updateBusinessItem")
-            .WithSummary("Replaces every field of a BusinessItem but its canonical ID.")
+            .WithSummary("Replaces every field of a BusinessItem.")
             .WithDescription(
-                $"{IfMatchDescription} An item in the trash can't be changed, which is a `409` whose `code` is `{Codes.InTrash}`."
+                $"{IfMatchDescription} An item that's a draft before the update takes its `canonicalId`, which may finish it. A finished item's can't be changed, so it's kept when it's left out, and is an error whose code is `{BusinessItemErrorCodes.Unchangeable}` when it's another. An item in the trash can't be changed, which is a `409` whose `code` is `{Codes.InTrash}`."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -68,7 +70,7 @@ internal static partial class BusinessItemEndpoints
             .WithName("deleteBusinessItem")
             .WithSummary("Moves a BusinessItem to the trash, from which it can be restored.")
             .WithDescription(
-                $"{IfMatchDescription} The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it. An item that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
+                $"{IfMatchDescription} The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. An item that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -80,7 +82,7 @@ internal static partial class BusinessItemEndpoints
             .WithName("restoreBusinessItem")
             .WithSummary("Brings a BusinessItem back from the trash, as it was.")
             .WithDescription(
-                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. One whose canonical ID or rank another item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing."
+                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing. A draft, which holds nothing unique, always comes back."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -125,6 +127,7 @@ internal static partial class BusinessItemEndpoints
             database,
             content.CanonicalId,
             content.Rank,
+            content.IsDraft,
             exceptId: null,
             cancellationToken
         );
@@ -207,21 +210,24 @@ internal static partial class BusinessItemEndpoints
             return TypedResults.Problem(statusCode: refusal);
         }
 
-        if (
-            !BusinessItemContent.TryParse(
-                request.ToFields(item.CanonicalId),
-                out var content,
-                out var errors
-            )
-        )
+        // With every other field's error, so that each shows at once.
+        var unchangeable = request.UnchangeableCanonicalId(item);
+        if (!BusinessItemContent.TryParse(request.ToFields(item), out var content, out var errors))
         {
-            return FieldProblems.Of(errors);
+            return FieldProblems.Of(unchangeable is null ? errors : [unchangeable, .. errors]);
         }
 
+        if (unchangeable is not null)
+        {
+            return FieldProblems.Of([unchangeable]);
+        }
+
+        // Each that's taken, as a finished item, such as when it finishes a draft.
         var taken = await BusinessItemUniqueness.TakenAsync(
             database,
             content.CanonicalId,
             content.Rank,
+            content.IsDraft,
             exceptId: id,
             cancellationToken
         );
@@ -332,11 +338,12 @@ internal static partial class BusinessItemEndpoints
         else
         {
             // Each that's taken, together, though the unique indexes are what decide,
-            // below, when another save takes one first.
+            // below, when another save takes one first. None, for a draft.
             var taken = await BusinessItemUniqueness.TakenAsync(
                 database,
                 item.CanonicalId,
                 item.Rank,
+                item.IsDraft,
                 exceptId: item.Id,
                 cancellationToken
             );
@@ -350,8 +357,8 @@ internal static partial class BusinessItemEndpoints
 
         try
         {
-            // Only restoring can be refused by a unique index, since the trash is outside
-            // them.
+            // Only restoring a finished item can be refused by a unique index, since drafts
+            // and the trash are outside them.
             if (await SaveAsync(database, item, loggers, cancellationToken) is { } takenField)
             {
                 return RestoreConflictProblem([BusinessItemUniqueness.TakenError(takenField)]);

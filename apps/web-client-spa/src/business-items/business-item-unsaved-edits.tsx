@@ -68,6 +68,8 @@ function labelOf(intl: IntlShape, field: EditableField): string {
         id: 'businessItems.unsavedEdits.draft',
         defaultMessage: 'Draft',
       })
+    case 'canonicalId':
+      return intl.formatMessage(businessItemMessages.canonicalId)
     case 'name':
       return intl.formatMessage(businessItemMessages.name)
     case 'start':

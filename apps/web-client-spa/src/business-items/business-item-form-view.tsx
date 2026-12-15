@@ -24,21 +24,17 @@ import {
 import { businessItemMessages } from './business-item-messages.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
 
-// Which the draft flag decides whether to require, or nothing, as for the notes.
-const DRAFT_OPTIONAL_FIELDS = FIELDS.filter((field) => field !== 'canonicalId')
-
 /**
  * Where a user fills in a BusinessItem, to add it or to change it. Each field shows its
  * mistakes as an `ApiForm`'s do: those that the client's schema finds, and those that only
- * the API can, such as a rank that another item has. A draft may leave every field but its
- * canonical ID empty, and clearing the draft flag shows each empty field that's then
- * required. While the user has edits, leaving the page asks first, so a navigation that
+ * the API can, such as a rank that another finished item has. A draft may leave every
+ * field empty, and clearing the draft flag shows each empty field that's then required. While the user has edits, leaving the page asks first, so a navigation that
  * the caller starts while it's shown, such as after a save, passes the router's
  * `ignoreBlocker`.
  */
 export function BusinessItemForm({
   initialValues,
-  isNew,
+  isCanonicalIdEditable,
   isPending,
   problem,
   onSave,
@@ -46,8 +42,11 @@ export function BusinessItemForm({
   cancel,
 }: {
   initialValues: BusinessItemValues
-  /** Whether it's being added, when its canonical ID, which can't be changed, is asked for. */
-  isNew: boolean
+  /**
+   * Whether its canonical ID is asked for, as it is while it's added, or while it's a
+   * draft, though not once it's finished, when it can't be changed.
+   */
+  isCanonicalIdEditable: boolean
   /** Whether what the user entered is being saved. */
   isPending: boolean
   /** What the last save was refused with, unless the caller shows it itself. */
@@ -103,7 +102,8 @@ export function BusinessItemForm({
         isSelected={values.draft}
         onChange={(isDraft) => {
           setValues((current) => ({ ...current, draft: isDraft }))
-          showMistakes(form, DRAFT_OPTIONAL_FIELDS)
+          // Which the draft flag decides whether to require.
+          showMistakes(form, FIELDS)
         }}
         label={intl.formatMessage({
           id: 'businessItems.draft.label',
@@ -112,20 +112,20 @@ export function BusinessItemForm({
         description={intl.formatMessage({
           id: 'businessItems.draft.description',
           defaultMessage:
-            'A draft can leave every field but the canonical ID empty, to finish later.',
+            'A draft can leave any field empty, or share its canonical ID or rank with another item, to finish later.',
         })}
       />
-      {isNew ? (
+      {isCanonicalIdEditable ? (
         <TextField
           {...bind('canonicalId')}
-          isRequired
+          isRequired={!values.draft}
           maxLength={CANONICAL_ID_MAX_LENGTH}
           autoComplete="off"
           label={intl.formatMessage(businessItemMessages.canonicalId)}
           description={intl.formatMessage({
             id: 'businessItems.canonicalId.description',
             defaultMessage:
-              'What your team calls it, such as widget-1. It can’t be changed once saved.',
+              'What your team calls it, such as widget-1. It can’t be changed once the item is finished.',
           })}
         />
       ) : null}
@@ -182,7 +182,7 @@ export function BusinessItemForm({
         description={intl.formatMessage({
           id: 'businessItems.rank.description',
           defaultMessage:
-            'A whole number, which no other business item of yours has.',
+            'A whole number, which no other finished business item of yours has.',
         })}
       />
       <RadioGroup

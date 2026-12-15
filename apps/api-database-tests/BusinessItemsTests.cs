@@ -212,39 +212,65 @@ public sealed class BusinessItemsTests(ApiDatabaseServer server) : IAsyncLifetim
     }
 
     [Fact]
-    public async Task Create_DraftsWithoutARank_DontCollide()
+    public async Task Create_ADraftWithoutACanonicalId_StoresIt_AndAnswersItAsNull()
     {
         using var client = await _database.CreateJoinedClientAsync();
 
-        using var first = await CreateAsync(client, new { canonicalId = "widget-1", draft = true });
-        using var second = await CreateAsync(
-            client,
-            new { canonicalId = "widget-2", draft = true }
-        );
+        using var response = await CreateAsync(client, new { name = "Sketch", draft = true });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(JsonValueKind.Null, created.GetProperty("canonicalId").ValueKind);
+        await using var context = _database.NewContext();
+        var stored = await context
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
+        Assert.Equal((null, "Sketch"), (stored.CanonicalId, stored.Name));
+    }
+
+    // Since drafts hold nothing unique, a draft may take a finished item's values, as
+    // another draft's.
+    [Fact]
+    public async Task Create_DraftsWithAFinishedItemsCanonicalIdAndRank_SavesEach()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        (await CreateAsync(client, Widget())).EnsureSuccessStatusCode();
+        var draft = new
+        {
+            canonicalId = "Widget-1",
+            rank = 3,
+            draft = true,
+        };
+
+        using var first = await CreateAsync(client, draft);
+        using var second = await CreateAsync(client, draft);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Created, second.StatusCode);
     }
 
+    // Its canonical ID too, which `ck_business_items_complete` requires of a finished item.
     [Fact]
-    public async Task Create_ADraftWithACanonicalIdAndARankThatAreTaken_IsAnErrorOfEach()
+    public async Task TheDatabase_RefusesAnItemThatIsntADraft_WithoutACanonicalId()
     {
         using var client = await _database.CreateJoinedClientAsync();
-        (await CreateAsync(client, Widget())).EnsureSuccessStatusCode();
+        using var created = await CreateAsync(client, Widget());
+        created.EnsureSuccessStatusCode();
+        await using var context = _database.NewContext();
+        var stored = await context
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .SingleAsync(CancellationToken);
 
-        using var response = await CreateAsync(
-            client,
-            new
-            {
-                canonicalId = "Widget-1",
-                rank = 3,
-                draft = true,
-            }
+        stored.CanonicalId = null;
+        var refused = await Assert.ThrowsAsync<DbUpdateException>(() =>
+            context.SaveChangesAsync(CancellationToken)
         );
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.ReadProblemAsync(CancellationToken);
-        Assert.Equal([("canonicalId", "taken"), ("rank", "taken")], problem.FieldErrorCodes());
+        Assert.Contains(
+            "ck_business_items_complete",
+            refused.InnerException?.Message,
+            StringComparison.Ordinal
+        );
     }
 
     // So that nothing but a draft can be stored without a required field, even by a write

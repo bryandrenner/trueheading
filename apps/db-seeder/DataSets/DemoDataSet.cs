@@ -121,12 +121,29 @@ internal sealed class DemoDataSet : IDataSet
         // Enough more that the list has a second page, with each tier, over a range of
         // starts.
         .. Enumerable.Range(7, 24).Select(number => (number, GravelBag(number))),
+        // A draft of the next version of a finished item, with its canonical ID and rank,
+        // which a draft may share, and without the tier that it hasn't settled.
+        (
+            33,
+            new BusinessItemFields(
+                CanonicalId: "basil-kit",
+                Name: "Basil grow kit, with a timer",
+                Start: new DateTimeOffset(2026, 7, 1, 8, 0, 0, TimeSpan.Zero),
+                End: new DateTimeOffset(2026, 12, 31, 18, 0, 0, TimeSpan.Zero),
+                Measure: "15.5",
+                Rank: 2,
+                Tier: null,
+                Notes: "Replaces the kit once the timers arrive.",
+                Draft: true
+            )
+        ),
     ];
 
     /// <summary>
-    /// The BusinessItems in each demo user's trash, numbered after <see cref="Items"/>, with
-    /// when each was deleted. One holds the rank that the items above leave free, so that
-    /// adding an item with it shows that the trash keeps it.
+    /// The BusinessItems in each demo user's trash, numbered 31 and 32, which no item in
+    /// <see cref="Items"/> has, with when each was deleted. One has the rank that the
+    /// finished items above leave free, so that adding an item with it shows that the trash
+    /// holds nothing unique.
     /// </summary>
     public static readonly IReadOnlyList<(
         int Number,

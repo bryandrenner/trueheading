@@ -38,7 +38,7 @@ export type UpdateResult =
   | { ok: true; data: BusinessItem }
   | { ok: false; problem: Problem; newer?: BusinessItem }
 
-/** Changes every field of an item but its canonical ID, to what the form holds. */
+/** Changes every field of an item, but a finished one's canonical ID, to what the form holds. */
 export function useUpdateBusinessItem() {
   const remember = useRememberBusinessItem()
   return useMutation({
@@ -129,7 +129,7 @@ function useRememberBusinessItem() {
   const queryClient = useQueryClient()
   return (item: BusinessItem) => {
     queryClient.setQueryData(businessItemQueries.byId(item.id).queryKey, item)
-    if (!item.draft && item.deletedAt === null) {
+    if (!item.draft && item.deletedAt === null && item.canonicalId !== null) {
       queryClient.setQueryData(
         businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
         item,
@@ -149,6 +149,9 @@ function useRememberBusinessItem() {
 // now, since the page that changed it may still be showing it, and would say that it's not
 // found.
 function forgetCanonicalId(queryClient: QueryClient, item: BusinessItem) {
+  if (item.canonicalId === null) {
+    return
+  }
   void queryClient.invalidateQueries({
     queryKey: businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
     refetchType: 'none',

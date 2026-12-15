@@ -18,8 +18,10 @@ type Screen = Awaited<ReturnType<typeof renderRoute>>['screen']
 
 const PUT = `PUT /api/business-items/${ITEM.id}`
 
+// An empty draft, which hasn't even a canonical ID.
 const DRAFT: BusinessItem = {
   ...ITEM,
+  canonicalId: null,
   draft: true,
   name: null,
   start: null,
@@ -451,7 +453,9 @@ describe('editing a BusinessItem', () => {
       afterConflict: () =>
         problem(400, 'badRequest', {
           errors: {
-            rank: ['Another business item in your team has this rank.'],
+            rank: [
+              'Another finished business item in your team has this rank.',
+            ],
           },
           errorCodes: { rank: ['taken'] },
         }),
@@ -465,7 +469,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('textbox', { name: 'Rank' }))
       .toHaveAccessibleDescription(
-        /Another business item in your team has this rank\./,
+        /Another finished business item in your team has this rank\./,
       )
     await expect
       .element(screen.getByRole('button', { name: 'Overwrite' }))
@@ -582,7 +586,9 @@ describe('editing a BusinessItem', () => {
   it('shows what the API refused by its field', async () => {
     stubEditing(() =>
       problem(400, 'badRequest', {
-        errors: { rank: ['Another business item in your team has this rank.'] },
+        errors: {
+          rank: ['Another finished business item in your team has this rank.'],
+        },
         errorCodes: { rank: ['taken'] },
       }),
     )
@@ -594,7 +600,7 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('textbox', { name: 'Rank' }))
       .toHaveAccessibleDescription(
-        /Another business item in your team has this rank\./,
+        /Another finished business item in your team has this rank\./,
       )
   })
 
@@ -608,13 +614,21 @@ describe('editing a BusinessItem', () => {
       .element(screen.getByRole('checkbox', { name: 'Save as a draft' }))
       .toBeChecked()
 
+    await expect
+      .element(screen.getByRole('heading', { name: 'Edit Untitled draft' }))
+      .toBeVisible()
+
     await screen.getByText('Save as a draft', { exact: true }).click()
 
+    await expect
+      .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
+      .toHaveAccessibleDescription(/Enter a canonical ID\./)
     await expect
       .element(screen.getByRole('textbox', { name: 'Measure' }))
       .toHaveAccessibleDescription(/Enter a measure\./)
     expect(requestsTo(fetch, PUT)).toEqual([])
   })
+
   it('saves a finished item as a draft, then goes to its page among the drafts', async () => {
     const drafted: BusinessItem = { ...ITEM, draft: true, version: 4 }
     stubEditing(() => Response.json(drafted), ITEM, {
@@ -638,8 +652,12 @@ describe('editing a BusinessItem', () => {
       .toBeVisible()
   })
 
-  it('finishes a draft, then goes to its page at its canonical ID', async () => {
-    const draft: BusinessItem = { ...ITEM, draft: true }
+  it('changes a draft’s canonical ID as it finishes it, then goes to its page at that ID', async () => {
+    const draft: BusinessItem = {
+      ...ITEM,
+      canonicalId: 'widget-0',
+      draft: true,
+    }
     const fetch = stubEditing(
       () => Response.json({ ...ITEM, version: 4 }),
       draft,
@@ -650,8 +668,13 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByRole('link', { name: 'Drafts' }))
       .toBeVisible()
+    const canonicalId = screen.getByRole('textbox', { name: 'Canonical ID' })
+    await expect.element(canonicalId).toHaveValue('widget-0')
+    await expect.element(canonicalId).not.toBeRequired()
 
+    await canonicalId.fill('widget-1')
     await screen.getByText('Save as a draft', { exact: true }).click()
+    await expect.element(canonicalId).toBeRequired()
     await screen.getByRole('button', { name: 'Save' }).click()
 
     await expect
@@ -665,6 +688,9 @@ describe('editing a BusinessItem', () => {
       .toBeVisible()
     expect(screen.getByText('Draft', { exact: true }).all()).toHaveLength(0)
     const [saved] = requestsTo(fetch, PUT)
-    expect(await saved?.json()).toMatchObject({ draft: false })
+    expect(await saved?.json()).toMatchObject({
+      canonicalId: 'widget-1',
+      draft: false,
+    })
   })
 })

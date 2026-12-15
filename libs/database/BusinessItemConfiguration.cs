@@ -24,7 +24,7 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
                 // Only a draft may leave out a field but its notes.
                 table.HasCheckConstraint(
                     "ck_business_items_complete",
-                    "is_draft OR (name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)"
+                    "is_draft OR (canonical_id IS NOT NULL AND name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)"
                 );
             }
         );
@@ -57,18 +57,20 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
             .HasForeignKey(i => i.UpdatedBy)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Unique within a team, enforced here, so that concurrent saves can't both
-        // take one. The canonical ID's collation ignores case, so its index does. They
-        // leave out the trash, which holds nothing unique, so that a trashed item's
-        // values are free for another, and restoring it can be refused. A list outside
-        // the trash sorts by them, though one of the trash doesn't.
+        // Unique among a team's finished items outside the trash, enforced here, so that
+        // concurrent saves, such as two that finish drafts, can't both take one. The
+        // canonical ID's collation ignores case, so its index does. They leave out drafts
+        // and the trash, which hold nothing unique, so that a draft can take any value,
+        // a trashed item's values are free for another, and finishing or restoring an
+        // item can be refused. The list of finished items sorts by them, though the
+        // drafts and the trash don't.
         item.HasIndex(i => new { i.TeamId, i.CanonicalId })
             .IsUnique()
-            .HasFilter(OutsideTheTrash)
+            .HasFilter(FinishedOutsideTheTrash)
             .HasDatabaseName(BusinessItemIndexes.TeamCanonicalId);
         item.HasIndex(i => new { i.TeamId, i.Rank })
             .IsUnique()
-            .HasFilter(OutsideTheTrash)
+            .HasFilter(FinishedOutsideTheTrash)
             .HasDatabaseName(BusinessItemIndexes.TeamRank);
 
         // What a team's items can be sorted by, besides the two above, each then by its
@@ -123,8 +125,8 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
     }
 
     // The items that a unique index covers, as PostgreSQL matches it to a query's own
-    // `deleted_at IS NULL`, such as a list's outside the trash.
-    private const string OutsideTheTrash = "deleted_at IS NULL";
+    // `NOT is_draft AND deleted_at IS NULL`, such as the list of finished items.
+    private const string FinishedOutsideTheTrash = "NOT is_draft AND deleted_at IS NULL";
 
     // Stored by name, rather than by number, so that a query reads, and reordering the
     // enum changes nothing stored. Each name is fixed here, rather than taken from the

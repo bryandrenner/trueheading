@@ -104,11 +104,15 @@ public sealed class BusinessItemContentTests
         );
     }
 
-    // It names the item, at `/business-items/{canonicalId}`, and can't be changed once saved.
+    // Since a draft is found by its ID, and its canonical ID is checked once it's finished.
     [Fact]
-    public void TryParse_ADraftWithoutACanonicalId_IsRequired()
+    public void TryParse_ADraftWithoutACanonicalId_LeavesItOut()
     {
-        Assert.Equal([("canonicalId", "required")], ErrorsOf(Nothing with { Draft = true }));
+        Assert.True(
+            BusinessItemContent.TryParse(Nothing with { Draft = true }, out var content, out _)
+        );
+
+        Assert.Null(content.CanonicalId);
     }
 
     [Fact]

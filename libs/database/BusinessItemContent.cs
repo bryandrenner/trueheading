@@ -19,9 +19,7 @@ namespace B2cStarter.Database;
 /// <param name="Rank">A whole number, unique within the team.</param>
 /// <param name="Tier"><c>A</c>, <c>B</c>, or <c>C</c>.</param>
 /// <param name="Notes">Anything else, which may be left out.</param>
-/// <param name="Draft">
-/// Whether it's a draft, which may leave out every field but its canonical ID.
-/// </param>
+/// <param name="Draft">Whether it's a draft, which may leave out every field.</param>
 public sealed record BusinessItemFields(
     string? CanonicalId,
     string? Name,
@@ -53,10 +51,16 @@ public sealed record BusinessItemFields(
 public static class BusinessItemErrorCodes
 {
     /// <summary>
-    /// Another item in the team, outside the trash, has it, such as its canonical ID or
-    /// rank.
+    /// Another finished item in the team, outside the trash, has it, such as its canonical
+    /// ID or rank, which a finished item can't share.
     /// </summary>
     public const string Taken = "taken";
+
+    /// <summary>
+    /// It can't be changed, such as a finished item's canonical ID, but the request gave
+    /// another.
+    /// </summary>
+    public const string Unchangeable = "unchangeable";
 
     /// <summary>The end is before the start.</summary>
     public const string BeforeStart = "beforeStart";
@@ -65,9 +69,9 @@ public static class BusinessItemErrorCodes
 /// <summary>
 /// A BusinessItem's content, once checked, so that nothing unchecked can be stored. Text
 /// is trimmed and normalized to NFC, and times are in UTC, to the microsecond, as
-/// PostgreSQL keeps them. A draft may leave out every field but its canonical ID, which
-/// names it, and can't be changed. Otherwise, only its notes may be left out. What a
-/// draft holds is checked as anything else's is.
+/// PostgreSQL keeps them. A draft may leave out every field, its canonical ID too.
+/// Otherwise, only its notes may be left out. What a draft holds is checked as anything
+/// else's is.
 /// </summary>
 public sealed partial record BusinessItemContent
 {
@@ -83,10 +87,10 @@ public sealed partial record BusinessItemContent
 
     private BusinessItemContent() { }
 
-    public required string CanonicalId { get; init; }
     public required bool IsDraft { get; init; }
 
     // Each is present unless it's a draft, as `TryParse` makes sure.
+    public required string? CanonicalId { get; init; }
     public required string? Name { get; init; }
     public required DateTimeOffset? StartsAt { get; init; }
     public required DateTimeOffset? EndsAt { get; init; }
@@ -105,10 +109,9 @@ public sealed partial record BusinessItemContent
         ArgumentNullException.ThrowIfNull(fields);
 
         var found = new List<FieldError>();
-        // A draft's empty field is left out, rather than an error, but a draft still needs
-        // its canonical ID, which names it.
+        // A draft's empty field is left out, rather than an error.
         var isRequired = !fields.Draft;
-        var canonicalId = ParseCanonicalId(fields.CanonicalId, found);
+        var canonicalId = ParseCanonicalId(fields.CanonicalId, isRequired, found);
         var name = ParseName(fields.Name, isRequired, found);
         var startsAt = ParseTime(fields.Start, BusinessItemFields.StartField, isRequired, found);
         var endsAt = ParseTime(fields.End, BusinessItemFields.EndField, isRequired, found);
@@ -133,7 +136,7 @@ public sealed partial record BusinessItemContent
             found.Count == 0
                 ? new BusinessItemContent
                 {
-                    CanonicalId = canonicalId!,
+                    CanonicalId = canonicalId,
                     IsDraft = fields.Draft,
                     Name = name,
                     StartsAt = startsAt,
@@ -170,12 +173,16 @@ public sealed partial record BusinessItemContent
         // Dividing by one, at the most scale a decimal has, drops trailing zeros.
         (measure / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
 
-    private static string? ParseCanonicalId(string? input, List<FieldError> errors)
+    private static string? ParseCanonicalId(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim();
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(BusinessItemFields.CanonicalIdField, "Enter a canonical ID."));
+            if (isRequired)
+            {
+                errors.Add(Required(BusinessItemFields.CanonicalIdField, "Enter a canonical ID."));
+            }
+
             return null;
         }
 

@@ -404,16 +404,16 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         Assert.Equal((TestTokens.Now, 2), (stored.DeletedAt, stored.Version));
     }
 
-    // Until drafts hold nothing unique either.
+    // Since a draft holds nothing unique, whatever finished items have.
     [Fact]
-    public async Task Restore_OfADraftWhoseRankIsTaken_GetsARestoreConflictProblem()
+    public async Task Restore_OfADraftWhoseValuesAFinishedItemHas_BringsItBackAsItWas()
     {
         using var client = await _database.CreateJoinedClientAsync();
         using var draft = await client.PostAsJsonAsync(
             "/business-items",
             new
             {
-                canonicalId = "draft-1",
+                canonicalId = "widget-1",
                 rank = 3,
                 draft = true,
             },
@@ -423,14 +423,16 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         (await DeleteAsync(client, draft.Headers.Location!, "\"1\""))
             .EnsureSuccessStatusCode()
             .Dispose();
-        using var other = await CreateAsync(client, rank: 3);
+        using var other = await CreateAsync(client, "widget-1", rank: 3);
 
         using var response = await RestoreAsync(client, draft.Headers.Location!, "\"2\"");
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var problem = await response.ReadProblemAsync(CancellationToken);
-        Assert.Equal("restoreConflict", problem.GetProperty("code").GetString());
-        Assert.Equal([("rank", "taken")], problem.FieldErrorCodes());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var stored = await StoredAsync(draft.Headers.Location!);
+        Assert.Equal(
+            (null, true, "widget-1", 3),
+            (stored.DeletedAt, stored.IsDraft, stored.CanonicalId, stored.Rank)
+        );
     }
 
     [Fact]

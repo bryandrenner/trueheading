@@ -9,16 +9,18 @@ import type { BusinessItem } from './business-item.ts'
 export type BusinessItemRequest = Required<
   components['schemas']['BusinessItemRequest']
 >
+/** Every field but the canonical ID, which is left out of a finished item's. */
 export type BusinessItemUpdateRequest = Required<
-  components['schemas']['BusinessItemUpdateRequest']
->
+  Omit<components['schemas']['BusinessItemUpdateRequest'], 'canonicalId'>
+> &
+  Pick<components['schemas']['BusinessItemUpdateRequest'], 'canonicalId'>
 
 /**
  * What the form holds, as the user enters it. Dates are in the browser's time zone,
  * until users can choose their own.
  */
 export interface BusinessItemValues {
-  /** Whether it's a draft, which may leave out every field but its canonical ID. */
+  /** Whether it's a draft, which may leave out every field. */
   draft: boolean
   canonicalId: string
   name: string
@@ -33,8 +35,11 @@ export interface BusinessItemValues {
 /** Each field that can have an error, by the name that the API's errors key it by. */
 export type BusinessItemField = Exclude<keyof BusinessItemValues, 'draft'>
 
-/** Each field that editing can change, which is every one but the canonical ID. */
-export type EditableField = Exclude<keyof BusinessItemValues, 'canonicalId'>
+/**
+ * Each field that editing can change, which is every one, though a finished item's
+ * canonical ID can't change, so the form shows it only while the item is a draft.
+ */
+export type EditableField = keyof BusinessItemValues
 
 export const FIELDS: readonly BusinessItemField[] = [
   'canonicalId',
@@ -80,7 +85,7 @@ const dateTime = z.custom<ZonedDateTime>((value) => value != null, REQUIRED)
 /**
  * The API's rules for a BusinessItem, but uniqueness, so that the user sees each mistake
  * as they make it. The API checks them again, and stays the authority. A draft's empty
- * fields are left out by `fieldErrorCodes`, rather than here.
+ * fields, its canonical ID too, are left out by `fieldErrorCodes`, rather than here.
  */
 export const businessItemSchema = z
   .object({
@@ -143,8 +148,8 @@ export const businessItemSchema = z
 
 /**
  * What's wrong with each field, as its first error's code, by the field's name. A
- * draft's empty field has no error, as the API leaves it out, but its canonical ID,
- * which names it, is still required. What a draft has is checked as any item's is.
+ * draft's empty field has no error, as the API leaves it out. What a draft has is
+ * checked as any item's is.
  */
 export function fieldErrorCodes(
   values: BusinessItemValues,
@@ -157,7 +162,7 @@ export function fieldErrorCodes(
 
   for (const issue of result.error.issues) {
     const field = issue.path[0] as BusinessItemField
-    if (values.draft && field !== 'canonicalId' && isEmpty(values[field])) {
+    if (values.draft && isEmpty(values[field])) {
       continue
     }
     codes[field] ??= issue.message
@@ -167,7 +172,18 @@ export function fieldErrorCodes(
 
 /** What the API takes, from values that pass the schema, with each empty field as `null`. */
 export function toRequest(values: BusinessItemValues): BusinessItemRequest {
-  return { canonicalId: values.canonicalId.trim(), ...toUpdateable(values) }
+  const rank = values.rank.trim()
+  return {
+    canonicalId: textOrNull(values.canonicalId),
+    name: textOrNull(values.name),
+    start: values.start?.toAbsoluteString() ?? null,
+    end: values.end?.toAbsoluteString() ?? null,
+    measure: textOrNull(values.measure),
+    rank: rank === '' ? null : Number(rank),
+    tier: textOrNull(values.tier),
+    notes: textOrNull(values.notes),
+    draft: values.draft,
+  }
 }
 
 /** What the form starts with, to change an item, with its times in the time zone. */
@@ -177,7 +193,7 @@ export function toValues(
 ): BusinessItemValues {
   return {
     draft: item.draft,
-    canonicalId: item.canonicalId,
+    canonicalId: item.canonicalId ?? '',
     name: item.name ?? '',
     start: item.start === null ? null : parseAbsolute(item.start, timeZone),
     end: item.end === null ? null : parseAbsolute(item.end, timeZone),
@@ -211,13 +227,14 @@ export function hasEdits(
   values: BusinessItemValues,
   initialValues: BusinessItemValues,
 ): boolean {
-  return ALL_FIELDS.some(
+  return EDITABLE_FIELDS.some(
     (field) => !isSameValue(values[field], initialValues[field]),
   )
 }
 
 /**
- * What the API takes to change the item, which is everything but its canonical ID. A time
+ * What the API takes to change the item, which is every field, but a finished item's
+ * canonical ID, which can't be changed, so it's left out, and the API keeps it. A time
  * that isn't edited is sent as it was, since the API keeps more digits of it than the form
  * does.
  */
@@ -225,8 +242,9 @@ export function toUpdateRequest(
   values: BusinessItemValues,
   item: BusinessItem,
 ): BusinessItemUpdateRequest {
-  const request = toUpdateable(values)
+  const { canonicalId, ...request } = toRequest(values)
   return {
+    ...(item.draft ? { canonicalId } : {}),
     ...request,
     start: isSameTime(values.start, item.start) ? item.start : request.start,
     end: isSameTime(values.end, item.end) ? item.end : request.end,
@@ -261,7 +279,13 @@ export function fieldErrorMessage(
       return intl.formatMessage({
         id: 'businessItems.canonicalId.taken',
         defaultMessage:
-          'Another business item in your team has this canonical ID.',
+          'Another finished business item in your team has this canonical ID.',
+      })
+    case 'canonicalId.unchangeable':
+      return intl.formatMessage({
+        id: 'businessItems.canonicalId.unchangeable',
+        defaultMessage:
+          'This business item is finished, so its canonical ID can’t be changed.',
       })
     case 'name.required':
       return intl.formatMessage({
@@ -325,7 +349,8 @@ export function fieldErrorMessage(
     case 'rank.taken':
       return intl.formatMessage({
         id: 'businessItems.rank.taken',
-        defaultMessage: 'Another business item in your team has this rank.',
+        defaultMessage:
+          'Another finished business item in your team has this rank.',
       })
     case 'tier.required':
       return intl.formatMessage({
@@ -357,6 +382,7 @@ export function fieldErrorMessage(
 
 const EDITABLE_FIELDS: readonly EditableField[] = [
   'draft',
+  'canonicalId',
   'name',
   'start',
   'end',
@@ -364,11 +390,6 @@ const EDITABLE_FIELDS: readonly EditableField[] = [
   'rank',
   'tier',
   'notes',
-]
-
-const ALL_FIELDS: readonly (keyof BusinessItemValues)[] = [
-  'canonicalId',
-  ...EDITABLE_FIELDS,
 ]
 
 function isSameValue(
@@ -388,21 +409,6 @@ function isSameValue(
 
 function isEmpty(value: BusinessItemValues[BusinessItemField]): boolean {
   return value === null || (typeof value === 'string' && value.trim() === '')
-}
-
-// Every field but the canonical ID, which can't be changed.
-function toUpdateable(values: BusinessItemValues): BusinessItemUpdateRequest {
-  const rank = values.rank.trim()
-  return {
-    name: textOrNull(values.name),
-    start: values.start?.toAbsoluteString() ?? null,
-    end: values.end?.toAbsoluteString() ?? null,
-    measure: textOrNull(values.measure),
-    rank: rank === '' ? null : Number(rank),
-    tier: textOrNull(values.tier),
-    notes: textOrNull(values.notes),
-    draft: values.draft,
-  }
 }
 
 function isSameTime(value: ZonedDateTime | null, time: string | null): boolean {

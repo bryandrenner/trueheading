@@ -14,6 +14,7 @@ import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemLabel } from './business-item-label.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import {
   businessItemCountMessages,
@@ -25,8 +26,7 @@ import { businessItemQueries } from './business-item-queries.ts'
 
 /** What the page last said about restoring an item, if anything. */
 type Outcome =
-  | { kind: 'restored'; canonicalId: string }
-  | { kind: 'refused'; message: string }
+  { kind: 'restored'; label: string } | { kind: 'refused'; message: string }
 
 /**
  * The team's trash: the BusinessItems that its users deleted, with the latest first, and
@@ -52,7 +52,7 @@ export function BusinessItemTrashPage() {
   async function bringBack(item: BusinessItem) {
     const result = await restore.mutateAsync(item)
     if (result.ok) {
-      setOutcome({ kind: 'restored', canonicalId: item.canonicalId })
+      setOutcome({ kind: 'restored', label: businessItemLabel(intl, item) })
       // Its row, and the button that had the focus, are gone.
       status.current?.focus()
       return
@@ -68,9 +68,9 @@ export function BusinessItemTrashPage() {
               {
                 id: 'businessItems.trash.rowChanged',
                 defaultMessage:
-                  '{canonicalId} changed after the trash was loaded, so it wasn’t restored. Check it, then try again.',
+                  '{item} changed after the trash was loaded, so it wasn’t restored. Check it, then try again.',
               },
-              { canonicalId: item.canonicalId },
+              { item: businessItemLabel(intl, item) },
             )
           : businessItemProblemMessage(intl, result.problem),
     })
@@ -98,8 +98,7 @@ export function BusinessItemTrashPage() {
           isLoading: list.isPending,
           count: items?.length,
           hasMore: list.hasNextPage,
-          restored:
-            outcome?.kind === 'restored' ? outcome.canonicalId : undefined,
+          restored: outcome?.kind === 'restored' ? outcome.label : undefined,
         })}
       </p>
       {outcome?.kind === 'refused' ? (
@@ -196,7 +195,7 @@ function TrashTable({
                 variant="link"
                 className="h-auto px-0"
               >
-                {item.canonicalId}
+                {businessItemLabel(intl, item)}
               </RouterLinkButton>
             </TableCell>
             <TableCell className="max-w-64 truncate">
@@ -220,9 +219,9 @@ function TrashTable({
                 aria-label={intl.formatMessage(
                   {
                     id: 'businessItems.trash.restoreItem',
-                    defaultMessage: 'Restore {canonicalId}',
+                    defaultMessage: 'Restore {item}',
                   },
-                  { canonicalId: item.canonicalId },
+                  { item: businessItemLabel(intl, item) },
                 )}
                 onPress={() => {
                   onRestore(item)
@@ -254,7 +253,7 @@ function statusMessage(
     isLoading: boolean
     count: number | undefined
     hasMore: boolean
-    /** The canonical ID of the item that was just restored, if one was. */
+    /** What names the item that was just restored, if one was. */
     restored: string | undefined
   },
 ): string {
@@ -275,8 +274,8 @@ function statusMessage(
     : intl.formatMessage(
         {
           id: 'businessItems.trash.restoredStatus',
-          defaultMessage: 'Restored {canonicalId}. {shown}',
+          defaultMessage: 'Restored {item}. {shown}',
         },
-        { canonicalId: restored, shown },
+        { item: restored, shown },
       )
 }

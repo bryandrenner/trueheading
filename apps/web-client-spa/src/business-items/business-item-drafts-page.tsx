@@ -14,6 +14,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import { businessItemLabel } from './business-item-label.ts'
 import {
   businessItemCountMessages,
   businessItemMessages,
@@ -130,7 +131,7 @@ function DraftsTable({ items }: { items: BusinessItem[] }) {
                 variant="link"
                 className="h-auto px-0"
               >
-                {item.canonicalId}
+                {businessItemLabel(intl, item)}
               </RouterLinkButton>
             </TableCell>
             <TableCell className="max-w-64 truncate">

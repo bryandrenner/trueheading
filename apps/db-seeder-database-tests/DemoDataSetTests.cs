@@ -114,9 +114,19 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
             // So that the demo shows drafts beside complete items.
             Assert.Contains(theirs, item => item.IsDraft && item.Tier is null);
             Assert.Contains(theirs, item => !item.IsDraft);
+            // So that the demo shows that a draft may share a finished item's canonical ID.
+            Assert.Contains(
+                theirs,
+                draft =>
+                    draft.IsDraft
+                    && theirs.Any(finished =>
+                        !finished.IsDraft && finished.CanonicalId == draft.CanonicalId
+                    )
+            );
             // So that the demo shows loading more than the list's first page, of 25.
             Assert.True(theirs.Count > 25);
-            // So that adding an item with a trashed one's rank shows that the trash keeps it.
+            // So that adding an item with a trashed one's rank shows that the trash holds nothing
+            // unique.
             Assert.Contains(trashed, item => item.Rank is not null);
             Assert.DoesNotContain(
                 theirs,

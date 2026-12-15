@@ -3,11 +3,15 @@ import type { ReactNode, Ref } from 'react'
 import { useIntl } from 'react-intl'
 import type { BusinessItem } from './business-item.ts'
 import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
+import { businessItemLabel } from './business-item-label.ts'
 import { businessItemMessages } from './business-item-messages.ts'
 
 // What an item's page shows of it, whether it's in the trash or not.
 
-/** The item's name, or its canonical ID for a draft without one, and whether it's a draft. */
+/**
+ * The item's name, or, for a draft without one, its canonical ID, or that it's untitled,
+ * and whether it's a draft.
+ */
 export function BusinessItemHeading({
   item,
   ref,
@@ -16,10 +20,11 @@ export function BusinessItemHeading({
   /** So that the page can focus it, once what had the focus is gone. */
   ref?: Ref<HTMLHeadingElement>
 }) {
+  const intl = useIntl()
   return (
     <div className="flex flex-wrap items-center gap-3">
       <PageHeading ref={ref} tabIndex={-1}>
-        {item.name ?? item.canonicalId}
+        {item.name ?? businessItemLabel(intl, item)}
       </PageHeading>
       {item.draft ? <BusinessItemDraftBadge /> : null}
     </div>
@@ -50,7 +55,7 @@ export function BusinessItemFields({ item }: { item: BusinessItem }) {
   return (
     <dl className="grid w-full grid-cols-[max-content_1fr] gap-x-6 gap-y-3">
       <Detail term={intl.formatMessage(businessItemMessages.canonicalId)}>
-        {item.canonicalId}
+        {item.canonicalId ?? notSet}
       </Detail>
       <Detail term={intl.formatMessage(businessItemMessages.start)}>
         {item.start === null ? notSet : dateTime(item.start)}

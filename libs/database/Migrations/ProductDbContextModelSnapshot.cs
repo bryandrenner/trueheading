@@ -30,7 +30,6 @@ namespace B2cStarter.Database.Migrations
                         .HasColumnName("id");
 
                     b.Property<string>("CanonicalId")
-                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("canonical_id")
@@ -124,12 +123,12 @@ namespace B2cStarter.Database.Migrations
                     b.HasIndex("TeamId", "CanonicalId")
                         .IsUnique()
                         .HasDatabaseName("ix_business_items_team_id_canonical_id")
-                        .HasFilter("deleted_at IS NULL");
+                        .HasFilter("NOT is_draft AND deleted_at IS NULL");
 
                     b.HasIndex("TeamId", "Rank")
                         .IsUnique()
                         .HasDatabaseName("ix_business_items_team_id_rank")
-                        .HasFilter("deleted_at IS NULL");
+                        .HasFilter("NOT is_draft AND deleted_at IS NULL");
 
                     b.HasIndex("TeamId", "DeletedAt", "Id")
                         .HasDatabaseName("ix_business_items_team_id_deleted_at_id");
@@ -154,7 +153,7 @@ namespace B2cStarter.Database.Migrations
 
                     b.ToTable("business_items", null, t =>
                         {
-                            t.HasCheckConstraint("ck_business_items_complete", "is_draft OR (name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)");
+                            t.HasCheckConstraint("ck_business_items_complete", "is_draft OR (canonical_id IS NOT NULL AND name IS NOT NULL AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND measure IS NOT NULL AND rank IS NOT NULL AND tier IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_business_items_ends_at_starts_at", "ends_at >= starts_at");
 

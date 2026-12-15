@@ -211,9 +211,9 @@ describe('adding a BusinessItem', () => {
       problem(400, 'badRequest', {
         errors: {
           canonicalId: [
-            'Another business item in your team has this canonical ID.',
+            'Another finished business item in your team has this canonical ID.',
           ],
-          rank: ['Another business item in your team has this rank.'],
+          rank: ['Another finished business item in your team has this rank.'],
         },
         errorCodes: { canonicalId: ['taken'], rank: ['taken'] },
       }),
@@ -226,12 +226,12 @@ describe('adding a BusinessItem', () => {
     await expectError(
       screen,
       'Canonical ID',
-      'Another business item in your team has this canonical ID.',
+      'Another finished business item in your team has this canonical ID.',
     )
     await expectError(
       screen,
       'Rank',
-      'Another business item in your team has this rank.',
+      'Another finished business item in your team has this rank.',
     )
     await expect
       .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
@@ -246,9 +246,10 @@ describe('adding a BusinessItem', () => {
       .not.toHaveAttribute('aria-invalid')
   })
 
-  it('saves a draft with only its canonical ID, then shows it among the drafts', async () => {
+  it('saves a draft with nothing, then shows it, untitled, among the drafts', async () => {
     const draft = {
       ...ITEM,
+      canonicalId: null,
       draft: true,
       name: null,
       start: null,
@@ -265,27 +266,23 @@ describe('adding a BusinessItem', () => {
     const { screen, router } = await renderRoute('/business-items/~/new')
 
     await toggleDraft(screen)
-    for (const name of ['Name', 'Measure', 'Rank']) {
+    for (const name of ['Canonical ID', 'Name', 'Measure', 'Rank']) {
       await expect
         .element(screen.getByRole('textbox', { name }))
         .not.toBeRequired()
     }
-    await expect
-      .element(screen.getByRole('textbox', { name: 'Canonical ID' }))
-      .toBeRequired()
     await expectNoAccessibilityViolations(screen.container)
-    await type(screen, 'Canonical ID', 'widget-1')
     await screen.getByRole('button', { name: 'Save' }).click()
 
     await expect
-      .element(screen.getByRole('heading', { name: 'widget-1' }))
+      .element(screen.getByRole('heading', { name: 'Untitled draft' }))
       .toBeVisible()
     expect(router.state.location.pathname).toBe(
       `/business-items/~/drafts/${ITEM.id}`,
     )
     const [saved] = requestsTo(fetch, 'POST /api/business-items')
     expect(await saved?.json()).toEqual({
-      canonicalId: 'widget-1',
+      canonicalId: null,
       name: null,
       start: null,
       end: null,
@@ -305,15 +302,16 @@ describe('adding a BusinessItem', () => {
     await type(screen, 'Rank', '2.5')
     await screen.getByRole('button', { name: 'Save' }).click()
 
-    await expectError(screen, 'Canonical ID', 'Enter a canonical ID.')
     await expectError(
       screen,
       'Rank',
       'Enter a whole number from 1 to 2,147,483,647.',
     )
-    await expect
-      .element(screen.getByRole('textbox', { name: 'Name' }))
-      .not.toHaveAttribute('aria-invalid')
+    for (const name of ['Canonical ID', 'Name']) {
+      await expect
+        .element(screen.getByRole('textbox', { name }))
+        .not.toHaveAttribute('aria-invalid')
+    }
     expect(requestsTo(fetch, 'POST /api/business-items')).toEqual([])
   })
 

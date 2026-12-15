@@ -24,31 +24,7 @@ Besides its own acceptance scenarios, each story:
 
 ## Epic 6: Drafts, the trash, and uniqueness
 
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Until story 56 lands, restoring an item whose canonical ID or rank another item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
-
-### Drafts
-
-#### Story 58: Let drafts share, change, or leave out a canonical ID and rank
-
-As a user, I want a draft to take any canonical ID and rank, or none, so that I can start an item before I know what it'll be called, and check its values only when I finish it.
-
-Depends on [story 55](#story-55-free-the-trashs-canonical-ids-and-ranks) and [story 57](#story-57-list-drafts-and-open-each-by-its-id).
-
-Acceptance:
-
-- Saving a draft with the canonical ID or the rank of another item, draft or finished, saves it.
-- A draft's canonical ID can be changed, or left out, when it's added or edited. A draft without one shows as untitled, in the drafts' list and on its page.
-- Finishing a draft refuses a canonical ID or a rank that a finished item outside the trash has, by its field, and a missing canonical ID, as any other required field.
-- Restoring a trashed draft always brings it back as it was.
-- The demo data has a draft that shares a finished item's canonical ID.
-- A database test shows the index refusing one of two saves that finish drafts with the same canonical ID at once.
-
-Notes:
-
-- The unique indexes become `WHERE NOT is_draft AND deleted_at IS NULL`, and `canonical_id` nullable, except for a finished item, through `ck_business_items_complete`.
-- `updateBusinessItem` takes `canonicalId` for an item that's a draft before the update, and ignores it, or refuses it, for a finished one. Its summary, "every field … but its canonical ID", changes with it.
-- `BusinessItemContent`'s canonical ID becomes optional for a draft, as its other required fields are, and the form's canonical ID field becomes editable while the item is a draft.
-- The list's sort by canonical ID puts a missing one last, as it does a draft's other empty fields.
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Until story 56 lands, restoring a finished item whose canonical ID or rank another finished item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
 
 ### The trash
 
@@ -114,6 +90,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+#### Story 58: Let drafts share, change, or leave out a canonical ID and rank
+
+The unique indexes on a BusinessItem's canonical ID and rank leave out drafts, as well as the trash, so a draft may share either with any item, and `canonical_id` is required only of a finished item. A draft's canonical ID can be changed, or left out, and one without it shows as "Untitled draft". `updateBusinessItem` takes `canonicalId` for a draft, and keeps a finished item's when it's left out, while another is an `unchangeable` error. Finishing a draft refuses a canonical ID or a rank that a finished item outside the trash has, by its field.
 
 #### Story 57: List drafts, and open each by its ID
 

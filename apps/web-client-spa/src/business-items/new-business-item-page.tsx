@@ -43,7 +43,7 @@ export function NewBusinessItemPage() {
       </PageHeading>
       <BusinessItemForm
         initialValues={EMPTY_VALUES}
-        isNew
+        isCanonicalIdEditable
         isPending={create.isPending}
         problem={refusalOf(create.data)}
         onSave={(values) => {

@@ -80,12 +80,12 @@ A list's condition on its cursor is an `OR` of the sorted fields, since an empty
 - **Effect:** the deeper a page, the slower, within one team's items. A personal team has few.
 - **Fix, if a team grows large:** add a bound on the first field, such as `starts_at >= @start`, that the index can seek to, with the empty fields' rows as a query of their own.
 
-### The trash's sorts by canonical ID and rank have no index
+### The drafts' and the trash's sorts by canonical ID and rank have no index
 
-The unique indexes on a BusinessItem's canonical ID and rank leave out the trash, so that the trash holds nothing unique. A list outside the trash still sorts by them, but the trash, sorted by either, is sorted in memory.
+The unique indexes on a BusinessItem's canonical ID and rank leave out drafts and the trash, so that neither holds anything unique. The list of finished items still sorts by them, but the drafts or the trash, sorted by either, are sorted in memory.
 
-- **Effect:** none that shows, since the trash is listed by when each item was deleted, unless asked otherwise, and holds few items.
-- **Fix, if a team's trash grows large:** add an index on each, with its ID, `WHERE deleted_at IS NOT NULL`, as the trash's other sorts would need too.
+- **Effect:** none that shows, since the drafts are listed by when each changed, and the trash by when each item was deleted, unless asked otherwise, and each holds few items.
+- **Fix, if a team's drafts or trash grow large:** add an index on each, with its ID, `WHERE is_draft OR deleted_at IS NOT NULL`, as their other sorts would need too.
 
 ### Overwriting a conflict replaces what only the other device changed
 

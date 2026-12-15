@@ -94,11 +94,9 @@ describe('the BusinessItem schema', () => {
 describe('a draft', () => {
   const DRAFT: BusinessItemValues = { ...EMPTY_VALUES, draft: true }
 
-  it('requires only its canonical ID', () => {
-    expect(fieldErrorCodes(DRAFT)).toEqual({ canonicalId: 'required' })
-    expect(
-      fieldErrorCodes({ ...DRAFT, canonicalId: 'widget-1', name: '  ' }),
-    ).toEqual({})
+  it('requires nothing, not even its canonical ID', () => {
+    expect(fieldErrorCodes(DRAFT)).toEqual({})
+    expect(fieldErrorCodes({ ...DRAFT, canonicalId: '  ' })).toEqual({})
   })
 
   it('is still checked for what it has', () => {
@@ -123,9 +121,9 @@ describe('a draft', () => {
     })
   })
 
-  it('sends what it leaves out as null', () => {
-    expect(toRequest({ ...DRAFT, canonicalId: ' widget-1 ' })).toEqual({
-      canonicalId: 'widget-1',
+  it('sends what it leaves out as null, its canonical ID too', () => {
+    expect(toRequest({ ...DRAFT, canonicalId: '  ' })).toEqual({
+      canonicalId: null,
       name: null,
       start: null,
       end: null,
@@ -210,6 +208,29 @@ describe('editing a BusinessItem', () => {
       tier: 'B',
       notes: 'Fragile.',
     })
+  })
+
+  it('sends a draft’s canonical ID, edited or cleared', () => {
+    const values = toValues(draft, 'America/Chicago')
+
+    expect(toUpdateRequest(values, draft).canonicalId).toBe('widget-1')
+    expect(
+      toUpdateRequest({ ...values, canonicalId: ' widget-2 ' }, draft)
+        .canonicalId,
+    ).toBe('widget-2')
+    expect(
+      toUpdateRequest({ ...values, canonicalId: '' }, draft),
+    ).toHaveProperty('canonicalId', null)
+  })
+
+  it('finds a draft’s canonical ID that’s edited', () => {
+    expect(
+      editedFields(
+        { ...toValues(draft, 'America/Chicago'), canonicalId: 'widget-2' },
+        draft,
+        'America/Chicago',
+      ),
+    ).toEqual(['canonicalId'])
   })
 
   it('sends a time that’s edited', () => {

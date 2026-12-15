@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemLabel } from './business-item-label.ts'
 import { businessItemRestoredMessages } from './business-item-messages.ts'
 import { useRestoreBusinessItem } from './business-item-mutations.ts'
 
@@ -26,9 +27,7 @@ export function useTrashToast(): (trashed: BusinessItem) => void {
         {
           title: intl.formatMessage(
             businessItemRestoredMessages.restoredToast,
-            {
-              canonicalId: trashed.canonicalId,
-            },
+            { item: businessItemLabel(intl, trashed) },
           ),
         },
         { timeout: 5000 },
@@ -41,9 +40,9 @@ export function useTrashToast(): (trashed: BusinessItem) => void {
         {
           id: 'businessItems.trash.undoFailed',
           defaultMessage:
-            "We couldn't restore {canonicalId}. You'll find it in the trash.",
+            "We couldn't restore {item}. You'll find it in the trash.",
         },
-        { canonicalId: trashed.canonicalId },
+        { item: businessItemLabel(intl, trashed) },
       ),
       action: {
         label: intl.formatMessage({
@@ -62,9 +61,9 @@ export function useTrashToast(): (trashed: BusinessItem) => void {
       title: intl.formatMessage(
         {
           id: 'businessItems.trash.movedToast',
-          defaultMessage: 'Moved {canonicalId} to the trash.',
+          defaultMessage: 'Moved {item} to the trash.',
         },
-        { canonicalId: trashed.canonicalId },
+        { item: businessItemLabel(intl, trashed) },
       ),
       // With no timeout, as an action's toast mustn't have, so that every user has the
       // time to undo it.

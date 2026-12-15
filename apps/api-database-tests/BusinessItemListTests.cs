@@ -126,6 +126,38 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
         Assert.Equal(expected, (await ListAsync(client, query)).CanonicalIds);
     }
 
+    // As a draft's other empty fields are.
+    [Fact]
+    public async Task List_OfDrafts_SortedByCanonicalId_PutsAMissingOneLast_AndFirstWhenDescending()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        await CreateAsync(client, new { name = "Untitled", draft = true });
+        await CreateAsync(client, Draft("b"));
+        await CreateAsync(client, Draft("a"));
+
+        var ascending = await NamesOrCanonicalIdsAsync(client, "draft=true&sort=canonicalId");
+        var descending = await NamesOrCanonicalIdsAsync(client, "draft=true&sort=-canonicalId");
+
+        Assert.Equal(["a", "b", "Untitled"], ascending);
+        Assert.Equal(["Untitled", "b", "a"], descending);
+    }
+
+    // Since drafts hold nothing unique.
+    [Fact]
+    public async Task List_OfDrafts_PagesThroughThoseThatShareACanonicalId()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        for (var n = 1; n <= 3; n++)
+        {
+            await CreateAsync(client, Draft("shared"));
+        }
+
+        Assert.Equal(
+            ["shared", "shared", "shared"],
+            await PagesAsync(client, "draft=true&sort=canonicalId&limit=1")
+        );
+    }
+
     [Fact]
     public async Task List_OfDrafts_SortedByWhenEachWasChanged_PagesWithTheLatestFirst()
     {
@@ -369,6 +401,32 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
             ],
             page.GetProperty("nextCursor").GetString()
         );
+    }
+
+    // Each item's canonical ID, or its name, for one without, a page at a time.
+    private static async Task<List<string>> NamesOrCanonicalIdsAsync(
+        HttpClient client,
+        string query
+    )
+    {
+        var seen = new List<string>();
+        string? cursor = null;
+        do
+        {
+            using var response = await client.GetAsync(
+                $"/business-items?{query}&limit=1{CursorOf(cursor)}",
+                CancellationToken
+            );
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var page = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            var item = page.GetProperty("items")[0];
+            seen.Add(
+                item.GetProperty("canonicalId").GetString() ?? item.GetProperty("name").GetString()!
+            );
+            cursor = page.GetProperty("nextCursor").GetString();
+        } while (cursor is not null);
+
+        return seen;
     }
 
     // Every item, a page after another.
