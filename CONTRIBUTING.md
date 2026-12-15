@@ -65,7 +65,7 @@ This starts PostgreSQL and Mailpit in containers, migrates and seeds the databas
 
 To debug instead, run the **app-host** configuration from VS Code's **Run and Debug** view.
 
-When a command runs several Nx tasks, Nx's terminal UI stays open until you press `q`, and holds your keys. To send keys straight to the hosts, such as Ctrl+R to restart `dotnet watch`, add `--no-tui`, as in `mise start --no-tui`.
+Only `mise check`, `mise test`, and `mise verify` show Nx's terminal UI, which stays open until you press `q`. Set `NX_TUI=false` to skip it. Any other Nx command prints its output plainly, and sends your keys straight through, such as to answer a confirmation, or Ctrl+R to restart `dotnet watch`. Add `--tui` to an `nx` command to show the terminal UI.
 
 ### Sign in as a demo user
 

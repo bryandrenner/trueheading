@@ -168,7 +168,7 @@ The `ManagedBy` tag says that no configuration owns the bucket. Versioning, with
 mise prep-configs
 mise prep-secrets
 mise prep-session
-nx provision-infra infra-bootstrap --no-tui
+nx provision-infra infra-bootstrap
 mise tofu infra/bootstrap output deploy_role_arn
 ```
 
@@ -189,7 +189,7 @@ CI can't change its own permissions. So merge a change to the deploy role on its
 ```sh
 mise prep-session
 nx preview-infra infra-bootstrap
-nx provision-infra infra-bootstrap --no-tui
+nx provision-infra infra-bootstrap
 ```
 
 ## Troubleshooting

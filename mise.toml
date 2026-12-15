@@ -351,10 +351,9 @@ run = "node tools/commands/src/local-database.ts drop"
 # Names the AppHost, rather than running every project's `start`, since it starts
 # every other app and service itself, which `nx run-many -t start` would start twice.
 [tasks.start]
-description = "Starts every app and service, through the AppHost, reloading them when files change. --no-tui skips Nx's terminal UI, so that keys go straight to it."
-usage = '''flag "--no-tui" help="Skip Nx's terminal UI"'''
+description = "Starts every app and service, through the AppHost, reloading them when files change."
 depends = ["check-deps --quiet"]
-run = 'nx start app-host ${usage_no_tui:+--no-tui}'
+run = "nx start app-host"
 
 # The same files that `nx check-format workspace` checks, through the
 # formatters that the commit hook runs on what a commit changes. OpenTofu's are
@@ -378,10 +377,17 @@ run = [
 # pre-bundles dependencies, which reloads the page if it's partway through a run.
 # Nx shows that output only for a task that fails, and a test file whose page never
 # starts has no other way to say why.
+#
+# nx.json turns Nx's terminal UI off, so that it never holds the keys of a command
+# that asks for input, such as `nx deploy`. These three run many tasks at once, so
+# they turn it back on through NX_TUI, unless you've set it. Unlike `--tui`, NX_TUI
+# falls back to plain output, without a warning, where the terminal UI can't show,
+# such as in an agent's shell.
 [tasks.check]
 description = "Checks that every file is formatted, that the repository's configuration agrees with itself, that every Markdown link resolves, and type-checks, lints, and builds every project. It fails on any warning. With CI=true, it adds the checks that are slow, or need containers, such as the security scans."
 depends = ["check-deps --quiet"]
 run = '''
+export NX_TUI="${NX_TUI:-true}"
 if [ "${CI:-}" = true ]; then
   nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} -c strict
 else
@@ -393,6 +399,7 @@ fi
 description = "Runs every fast test suite: the unit tests, and the .NET component tests. With CI=true, it adds the suites that are slow, or need containers or a browser."
 depends = ["check-deps --quiet"]
 run = '''
+export NX_TUI="${NX_TUI:-true}"
 if [ "${CI:-}" = true ]; then
   DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.test_targets}} {{vars.ci_test_targets}} -c strict
 else
@@ -406,6 +413,7 @@ fi
 description = "Runs `check` and `test`, and checks that the lockfiles match the project files. Run it often. With CI=true, it runs everything CI runs, so run that before pushing."
 depends = ["check-deps --quiet", "check-lockfiles"]
 run = '''
+export NX_TUI="${NX_TUI:-true}"
 if [ "${CI:-}" = true ]; then
   DEBUG=pw:browser,vite:deps VITEST_PW_DEBUG=1 nx run-many -t {{vars.check_targets}} {{vars.ci_check_targets}} {{vars.test_targets}} {{vars.ci_test_targets}} -c strict
 else

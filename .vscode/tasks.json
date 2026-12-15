@@ -8,37 +8,37 @@
     {
       "label": "api: package",
       "type": "shell",
-      "command": "npx nx package api --no-tui",
+      "command": "npx nx package api",
       "problemMatcher": []
     },
     {
       "label": "app-host: build",
       "type": "shell",
-      "command": "npx nx build app-host --no-tui",
+      "command": "npx nx build app-host",
       "problemMatcher": []
     },
     {
       "label": "db-migrator: package",
       "type": "shell",
-      "command": "npx nx package db-migrator --no-tui",
+      "command": "npx nx package db-migrator",
       "problemMatcher": []
     },
     {
       "label": "identity: package",
       "type": "shell",
-      "command": "npx nx package identity --no-tui",
+      "command": "npx nx package identity",
       "problemMatcher": []
     },
     {
       "label": "public-website: package",
       "type": "shell",
-      "command": "npx nx package public-website --no-tui",
+      "command": "npx nx package public-website",
       "problemMatcher": []
     },
     {
       "label": "web-client: package",
       "type": "shell",
-      "command": "npx nx package web-client --no-tui",
+      "command": "npx nx package web-client",
       "problemMatcher": []
     }
   ]

@@ -107,7 +107,7 @@ Each acts on the selected deploy environment, as the AWS profile in your `workst
 - `migrate-database` publishes the DB migrator's image, asks you to confirm the environment, then runs it as a one-off task, and fails unless it exits with zero.
 - `smoke-test` checks that the public website's homepage is served at the environment's base domain, or at `DEPLOYED_URL`.
 
-To answer the confirmation by typing, pass `--no-tui`, as in `nx deploy api --no-tui`. In CI, nothing asks.
+In CI, nothing asks for confirmation.
 
 OpenTofu owns each task definition's shape, such as its CPU, memory, and ports, in the deployable's `infra/` folder. A change to it reaches the service with the next rollout after that configuration is applied.
 

@@ -168,6 +168,7 @@
     }
   },
   "tui": {
+    "enabled": false,
     "autoExit": false
   },
   "plugins": [

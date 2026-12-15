@@ -53,7 +53,7 @@ Apply a configuration the first time, and after each change to it lands on `main
 
 1. Select the environment, with `mise select-deploy-env dev`. Then run `mise check-deploy-env`, and do what it says, until it finds nothing missing. [Get operator access](deploying.md#get-operator-access) describes each step.
 2. Preview the change, with `nx preview-infra infra-dns`.
-3. Apply it, with `nx provision-infra infra-dns --no-tui`. Type the environment's name, review the plan, then answer `yes`. Without `--no-tui`, Nx's terminal UI holds your keys.
+3. Apply it, with `nx provision-infra infra-dns`. Type the environment's name, review the plan, then answer `yes`.
 
 `infra-bootstrap` has no `destroy-infra`, which would cut CI off from AWS. The deployables' configurations have no `*-infra` targets. For those, and for any other OpenTofu command, use `mise tofu`, which loads the same settings and secrets. Never run `tofu` directly.
 
@@ -74,7 +74,7 @@ mise tofu apps/api/infra apply
    TF_VAR_alert_emails: '["alice@example.com", "bob@example.com"]'
    ```
 
-2. Apply it, with `nx provision-infra infra-cost-alerts --no-tui`.
+2. Apply it, with `nx provision-infra infra-cost-alerts`.
 3. Turn on the `Project` cost allocation tag, without which the budget counts nothing. It's an organization-wide billing setting, so no configuration owns it. The tag is listed, as `Inactive`, within 24 hours of a tagged resource's first charge.
 
    ```sh
@@ -86,7 +86,7 @@ mise tofu apps/api/infra apply
 
 The parent domain, such as `drenner.tech`, delegates only the base domain, `baseDomain` in [live-config.yaml](../../../envs/dev/live-config.yaml), to the environment's Route 53 zone.
 
-1. Apply `dns`, with `nx provision-infra infra-dns --no-tui`. It outputs the zone's four name servers, which `mise tofu infra/dns output name_servers` shows again.
+1. Apply `dns`, with `nx provision-infra infra-dns`. It outputs the zone's four name servers, which `mise tofu infra/dns output name_servers` shows again.
 2. Where the parent domain is hosted, add an NS record for each, named for the base domain's label, such as `b2cstarter`. In Cloudflare, delete any other record with that name first (see its [guide](https://developers.cloudflare.com/dns/manage-dns-records/how-to/subdomains-outside-cloudflare/)).
 3. Confirm that `dig +short NS b2cstarter.drenner.tech` lists them. Your resolver may cache the old answer for up to 30 minutes, so ask the parent's name server if need be: `dig +short NS b2cstarter.drenner.tech @$(dig +short NS drenner.tech | head -1)`.
 4. Wait for the certificate's status to be `ISSUED`, usually within half an hour. The configurations that use it fail to plan until then.
@@ -104,8 +104,8 @@ Start once the certificate is issued.
 1. Apply the network, then the database, which takes 5 to 15 minutes. Both stay up through a [teardown](#tearing-down).
 
    ```sh
-   nx provision-infra infra-network --no-tui
-   nx provision-infra infra-database --no-tui
+   nx provision-infra infra-network
+   nx provision-infra infra-database
    ```
 
 2. Apply egress, the platform, and each deployable's configuration, with `mise provision-deploy-env`.
@@ -132,7 +132,7 @@ Start once the certificate is issued.
 
 ### Checking the per-IP rate limit
 
-The web ACL answers an IP address with a `429` while its requests in the last 5 minutes exceed `rate_limit_per_ip`. To see it work, lower the limit to WAF's lowest, with `mise tofu infra/platform apply -var=rate_limit_per_ip=10`, and wait a minute. Then request the homepage every few seconds. After a lag, since WAF counts approximately, you get `429`, while another network, such as [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home), still gets `200`. Restore the limit with `nx provision-infra infra-platform --no-tui`.
+The web ACL answers an IP address with a `429` while its requests in the last 5 minutes exceed `rate_limit_per_ip`. To see it work, lower the limit to WAF's lowest, with `mise tofu infra/platform apply -var=rate_limit_per_ip=10`, and wait a minute. Then request the homepage every few seconds. After a lag, since WAF counts approximately, you get `429`, while another network, such as [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home), still gets `200`. Restore the limit with `nx provision-infra infra-platform`.
 
 ## Tearing down
 
@@ -145,7 +145,7 @@ mise destroy-deploy-env
 
 `dns`, `cost-alerts`, `database`, and the `network` it sits in stay up, so the delegation, the budget, and the data survive. To bring the rest back, with empty registries, run `mise provision-deploy-env`, then roll out `main`.
 
-To destroy anything else, go in the reverse of [the configurations' order](#the-configurations), with `nx destroy-infra <project> --no-tui` or `mise tofu <configuration> destroy`.
+To destroy anything else, go in the reverse of [the configurations' order](#the-configurations), with `nx destroy-infra <project>` or `mise tofu <configuration> destroy`.
 
 > [!CAUTION]
 >
