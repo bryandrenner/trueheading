@@ -54,12 +54,44 @@ export function parseListSearch(
   return listSearchSchema.parse(search)
 }
 
-export function hasFilters({
+/** A filter that the list's search applies, with its value. */
+export type AppliedFilter =
+  | { kind: 'tier'; tier: NonNullable<BusinessItemListSearch['tier']> }
+  /** A day, such as `2026-01-31`, as the search keeps it. */
+  | { kind: 'startFrom'; day: string }
+  | { kind: 'startTo'; day: string }
+
+export type FilterKind = AppliedFilter['kind']
+
+/** The search's filters, in the order that the form shows them. */
+export function appliedFilters({
   tier,
   startFrom,
   startTo,
-}: BusinessItemListSearch): boolean {
-  return [tier, startFrom, startTo].some((value) => value !== undefined)
+}: BusinessItemListSearch): AppliedFilter[] {
+  const filters: AppliedFilter[] = []
+  if (tier !== undefined) {
+    filters.push({ kind: 'tier', tier })
+  }
+  if (startFrom !== undefined) {
+    filters.push({ kind: 'startFrom', day: startFrom })
+  }
+  if (startTo !== undefined) {
+    filters.push({ kind: 'startTo', day: startTo })
+  }
+  return filters
+}
+
+export function hasFilters(search: BusinessItemListSearch): boolean {
+  return appliedFilters(search).length > 0
+}
+
+/** The search without one of its filters, keeping its sort and its other filters. */
+export function withoutFilter(
+  search: BusinessItemListSearch,
+  kind: FilterKind,
+): BusinessItemListSearch {
+  return parseListSearch({ ...search, [kind]: undefined })
 }
 
 /** The field that the list is sorted by first. */

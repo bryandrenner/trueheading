@@ -76,20 +76,21 @@ export function BusinessItemsPage({
           {isEmpty ? null : <AddItemLink />}
         </div>
       </div>
-      <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending || list.isPlaceholderData,
-          count: items?.length,
-          hasMore: list.hasNextPage,
-        })}
-      </p>
+      <BusinessItemFilters search={search} onSearchChange={onSearchChange}>
+        {/* Always there, so that assistive technology announces each change to it. */}
+        <p
+          ref={status}
+          role="status"
+          tabIndex={-1}
+          className="text-sm text-muted-foreground"
+        >
+          {statusMessage(intl, {
+            isLoading: list.isPending || list.isPlaceholderData,
+            count: items?.length,
+            hasMore: list.hasNextPage,
+          })}
+        </p>
+      </BusinessItemFilters>
       {items !== undefined && items.length > 0 ? (
         <ItemsTable
           items={items}

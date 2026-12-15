@@ -20,10 +20,22 @@ const SECOND: BusinessItem = {
   name: 'Second widget',
 }
 
+type Screen = Awaited<ReturnType<typeof renderRoute>>['screen']
+
 // What the page asked the API for last.
 function lastQuery(fetch: ReturnType<typeof stubApi>) {
   const request = requestsTo(fetch, LIST).at(-1)
   return Object.fromEntries(new URL(request?.url ?? '').searchParams)
+}
+
+// Named for how many filters apply, such as "Filters (2 applied)".
+function filtersToggle(screen: Screen) {
+  return screen.getByRole('button', { name: /^Filters/ })
+}
+
+// The filters start collapsed, behind their toggle.
+async function openFilters(screen: Screen) {
+  await filtersToggle(screen).click()
 }
 
 describe('the list of BusinessItems', () => {
@@ -101,12 +113,90 @@ describe('the list of BusinessItems', () => {
       .toBeVisible()
     expect(lastQuery(fetch)).toEqual({ sort: '-name' })
     expect(router.state.location.search).toEqual({ sort: '-name' })
+    // The button that had the focus is gone.
+    await expect.element(filtersToggle(screen)).toHaveFocus()
+    await expect
+      .element(screen.getByRole('button', { name: 'Clear filters' }))
+      .not.toBeInTheDocument()
+    await openFilters(screen)
     await expect
       .element(screen.getByRole('radio', { name: 'Any' }))
       .toBeChecked()
+  })
+
+  it('starts with the filters collapsed, and shows each that applies', async () => {
+    stubApi({ [LIST]: () => businessItems(ITEM) })
+
+    const { screen } = await renderRoute(
+      '/business-items?tier=B&startFrom=2026-01-31',
+    )
+
+    const toggle = filtersToggle(screen)
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect.element(toggle).toHaveAccessibleName('Filters (2 applied)')
+    expect(screen.getByRole('radiogroup', { name: 'Tier' }).all()).toHaveLength(
+      0,
+    )
+    const applied = screen.getByRole('grid', { name: 'Applied filters' })
     await expect
-      .element(screen.getByRole('button', { name: 'Clear filters' }))
-      .toHaveFocus()
+      .element(applied.getByRole('row', { name: 'Tier: B' }))
+      .toBeVisible()
+    await expect
+      .element(
+        applied.getByRole('row', { name: 'Starts on or after: Jan 31, 2026' }),
+      )
+      .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+
+    await toggle.click()
+
+    await expect.element(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect
+      .element(screen.getByRole('radio', { name: 'B', exact: true }))
+      .toBeChecked()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('removes one filter at a time, keeping the others and the sort', async () => {
+    const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
+    const { screen, router } = await renderRoute(
+      '/business-items?sort=-name&tier=B&startFrom=2026-01-31',
+    )
+
+    await screen.getByRole('button', { name: 'Remove Tier: B' }).click()
+
+    await vi.waitFor(() => {
+      expect(lastQuery(fetch)).toEqual({
+        sort: '-name',
+        startFrom: new Date(2026, 0, 31).toISOString(),
+      })
+    })
+    expect(router.state.location.search).toEqual({
+      sort: '-name',
+      startFrom: '2026-01-31',
+    })
+    await expect
+      .element(filtersToggle(screen))
+      .toHaveAccessibleName('Filters (1 applied)')
+    const startFrom = screen.getByRole('row', {
+      name: 'Starts on or after: Jan 31, 2026',
+    })
+    await expect.element(startFrom).toHaveFocus()
+
+    await screen
+      .getByRole('button', { name: 'Remove Starts on or after: Jan 31, 2026' })
+      .click()
+
+    await vi.waitFor(() => {
+      expect(lastQuery(fetch)).toEqual({ sort: '-name' })
+    })
+    expect(router.state.location.search).toEqual({ sort: '-name' })
+    await expect
+      .element(screen.getByRole('grid', { name: 'Applied filters' }))
+      .not.toBeInTheDocument()
+    // The tag that had the focus is gone.
+    await expect.element(filtersToggle(screen)).toHaveFocus()
+    await expect.element(filtersToggle(screen)).toHaveAccessibleName('Filters')
   })
 
   it('doesn’t say that there are none while clearing filters that matched none', async () => {
@@ -180,6 +270,7 @@ describe('the list of BusinessItems', () => {
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
       .toBeVisible()
+    await openFilters(screen)
 
     await screen
       .getByRole('radiogroup', { name: 'Tier' })
@@ -200,6 +291,7 @@ describe('the list of BusinessItems', () => {
   it('keeps what’s chosen, and not yet applied, while sorting', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
     const { screen, router } = await renderRoute('/business-items')
+    await openFilters(screen)
     await screen
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
@@ -218,6 +310,7 @@ describe('the list of BusinessItems', () => {
   it('shows the filters that the URL goes back to', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
     const { screen, router } = await renderRoute('/business-items?tier=A')
+    await openFilters(screen)
     await screen
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
@@ -245,6 +338,7 @@ describe('the list of BusinessItems', () => {
     await expect
       .element(screen.getByRole('columnheader', { name: 'Start' }))
       .toHaveAttribute('aria-sort', 'descending')
+    await openFilters(screen)
     await expect
       .element(screen.getByRole('radio', { name: 'C', exact: true }))
       .toBeChecked()

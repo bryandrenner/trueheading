@@ -1,8 +1,10 @@
 import {
+  ChevronDown,
   ChevronLeft,
   CircleUser,
   FilePenLine,
   House,
+  ListFilter,
   LogOut,
   Menu,
   Package,
@@ -21,9 +23,10 @@ import type { ComponentType, SVGProps } from 'react'
 // page comes to depend on a prop that only one library has.
 //
 // Most sit at the start of a button, a link, or a menu item, beside its text, which
-// names the control for assistive technology, so the icon is hidden from it.
-// `data-icon` is what the button's classes key on to even out its padding. One that
-// stands alone, in an `IconButton`, is hidden too, since the button's `aria-label`
+// names the control for assistive technology, so the icon is hidden from it. A few sit
+// at its end, such as the chevron of a button that expands a panel. `data-icon` is what
+// the button's classes key on to even out its padding. One that stands alone, in an
+// `IconButton`, or in a tag's remove button, is hidden too, since the button's label
 // names it.
 
 interface IconProps {
@@ -35,6 +38,14 @@ type Glyph = ComponentType<SVGProps<SVGSVGElement> & { 'data-icon'?: string }>
 function inlineStart(Glyph: Glyph, name: string) {
   function Icon({ className }: IconProps) {
     return <Glyph data-icon="inline-start" aria-hidden className={className} />
+  }
+  Icon.displayName = name
+  return Icon
+}
+
+function inlineEnd(Glyph: Glyph, name: string) {
+  function Icon({ className }: IconProps) {
+    return <Glyph data-icon="inline-end" aria-hidden className={className} />
   }
   Icon.displayName = name
   return Icon
@@ -55,14 +66,17 @@ const TrashIcon = inlineStart(Trash2, 'TrashIcon')
 const DraftsIcon = inlineStart(FilePenLine, 'DraftsIcon')
 const RestoreIcon = inlineStart(RotateCcw, 'RestoreIcon')
 const ClearIcon = inlineStart(X, 'ClearIcon')
+const FiltersIcon = inlineStart(ListFilter, 'FiltersIcon')
 const SignOutIcon = inlineStart(LogOut, 'SignOutIcon')
 const HomeIcon = inlineStart(House, 'HomeIcon')
 const BusinessItemsIcon = inlineStart(Package, 'BusinessItemsIcon')
 const AccountIcon = inlineStart(CircleUser, 'AccountIcon')
 const AccountSettingsIcon = inlineStart(Settings, 'AccountSettingsIcon')
 const BackIcon = inlineStart(ChevronLeft, 'BackIcon')
+const ExpandIcon = inlineEnd(ChevronDown, 'ExpandIcon')
 const NavigationIcon = standalone(Menu, 'NavigationIcon')
 const StandaloneEditIcon = standalone(Pencil, 'StandaloneEditIcon')
+const RemoveIcon = standalone(X, 'RemoveIcon')
 
 export {
   AccountIcon,
@@ -74,8 +88,11 @@ export {
   DeleteIcon,
   DraftsIcon,
   EditIcon,
+  ExpandIcon,
+  FiltersIcon,
   HomeIcon,
   NavigationIcon,
+  RemoveIcon,
   RestoreIcon,
   SignOutIcon,
   StandaloneEditIcon,

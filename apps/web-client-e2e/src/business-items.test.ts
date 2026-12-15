@@ -13,7 +13,7 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * `new`, which no page has, then adds another with the same canonical ID and rank, which
  * the API refuses, by each field, saves a draft with nothing, then two with one canonical
  * ID, which open among the drafts, by their IDs, edits one until it's finished, changing
- * its canonical ID, which moves it to that ID, finds their finished items by sorting and filtering the list, and their
+ * its canonical ID, which moves it to that ID, finds their finished items by sorting and filtering the list, removes the filter by its tag, finds their
  * drafts in a list of their own, follows each page's back link to the list as they left
  * it, is asked before leaving
  * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
@@ -474,6 +474,7 @@ test.describe('finding BusinessItems', () => {
     await expect(name).toHaveAttribute('aria-sort', 'descending')
     await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
 
+    await page.getByRole('button', { name: /^Filters/ }).click()
     await page
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
@@ -484,11 +485,12 @@ test.describe('finding BusinessItems', () => {
       `${WEB_CLIENT_URL}/business-items?sort=-name&tier=B`,
     )
 
+    // The filters start collapsed, with a tag for the one that applies.
     await page.reload()
     await expect(itemLinks(page)).toHaveText(['widget-2'])
     await expect(
-      page.getByRole('radio', { name: 'B', exact: true }),
-    ).toBeChecked()
+      page.getByRole('grid', { name: 'Applied filters' }).getByRole('row'),
+    ).toHaveText(['Tier: B'])
     await expectNoAccessibilityViolations(page)
 
     await page.getByRole('link', { name: 'widget-2' }).click()
@@ -502,6 +504,11 @@ test.describe('finding BusinessItems', () => {
       `${WEB_CLIENT_URL}/business-items?sort=-name&tier=B`,
     )
     await expect(itemLinks(page)).toHaveText(['widget-2'])
+
+    // Its tag removes the filter, keeping the sort.
+    await page.getByRole('button', { name: 'Remove Tier: B' }).click()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items?sort=-name`)
+    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
 
     // The drafts, beside the trash.
     await page.getByRole('main').getByRole('link', { name: 'Drafts' }).click()

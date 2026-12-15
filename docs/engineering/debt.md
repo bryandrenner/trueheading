@@ -164,6 +164,13 @@ A subitem write that's refused because its business item is in the trash, as som
 - **Effect:** the user sees a business item outside the trash, whose edit or delete then says that it's in the trash.
 - **Fix, if it matters:** have the parent route load the item again when its query is invalidated, such as through the router's `shouldReload`, or go to the business item's own address once the refusal is shown.
 
+### A list's drafts and trash are links, rather than tabs
+
+The business items list, and an item's subitems, link to their drafts and their trash beside their heading. Each is a page of its own, with its own heading, its own columns, and a back link to the list. Many products show a collection's other views as tabs above it instead, such as **All**, **Drafts**, and **Trash**, which say that the three are one collection, and switch between them in place.
+
+- **Effect:** the user leaves the list for its drafts or its trash, and comes back by the back link, rather than switching between them.
+- **Fix, if an entity gains more views:** make them tabs above the list, and drop those pages' back links. Each view can keep its own columns.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

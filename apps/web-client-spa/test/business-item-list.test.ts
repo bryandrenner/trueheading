@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  appliedFilters,
   type BusinessItemListSearch,
+  type FilterKind,
   hasFilters,
   parseListSearch,
   primarySort,
   sortBy,
   toListQuery,
+  withoutFilter,
 } from '../src/business-items/business-item-list.ts'
 
 describe('the list’s search params', () => {
@@ -53,6 +56,38 @@ describe('the list’s search params', () => {
   ])('of %j have filters: %j', (search, expected) => {
     expect(hasFilters(search)).toBe(expected)
   })
+})
+
+describe('the list’s applied filters', () => {
+  const search: BusinessItemListSearch = {
+    sort: '-name',
+    startTo: '2026-02-28',
+    tier: 'B',
+    startFrom: '2026-01-31',
+  }
+
+  it('are each of the search’s filters, in the form’s order', () => {
+    expect(appliedFilters(search)).toEqual([
+      { kind: 'tier', tier: 'B' },
+      { kind: 'startFrom', day: '2026-01-31' },
+      { kind: 'startTo', day: '2026-02-28' },
+    ])
+  })
+
+  it('are none, without filters', () => {
+    expect(appliedFilters({ sort: '-name' })).toEqual([])
+  })
+
+  it.each<[FilterKind, BusinessItemListSearch]>([
+    ['tier', { sort: '-name', startFrom: '2026-01-31', startTo: '2026-02-28' }],
+    ['startFrom', { sort: '-name', tier: 'B', startTo: '2026-02-28' }],
+    ['startTo', { sort: '-name', tier: 'B', startFrom: '2026-01-31' }],
+  ])(
+    'lose only the %s filter, keeping the sort and the others',
+    (kind, expected) => {
+      expect(withoutFilter(search, kind)).toEqual(expected)
+    },
+  )
 })
 
 describe('sorting the list by a column', () => {

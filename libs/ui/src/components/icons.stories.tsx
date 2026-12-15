@@ -11,8 +11,11 @@ import {
   ClearIcon,
   DeleteIcon,
   EditIcon,
+  ExpandIcon,
+  FiltersIcon,
   HomeIcon,
   NavigationIcon,
+  RemoveIcon,
   RestoreIcon,
   SignOutIcon,
   StandaloneEditIcon,
@@ -45,6 +48,11 @@ const meta = {
       <Button>
         <RestoreIcon />
         Restore
+      </Button>
+      <Button variant="outline">
+        <FiltersIcon />
+        Filters
+        <ExpandIcon />
       </Button>
       <Button variant="ghost">
         <ClearIcon />
@@ -79,6 +87,9 @@ const meta = {
       </IconButton>
       <IconButton aria-label="Edit display name">
         <StandaloneEditIcon />
+      </IconButton>
+      <IconButton aria-label="Remove Tier: B">
+        <RemoveIcon />
       </IconButton>
     </div>
   ),
