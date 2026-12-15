@@ -2,6 +2,7 @@ import { Page } from '@workspace/ui/components/page'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
+import { SignedInUserContext } from '../account/signed-in-user.ts'
 import { userQuery } from '../account/user-query.ts'
 import { RouteFailure } from '../page-status.tsx'
 import { WebClientShell } from './web-client-shell.tsx'
@@ -25,9 +26,11 @@ export function SignedInFailure({ error }: ErrorComponentProps) {
   return user == null ? (
     <RouteFailure />
   ) : (
-    <WebClientShell joining>
-      <RouteFailure />
-    </WebClientShell>
+    <SignedInUserContext value={user}>
+      <WebClientShell joining>
+        <RouteFailure />
+      </WebClientShell>
+    </SignedInUserContext>
   )
 }
 
