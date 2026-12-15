@@ -18,12 +18,17 @@ import { Route as SignedInBusinessItemsIndexRouteImport } from './routes/_signed
 import { Route as SignedInBusinessItemsCanonicalIdRouteImport } from './routes/_signed-in.business-items.$canonicalId'
 import { Route as SignedInBusinessItemsCanonicalIdIndexRouteImport } from './routes/_signed-in.business-items.$canonicalId.index'
 import { Route as SignedInBusinessItemsChar126NewRouteImport } from './routes/_signed-in.business-items.~.new'
+import { Route as SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRouteImport } from './routes/_signed-in.business-items.$canonicalId.subitems.$subitemCanonicalId'
 import { Route as SignedInBusinessItemsChar126DraftsIndexRouteImport } from './routes/_signed-in.business-items.~.drafts.index'
 import { Route as SignedInBusinessItemsChar126DraftsIdRouteImport } from './routes/_signed-in.business-items.~.drafts.$id'
 import { Route as SignedInBusinessItemsChar126TrashIndexRouteImport } from './routes/_signed-in.business-items.~.trash.index'
 import { Route as SignedInBusinessItemsChar126TrashIdRouteImport } from './routes/_signed-in.business-items.~.trash.$id'
+import { Route as SignedInBusinessItemsCanonicalIdSubitemsChar126NewRouteImport } from './routes/_signed-in.business-items.$canonicalId.subitems.~.new'
 import { Route as SignedInBusinessItemsChar126DraftsIdIndexRouteImport } from './routes/_signed-in.business-items.~.drafts.$id.index'
 import { Route as SignedInBusinessItemsChar126TrashIdIndexRouteImport } from './routes/_signed-in.business-items.~.trash.$id.index'
+import { Route as SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRouteImport } from './routes/_signed-in.business-items.~.drafts.$id.subitems.$subitemCanonicalId'
+import { Route as SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRouteImport } from './routes/_signed-in.business-items.~.trash.$id.subitems.$subitemCanonicalId'
+import { Route as SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRouteImport } from './routes/_signed-in.business-items.~.drafts.$id.subitems.~.new'
 
 const SignedInRoute = SignedInRouteImport.update({
   id: '/_signed-in',
@@ -73,6 +78,12 @@ const SignedInBusinessItemsChar126NewRoute =
     path: '/business-items/~/new',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute =
+  SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRouteImport.update({
+    id: '/subitems/$subitemCanonicalId',
+    path: '/subitems/$subitemCanonicalId',
+    getParentRoute: () => SignedInBusinessItemsCanonicalIdRoute,
+  } as any)
 const SignedInBusinessItemsChar126DraftsIndexRoute =
   SignedInBusinessItemsChar126DraftsIndexRouteImport.update({
     id: '/business-items/~/drafts/',
@@ -97,6 +108,12 @@ const SignedInBusinessItemsChar126TrashIdRoute =
     path: '/business-items/~/trash/$id',
     getParentRoute: () => SignedInRoute,
   } as any)
+const SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute =
+  SignedInBusinessItemsCanonicalIdSubitemsChar126NewRouteImport.update({
+    id: '/subitems/~/new',
+    path: '/subitems/~/new',
+    getParentRoute: () => SignedInBusinessItemsCanonicalIdRoute,
+  } as any)
 const SignedInBusinessItemsChar126DraftsIdIndexRoute =
   SignedInBusinessItemsChar126DraftsIdIndexRouteImport.update({
     id: '/',
@@ -109,6 +126,28 @@ const SignedInBusinessItemsChar126TrashIdIndexRoute =
     path: '/',
     getParentRoute: () => SignedInBusinessItemsChar126TrashIdRoute,
   } as any)
+const SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute =
+  SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRouteImport.update(
+    {
+      id: '/subitems/$subitemCanonicalId',
+      path: '/subitems/$subitemCanonicalId',
+      getParentRoute: () => SignedInBusinessItemsChar126DraftsIdRoute,
+    } as any,
+  )
+const SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute =
+  SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRouteImport.update(
+    {
+      id: '/subitems/$subitemCanonicalId',
+      path: '/subitems/$subitemCanonicalId',
+      getParentRoute: () => SignedInBusinessItemsChar126TrashIdRoute,
+    } as any,
+  )
+const SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute =
+  SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRouteImport.update({
+    id: '/subitems/~/new',
+    path: '/subitems/~/new',
+    getParentRoute: () => SignedInBusinessItemsChar126DraftsIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SignedInIndexRoute
@@ -119,12 +158,17 @@ export interface FileRoutesByFullPath {
   '/business-items/': typeof SignedInBusinessItemsIndexRoute
   '/business-items/~/new': typeof SignedInBusinessItemsChar126NewRoute
   '/business-items/$canonicalId/': typeof SignedInBusinessItemsCanonicalIdIndexRoute
+  '/business-items/$canonicalId/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute
   '/business-items/~/drafts/$id': typeof SignedInBusinessItemsChar126DraftsIdRouteWithChildren
   '/business-items/~/trash/$id': typeof SignedInBusinessItemsChar126TrashIdRouteWithChildren
   '/business-items/~/drafts/': typeof SignedInBusinessItemsChar126DraftsIndexRoute
   '/business-items/~/trash/': typeof SignedInBusinessItemsChar126TrashIndexRoute
+  '/business-items/$canonicalId/subitems/~/new': typeof SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute
   '/business-items/~/drafts/$id/': typeof SignedInBusinessItemsChar126DraftsIdIndexRoute
   '/business-items/~/trash/$id/': typeof SignedInBusinessItemsChar126TrashIdIndexRoute
+  '/business-items/~/drafts/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute
+  '/business-items/~/trash/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute
+  '/business-items/~/drafts/$id/subitems/~/new': typeof SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute
 }
 export interface FileRoutesByTo {
   '/signed-out': typeof SignedOutRoute
@@ -134,10 +178,15 @@ export interface FileRoutesByTo {
   '/business-items': typeof SignedInBusinessItemsIndexRoute
   '/business-items/~/new': typeof SignedInBusinessItemsChar126NewRoute
   '/business-items/$canonicalId': typeof SignedInBusinessItemsCanonicalIdIndexRoute
+  '/business-items/$canonicalId/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute
   '/business-items/~/drafts': typeof SignedInBusinessItemsChar126DraftsIndexRoute
   '/business-items/~/trash': typeof SignedInBusinessItemsChar126TrashIndexRoute
+  '/business-items/$canonicalId/subitems/~/new': typeof SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute
   '/business-items/~/drafts/$id': typeof SignedInBusinessItemsChar126DraftsIdIndexRoute
   '/business-items/~/trash/$id': typeof SignedInBusinessItemsChar126TrashIdIndexRoute
+  '/business-items/~/drafts/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute
+  '/business-items/~/trash/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute
+  '/business-items/~/drafts/$id/subitems/~/new': typeof SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -150,12 +199,17 @@ export interface FileRoutesById {
   '/_signed-in/business-items/': typeof SignedInBusinessItemsIndexRoute
   '/_signed-in/business-items/~/new': typeof SignedInBusinessItemsChar126NewRoute
   '/_signed-in/business-items/$canonicalId/': typeof SignedInBusinessItemsCanonicalIdIndexRoute
+  '/_signed-in/business-items/$canonicalId/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute
   '/_signed-in/business-items/~/drafts/$id': typeof SignedInBusinessItemsChar126DraftsIdRouteWithChildren
   '/_signed-in/business-items/~/trash/$id': typeof SignedInBusinessItemsChar126TrashIdRouteWithChildren
   '/_signed-in/business-items/~/drafts/': typeof SignedInBusinessItemsChar126DraftsIndexRoute
   '/_signed-in/business-items/~/trash/': typeof SignedInBusinessItemsChar126TrashIndexRoute
+  '/_signed-in/business-items/$canonicalId/subitems/~/new': typeof SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute
   '/_signed-in/business-items/~/drafts/$id/': typeof SignedInBusinessItemsChar126DraftsIdIndexRoute
   '/_signed-in/business-items/~/trash/$id/': typeof SignedInBusinessItemsChar126TrashIdIndexRoute
+  '/_signed-in/business-items/~/drafts/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute
+  '/_signed-in/business-items/~/trash/$id/subitems/$subitemCanonicalId': typeof SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute
+  '/_signed-in/business-items/~/drafts/$id/subitems/~/new': typeof SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,12 +222,17 @@ export interface FileRouteTypes {
     | '/business-items/'
     | '/business-items/~/new'
     | '/business-items/$canonicalId/'
+    | '/business-items/$canonicalId/subitems/$subitemCanonicalId'
     | '/business-items/~/drafts/$id'
     | '/business-items/~/trash/$id'
     | '/business-items/~/drafts/'
     | '/business-items/~/trash/'
+    | '/business-items/$canonicalId/subitems/~/new'
     | '/business-items/~/drafts/$id/'
     | '/business-items/~/trash/$id/'
+    | '/business-items/~/drafts/$id/subitems/$subitemCanonicalId'
+    | '/business-items/~/trash/$id/subitems/$subitemCanonicalId'
+    | '/business-items/~/drafts/$id/subitems/~/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/signed-out'
@@ -183,10 +242,15 @@ export interface FileRouteTypes {
     | '/business-items'
     | '/business-items/~/new'
     | '/business-items/$canonicalId'
+    | '/business-items/$canonicalId/subitems/$subitemCanonicalId'
     | '/business-items/~/drafts'
     | '/business-items/~/trash'
+    | '/business-items/$canonicalId/subitems/~/new'
     | '/business-items/~/drafts/$id'
     | '/business-items/~/trash/$id'
+    | '/business-items/~/drafts/$id/subitems/$subitemCanonicalId'
+    | '/business-items/~/trash/$id/subitems/$subitemCanonicalId'
+    | '/business-items/~/drafts/$id/subitems/~/new'
   id:
     | '__root__'
     | '/_signed-in'
@@ -198,12 +262,17 @@ export interface FileRouteTypes {
     | '/_signed-in/business-items/'
     | '/_signed-in/business-items/~/new'
     | '/_signed-in/business-items/$canonicalId/'
+    | '/_signed-in/business-items/$canonicalId/subitems/$subitemCanonicalId'
     | '/_signed-in/business-items/~/drafts/$id'
     | '/_signed-in/business-items/~/trash/$id'
     | '/_signed-in/business-items/~/drafts/'
     | '/_signed-in/business-items/~/trash/'
+    | '/_signed-in/business-items/$canonicalId/subitems/~/new'
     | '/_signed-in/business-items/~/drafts/$id/'
     | '/_signed-in/business-items/~/trash/$id/'
+    | '/_signed-in/business-items/~/drafts/$id/subitems/$subitemCanonicalId'
+    | '/_signed-in/business-items/~/trash/$id/subitems/$subitemCanonicalId'
+    | '/_signed-in/business-items/~/drafts/$id/subitems/~/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -276,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInBusinessItemsChar126NewRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/business-items/$canonicalId/subitems/$subitemCanonicalId': {
+      id: '/_signed-in/business-items/$canonicalId/subitems/$subitemCanonicalId'
+      path: '/subitems/$subitemCanonicalId'
+      fullPath: '/business-items/$canonicalId/subitems/$subitemCanonicalId'
+      preLoaderRoute: typeof SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRouteImport
+      parentRoute: typeof SignedInBusinessItemsCanonicalIdRoute
+    }
     '/_signed-in/business-items/~/drafts/': {
       id: '/_signed-in/business-items/~/drafts/'
       path: '/business-items/~/drafts'
@@ -304,6 +380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInBusinessItemsChar126TrashIdRouteImport
       parentRoute: typeof SignedInRoute
     }
+    '/_signed-in/business-items/$canonicalId/subitems/~/new': {
+      id: '/_signed-in/business-items/$canonicalId/subitems/~/new'
+      path: '/subitems/~/new'
+      fullPath: '/business-items/$canonicalId/subitems/~/new'
+      preLoaderRoute: typeof SignedInBusinessItemsCanonicalIdSubitemsChar126NewRouteImport
+      parentRoute: typeof SignedInBusinessItemsCanonicalIdRoute
+    }
     '/_signed-in/business-items/~/drafts/$id/': {
       id: '/_signed-in/business-items/~/drafts/$id/'
       path: '/'
@@ -318,17 +401,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignedInBusinessItemsChar126TrashIdIndexRouteImport
       parentRoute: typeof SignedInBusinessItemsChar126TrashIdRoute
     }
+    '/_signed-in/business-items/~/drafts/$id/subitems/$subitemCanonicalId': {
+      id: '/_signed-in/business-items/~/drafts/$id/subitems/$subitemCanonicalId'
+      path: '/subitems/$subitemCanonicalId'
+      fullPath: '/business-items/~/drafts/$id/subitems/$subitemCanonicalId'
+      preLoaderRoute: typeof SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRouteImport
+      parentRoute: typeof SignedInBusinessItemsChar126DraftsIdRoute
+    }
+    '/_signed-in/business-items/~/trash/$id/subitems/$subitemCanonicalId': {
+      id: '/_signed-in/business-items/~/trash/$id/subitems/$subitemCanonicalId'
+      path: '/subitems/$subitemCanonicalId'
+      fullPath: '/business-items/~/trash/$id/subitems/$subitemCanonicalId'
+      preLoaderRoute: typeof SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRouteImport
+      parentRoute: typeof SignedInBusinessItemsChar126TrashIdRoute
+    }
+    '/_signed-in/business-items/~/drafts/$id/subitems/~/new': {
+      id: '/_signed-in/business-items/~/drafts/$id/subitems/~/new'
+      path: '/subitems/~/new'
+      fullPath: '/business-items/~/drafts/$id/subitems/~/new'
+      preLoaderRoute: typeof SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRouteImport
+      parentRoute: typeof SignedInBusinessItemsChar126DraftsIdRoute
+    }
   }
 }
 
 interface SignedInBusinessItemsCanonicalIdRouteChildren {
   SignedInBusinessItemsCanonicalIdIndexRoute: typeof SignedInBusinessItemsCanonicalIdIndexRoute
+  SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute: typeof SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute
+  SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute: typeof SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute
 }
 
 const SignedInBusinessItemsCanonicalIdRouteChildren: SignedInBusinessItemsCanonicalIdRouteChildren =
   {
     SignedInBusinessItemsCanonicalIdIndexRoute:
       SignedInBusinessItemsCanonicalIdIndexRoute,
+    SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute:
+      SignedInBusinessItemsCanonicalIdSubitemsSubitemCanonicalIdRoute,
+    SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute:
+      SignedInBusinessItemsCanonicalIdSubitemsChar126NewRoute,
   }
 
 const SignedInBusinessItemsCanonicalIdRouteWithChildren =
@@ -338,12 +448,18 @@ const SignedInBusinessItemsCanonicalIdRouteWithChildren =
 
 interface SignedInBusinessItemsChar126DraftsIdRouteChildren {
   SignedInBusinessItemsChar126DraftsIdIndexRoute: typeof SignedInBusinessItemsChar126DraftsIdIndexRoute
+  SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute: typeof SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute
+  SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute: typeof SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute
 }
 
 const SignedInBusinessItemsChar126DraftsIdRouteChildren: SignedInBusinessItemsChar126DraftsIdRouteChildren =
   {
     SignedInBusinessItemsChar126DraftsIdIndexRoute:
       SignedInBusinessItemsChar126DraftsIdIndexRoute,
+    SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute:
+      SignedInBusinessItemsChar126DraftsIdSubitemsSubitemCanonicalIdRoute,
+    SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute:
+      SignedInBusinessItemsChar126DraftsIdSubitemsChar126NewRoute,
   }
 
 const SignedInBusinessItemsChar126DraftsIdRouteWithChildren =
@@ -353,12 +469,15 @@ const SignedInBusinessItemsChar126DraftsIdRouteWithChildren =
 
 interface SignedInBusinessItemsChar126TrashIdRouteChildren {
   SignedInBusinessItemsChar126TrashIdIndexRoute: typeof SignedInBusinessItemsChar126TrashIdIndexRoute
+  SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute: typeof SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute
 }
 
 const SignedInBusinessItemsChar126TrashIdRouteChildren: SignedInBusinessItemsChar126TrashIdRouteChildren =
   {
     SignedInBusinessItemsChar126TrashIdIndexRoute:
       SignedInBusinessItemsChar126TrashIdIndexRoute,
+    SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute:
+      SignedInBusinessItemsChar126TrashIdSubitemsSubitemCanonicalIdRoute,
   }
 
 const SignedInBusinessItemsChar126TrashIdRouteWithChildren =

@@ -114,6 +114,9 @@ namespace B2cStarter.Database.Migrations
                     b.HasKey("Id")
                         .HasName("pk_business_items");
 
+                    b.HasAlternateKey("TeamId", "Id")
+                        .HasName("ak_business_items_team_id_id");
+
                     b.HasIndex("CreatedBy")
                         .HasDatabaseName("ix_business_items_created_by");
 
@@ -232,6 +235,105 @@ namespace B2cStarter.Database.Migrations
                         .HasDatabaseName("ix_memberships_team_id_user_id");
 
                     b.ToTable("memberships", (string)null);
+                });
+
+            modelBuilder.Entity("B2cStarter.Database.Subitem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BusinessItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("business_item_id");
+
+                    b.Property<string>("CanonicalId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("canonical_id")
+                        .UseCollation("case_insensitive");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("CreatedDevice")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("created_device");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsDraft")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_draft");
+
+                    b.Property<DateOnly?>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("UpdatedDevice")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("updated_device");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_subitems");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_subitems_created_by");
+
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_subitems_updated_by");
+
+                    b.HasIndex("BusinessItemId", "CanonicalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_subitems_business_item_id_canonical_id")
+                        .HasFilter("NOT is_draft AND deleted_at IS NULL");
+
+                    b.HasIndex("BusinessItemId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_subitems_business_item_id_month")
+                        .HasFilter("NOT is_draft AND deleted_at IS NULL");
+
+                    b.HasIndex("TeamId", "BusinessItemId")
+                        .HasDatabaseName("ix_subitems_team_id_business_item_id");
+
+                    b.ToTable("subitems", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_subitems_complete", "is_draft OR (canonical_id IS NOT NULL AND name IS NOT NULL AND month IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_subitems_month", "extract(day FROM month) = 1");
+                        });
                 });
 
             modelBuilder.Entity("B2cStarter.Database.Team", b =>
@@ -368,6 +470,31 @@ namespace B2cStarter.Database.Migrations
                     b.Navigation("Team");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("B2cStarter.Database.Subitem", b =>
+                {
+                    b.HasOne("B2cStarter.Database.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subitems_users_created_by");
+
+                    b.HasOne("B2cStarter.Database.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_subitems_users_updated_by");
+
+                    b.HasOne("B2cStarter.Database.BusinessItem", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId", "BusinessItemId")
+                        .HasPrincipalKey("TeamId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_subitems_business_items_team_id_business_item_id");
                 });
 
             modelBuilder.Entity("B2cStarter.Database.Team", b =>

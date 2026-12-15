@@ -69,7 +69,7 @@ When a command runs several Nx tasks, Nx's terminal UI stays open until you pres
 
 ### Sign in as a demo user
 
-`mise start` seeds three demo users, each ready to use the product, with a team full of BusinessItems:
+`mise start` seeds three demo users, each ready to use the product, with a team full of BusinessItems and their subitems:
 
 - `amara@example.test`
 - `kenji@example.test`

@@ -8,8 +8,8 @@ namespace B2cStarter.DbSeeder.DataSets;
 /// Users to sign in as, right after <c>mise start</c>, through Mailpit, each with an
 /// identity, a personal team, an owner membership, an age attestation, and acceptances
 /// of the current terms and privacy policy, so that each lands on the landing view,
-/// without joining, and BusinessItems in their team, some in its trash. CONTRIBUTING.md lists them, so
-/// update it with them.
+/// without joining, and BusinessItems in their team, some in its trash, and some with
+/// subitems. CONTRIBUTING.md lists them, so update it with them.
 /// </summary>
 internal sealed class DemoDataSet : IDataSet
 {
@@ -199,6 +199,28 @@ internal sealed class DemoDataSet : IDataSet
         ),
     ];
 
+    /// <summary>
+    /// The subitems of each demo user's BusinessItems, numbered for their IDs, each with the
+    /// number of its business item, in <see cref="Items"/>, and checked as the API checks
+    /// what a user gives. Two business items each have a subitem with one canonical ID and
+    /// month, which only a subitem of the same business item can't share. A draft has one
+    /// too, at its own address.
+    /// </summary>
+    public static readonly IReadOnlyList<(
+        int Number,
+        int ItemNumber,
+        SubitemFields Fields
+    )> Subitems =
+    [
+        (1, 1, new SubitemFields("january-batch", "January batch", "2026-01")),
+        (2, 1, new SubitemFields("february-batch", "February batch", "2026-02")),
+        (3, 1, new SubitemFields("march-restock", "March restock", "2026-03")),
+        (4, 2, new SubitemFields("march-restock", "March seedlings", "2026-03")),
+        (5, 2, new SubitemFields("june-harvest", "June harvest", "2026-06")),
+        (6, 3, new SubitemFields("spring-delivery", "Spring delivery", "2026-04")),
+        (7, 6, new SubitemFields("may-sample", "May sample", "2026-05")),
+    ];
+
     /// <summary>The device that each demo item was written on.</summary>
     public const string ItemDevice = "Mac · Safari";
 
@@ -343,25 +365,46 @@ internal sealed class DemoDataSet : IDataSet
         }
     }
 
-    // As the user adds them, in their personal team, then deletes the trash's.
+    // As the user adds them, in their personal team, then deletes the trash's, and adds the
+    // subitems.
     private static async Task ApplyItemsAsync(
         SeedTarget target,
         DemoUser user,
         CancellationToken cancellationToken
     )
     {
+        var items = new Dictionary<int, BusinessItem>();
         foreach (var (number, fields) in Items)
         {
-            await UpsertItemAsync(target, user, number, fields, deletedAt: null, cancellationToken);
+            items[number] = await UpsertItemAsync(
+                target,
+                user,
+                number,
+                fields,
+                deletedAt: null,
+                cancellationToken
+            );
         }
 
         foreach (var (number, fields, deletedAt) in TrashedItems)
         {
             await UpsertItemAsync(target, user, number, fields, deletedAt, cancellationToken);
         }
+
+        foreach (var (number, itemNumber, fields) in Subitems)
+        {
+            var id = user.SubitemId(number);
+            var subitem = Subitem.Create(
+                id,
+                items[itemNumber],
+                SubitemContent.Parse(fields),
+                new SubitemWrite(SeededAt, user.UserId, ItemDevice)
+            );
+            await target.Product.UpsertAsync(subitem, s => s.Id == id, cancellationToken);
+        }
     }
 
-    private static async Task UpsertItemAsync(
+    private static async Task<BusinessItem> UpsertItemAsync(
         SeedTarget target,
         DemoUser user,
         int number,
@@ -383,6 +426,7 @@ internal sealed class DemoDataSet : IDataSet
         }
 
         await target.Product.UpsertAsync(item, i => i.Id == id, cancellationToken);
+        return item;
     }
 }
 
@@ -406,6 +450,9 @@ internal sealed record DemoUser(int Number, string Email, string DisplayName)
 
     /// <summary>The ID of the user's BusinessItem with the number.</summary>
     public Guid ItemId(int number) => Id(100 + number);
+
+    /// <summary>The ID of the user's subitem with the number.</summary>
+    public Guid SubitemId(int number) => Id(200 + number);
 
     // UUIDv7s, as every ID is, for the moment the demo data is dated, with the user's
     // number and the record's kind in their last digits.

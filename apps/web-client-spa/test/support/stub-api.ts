@@ -4,9 +4,11 @@ import { vi } from 'vitest'
 import type { JoinStatus } from '../../src/account/join-query.ts'
 import type { User } from '../../src/account/user-query.ts'
 import type { BusinessItem } from '../../src/business-items/business-item.ts'
+import type { Subitem } from '../../src/subitems/subitem.ts'
 
 type Caller = components['schemas']['Caller']
 type BusinessItemPage = publicComponents['schemas']['BusinessItemPage']
+type SubitemPage = publicComponents['schemas']['SubitemPage']
 
 /** Who's signed in, unless a test says otherwise. */
 export const SIGNED_IN_USER: User = {
@@ -80,6 +82,27 @@ export function businessItemPage(
   nextCursor: string | null,
 ): Response {
   return Response.json({ items, nextCursor } satisfies BusinessItemPage)
+}
+
+/** A subitem of `ITEM`, unless a test says otherwise. */
+export const SUBITEM = {
+  id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e50',
+  businessItemId: ITEM.id,
+  canonicalId: 'march-delivery',
+  name: 'March delivery',
+  month: '2027-03',
+  version: 1,
+  createdAt: '2026-12-15T12:00:00+00:00',
+  createdBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+  createdDevice: 'iPhone · Safari',
+  updatedAt: '2026-12-15T12:00:00+00:00',
+  updatedBy: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e40',
+  updatedDevice: 'iPhone · Safari',
+} satisfies Subitem
+
+/** What the API answers a list of a business item's subitems with. */
+export function subitems(...items: Subitem[]): Response {
+  return Response.json({ items } satisfies SubitemPage)
 }
 
 /** The antiforgery token that the BFF gives, unless a test says otherwise. */

@@ -5,6 +5,7 @@ using B2cStarter.Api.Access;
 using B2cStarter.Api.BusinessItems;
 using B2cStarter.Api.Callers;
 using B2cStarter.Api.Joining;
+using B2cStarter.Api.Subitems;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 
@@ -50,5 +51,12 @@ app.MapGroup(BusinessItemEndpoints.Path)
     .ProducesProblem(StatusCodes.Status401Unauthorized)
     .RequireJoined()
     .MapBusinessItems();
+app.MapGroup(SubitemEndpoints.Path)
+    .WithGroupName(ApiDocuments.Public)
+    .WithTags("Subitems")
+    .RequireAuthorization()
+    .ProducesProblem(StatusCodes.Status401Unauthorized)
+    .RequireJoined()
+    .MapSubitems();
 
 app.Run();

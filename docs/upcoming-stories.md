@@ -28,30 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Adding, finding, and editing
 
-#### Story 60: Add a subitem, and open it
-
-As a user, I want to add a subitem to a business item, and open it at a page of its own, with each mistake explained by its field, so that what I save is always valid.
-
-Depends on [story 59](#story-59-load-a-business-item-once-for-the-pages-under-it).
-
-Acceptance:
-
-- A business item's page, outside the trash, offers **Add a subitem**, at `…/subitems/~/new`, which takes a canonical ID, a name, and a month, and goes to the subitem's page, at `…/subitems/{canonicalId}`, once it's saved. The subitem's page shows each of its values, and links back to its business item.
-- Each field is required. A malformed canonical ID, a name that isn't one line, and a month that isn't a year and a month are each an error by its field, which the form shows as I type, and which the API answers with too.
-- A canonical ID or a month that another subitem of the same business item has is an error by its field, even when two saves take it at once. Another business item's subitems don't count.
-- The subitem records who created and last updated it, when, and on what device, and its version.
-- `createSubitem`, `getSubitem`, and `listSubitems`, with its `canonicalId` filter, are in the `public` OpenAPI document, marked unstable, under the scopes `subitems:read` and `subitems:write`, and the web client calls them through `api-client`.
-- A subitem, or a business item's subitems, of another team is a `404`, not a `403`, and the isolation tests cover `subitems`.
-- Deleting a business item's row deletes its subitems, which a database test proves.
-- The demo users' business items have subitems.
-
-Notes:
-
-- The migration creates the whole table, with its draft flag and `deleted_at`, so that its partial unique indexes, `WHERE NOT is_draft AND deleted_at IS NULL`, are written once, though drafts and the trash come later. Its composite foreign key needs a unique key on `business_items (team_id, id)`.
-- The month is a `date`, as the epic decides. The web client shows it in the user's locale, such as "March 2027".
-- The subitem's page finds it through `listSubitems`'s `canonicalId` filter, as a business item's page finds the item through `listBusinessItems`'s. Each subitem page has a route under each of its business item's addresses, each a thin file over one shared component.
-- `SubitemContent` parses a canonical ID by the rules of `BusinessItemContent`, which the vision says it shares, without a shared abstraction yet.
-
 #### Story 61: List a business item's subitems on its page, by month
 
 As a user, I want to see a business item's subitems on its page, by month, so that I find each one without leaving it.
@@ -66,7 +42,7 @@ Acceptance:
 
 Notes:
 
-- `listSubitems` sorts only as the pages need: by `month` here, as its default. Stories 63 and 64 add `updatedAt` and `deletedAt`. Each sort has an index that begins with `business_item_id`, and [apps/api/Paging/](../apps/api/Paging) pages it, as it does business items.
+- `listSubitems` already answers `{ items }`, by `month` then ID, with `limit`. This story adds `cursor` and `nextCursor`. It sorts only as the pages need: by `month` here, as its default. Stories 63 and 64 add `updatedAt` and `deletedAt`. Each sort has an index that begins with `business_item_id`, and [apps/api/Paging/](../apps/api/Paging) pages it, as it does business items.
 - The cursor's fingerprint includes the business item, so that a cursor from another business item's list is refused.
 
 #### Story 62: Edit a subitem, and resolve its edit conflicts
@@ -191,3 +167,7 @@ Notes:
 #### Story 59: Load a business item once for the pages under it
 
 Each of a business item's three addresses is a parent route, which loads the item, decides whether it's at the address, and gives the pages under it its answer through `useBusinessItemAtAddress`: the item, or what to show instead, that it isn't found, or going to the item's own address. Each page shows that once it no longer shows the item, so that the editor stays while the user edits it, as before.
+
+#### Story 60: Add a subitem, and open it
+
+A business item's page, outside the trash, offers **Add a subitem**, whose form takes a canonical ID, a name, and a month, chosen as a month of the year and a year, and goes to the subitem's page, under each of the business item's addresses. `createSubitem`, `getSubitem`, and `listSubitems`, which filters by canonical ID and answers a page of subitems by month, without a cursor yet, are in the `public` document. The `subitems` table has the draft flag and `deleted_at` that later stories use, and the demo users' business items have subitems.

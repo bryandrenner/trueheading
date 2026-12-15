@@ -70,6 +70,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/business-items/{businessItemId}/subitems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A BusinessItem's subitems that the filter matches, by month.
+         * @description `canonicalId` ignores case. `limit` is 25 when left out, and at most 100.
+         */
+        get: operations["listSubitems"];
+        put?: never;
+        /** Adds a subitem to a BusinessItem. */
+        post: operations["createSubitem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/business-items/{businessItemId}/subitems/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A subitem of a BusinessItem, by its ID. */
+        get: operations["getSubitem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -244,6 +282,82 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        /** @description A page of the subitems that a list found, in its order. */
+        SubitemPage: {
+            /** @description The subitems. */
+            items: components["schemas"]["SubitemResponse"][];
+        };
+        /**
+         * @description What a client gives for a subitem of a BusinessItem. Every field is required. Each
+         *     mistake is answered by its field, in a validation problem's `errors`, with a stable
+         *     code for each in its `errorCodes`.
+         */
+        SubitemRequest: {
+            /**
+             * @description What its business item's users call it: 1 to 64 letters, digits, `.`, `_`, and
+             *     `-`, starting with a letter or digit, as a BusinessItem's is, unique among its
+             *     business item's subitems, ignoring case. Another business item's subitems may have it.
+             */
+            canonicalId?: null | string;
+            /** @description What it's called: 1 to 200 characters, on one line. */
+            name?: null | string;
+            /**
+             * @description A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its
+             *     business item's subitems.
+             */
+            month?: null | string;
+        };
+        /** @description A subitem of one of the team's BusinessItems. */
+        SubitemResponse: {
+            /**
+             * Format: uuid
+             * @description Its ID, which names it in the API, and never changes.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The ID of the business item it belongs to.
+             */
+            businessItemId: string;
+            /** @description What its business item's users call it. */
+            canonicalId: string;
+            /** @description What it's called. */
+            name: string;
+            /** @description Its year and month, such as `2027-03`. */
+            month: string;
+            /**
+             * Format: int32
+             * @description Which writing of it this is, from 1. Its `ETag` is the same, in quotes.
+             */
+            version: number;
+            /**
+             * Format: date-time
+             * @description When it was created.
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The ID of the user who created it.
+             */
+            createdBy: string;
+            /**
+             * @description A coarse label of the device that created it, such as "iPhone · Safari", unless it
+             *     couldn't be told.
+             */
+            createdDevice: null | string;
+            /**
+             * Format: date-time
+             * @description When it was last changed.
+             */
+            updatedAt: string;
+            /**
+             * Format: uuid
+             * @description The ID of the user who last changed it.
+             */
+            updatedBy: string;
+            /** @description A coarse label of the device that last changed it. */
+            updatedDevice: null | string;
         };
     };
     responses: never;
@@ -651,6 +765,179 @@ export interface operations {
             };
             /** @description Precondition Required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listSubitems: {
+        parameters: {
+            query?: {
+                canonicalId?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                businessItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createSubitem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessItemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubitemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getSubitem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                businessItemId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

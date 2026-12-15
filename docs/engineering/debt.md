@@ -134,6 +134,20 @@ The web client's [problem.ts](../../apps/web-client-spa/src/api/problem.ts) and 
 - **Effect:** a change to how problems are read must be made in both. Two copies don't yet justify sharing them, but the staff console would add a third.
 - **Fix:** when the [staff console](../upcoming-epics.md#epic-13-staff-console) adds a third SPA, export one `Problem`, `Result<T>`, and parser from [api-client](../../libs/api-client), since the API and the identity host answer with the same [error shape](technical-spec.md#errors). Each SPA keeps its own wording.
 
+### A subitem's year is typed, rather than picked
+
+A subitem's month is a month of the year, picked from a list, and a year, typed in a text field, which is checked as it's typed. React Aria's `NumberField` would refuse anything but a number, but it commits its value on blur without flushing it, so the form's native check, which `ApiForm` runs on submit, misses a year typed just before **Save**.
+
+- **Effect:** a user can mistype the year, though the form then explains the mistake by its field.
+- **Fix, if it matters:** add a `NumberField` to `ui` whose validity is current when the form submits, such as by validating on each keystroke, and use it for the year.
+
+### A subitem page whose business item moved goes to the business item
+
+A subitem's page under `/business-items/~/drafts/{id}` or `/business-items/~/trash/{id}` goes, when its business item is no longer at that address, to the business item's own page, as story 59's parent routes do for every page under them, rather than to the subitem's page at the business item's new address.
+
+- **Effect:** a user who opens an old link to a draft's or a trashed item's subitem lands on its business item, and must open the subitem again.
+- **Fix:** let the parent route's answer take the path under it, and add it to the business item's address.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

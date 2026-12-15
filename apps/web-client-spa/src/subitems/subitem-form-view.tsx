@@ -1,0 +1,173 @@
+import { Select } from '@workspace/ui/components/select'
+import { TextField } from '@workspace/ui/components/text-field'
+import { type ReactNode, useMemo, useState } from 'react'
+import { type IntlShape, useIntl } from 'react-intl'
+import { ApiForm, FormButton } from '../api-form.tsx'
+import { type Problem, problemMessage } from '../api/problem.ts'
+import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
+import {
+  CANONICAL_ID_MAX_LENGTH,
+  EMPTY_VALUES,
+  FIELDS,
+  fieldErrorCodes,
+  fieldErrorMessage,
+  hasEdits,
+  NAME_MAX_LENGTH,
+  type SubitemField,
+  type SubitemValues,
+} from './subitem-form.ts'
+import { subitemMessages } from './subitem-messages.ts'
+import { monthsOfTheYear } from './subitem-month.ts'
+
+/**
+ * Where a user fills in a subitem, to add it. Each field shows its mistakes as an
+ * `ApiForm`'s do: those that the client's schema finds, and those that only the API can,
+ * such as a month that another subitem of the business item has. Its month of the year is
+ * chosen from a list, and its year is typed. While the user has
+ * edits, leaving the page asks first, so a navigation that the caller starts while it's
+ * shown, such as after a save, passes the router's `ignoreBlocker`.
+ */
+export function SubitemForm({
+  isPending,
+  problem,
+  onSave,
+  cancel,
+}: {
+  /** Whether what the user entered is being saved. */
+  isPending: boolean
+  /** What the last save was refused with. */
+  problem: Problem | undefined
+  /** Saves what the user entered, which has no mistake that the schema finds. */
+  onSave: (values: SubitemValues) => void
+  /** What leaves the form, beside what saves it. */
+  cancel: ReactNode
+}) {
+  const intl = useIntl()
+  const [values, setValues] = useState(EMPTY_VALUES)
+  const codes = fieldErrorCodes(values)
+  const refused = useMemo(() => refusedFields(intl, problem), [intl, problem])
+  const months = useMemo(() => monthsOfTheYear(intl), [intl])
+
+  // Each field's mistakes, for a `ui` field.
+  function validation(field: SubitemField) {
+    const code = codes[field]
+    return {
+      name: field,
+      validate: () =>
+        code === undefined ? null : fieldErrorMessage(intl, field, code),
+    }
+  }
+
+  function set<K extends SubitemField>(field: K, value: SubitemValues[K]) {
+    setValues((current) => ({ ...current, [field]: value }))
+  }
+
+  return (
+    <ApiForm
+      className="flex w-full max-w-md flex-col items-start gap-6"
+      validationErrors={refused}
+      onSubmit={() => {
+        onSave(values)
+      }}
+    >
+      <UnsavedEditsGuard hasEdits={hasEdits(values)} />
+      <TextField
+        {...validation('canonicalId')}
+        value={values.canonicalId}
+        onChange={(value) => {
+          set('canonicalId', value)
+        }}
+        isRequired
+        maxLength={CANONICAL_ID_MAX_LENGTH}
+        autoComplete="off"
+        label={intl.formatMessage(subitemMessages.canonicalId)}
+        description={intl.formatMessage({
+          id: 'subitems.canonicalId.description',
+          defaultMessage:
+            'What your team calls it, such as march-delivery, which no other subitem of this business item has.',
+        })}
+      />
+      <TextField
+        {...validation('name')}
+        value={values.name}
+        onChange={(value) => {
+          set('name', value)
+        }}
+        isRequired
+        maxLength={NAME_MAX_LENGTH}
+        autoComplete="off"
+        label={intl.formatMessage(subitemMessages.name)}
+      />
+      {/* Side by side, as a date is written, though each is a field of its own. */}
+      <div className="flex w-full flex-wrap items-start gap-3 *:min-w-36 *:flex-1">
+        <Select
+          {...validation('month')}
+          value={values.month === '' ? null : values.month}
+          onChange={(key) => {
+            set('month', key === null ? '' : String(key))
+          }}
+          isRequired
+          // React Aria doesn't ask `validate` about an empty select, which is the browser's
+          // to require, in words of its own.
+          errorMessage={({ validationDetails, validationErrors }) =>
+            validationDetails.valueMissing
+              ? fieldErrorMessage(intl, 'month', 'required')
+              : validationErrors.join(' ')
+          }
+          options={months}
+          placeholder={intl.formatMessage({
+            id: 'subitems.month.placeholder',
+            defaultMessage: 'Choose a month',
+          })}
+          label={intl.formatMessage(subitemMessages.month)}
+          description={intl.formatMessage({
+            id: 'subitems.month.description',
+            defaultMessage:
+              'No other subitem of this business item has its month and year.',
+          })}
+        />
+        <TextField
+          {...validation('year')}
+          value={values.year}
+          onChange={(value) => {
+            set('year', value)
+          }}
+          isRequired
+          inputMode="numeric"
+          maxLength={4}
+          autoComplete="off"
+          label={intl.formatMessage(subitemMessages.year)}
+        />
+      </div>
+      {problem === undefined || Object.keys(refused).length > 0 ? null : (
+        <p role="alert" className="text-sm text-destructive">
+          {problemMessage(intl, problem)}
+        </p>
+      )}
+      <div className="flex gap-3">
+        <FormButton type="submit" isPending={isPending}>
+          {intl.formatMessage({
+            id: 'subitems.new.save',
+            defaultMessage: 'Save',
+          })}
+        </FormButton>
+        {cancel}
+      </div>
+    </ApiForm>
+  )
+}
+
+// What the API refused, by field, in the user's language, for the fields this form has.
+function refusedFields(
+  intl: IntlShape,
+  problem: Problem | undefined,
+): Record<string, string> {
+  const messages: Record<string, string> = {}
+  for (const field of FIELDS) {
+    if (problem?.errors?.[field] !== undefined) {
+      const code = problem.errorCodes?.[field]?.[0] ?? 'invalid'
+      messages[field] = fieldErrorMessage(intl, field, code)
+    }
+  }
+  return messages
+}

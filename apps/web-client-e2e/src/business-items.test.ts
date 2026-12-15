@@ -19,7 +19,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
  * undoes it, opens it in the trash, by its ID, gives its canonical ID and rank to
  * another, which refuses restoring it as it was, so restores it as a draft, and fixes
- * them to finish it.
+ * them to finish it. They add a subitem to an item, open it at its own page, under the
+ * item's, and are refused its canonical ID and month for another of the item's subitems.
  * Each test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -611,6 +612,70 @@ test.describe('trashing a BusinessItem', () => {
   })
 })
 
+test.describe('adding a subitem', () => {
+  test('saves it under its business item, shows it, and refuses its canonical ID and month for another of the item’s', async ({
+    page,
+    request,
+  }) => {
+    await signUp(page, request, 'Katherine Johnson')
+    await startAddingItem(page)
+    await fillInItem(page, {
+      canonicalId: 'widget-1',
+      name: 'Widget',
+      rank: '3',
+    })
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name: 'Widget' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Add a subitem' }).click()
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/business-items/widget-1/subitems/~/new`,
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Add a subitem' }),
+    ).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await fillInSubitem(page)
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(page).toHaveURL(
+      `${WEB_CLIENT_URL}/business-items/widget-1/subitems/march-delivery`,
+    )
+    await expect(
+      page.getByRole('heading', { name: 'March delivery' }),
+    ).toBeVisible()
+    await expect(page.getByText('March 2027', { exact: true })).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    // Back to its business item, to add another with its canonical ID and month.
+    await followBackLink(page, 'Widget')
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
+    await page.getByRole('link', { name: 'Add a subitem' }).click()
+    await fillInSubitem(page)
+    await page.getByRole('button', { name: 'Save' }).click()
+
+    await expect(
+      page.getByRole('textbox', { name: 'Canonical ID' }),
+    ).toHaveAccessibleDescription(
+      /Another subitem of this business item has this canonical ID\./,
+    )
+    await expect(
+      page.getByText('Another subitem of this business item has this month.', {
+        exact: true,
+      }),
+    ).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+
+    // Found by its canonical ID, ignoring case, when its URL is opened.
+    await page.goto(
+      `${WEB_CLIENT_URL}/business-items/widget-1/subitems/MARCH-DELIVERY`,
+    )
+    await expect(
+      page.getByRole('heading', { name: 'March delivery' }),
+    ).toBeVisible()
+  })
+})
+
 // Edits the item that the page shows, saving only its name.
 async function saveName(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: 'Edit' }).click()
@@ -679,6 +744,17 @@ async function fillInFields(
   await page.getByRole('textbox', { name: 'Rank' }).fill(item.rank)
   await page.getByText(item.tier ?? 'B', { exact: true }).click()
   await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('Fragile.')
+}
+
+// A subitem for March 2027, whose month of the year is chosen from its list.
+async function fillInSubitem(page: Page): Promise<void> {
+  await page
+    .getByRole('textbox', { name: 'Canonical ID' })
+    .fill('march-delivery')
+  await page.getByRole('textbox', { name: 'Name' }).fill('March delivery')
+  await page.getByRole('button', { name: /Month/ }).click()
+  await page.getByRole('option', { name: 'March' }).click()
+  await page.getByRole('textbox', { name: 'Year' }).fill('2027')
 }
 
 // Typed into each segment in turn, from the month, in the `en-US` locale's order, such

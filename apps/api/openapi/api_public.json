@@ -569,6 +569,245 @@
           }
         }
       }
+    },
+    "/business-items/{businessItemId}/subitems": {
+      "post": {
+        "tags": [
+          "Subitems"
+        ],
+        "summary": "Adds a subitem to a BusinessItem.",
+        "operationId": "createSubitem",
+        "parameters": [
+          {
+            "name": "businessItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubitemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubitemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Subitems"
+        ],
+        "summary": "A BusinessItem's subitems that the filter matches, by month.",
+        "description": "`canonicalId` ignores case. `limit` is 25 when left out, and at most 100.",
+        "operationId": "listSubitems",
+        "parameters": [
+          {
+            "name": "businessItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "canonicalId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubitemPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/business-items/{businessItemId}/subitems/{id}": {
+      "get": {
+        "tags": [
+          "Subitems"
+        ],
+        "summary": "A subitem of a BusinessItem, by its ID.",
+        "operationId": "getSubitem",
+        "parameters": [
+          {
+            "name": "businessItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubitemResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -965,12 +1204,139 @@
             ]
           }
         }
+      },
+      "SubitemPage": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubitemResponse"
+            },
+            "description": "The subitems."
+          }
+        },
+        "description": "A page of the subitems that a list found, in its order."
+      },
+      "SubitemRequest": {
+        "type": "object",
+        "properties": {
+          "canonicalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What its business item's users call it: 1 to 64 letters, digits, `.`, `_`, and\n`-`, starting with a letter or digit, as a BusinessItem's is, unique among its\nbusiness item's subitems, ignoring case. Another business item's subitems may have it."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it's called: 1 to 200 characters, on one line."
+          },
+          "month": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its\nbusiness item's subitems."
+          }
+        },
+        "description": "What a client gives for a subitem of a BusinessItem. Every field is required. Each\nmistake is answered by its field, in a validation problem's `errors`, with a stable\ncode for each in its `errorCodes`."
+      },
+      "SubitemResponse": {
+        "required": [
+          "id",
+          "businessItemId",
+          "canonicalId",
+          "name",
+          "month",
+          "version",
+          "createdAt",
+          "createdBy",
+          "createdDevice",
+          "updatedAt",
+          "updatedBy",
+          "updatedDevice"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its ID, which names it in the API, and never changes.",
+            "format": "uuid"
+          },
+          "businessItemId": {
+            "type": "string",
+            "description": "The ID of the business item it belongs to.",
+            "format": "uuid"
+          },
+          "canonicalId": {
+            "type": "string",
+            "description": "What its business item's users call it."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it's called."
+          },
+          "month": {
+            "type": "string",
+            "description": "Its year and month, such as `2027-03`."
+          },
+          "version": {
+            "type": "integer",
+            "description": "Which writing of it this is, from 1. Its `ETag` is the same, in quotes.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When it was created.",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "The ID of the user who created it.",
+            "format": "uuid"
+          },
+          "createdDevice": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A coarse label of the device that created it, such as \"iPhone · Safari\", unless it\ncouldn't be told."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When it was last changed.",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "string",
+            "description": "The ID of the user who last changed it.",
+            "format": "uuid"
+          },
+          "updatedDevice": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A coarse label of the device that last changed it."
+          }
+        },
+        "description": "A subitem of one of the team's BusinessItems."
       }
     }
   },
   "tags": [
     {
       "name": "BusinessItems"
+    },
+    {
+      "name": "Subitems"
     }
   ]
 }

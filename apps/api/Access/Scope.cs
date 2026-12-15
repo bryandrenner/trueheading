@@ -63,4 +63,10 @@ internal static class ProductScopes
 
     /// <summary>Adding and changing the team's BusinessItems.</summary>
     public static readonly Scope BusinessItemsWrite = new("business-items:write", TeamRole.Member);
+
+    /// <summary>Reading the subitems of the team's BusinessItems.</summary>
+    public static readonly Scope SubitemsRead = new("subitems:read", TeamRole.Viewer);
+
+    /// <summary>Adding and changing the subitems of the team's BusinessItems.</summary>
+    public static readonly Scope SubitemsWrite = new("subitems:write", TeamRole.Member);
 }

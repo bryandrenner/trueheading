@@ -31,6 +31,8 @@ public sealed class ProductDbContext(DbContextOptions<ProductDbContext> options)
 
     public DbSet<BusinessItem> BusinessItems => Set<BusinessItem>();
 
+    public DbSet<Subitem> Subitems => Set<Subitem>();
+
     /// <summary>
     /// The collation of a column that ignores case, such as a canonical ID's, for its
     /// comparisons, and so for its unique index, through ICU, as the technical spec says.

@@ -1,0 +1,21 @@
+import { BackIcon } from '@workspace/ui/components/icons'
+import { useIntl } from 'react-intl'
+import type { BusinessItem } from '../business-items/business-item.ts'
+import { businessItemAddress } from '../business-items/business-item-address.ts'
+import { businessItemLabel } from '../business-items/business-item-label.ts'
+import { RouterLink } from '../router-links.ts'
+
+/**
+ * Back to the business item's page, from a page under it, named as the item's page heads
+ * it, as each page's back link names the page above it.
+ */
+export function BackToBusinessItemLink({ item }: { item: BusinessItem }) {
+  const intl = useIntl()
+
+  return (
+    <RouterLink {...businessItemAddress(item)}>
+      <BackIcon />
+      {item.name ?? businessItemLabel(intl, item)}
+    </RouterLink>
+  )
+}

@@ -257,6 +257,40 @@ public sealed class TeamIsolationTests(ApiDatabaseServer server) : IAsyncLifetim
         Assert.Equal(TeamRole.Owner, adasOwnership.Role);
     }
 
+    // A child entity's too, whose rows the API reaches through its business item's ID, which
+    // another team's subitems may name.
+    [Fact]
+    public async Task RowLevelSecurity_WithTheFiltersOff_AdmitsOnlyTheTeamsSubitems()
+    {
+        var adasSubitem = IdAt(10);
+        var gracesSubitem = IdAt(11);
+        await using (var owner = _database.NewContext())
+        {
+            var adasItem = BusinessItemOf(IdAt(8), AdasTeamId, AdaId);
+            var gracesItem = BusinessItemOf(IdAt(9), GracesTeamId, GraceId);
+            owner.BusinessItems.AddRange(adasItem, gracesItem);
+            owner.Subitems.AddRange(
+                SubitemOf(adasSubitem, adasItem, AdaId),
+                SubitemOf(gracesSubitem, gracesItem, GraceId)
+            );
+            await owner.SaveChangesAsync(CancellationToken);
+        }
+
+        await using var context = _database.NewApiContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            CancellationToken
+        );
+        await context.ActAsync(GraceId, GracesTeamId, CancellationToken);
+
+        Assert.Equal(
+            [gracesSubitem],
+            await WithoutFilters(context.Subitems)
+                .OrderBy(s => s.Id)
+                .Select(s => s.Id)
+                .ToListAsync(CancellationToken)
+        );
+    }
+
     // By the filter's name, as code that turns it off must.
     private static IQueryable<T> WithoutFilters<T>(IQueryable<T> rows)
         where T : class => rows.IgnoreQueryFilters([Tenancy.TeamFilter]);
@@ -266,6 +300,24 @@ public sealed class TeamIsolationTests(ApiDatabaseServer server) : IAsyncLifetim
 
     private static Task<List<Guid>> MembershipIdsAsync(IQueryable<Membership> memberships) =>
         memberships.OrderBy(m => m.Id).Select(m => m.Id).ToListAsync(CancellationToken);
+
+    private static BusinessItem BusinessItemOf(Guid id, Guid teamId, Guid userId) =>
+        BusinessItem.Create(
+            id,
+            teamId,
+            BusinessItemContent.Parse(
+                new BusinessItemFields("widget", null, null, null, null, null, null, null, true)
+            ),
+            new BusinessItemWrite(Now, userId, null)
+        );
+
+    private static Subitem SubitemOf(Guid id, BusinessItem businessItem, Guid userId) =>
+        Subitem.Create(
+            id,
+            businessItem,
+            SubitemContent.Parse(new SubitemFields("march", "March", "2027-03")),
+            new SubitemWrite(Now, userId, null)
+        );
 
     private static Guid IdAt(int millisecond) =>
         Guid.CreateVersion7(Now.AddMilliseconds(millisecond));
