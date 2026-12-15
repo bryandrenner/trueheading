@@ -20,20 +20,6 @@ const SECOND: BusinessItem = {
   name: 'Second widget',
 }
 
-const DRAFT: BusinessItem = {
-  ...ITEM,
-  id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e32',
-  canonicalId: 'sketch',
-  draft: true,
-  name: null,
-  start: null,
-  end: null,
-  measure: null,
-  rank: null,
-  tier: null,
-  notes: null,
-}
-
 // What the page asked the API for last.
 function lastQuery(fetch: ReturnType<typeof stubApi>) {
   const request = requestsTo(fetch, LIST).at(-1)
@@ -45,8 +31,9 @@ describe('the list of BusinessItems', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows each item in a table, linked to its page, and marks drafts in text', async () => {
-    const fetch = stubApi({ [LIST]: () => businessItems(ITEM, DRAFT) })
+  // The API leaves out drafts, unless it's asked for them.
+  it('shows each finished item in a table, linked to its page', async () => {
+    const fetch = stubApi({ [LIST]: () => businessItems(ITEM, SECOND) })
 
     const { screen } = await renderRoute('/business-items')
 
@@ -56,19 +43,26 @@ describe('the list of BusinessItems', () => {
     await expect
       .element(screen.getByRole('link', { name: 'widget-1' }))
       .toHaveAttribute('href', '/business-items/widget-1')
-    const draft = screen.getByRole('row').filter({ hasText: 'sketch' })
-    await expect
-      .element(draft.getByText('Draft', { exact: true }))
-      .toBeVisible()
-    expect(draft.getByText('Not set').all()).toHaveLength(6)
-    const complete = screen.getByRole('row').filter({ hasText: 'widget-1' })
-    await expect.element(complete.getByText('Widget')).toBeVisible()
-    expect(complete.getByText('Draft', { exact: true }).all()).toHaveLength(0)
+    const row = screen.getByRole('row').filter({ hasText: 'widget-2' })
+    await expect.element(row.getByText('Second widget')).toBeVisible()
     await expect
       .element(screen.getByRole('status'))
       .toHaveTextContent('2 business items shown.')
     expect(lastQuery(fetch)).toEqual({})
     await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('links to the drafts and the trash', async () => {
+    stubApi({ [LIST]: () => businessItems(ITEM) })
+
+    const { screen } = await renderRoute('/business-items')
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Drafts' }))
+      .toHaveAttribute('href', '/business-items/~/drafts')
+    await expect
+      .element(screen.getByRole('link', { name: 'Trash' }))
+      .toHaveAttribute('href', '/business-items/~/trash')
   })
 
   it('offers to add an item when there are none', async () => {
@@ -77,7 +71,7 @@ describe('the list of BusinessItems', () => {
     const { screen } = await renderRoute('/business-items')
 
     await expect
-      .element(screen.getByText('You have no business items yet.'))
+      .element(screen.getByText('You have no finished business items yet.'))
       .toBeVisible()
     await expect
       .element(screen.getByRole('link', { name: 'Add a business item' }))
@@ -133,7 +127,7 @@ describe('the list of BusinessItems', () => {
       .element(screen.getByRole('status'))
       .toHaveTextContent('Loading your business items…')
     expect(
-      screen.getByText('You have no business items yet.').all(),
+      screen.getByText('You have no finished business items yet.').all(),
     ).toHaveLength(0)
   })
 
@@ -173,7 +167,6 @@ describe('the list of BusinessItems', () => {
       'Measure',
       'Rank',
       'Tier',
-      'Draft',
     ]) {
       await expect
         .element(screen.getByRole('columnheader', { name }))
@@ -192,17 +185,13 @@ describe('the list of BusinessItems', () => {
       .getByRole('radiogroup', { name: 'Tier' })
       .getByText('B', { exact: true })
       .click()
-    await screen
-      .getByRole('radiogroup', { name: 'Drafts' })
-      .getByText('Leave out')
-      .click()
     expect(requestsTo(fetch, LIST)).toHaveLength(1)
     await screen.getByRole('button', { name: 'Apply filters' }).click()
 
     await vi.waitFor(() => {
-      expect(lastQuery(fetch)).toEqual({ tier: 'B', draft: 'false' })
+      expect(lastQuery(fetch)).toEqual({ tier: 'B' })
     })
-    expect(router.state.location.search).toEqual({ tier: 'B', draft: false })
+    expect(router.state.location.search).toEqual({ tier: 'B' })
     await expect
       .element(screen.getByRole('button', { name: 'Apply filters' }))
       .toHaveFocus()
@@ -245,6 +234,7 @@ describe('the list of BusinessItems', () => {
       .toBeChecked()
   })
 
+  // Its draft filter, from a link made before drafts had a list of their own, is left out.
   it('shows the view that the URL keeps', async () => {
     const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
 
@@ -259,9 +249,6 @@ describe('the list of BusinessItems', () => {
       .element(screen.getByRole('radio', { name: 'C', exact: true }))
       .toBeChecked()
     await expect
-      .element(screen.getByRole('radio', { name: 'Only drafts' }))
-      .toBeChecked()
-    await expect
       .element(
         screen.getByRole('spinbutton', { name: /^day, Starts on or after/ }),
       )
@@ -274,7 +261,6 @@ describe('the list of BusinessItems', () => {
     expect(lastQuery(fetch)).toEqual({
       sort: '-start',
       tier: 'C',
-      draft: 'true',
       // In the browser's time zone, through the end of the last day.
       startFrom: new Date(2026, 0, 31).toISOString(),
       startBefore: new Date(2026, 2, 1).toISOString(),

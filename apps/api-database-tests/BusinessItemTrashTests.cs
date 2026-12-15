@@ -82,6 +82,38 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         Assert.Empty(await CanonicalIdsAsync(client, "/business-items?canonicalId=trashed"));
     }
 
+    // Since a trashed draft has no other list.
+    [Fact]
+    public async Task List_OfTheTrash_HasDraftsWithFinishedItems_UnlessDraftIsGiven()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var finished = await CreateAsync(client, "finished", rank: 1);
+        using var draft = await client.PostAsJsonAsync(
+            "/business-items",
+            new { canonicalId = "draft", draft = true },
+            CancellationToken
+        );
+        foreach (var created in new[] { finished, draft })
+        {
+            (await DeleteAsync(client, created.Headers.Location!, "\"1\""))
+                .EnsureSuccessStatusCode()
+                .Dispose();
+        }
+
+        Assert.Equal(
+            ["draft", "finished"],
+            await CanonicalIdsAsync(client, "/business-items?trashed=true")
+        );
+        Assert.Equal(
+            ["draft"],
+            await CanonicalIdsAsync(client, "/business-items?trashed=true&draft=true")
+        );
+        Assert.Equal(
+            ["finished"],
+            await CanonicalIdsAsync(client, "/business-items?trashed=true&draft=false")
+        );
+    }
+
     [Fact]
     public async Task List_OfTheTrash_SortsByWhenEachWasDeleted()
     {

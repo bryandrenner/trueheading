@@ -123,13 +123,13 @@ function rememberIfOk(remember: (item: BusinessItem) => void) {
   }
 }
 
-// Keeps the item as the API last answered with it, under its ID, and, unless it's in the
-// trash, its canonical ID.
+// Keeps the item as the API last answered with it, under its ID, and, if it's finished and
+// outside the trash, its canonical ID, at which only such an item's page is.
 function useRememberBusinessItem() {
   const queryClient = useQueryClient()
   return (item: BusinessItem) => {
     queryClient.setQueryData(businessItemQueries.byId(item.id).queryKey, item)
-    if (item.deletedAt === null) {
+    if (!item.draft && item.deletedAt === null) {
       queryClient.setQueryData(
         businessItemQueries.byCanonicalId(item.canonicalId).queryKey,
         item,
@@ -144,9 +144,10 @@ function useRememberBusinessItem() {
   }
 }
 
-// Marks the item's canonical ID's entry as wrong, for a trashed item, which the page at
-// its canonical ID no longer shows, so that a loader asks again. Not refetched now, since
-// the page that trashed it may still be showing it, and would say that it's not found.
+// Marks the item's canonical ID's entry as wrong, for a draft, or a trashed item, which
+// the page at its canonical ID no longer shows, so that a loader asks again. Not refetched
+// now, since the page that changed it may still be showing it, and would say that it's not
+// found.
 function forgetCanonicalId(queryClient: QueryClient, item: BusinessItem) {
   void queryClient.invalidateQueries({
     queryKey: businessItemQueries.byCanonicalId(item.canonicalId).queryKey,

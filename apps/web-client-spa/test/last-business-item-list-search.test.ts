@@ -52,7 +52,6 @@ describe('the list’s last search', () => {
     rememberListSearch({
       sort: '-start,name',
       tier: 'B',
-      draft: true,
       startFrom: '2026-01-01',
       startTo: '2026-01-31',
     })
@@ -60,7 +59,6 @@ describe('the list’s last search', () => {
     expect(lastListSearch()).toEqual({
       sort: '-start,name',
       tier: 'B',
-      draft: true,
       startFrom: '2026-01-01',
       startTo: '2026-01-31',
     })

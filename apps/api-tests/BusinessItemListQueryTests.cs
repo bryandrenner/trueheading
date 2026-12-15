@@ -53,6 +53,7 @@ public sealed class BusinessItemListQueryTests
     // The ID breaks ties in the last one's direction.
     [InlineData("tier,-rank", new[] { "tier", "-rank", "-id" })]
     [InlineData("-deletedAt", new[] { "-deletedAt", "-id" })]
+    [InlineData("-updatedAt", new[] { "-updatedAt", "-id" })]
     public void ParseSort_OfFields_EndsWithTheId(string text, string[] expected) =>
         Assert.Equal(expected, BusinessItemSort.Parse(text)?.Select(sort => sort.ToString()));
 
@@ -66,6 +67,8 @@ public sealed class BusinessItemListQueryTests
     [InlineData("name, start")]
     [InlineData("--name")]
     [InlineData("name,-name")]
+    // Since a list has either drafts or finished items.
+    [InlineData("draft")]
     public void ParseSort_OfAnythingElse_IsNothing(string text) =>
         Assert.Null(BusinessItemSort.Parse(text));
 

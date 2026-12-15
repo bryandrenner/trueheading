@@ -12,7 +12,6 @@ export const SORT_FIELDS = [
   'measure',
   'rank',
   'tier',
-  'draft',
 ] as const
 
 export type SortField = (typeof SORT_FIELDS)[number]
@@ -40,7 +39,6 @@ export const listSearchSchema = z.object({
     .optional()
     .catch(undefined),
   tier: z.enum(TIERS).optional().catch(undefined),
-  draft: z.boolean().optional().catch(undefined),
   /** The first day to start on, such as `2026-01-31`, in the browser's time zone. */
   startFrom: day.optional().catch(undefined),
   /** The last day to start on. */
@@ -58,11 +56,10 @@ export function parseListSearch(
 
 export function hasFilters({
   tier,
-  draft,
   startFrom,
   startTo,
 }: BusinessItemListSearch): boolean {
-  return [tier, draft, startFrom, startTo].some((value) => value !== undefined)
+  return [tier, startFrom, startTo].some((value) => value !== undefined)
 }
 
 /** The field that the list is sorted by first. */
@@ -93,17 +90,17 @@ export function sortBy(
 }
 
 /**
- * What the list asks the API for, whose range of starts takes its first moment, and
+ * What the list asks the API for, which leaves drafts out, since they have a list of their
+ * own. Its range of starts takes its first moment, and
  * leaves out its last, while the search's takes both days whole, in the time zone.
  */
 export function toListQuery(
-  { sort, tier, draft, startFrom, startTo }: BusinessItemListSearch,
+  { sort, tier, startFrom, startTo }: BusinessItemListSearch,
   timeZone: string,
 ): BusinessItemListQuery {
   return {
     ...(sort === undefined ? {} : { sort }),
     ...(tier === undefined ? {} : { tier }),
-    ...(draft === undefined ? {} : { draft }),
     ...(startFrom === undefined
       ? {}
       : { startFrom: parseDate(startFrom).toDate(timeZone).toISOString() }),

@@ -13,7 +13,6 @@ describe('the list’s search params', () => {
     const search = {
       sort: '-start,name',
       tier: 'B',
-      draft: false,
       startFrom: '2026-01-31',
       startTo: '2026-02-28',
     }
@@ -26,12 +25,16 @@ describe('the list’s search params', () => {
       parseListSearch({
         sort: 'notes',
         tier: 'D',
-        draft: 'perhaps',
         startFrom: 'yesterday',
         startTo: '2026-02-30',
         other: 1,
       }),
     ).toEqual({})
+  })
+
+  // Since the list has no drafts, which have a list of their own.
+  it('leave out a draft filter, from a link made before', () => {
+    expect(parseListSearch({ tier: 'B', draft: true })).toEqual({ tier: 'B' })
   })
 
   it.each(['', 'name,-name', 'name,', '+name', 'id'])(
@@ -45,7 +48,6 @@ describe('the list’s search params', () => {
     [{}, false],
     [{ sort: 'name' }, false],
     [{ tier: 'A' }, true],
-    [{ draft: false }, true],
     [{ startFrom: '2026-01-01' }, true],
     [{ startTo: '2026-01-01' }, true],
   ])('of %j have filters: %j', (search, expected) => {
@@ -93,7 +95,6 @@ describe('what the list asks the API for', () => {
         {
           sort: '-start',
           tier: 'A',
-          draft: true,
           startFrom: '2026-01-31',
           // The day the clocks go forward, which is 23 hours long.
           startTo: '2026-03-08',
@@ -103,7 +104,6 @@ describe('what the list asks the API for', () => {
     ).toEqual({
       sort: '-start',
       tier: 'A',
-      draft: true,
       startFrom: '2026-01-31T06:00:00.000Z',
       startBefore: '2026-03-09T05:00:00.000Z',
     })

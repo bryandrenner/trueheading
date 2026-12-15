@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { FormButton } from '../api-form.tsx'
 import type { BusinessItem } from './business-item.ts'
-import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import { BackFromItemLink } from './business-item-back-links.tsx'
 import { BusinessItemEditConflict } from './business-item-edit-conflict.tsx'
 import {
   type BusinessItemValues,
@@ -36,7 +36,8 @@ export function BusinessItemEditor({
   onCancel,
 }: {
   item: BusinessItem
-  onSaved: () => void
+  /** Once it's saved, with the item as it is now. */
+  onSaved: (saved: BusinessItem) => void
   onCancel: () => void
 }) {
   const intl = useIntl()
@@ -62,7 +63,7 @@ export function BusinessItemEditor({
     const version = versionToOverwrite.current ?? base.version
     const result = await update.mutateAsync({ item: base, version, values })
     if (result.ok) {
-      onSaved()
+      onSaved(result.data)
     } else if (result.newer !== undefined) {
       setConflict({ newer: result.newer, values })
     }
@@ -95,7 +96,7 @@ export function BusinessItemEditor({
 
   return (
     <Page>
-      <BackToBusinessItemsLink />
+      <BackFromItemLink item={item} />
       <PageHeading ref={heading} tabIndex={-1}>
         {intl.formatMessage(
           {

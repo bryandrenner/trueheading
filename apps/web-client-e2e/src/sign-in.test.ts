@@ -134,8 +134,12 @@ test.describe('signing in as a demo user', () => {
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
-    // And drafts, marked as drafts.
-    await page.goto(`${WEB_CLIENT_URL}/business-items/elm-planter`)
+    // And drafts, in a list of their own, marked as drafts.
+    await page.goto(`${WEB_CLIENT_URL}/business-items/~/drafts`)
+    await page
+      .getByRole('grid', { name: 'Drafts' })
+      .getByRole('link', { name: 'elm-planter' })
+      .click()
     await expect(
       page.getByRole('heading', { name: 'Elm planter' }),
     ).toBeVisible()

@@ -10,6 +10,10 @@ export const businessItemMessages = defineMessages({
     id: 'businessItems.trash.heading',
     defaultMessage: 'Trash',
   },
+  draftsHeading: {
+    id: 'businessItems.drafts.heading',
+    defaultMessage: 'Drafts',
+  },
   canonicalId: {
     id: 'businessItems.canonicalId.label',
     defaultMessage: 'Canonical ID',
@@ -43,6 +47,11 @@ export const businessItemMessages = defineMessages({
     id: 'businessItems.notes.term',
     defaultMessage: 'Notes',
   },
+  // When it was last changed.
+  updated: {
+    id: 'businessItems.item.updated',
+    defaultMessage: 'Last changed',
+  },
   // Only a draft leaves a field out.
   notSet: {
     id: 'businessItems.item.notSet',
@@ -51,6 +60,16 @@ export const businessItemMessages = defineMessages({
   add: {
     id: 'businessItems.addItem',
     defaultMessage: 'Add a business item',
+  },
+  // Once the user's edits to an item are saved.
+  saved: {
+    id: 'businessItems.edit.saved',
+    defaultMessage: 'Your changes are saved.',
+  },
+  // On the page of a draft, or of a trashed item, which is found by its ID.
+  notFoundById: {
+    id: 'businessItems.item.notFoundById',
+    defaultMessage: 'No business item of yours has this ID.',
   },
   restore: {
     id: 'businessItems.trash.restore',

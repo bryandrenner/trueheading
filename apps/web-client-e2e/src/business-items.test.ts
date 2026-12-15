@@ -9,11 +9,13 @@ import {
 import { WEB_CLIENT_URL } from './support/system.ts'
 
 /**
- * A new user adds a BusinessItem from the list, and sees it at its canonical ID,
- * then adds another with the same canonical ID and rank, which the API refuses, by each
- * field, saves a draft with only a canonical ID, such as `new`, which no page has, edits
- * it until it's finished, and finds their items by sorting and filtering the list,
- * follows each page's back link to the list as they left it, is asked before leaving
+ * A new user adds a BusinessItem from the list, and sees it at its canonical ID, such as
+ * `new`, which no page has, then adds another with the same canonical ID and rank, which
+ * the API refuses, by each field, saves a draft with only a canonical ID, which opens
+ * among the drafts, by its ID, edits it until it's finished, which moves it to its
+ * canonical ID, finds their finished items by sorting and filtering the list, and their
+ * drafts in a list of their own, follows each page's back link to the list as they left
+ * it, is asked before leaving
  * unsaved edits, resolves a conflict between two of their devices, and deletes an item,
  * undoes it, opens it in the trash, by its ID, gives its canonical ID and rank to
  * another, which refuses restoring it until that's in the trash too, then restores it.
@@ -77,7 +79,7 @@ test.describe('adding a BusinessItem', () => {
 })
 
 test.describe('saving a BusinessItem as a draft', () => {
-  test('saves it with only a canonical ID, and marks it as a draft', async ({
+  test('saves it with only a canonical ID, and marks it as a draft, among the drafts', async ({
     page,
     request,
   }) => {
@@ -89,10 +91,27 @@ test.describe('saving a BusinessItem as a draft', () => {
     await expectNoAccessibilityViolations(page)
     await page.getByRole('button', { name: 'Save' }).click()
 
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await expect(page).toHaveURL(DRAFT_URL)
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeVisible()
     await expectNoAccessibilityViolations(page)
+    const draftUrl = page.url()
+
+    await followBackLink(page, 'Drafts')
+    await expect(draftLinks(page)).toHaveText(['sketch-1'])
+    await expectNoAccessibilityViolations(page)
+    await draftLinks(page).first().click()
+    await expect(page).toHaveURL(draftUrl)
+
+    // The list of business items has only finished ones.
+    await navigateTo(page, 'Business items')
+    await expect(
+      page.getByText('You have no finished business items yet.'),
+    ).toBeVisible()
+    await page.goto(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await expect(
+      page.getByRole('heading', { name: 'Business item not found' }),
+    ).toBeVisible()
   })
 
   // The new item's page is under `~`, which no canonical ID can be.
@@ -103,12 +122,17 @@ test.describe('saving a BusinessItem as a draft', () => {
     await signUp(page, request, 'Mary Jackson')
     await startAddingItem(page)
 
-    await draftCheckbox(page).click()
-    await page.getByRole('textbox', { name: 'Canonical ID' }).fill('new')
+    await fillInItem(page, {
+      canonicalId: 'new',
+      name: 'New widget',
+      rank: '1',
+    })
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/new`)
-    await expect(page.getByRole('heading', { name: 'new' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'New widget' }),
+    ).toBeVisible()
 
     await page.goto(`${WEB_CLIENT_URL}/business-items/~/new`)
     await expect(
@@ -138,7 +162,7 @@ test.describe('saving a BusinessItem as a draft', () => {
 })
 
 test.describe('editing a BusinessItem', () => {
-  test('saves the changes, again and again, and finishes a draft', async ({
+  test('saves the changes, again and again, and finishes a draft, which moves it to its canonical ID', async ({
     page,
     request,
   }) => {
@@ -158,7 +182,7 @@ test.describe('editing a BusinessItem', () => {
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
     await expect(page.getByText('Your changes are saved.')).toBeVisible()
-    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await expect(page).toHaveURL(DRAFT_URL)
     await expectNoAccessibilityViolations(page)
 
     // Over the version that it just saved.
@@ -170,6 +194,10 @@ test.describe('editing a BusinessItem', () => {
       page.getByRole('heading', { name: 'Finished widget' }),
     ).toBeVisible()
     await expect(page.getByText('Draft', { exact: true })).toBeHidden()
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await expect(
+      page.getByRole('alertdialog').getByText('Your changes are saved.'),
+    ).toBeVisible()
 
     await page.reload()
     await expect(
@@ -294,6 +322,7 @@ test.describe('resolving an edit conflict', () => {
     await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch-1')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
+    const draftUrl = page.url()
 
     // The same user's phone, signed in as them in a browser of its own, which, as a new
     // context, doesn't take the project's options.
@@ -303,7 +332,7 @@ test.describe('resolving an edit conflict', () => {
     })
     const phone = await phoneContext.newPage()
     await signIn(phone, request, email, 2)
-    await phone.goto(`${WEB_CLIENT_URL}/business-items/sketch-1`)
+    await phone.goto(draftUrl)
 
     await test.step('reloads the newer version, listing the unsaved edits', async () => {
       await page.getByRole('button', { name: 'Edit' }).click()
@@ -359,7 +388,7 @@ test.describe('resolving an edit conflict', () => {
 })
 
 test.describe('finding BusinessItems', () => {
-  test('lists them, sorts and filters them, and keeps the view on reload', async ({
+  test('lists the finished ones, sorts and filters them, and keeps the view on reload, and lists the drafts apart', async ({
     page,
     request,
   }) => {
@@ -367,7 +396,7 @@ test.describe('finding BusinessItems', () => {
 
     await navigateTo(page, 'Business items')
     await expect(
-      page.getByText('You have no business items yet.'),
+      page.getByText('You have no finished business items yet.'),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
@@ -376,6 +405,7 @@ test.describe('finding BusinessItems', () => {
       canonicalId: 'widget-1',
       name: 'Alpha widget',
       rank: '1',
+      tier: 'A',
     })
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(
@@ -398,11 +428,7 @@ test.describe('finding BusinessItems', () => {
     await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
 
     await navigateTo(page, 'Business items')
-    await expect(itemLinks(page)).toHaveText([
-      'sketch-1',
-      'widget-1',
-      'widget-2',
-    ])
+    await expect(itemLinks(page)).toHaveText(['widget-1', 'widget-2'])
     await expectNoAccessibilityViolations(page)
 
     const name = page.getByRole('columnheader', { name: 'Name' })
@@ -410,23 +436,23 @@ test.describe('finding BusinessItems', () => {
     await expect(name).toHaveAttribute('aria-sort', 'ascending')
     await name.click()
     await expect(name).toHaveAttribute('aria-sort', 'descending')
-    // The draft has no name, which comes first when descending.
-    await expect(itemLinks(page)).toHaveText([
-      'sketch-1',
-      'widget-2',
-      'widget-1',
-    ])
-
-    await page.getByText('Leave out', { exact: true }).click()
-    await page.getByRole('button', { name: 'Apply filters' }).click()
     await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
+
+    await page
+      .getByRole('radiogroup', { name: 'Tier' })
+      .getByText('B', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Apply filters' }).click()
+    await expect(itemLinks(page)).toHaveText(['widget-2'])
     await expect(page).toHaveURL(
-      `${WEB_CLIENT_URL}/business-items?sort=-name&draft=false`,
+      `${WEB_CLIENT_URL}/business-items?sort=-name&tier=B`,
     )
 
     await page.reload()
-    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
-    await expect(page.getByRole('radio', { name: 'Leave out' })).toBeChecked()
+    await expect(itemLinks(page)).toHaveText(['widget-2'])
+    await expect(
+      page.getByRole('radio', { name: 'B', exact: true }),
+    ).toBeChecked()
     await expectNoAccessibilityViolations(page)
 
     await page.getByRole('link', { name: 'widget-2' }).click()
@@ -437,9 +463,16 @@ test.describe('finding BusinessItems', () => {
     // Back to the list as it was left, from the item's page.
     await followBackLink(page, 'Business items')
     await expect(page).toHaveURL(
-      `${WEB_CLIENT_URL}/business-items?sort=-name&draft=false`,
+      `${WEB_CLIENT_URL}/business-items?sort=-name&tier=B`,
     )
-    await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
+    await expect(itemLinks(page)).toHaveText(['widget-2'])
+
+    // The drafts, beside the trash.
+    await page.getByRole('main').getByRole('link', { name: 'Drafts' }).click()
+    await expect(draftLinks(page)).toHaveText(['sketch-1'])
+    await draftLinks(page).first().click()
+    await expect(page).toHaveURL(DRAFT_URL)
+    await expect(page.getByRole('heading', { name: 'sketch-1' })).toBeVisible()
   })
 })
 
@@ -465,7 +498,7 @@ test.describe('trashing a BusinessItem', () => {
     const toast = page.getByRole('alertdialog')
     await expect(toast.getByText('Moved widget-1 to the trash.')).toBeVisible()
     await expect(
-      page.getByText('You have no business items yet.'),
+      page.getByText('You have no finished business items yet.'),
     ).toBeVisible()
     await expectNoAccessibilityViolations(page)
 
@@ -558,6 +591,16 @@ function itemLinks(page: Page) {
   return page.getByRole('grid', { name: 'Business items' }).getByRole('link')
 }
 
+// Each draft's link, in the drafts' order.
+function draftLinks(page: Page) {
+  return page.getByRole('grid', { name: 'Drafts' }).getByRole('link')
+}
+
+// A draft's page, by its ID, which the API generates.
+const DRAFT_URL = new RegExp(
+  `^${WEB_CLIENT_URL}/business-items/~/drafts/[0-9a-f-]{36}$`,
+)
+
 // Back to the page above this one, through the link above its heading, rather than the
 // navigation's link of the same name.
 async function followBackLink(page: Page, name: string): Promise<void> {
@@ -583,7 +626,7 @@ function draftCheckbox(page: Page) {
 
 async function fillInItem(
   page: Page,
-  item: { canonicalId: string; name: string; rank: string },
+  item: { canonicalId: string; name: string; rank: string; tier?: string },
 ): Promise<void> {
   await page
     .getByRole('textbox', { name: 'Canonical ID' })
@@ -594,14 +637,14 @@ async function fillInItem(
 // Every field but the canonical ID, which can't be edited.
 async function fillInFields(
   page: Page,
-  item: { name: string; rank: string },
+  item: { name: string; rank: string; tier?: string },
 ): Promise<void> {
   await page.getByRole('textbox', { name: 'Name' }).fill(item.name)
   await enterDateTime(page, 'Start', '111720260930A')
   await enterDateTime(page, 'End', '111720261130A')
   await page.getByRole('textbox', { name: 'Measure' }).fill('12.5')
   await page.getByRole('textbox', { name: 'Rank' }).fill(item.rank)
-  await page.getByText('B', { exact: true }).click()
+  await page.getByText(item.tier ?? 'B', { exact: true }).click()
   await page.getByRole('textbox', { name: 'Notes (optional)' }).fill('Fragile.')
 }
 

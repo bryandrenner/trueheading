@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useIntl } from 'react-intl'
 import { refusalOf } from '../api/problem.ts'
 import { RouterLinkButton } from '../router-links.ts'
+import { businessItemAddress } from './business-item-address.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import { type BusinessItemValues, EMPTY_VALUES } from './business-item-form.ts'
 import { BusinessItemForm } from './business-item-form-view.tsx'
@@ -23,8 +24,8 @@ export function NewBusinessItemPage() {
     const result = await create.mutateAsync(values)
     if (result.ok) {
       void navigate({
-        to: '/business-items/$canonicalId',
-        params: { canonicalId: result.data.canonicalId },
+        // Among the drafts, for a draft.
+        ...businessItemAddress(result.data),
         // The form still holds what was saved.
         ignoreBlocker: true,
       })

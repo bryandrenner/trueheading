@@ -64,6 +64,11 @@ const NEWER: BusinessItem = {
 
 const GET = `GET /api/business-items/${ITEM.id}`
 
+const DRAFT_PAGE = `/business-items/~/drafts/${ITEM.id}`
+
+// Toasts show over every page, outside the app's own element.
+const toasts = () => page.getByRole('alertdialog')
+
 /**
  * Stands in for the API, where the item changes after editing starts: the first save is
  * refused as stale, `findNewer` answers for the newer version, and each later save is
@@ -594,8 +599,10 @@ describe('editing a BusinessItem', () => {
   })
 
   it('requires a draft’s empty fields once its flag is cleared', async () => {
-    const fetch = stubEditing(undefined, DRAFT)
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const fetch = stubEditing(undefined, DRAFT, {
+      [GET]: () => Response.json(DRAFT),
+    })
+    const { screen } = await renderRoute(DRAFT_PAGE)
     await startEditing(screen)
     await expect
       .element(screen.getByRole('checkbox', { name: 'Save as a draft' }))
@@ -607,5 +614,57 @@ describe('editing a BusinessItem', () => {
       .element(screen.getByRole('textbox', { name: 'Measure' }))
       .toHaveAccessibleDescription(/Enter a measure\./)
     expect(requestsTo(fetch, PUT)).toEqual([])
+  })
+  it('saves a finished item as a draft, then goes to its page among the drafts', async () => {
+    const drafted: BusinessItem = { ...ITEM, draft: true, version: 4 }
+    stubEditing(() => Response.json(drafted), ITEM, {
+      [GET]: () => Response.json(drafted),
+    })
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+    await startEditing(screen)
+
+    await screen.getByText('Save as a draft', { exact: true }).click()
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expect
+      .element(toasts().getByText('Your changes are saved.'))
+      .toBeVisible()
+    await expect.poll(() => router.state.location.pathname).toBe(DRAFT_PAGE)
+    await expect
+      .element(screen.getByText('Draft', { exact: true }))
+      .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Drafts' }))
+      .toBeVisible()
+  })
+
+  it('finishes a draft, then goes to its page at its canonical ID', async () => {
+    const draft: BusinessItem = { ...ITEM, draft: true }
+    const fetch = stubEditing(
+      () => Response.json({ ...ITEM, version: 4 }),
+      draft,
+      { [GET]: () => Response.json(draft) },
+    )
+    const { screen, router } = await renderRoute(DRAFT_PAGE)
+    await startEditing(screen)
+    await expect
+      .element(screen.getByRole('link', { name: 'Drafts' }))
+      .toBeVisible()
+
+    await screen.getByText('Save as a draft', { exact: true }).click()
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expect
+      .element(toasts().getByText('Your changes are saved.'))
+      .toBeVisible()
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items/widget-1')
+    await expect
+      .element(screen.getByRole('heading', { name: 'Widget' }))
+      .toBeVisible()
+    expect(screen.getByText('Draft', { exact: true }).all()).toHaveLength(0)
+    const [saved] = requestsTo(fetch, PUT)
+    expect(await saved?.json()).toMatchObject({ draft: false })
   })
 })

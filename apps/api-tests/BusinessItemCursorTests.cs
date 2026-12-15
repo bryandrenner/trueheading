@@ -19,8 +19,8 @@ public sealed class BusinessItemCursorTests
     )]
     // After a draft, whose fields are empty.
     [InlineData(
-        "-start,name,draft",
-        "eyJsaXN0IjoiNjdmMjRiN2RmMjdkNjBjMiIsInZhbHVlcyI6W251bGwsbnVsbCx0cnVlLCIwMTk4ZjFhMi03YjNjLTdkNGUtOGY1MC02YTdiOGM5ZDBlMzAiXX0"
+        "-start,name",
+        "eyJsaXN0IjoiMjcyYTRlODVkYWZmMzQ0NiIsInZhbHVlcyI6W251bGwsbnVsbCwiMDE5OGYxYTItN2IzYy03ZDRlLThmNTAtNmE3YjhjOWQwZTMwIl19"
     )]
     public void TryParse_OfACursorFromAnEarlierRelease_TakesIt(string? sort, string cursor)
     {

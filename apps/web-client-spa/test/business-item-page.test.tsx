@@ -60,10 +60,10 @@ describe('a BusinessItem', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
-  it('marks a draft as one in text, and shows what it leaves out as not set', async () => {
+  it('marks a draft as one in text, at its page among the drafts, and shows what it leaves out as not set', async () => {
     stubApi({
-      'GET /api/business-items': () =>
-        businessItems({
+      [`GET /api/business-items/${ITEM.id}`]: () =>
+        Response.json({
           ...ITEM,
           draft: true,
           name: null,
@@ -76,7 +76,7 @@ describe('a BusinessItem', () => {
         }),
     })
 
-    const { screen } = await renderRoute('/business-items/widget-1')
+    const { screen } = await renderRoute(`/business-items/~/drafts/${ITEM.id}`)
 
     // Named by its canonical ID, since it has no name.
     await expect
@@ -107,7 +107,7 @@ describe('a BusinessItem', () => {
     expect(screen.getByText('Draft', { exact: true }).all()).toHaveLength(0)
   })
 
-  it('says so when no item has the canonical ID, offering to add one', async () => {
+  it('says so when no finished item has the canonical ID, offering the drafts, the trash, and to add one', async () => {
     stubApi({ 'GET /api/business-items': () => businessItems() })
 
     const { screen } = await renderRoute('/business-items/widget-9')
@@ -118,10 +118,16 @@ describe('a BusinessItem', () => {
     await expect
       .element(
         screen.getByText(
-          'No business item of yours has the canonical ID widget-9. If you deleted it, look in the trash.',
+          'No finished business item of yours has the canonical ID widget-9. Look among your drafts, or, if you deleted it, in the trash.',
         ),
       )
       .toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'drafts' }))
+      .toHaveAttribute('href', '/business-items/~/drafts')
+    await expect
+      .element(screen.getByRole('link', { name: 'trash' }))
+      .toHaveAttribute('href', '/business-items/~/trash')
     await expect
       .element(screen.getByRole('link', { name: 'Add a business item' }))
       .toHaveAttribute('href', '/business-items/~/new')

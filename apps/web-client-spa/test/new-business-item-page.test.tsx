@@ -246,7 +246,7 @@ describe('adding a BusinessItem', () => {
       .not.toHaveAttribute('aria-invalid')
   })
 
-  it('saves a draft with only its canonical ID', async () => {
+  it('saves a draft with only its canonical ID, then shows it among the drafts', async () => {
     const draft = {
       ...ITEM,
       draft: true,
@@ -260,7 +260,7 @@ describe('adding a BusinessItem', () => {
     }
     const fetch = stubApi({
       'POST /api/business-items': () => Response.json(draft, { status: 201 }),
-      'GET /api/business-items': () => Response.json({ items: [draft] }),
+      [`GET /api/business-items/${ITEM.id}`]: () => Response.json(draft),
     })
     const { screen, router } = await renderRoute('/business-items/~/new')
 
@@ -280,7 +280,9 @@ describe('adding a BusinessItem', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'widget-1' }))
       .toBeVisible()
-    expect(router.state.location.pathname).toBe('/business-items/widget-1')
+    expect(router.state.location.pathname).toBe(
+      `/business-items/~/drafts/${ITEM.id}`,
+    )
     const [saved] = requestsTo(fetch, 'POST /api/business-items')
     expect(await saved?.json()).toEqual({
       canonicalId: 'widget-1',

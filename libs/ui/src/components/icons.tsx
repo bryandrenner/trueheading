@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   CircleUser,
+  FilePenLine,
   House,
   LogOut,
   Menu,
@@ -51,6 +52,7 @@ const AddIcon = inlineStart(Plus, 'AddIcon')
 const EditIcon = inlineStart(Pencil, 'EditIcon')
 const DeleteIcon = inlineStart(Trash2, 'DeleteIcon')
 const TrashIcon = inlineStart(Trash2, 'TrashIcon')
+const DraftsIcon = inlineStart(FilePenLine, 'DraftsIcon')
 const RestoreIcon = inlineStart(RotateCcw, 'RestoreIcon')
 const ClearIcon = inlineStart(X, 'ClearIcon')
 const SignOutIcon = inlineStart(LogOut, 'SignOutIcon')
@@ -70,6 +72,7 @@ export {
   BusinessItemsIcon,
   ClearIcon,
   DeleteIcon,
+  DraftsIcon,
   EditIcon,
   HomeIcon,
   NavigationIcon,

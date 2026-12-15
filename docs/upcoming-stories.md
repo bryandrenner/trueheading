@@ -28,22 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Drafts
 
-#### Story 57: List drafts, and open each by its ID
-
-As a user, I want my drafts in a list of their own, each at its own address, so that the list of business items shows only what's finished, and a draft is found however many share its canonical ID.
-
-Acceptance:
-
-- `/business-items/~/drafts`, linked from the list beside the trash, lists the team's drafts outside the trash, sorted and paged as the trash is, and each links to its page at `/business-items/~/drafts/{id}`.
-- The list of business items shows only finished items, and has no draft filter. A link that has one still opens the list, without it.
-- Saving a new item as a draft goes to its page at `/business-items/~/drafts/{id}`. Finishing a draft goes to its page at `/business-items/{canonicalId}`, and saving a finished item as a draft goes to its page among the drafts.
-- `/business-items/{canonicalId}` shows only a finished item. `/business-items/~/drafts/{id}` for an item that isn't a draft goes to its address.
-
-Notes:
-
-- `listBusinessItems` gains a filter, such as `drafts`, that lists only drafts, and its default leaves them out. Its `draft` sort retires, unless the drafts' list keeps it.
-- A trashed draft's page stays at `/business-items/~/trash/{id}`, and restoring it goes to its page among the drafts.
-
 #### Story 58: Let drafts share, change, or leave out a canonical ID and rank
 
 As a user, I want a draft to take any canonical ID and rank, or none, so that I can start an item before I know what it'll be called, and check its values only when I finish it.
@@ -130,6 +114,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+#### Story 57: List drafts, and open each by its ID
+
+Drafts are listed at `/business-items/~/drafts`, beside the trash, with the latest changed first, and each opens at `/business-items/~/drafts/{id}`. The list of business items has only finished items, and no draft filter, since `listBusinessItems` leaves drafts out, outside the trash, unless `draft` is `true`, and its `draft` sort gives way to `updatedAt`. Adding, saving, finishing, or restoring an item goes to its page at its address.
 
 #### Story 55: Free the trash's canonical IDs and ranks
 

@@ -80,12 +80,7 @@ export function BusinessItemFields({ item }: { item: BusinessItem }) {
       >
         {written(item.createdAt, item.createdDevice)}
       </Detail>
-      <Detail
-        term={intl.formatMessage({
-          id: 'businessItems.item.updated',
-          defaultMessage: 'Last changed',
-        })}
-      >
+      <Detail term={intl.formatMessage(businessItemMessages.updated)}>
         {written(item.updatedAt, item.updatedDevice)}
       </Detail>
     </dl>

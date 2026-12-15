@@ -28,6 +28,10 @@ internal sealed class BusinessItemListRequest
     [FromQuery(Name = TierParameter)]
     public string? Tier { get; init; }
 
+    /// <summary>
+    /// Whether to list drafts, rather than finished items. Left out, it lists finished
+    /// items, outside the trash, and both, in the trash.
+    /// </summary>
     [FromQuery(Name = DraftParameter)]
     public bool? Draft { get; init; }
 
@@ -138,7 +142,10 @@ internal sealed class BusinessItemListQuery
             items = items.Where(i => i.Tier == tier);
         }
 
-        if (_draft is { } draft)
+        // Outside the trash, drafts are listed only when asked for, and then alone, since
+        // an item is found at another address while it's a draft. The trash lists both,
+        // unless asked otherwise.
+        if ((_trashed ? _draft : _draft ?? false) is { } draft)
         {
             items = items.Where(i => i.IsDraft == draft);
         }
@@ -206,6 +213,8 @@ internal sealed class BusinessItemListQuery
                         // Canonical IDs are ASCII, and ignore case.
                         _canonicalId?.ToUpperInvariant(),
                         _tier?.ToString(),
+                        // As it's given, rather than as it's applied, so that a cursor
+                        // from before drafts left the list by default still goes on.
                         _draft,
                         _trashed,
                         _startFrom,

@@ -137,9 +137,6 @@ namespace B2cStarter.Database.Migrations
                     b.HasIndex("TeamId", "EndsAt", "Id")
                         .HasDatabaseName("ix_business_items_team_id_ends_at_id");
 
-                    b.HasIndex("TeamId", "IsDraft", "Id")
-                        .HasDatabaseName("ix_business_items_team_id_is_draft_id");
-
                     b.HasIndex("TeamId", "Measure", "Id")
                         .HasDatabaseName("ix_business_items_team_id_measure_id");
 
@@ -151,6 +148,9 @@ namespace B2cStarter.Database.Migrations
 
                     b.HasIndex("TeamId", "Tier", "Id")
                         .HasDatabaseName("ix_business_items_team_id_tier_id");
+
+                    b.HasIndex("TeamId", "UpdatedAt", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_updated_at_id");
 
                     b.ToTable("business_items", null, t =>
                         {

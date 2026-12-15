@@ -1,5 +1,5 @@
 import { Button } from '@workspace/ui/components/button'
-import { AddIcon, TrashIcon } from '@workspace/ui/components/icons'
+import { AddIcon, DraftsIcon, TrashIcon } from '@workspace/ui/components/icons'
 import { Page, PageHeading } from '@workspace/ui/components/page'
 import {
   Table,
@@ -14,7 +14,6 @@ import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
-import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
 import { BusinessItemFilters } from './business-item-filters.tsx'
 import {
   type BusinessItemListSearch,
@@ -31,9 +30,9 @@ import {
 import { businessItemQueries } from './business-item-queries.ts'
 
 /**
- * The team's BusinessItems, in a table, which a user sorts by a column, filters, and loads
- * more of. The URL keeps the sort and the filters, so that reloading or sharing it keeps
- * the view.
+ * The team's finished BusinessItems, in a table, which a user sorts by a column, filters,
+ * and loads more of. The URL keeps the sort and the filters, so that reloading or sharing
+ * it keeps the view. Drafts, and the trash, are each listed on a page of their own.
  */
 export function BusinessItemsPage({
   search,
@@ -63,7 +62,11 @@ export function BusinessItemsPage({
       <PageHeading>{listHeading(intl)}</PageHeading>
       <div className="flex flex-wrap items-center gap-3">
         {isEmpty ? null : <AddItemLink />}
-        {/* A link, rather than a button, since it goes to a page, and changes nothing. */}
+        {/* Links, rather than buttons, since each goes to a page, and changes nothing. */}
+        <RouterLink to="/business-items/~/drafts">
+          <DraftsIcon />
+          {intl.formatMessage(businessItemMessages.draftsHeading)}
+        </RouterLink>
         <RouterLink to="/business-items/~/trash">
           <TrashIcon />
           {intl.formatMessage(businessItemMessages.trashHeading)}
@@ -94,7 +97,7 @@ export function BusinessItemsPage({
           <p>
             {intl.formatMessage({
               id: 'businessItems.list.empty',
-              defaultMessage: 'You have no business items yet.',
+              defaultMessage: 'You have no finished business items yet.',
             })}
           </p>
           <AddItemLink />
@@ -214,9 +217,6 @@ function ItemsTable({
               {item.rank === null ? notSet(intl) : intl.formatNumber(item.rank)}
             </TableCell>
             <TableCell>{item.tier ?? notSet(intl)}</TableCell>
-            <TableCell>
-              {item.draft ? <BusinessItemDraftBadge /> : null}
-            </TableCell>
           </TableRow>
         )}
       </TableBody>
@@ -266,15 +266,10 @@ function columnLabel(intl: IntlShape, field: SortField): string {
       return intl.formatMessage(businessItemMessages.rank)
     case 'tier':
       return intl.formatMessage(businessItemMessages.tier)
-    case 'draft':
-      return intl.formatMessage({
-        id: 'businessItems.draft.column',
-        defaultMessage: 'Draft',
-      })
   }
 }
 
-// Only a draft leaves a field out.
+// Only a draft leaves a field out, and this list has none, though an item's type allows it.
 function notSet(intl: IntlShape): string {
   return intl.formatMessage(businessItemMessages.notSet)
 }

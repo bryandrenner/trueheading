@@ -1,13 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using B2cStarter.Api.Tests;
+using B2cStarter.Database;
 using B2cStarter.HostTesting;
+using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Database.Tests;
 
 /// <summary>
 /// Finding BusinessItems against a real database: sorting by each field, in both
-/// directions, with drafts' empty fields, filtering, and paging with a cursor, which
+/// directions, with drafts' empty fields, filtering, drafts apart from finished items, and
+/// paging with a cursor, which
 /// neither repeats nor skips an item while others are added, and which no other list
 /// takes.
 /// </summary>
@@ -27,9 +31,9 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     public async Task List_WithoutASort_IsByCanonicalId_IgnoringCase()
     {
         using var client = await _database.CreateJoinedClientAsync();
-        await CreateAsync(client, Draft("Cedar"));
-        await CreateAsync(client, Draft("aurora"));
-        await CreateAsync(client, Draft("basil"));
+        await CreateAsync(client, Item("Cedar", 1));
+        await CreateAsync(client, Item("aurora", 2));
+        await CreateAsync(client, Item("basil", 3));
 
         var page = await ListAsync(client);
 
@@ -37,7 +41,9 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
         Assert.Null(page.NextCursor);
     }
 
-    // Each field's values increase from `one` to `three`, and `bare` has none.
+    // Each field's values increase from `one` to `three`, and `bare` has none. Each is a
+    // draft, since only a draft leaves a field out, and a list has either drafts or
+    // finished items.
     [Theory]
     [InlineData("name")]
     [InlineData("start")]
@@ -51,12 +57,12 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     {
         using var client = await _database.CreateJoinedClientAsync();
         await CreateAsync(client, Draft("bare"));
-        await CreateAsync(client, Item("two", 2));
-        await CreateAsync(client, Item("three", 3));
-        await CreateAsync(client, Item("one", 1));
+        await CreateAsync(client, Item("two", 2, draft: true));
+        await CreateAsync(client, Item("three", 3, draft: true));
+        await CreateAsync(client, Item("one", 1, draft: true));
 
-        var ascending = await PagesAsync(client, $"sort={field}&limit=1");
-        var descending = await PagesAsync(client, $"sort=-{field}&limit=1");
+        var ascending = await PagesAsync(client, $"draft=true&sort={field}&limit=1");
+        var descending = await PagesAsync(client, $"draft=true&sort=-{field}&limit=1");
 
         Assert.Equal(["one", "two", "three", "bare"], ascending);
         Assert.Equal(["bare", "three", "two", "one"], descending);
@@ -65,17 +71,12 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     [Theory]
     [InlineData("canonicalId", new[] { "a", "b", "c" })]
     [InlineData("-canonicalId", new[] { "c", "b", "a" })]
-    [InlineData("draft,canonicalId", new[] { "b", "a", "c" })]
-    [InlineData("-draft,-canonicalId", new[] { "c", "a", "b" })]
-    public async Task List_SortedByCanonicalIdOrDraft_PagesInThatOrder(
-        string sort,
-        string[] expected
-    )
+    public async Task List_SortedByCanonicalId_PagesInThatOrder(string sort, string[] expected)
     {
         using var client = await _database.CreateJoinedClientAsync();
-        await CreateAsync(client, Draft("c"));
-        await CreateAsync(client, Draft("a"));
-        await CreateAsync(client, Item("b", 1));
+        await CreateAsync(client, Item("c", 1));
+        await CreateAsync(client, Item("a", 2));
+        await CreateAsync(client, Item("b", 3));
 
         Assert.Equal(expected, await PagesAsync(client, $"sort={sort}&limit=1"));
     }
@@ -84,23 +85,25 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     public async Task List_SortedByTwoFields_BreaksTheFirstsTiesByTheSecond_EachInItsDirection()
     {
         using var client = await _database.CreateJoinedClientAsync();
-        await CreateAsync(client, Item("a1", 1, tier: "A"));
-        await CreateAsync(client, Item("a2", 2, tier: "A"));
-        await CreateAsync(client, Item("b3", 3, tier: "B"));
-        await CreateAsync(client, Item("b4", 4, tier: "B"));
+        await CreateAsync(client, Item("a1", 1, tier: "A", draft: true));
+        await CreateAsync(client, Item("a2", 2, tier: "A", draft: true));
+        await CreateAsync(client, Item("b3", 3, tier: "B", draft: true));
+        await CreateAsync(client, Item("b4", 4, tier: "B", draft: true));
         await CreateAsync(client, Draft("bare"));
 
         Assert.Equal(
             ["a2", "a1", "b4", "b3", "bare"],
-            await PagesAsync(client, "sort=tier,-measure&limit=1")
+            await PagesAsync(client, "draft=true&sort=tier,-measure&limit=1")
         );
         Assert.Equal(
             ["bare", "b3", "b4", "a1", "a2"],
-            await PagesAsync(client, "sort=-tier,measure&limit=1")
+            await PagesAsync(client, "draft=true&sort=-tier,measure&limit=1")
         );
     }
 
     [Theory]
+    // Drafts are left out, unless asked for.
+    [InlineData("", new[] { "a", "b", "c" })]
     [InlineData("tier=B", new[] { "b" })]
     [InlineData("draft=true", new[] { "bare" })]
     [InlineData("draft=false", new[] { "a", "b", "c" })]
@@ -124,12 +127,42 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     }
 
     [Fact]
+    public async Task List_OfDrafts_SortedByWhenEachWasChanged_PagesWithTheLatestFirst()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        await CreateAsync(client, Draft("first"));
+        await CreateAsync(client, Draft("second"));
+        await CreateAsync(client, Draft("third"));
+        await CreateAsync(client, Item("finished", 1));
+
+        // As if changed in the order that they're named, a day apart.
+        await using (var arranging = _database.NewContext())
+        {
+            foreach (var (canonicalId, days) in new[] { ("first", 3), ("second", 2), ("third", 1) })
+            {
+                await arranging
+                    .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+                    .Where(i => i.CanonicalId == canonicalId)
+                    .ExecuteUpdateAsync(
+                        set => set.SetProperty(i => i.UpdatedAt, TestTokens.Now.AddDays(-days)),
+                        CancellationToken
+                    );
+            }
+        }
+
+        Assert.Equal(
+            ["third", "second", "first"],
+            await PagesAsync(client, "draft=true&sort=-updatedAt&limit=2")
+        );
+    }
+
+    [Fact]
     public async Task List_PagesByTheDefault_AndByALimit()
     {
         using var client = await _database.CreateJoinedClientAsync();
         for (var n = 1; n <= DefaultLimit + 1; n++)
         {
-            await CreateAsync(client, Draft($"item-{n:D2}"));
+            await CreateAsync(client, Item($"item-{n:D2}", n));
         }
 
         var first = await ListAsync(client);
@@ -187,6 +220,7 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     [InlineData("sort=-name&limit=1")]
     [InlineData("sort=name,tier&limit=1")]
     [InlineData("sort=name&limit=1&draft=false")]
+    [InlineData("sort=name&limit=1&draft=true")]
     [InlineData("sort=name&limit=1&tier=A")]
     [InlineData("sort=name&limit=1&canonicalId=a")]
     [InlineData("sort=name&limit=1&startFrom=2026-01-01T00:00:00Z")]
@@ -224,6 +258,8 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     [InlineData("cursor=bm9uc2Vuc2U", "cursor")]
     [InlineData("sort=", "sort")]
     [InlineData("sort=notes", "sort")]
+    // Since a list has either drafts or finished items.
+    [InlineData("sort=draft", "sort")]
     [InlineData("sort=name,-name", "sort")]
     [InlineData("sort=%2Bname", "sort")]
     [InlineData("tier=D", "tier")]
@@ -291,7 +327,12 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     private static object Draft(string canonicalId) => new { canonicalId, draft = true };
 
     // The greater the number, the greater each field, by which it's sorted.
-    private static object Item(string canonicalId, int number, string? tier = null) =>
+    private static object Item(
+        string canonicalId,
+        int number,
+        string? tier = null,
+        bool draft = false
+    ) =>
         new
         {
             canonicalId,
@@ -302,6 +343,7 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
             measure = $"{(number * 5) - 6}.5",
             rank = number,
             tier = tier ?? "ABC"[(number - 1) % 3].ToString(),
+            draft,
         };
 
     private static async Task CreateAsync(HttpClient client, object item)

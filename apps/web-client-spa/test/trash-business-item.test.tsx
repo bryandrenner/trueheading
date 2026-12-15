@@ -19,6 +19,7 @@ const DELETE = `DELETE /api/business-items/${ITEM.id}`
 const RESTORE = `POST /api/business-items/${ITEM.id}/restore`
 const DELETED_AT = '2026-11-18T09:15:00+00:00'
 const TRASHED_PAGE = `/business-items/~/trash/${ITEM.id}`
+const DRAFT_PAGE = `/business-items/~/drafts/${ITEM.id}`
 
 // Toasts show over every page, outside the app's own element.
 const toasts = () => page.getByRole('alertdialog')
@@ -102,6 +103,21 @@ describe('trashing a BusinessItem', () => {
     const [restored] = requestsTo(fetch, RESTORE)
     expect(restored?.headers.get('If-Match')).toBe('"4"')
     expect(restored?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
+  })
+
+  it('deletes a draft from its page, then goes to the drafts', async () => {
+    stubTrash(
+      { ...ITEM, draft: true },
+      { [DELETE]: () => Response.json({ ...TRASHED, draft: true }) },
+    )
+    const { screen, router } = await renderRoute(DRAFT_PAGE)
+
+    await screen.getByRole('button', { name: 'Delete' }).click()
+
+    await expect
+      .element(toasts().getByText('Moved widget-1 to the trash.'))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe('/business-items/~/drafts')
   })
 
   it('no longer shows it at its canonical ID', async () => {
@@ -294,6 +310,22 @@ describe('a BusinessItem in the trash', () => {
     const [restored] = requestsTo(fetch, RESTORE)
     expect(restored?.headers.get('If-Match')).toBe('"4"')
     expect(restored?.headers.get('X-XSRF-TOKEN')).toBe(ANTIFORGERY_TOKEN)
+  })
+
+  it('restores a draft, then goes to its page among the drafts', async () => {
+    stubTrash(
+      { ...TRASHED, draft: true },
+      { [RESTORE]: () => Response.json({ ...RESTORED, draft: true }) },
+    )
+    const { screen, router } = await renderRoute(TRASHED_PAGE)
+
+    await screen.getByRole('button', { name: 'Restore' }).click()
+
+    await expect.element(toasts().getByText('Restored widget-1.')).toBeVisible()
+    await expect
+      .element(screen.getByRole('link', { name: 'Drafts' }))
+      .toBeVisible()
+    expect(router.state.location.pathname).toBe(DRAFT_PAGE)
   })
 
   it('goes to its page, saying so, when someone else has already restored it', async () => {

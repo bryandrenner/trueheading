@@ -21,7 +21,7 @@ import {
 export const businessItemQueries = {
   all: () => ['businessItems'] as const,
 
-  /** What every list's key starts with, the trash's included. */
+  /** What every list's key starts with, the trash's and the drafts' included. */
   lists: () => [...businessItemQueries.all(), 'list'] as const,
 
   /**
@@ -38,11 +38,14 @@ export const businessItemQueries = {
   /** The trash, with the latest deleted first, a page at a time. */
   trash: () => pagesOf({ trashed: true, sort: '-deletedAt' }),
 
+  /** The drafts outside the trash, with the latest changed first, a page at a time. */
+  drafts: () => pagesOf({ draft: true, sort: '-updatedAt' }),
+
   /**
-   * The BusinessItem outside the trash with the canonical ID, ignoring case, or `null`
-   * when the team has none. The API names an item by its ID, which never changes, so the
-   * web client finds the item at `/business-items/{canonicalId}` through the list's
-   * canonical ID filter, which leaves out the trash.
+   * The finished BusinessItem outside the trash with the canonical ID, ignoring case, or
+   * `null` when the team has none. The API names an item by its ID, which never changes,
+   * so the web client finds the item at `/business-items/{canonicalId}` through the list's
+   * canonical ID filter, which leaves out drafts and the trash.
    */
   byCanonicalId: (canonicalId: string) =>
     queryOptions({
@@ -63,8 +66,9 @@ export const businessItemQueries = {
     }),
 
   /**
-   * The BusinessItem with the ID, whether or not it's in the trash, or `null` when the
-   * team has none, as for a trashed item's page, at `/business-items/~/trash/{id}`.
+   * The BusinessItem with the ID, whether or not it's a draft, or in the trash, or `null`
+   * when the team has none, as for a draft's page, at `/business-items/~/drafts/{id}`,
+   * and a trashed item's, at `/business-items/~/trash/{id}`.
    */
   byId: (id: string) =>
     queryOptions({

@@ -103,10 +103,11 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
             i.Tier,
             i.Id,
         });
+        // How the drafts are listed, with the latest changed first.
         item.HasIndex(i => new
         {
             i.TeamId,
-            i.IsDraft,
+            i.UpdatedAt,
             i.Id,
         });
         // How the trash is listed, with the latest first.

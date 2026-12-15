@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useToasts } from '../shell/toasts.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemAddress } from './business-item-address.ts'
 import { BackToTrashLink } from './business-item-back-links.tsx'
 import {
   BusinessItemFields,
@@ -25,7 +26,7 @@ import { businessItemQueries } from './business-item-queries.ts'
  * A BusinessItem in the trash, found by its ID, since an item outside the trash may have
  * its canonical ID. It shows as it is, with when it was deleted, and can't be edited until
  * it's restored. Once it's out of the trash, however that happened, the page goes to the
- * item's own, at its canonical ID.
+ * item's own, at its canonical ID, or among the drafts, for a draft.
  */
 export function TrashedBusinessItemPage({ id }: { id: string }) {
   const intl = useIntl()
@@ -81,24 +82,13 @@ export function TrashedBusinessItemPage({ id }: { id: string }) {
       <Page>
         <BackToTrashLink />
         <BusinessItemNotFoundHeading />
-        <p>
-          {intl.formatMessage({
-            id: 'businessItems.trashedItem.notFound',
-            defaultMessage: 'No business item of yours has this ID.',
-          })}
-        </p>
+        <p>{intl.formatMessage(businessItemMessages.notFoundById)}</p>
       </Page>
     )
   }
 
   if (item.deletedAt === null) {
-    return (
-      <Navigate
-        to="/business-items/$canonicalId"
-        params={{ canonicalId: item.canonicalId }}
-        replace
-      />
-    )
+    return <Navigate {...businessItemAddress(item)} replace />
   }
 
   return (

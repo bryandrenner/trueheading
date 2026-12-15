@@ -15,8 +15,6 @@ import { businessItemMessages } from './business-item-messages.ts'
 
 // What a group's choice of no filter submits.
 const ANY = 'any'
-const ONLY_DRAFTS = 'true'
-const NOT_DRAFTS = 'false'
 
 /**
  * Where a user chooses the list's filters, which apply together, once they say so, rather
@@ -31,7 +29,6 @@ export function BusinessItemFilters({
 }) {
   const intl = useIntl()
   const [tier, setTier] = useState(tierOf(search))
-  const [draft, setDraft] = useState(draftOf(search))
   const [startFrom, setStartFrom] = useState(dateOf(search.startFrom))
   const [startTo, setStartTo] = useState(dateOf(search.startTo))
 
@@ -43,7 +40,6 @@ export function BusinessItemFilters({
   if (applied !== shown) {
     setShown(applied)
     setTier(tierOf(search))
-    setDraft(draftOf(search))
     setStartFrom(dateOf(search.startFrom))
     setStartTo(dateOf(search.startTo))
   }
@@ -51,7 +47,6 @@ export function BusinessItemFilters({
   // Clears what's chosen too, when none of it has been applied.
   function clear() {
     setTier(ANY)
-    setDraft(ANY)
     setStartFrom(null)
     setStartTo(null)
     onSearchChange(parseListSearch({ sort: search.sort }))
@@ -70,7 +65,6 @@ export function BusinessItemFilters({
           parseListSearch({
             sort: search.sort,
             tier,
-            draft: draft === ANY ? undefined : draft === ONLY_DRAFTS,
             startFrom: startFrom?.toString(),
             startTo: startTo?.toString(),
           }),
@@ -93,38 +87,6 @@ export function BusinessItemFilters({
             ...TIERS.map((value) => ({ value, label: value })),
           ]}
           label={intl.formatMessage(businessItemMessages.tier)}
-        />
-        <RadioGroup
-          orientation="horizontal"
-          value={draft}
-          onChange={setDraft}
-          options={[
-            {
-              value: ANY,
-              label: intl.formatMessage({
-                id: 'businessItems.filters.withDrafts',
-                defaultMessage: 'Include',
-              }),
-            },
-            {
-              value: ONLY_DRAFTS,
-              label: intl.formatMessage({
-                id: 'businessItems.filters.onlyDrafts',
-                defaultMessage: 'Only drafts',
-              }),
-            },
-            {
-              value: NOT_DRAFTS,
-              label: intl.formatMessage({
-                id: 'businessItems.filters.notDrafts',
-                defaultMessage: 'Leave out',
-              }),
-            },
-          ]}
-          label={intl.formatMessage({
-            id: 'businessItems.filters.drafts',
-            defaultMessage: 'Drafts',
-          })}
         />
         <div>
           <DateTimeField
@@ -170,10 +132,6 @@ export function BusinessItemFilters({
 
 function tierOf({ tier }: BusinessItemListSearch): string {
   return tier ?? ANY
-}
-
-function draftOf({ draft }: BusinessItemListSearch): string {
-  return draft === undefined ? ANY : String(draft)
 }
 
 function dateOf(day: string | undefined): CalendarDate | null {
