@@ -42,7 +42,7 @@ export interface paths {
         post?: never;
         /**
          * Moves a BusinessItem to the trash, from which it can be restored.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item keeps its canonical ID and rank in the trash, so that restoring it can't conflict, and is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. An item that's in the trash already is a `409` whose `code` is `inTrash`.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it. An item that's in the trash already is a `409` whose `code` is `inTrash`.
          */
         delete: operations["deleteBusinessItem"];
         options?: never;
@@ -61,7 +61,7 @@ export interface paths {
         put?: never;
         /**
          * Brings a BusinessItem back from the trash, as it was.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. One whose canonical ID or rank another item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing.
          */
         post: operations["restoreBusinessItem"];
         delete?: never;

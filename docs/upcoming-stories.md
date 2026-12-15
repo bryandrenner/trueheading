@@ -24,28 +24,9 @@ Besides its own acceptance scenarios, each story:
 
 ## Epic 6: Drafts, the trash, and uniqueness
 
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Story 57 can run in parallel with stories 54 to 56. Between stories 55 and 56, restoring an item whose canonical ID or rank another item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories. Story 57 can run in parallel with story 56. Until story 56 lands, restoring an item whose canonical ID or rank another item has taken is refused, with no way round it yet, which is safe, since nothing is deployed.
 
 ### The trash
-
-#### Story 55: Free the trash's canonical IDs and ranks
-
-As a user, I want to give a new or a finished item the canonical ID or the rank of an item in the trash, so that what I've deleted doesn't hold values that I need.
-
-Depends on [story 54](#story-54-open-a-trashed-item-at-its-own-address).
-
-Acceptance:
-
-- Adding an item, or saving a finished one, with the canonical ID or the rank of an item in the trash saves it.
-- Restoring a trashed item whose canonical ID or rank an item outside the trash now has is refused, saying which, by field, and nothing changes. A draft is refused too, until [story 58](#story-58-let-drafts-share-change-or-leave-out-a-canonical-id-and-rank) frees drafts' values.
-- When two saves take the same canonical ID or rank at once, one is refused by its field, as now.
-
-Notes:
-
-- The two unique indexes in [BusinessItemConfiguration](../libs/database/BusinessItemConfiguration.cs) become partial, `WHERE deleted_at IS NULL`, in a new migration, and [BusinessItemUniqueness](../apps/api/BusinessItems/BusinessItemUniqueness.cs) leaves out the trash.
-- `restoreBusinessItem` answers with a `409` problem whose `code` is `restoreConflict`, and which names each field, as `errorCodes` does. A restore that loses a race to the index is refused the same way. Its OpenAPI description, and `deleteBusinessItem`'s, which says that a trashed item keeps its values, change with it, as `api-client` does.
-- `takenInTrash` retires, from the API, the web client's messages, and the [conventions](engineering/conventions.md#api-operations), which say instead that the trash holds no unique values.
-- The end-to-end journey's trashing test, which shows the trash holding the values, shows them freed instead.
 
 #### Story 56: Restore an item as a draft
 
@@ -149,6 +130,10 @@ Notes:
 - With two entities, what the layers repeat isn't abstracted yet (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names each repetition, so that the third entity can abstract it.
 
 ## Done
+
+#### Story 55: Free the trash's canonical IDs and ranks
+
+The unique indexes on a BusinessItem's canonical ID and rank leave out the trash, so a new or a finished item may take a trashed item's, and `takenInTrash` is retired. Restoring an item whose canonical ID or rank an item outside the trash has now is a `409` problem whose `code` is `restoreConflict`, naming each field, which the trash and the trashed item's page word by field.
 
 #### Story 54: Open a trashed item at its own address
 

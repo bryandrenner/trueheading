@@ -349,6 +349,43 @@ describe('a BusinessItem in the trash', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
+  it.each([
+    {
+      taken: ['canonicalId'],
+      says: 'This business item’s canonical ID is taken, so it can’t be restored as it was.',
+    },
+    {
+      taken: ['rank'],
+      says: 'This business item’s rank is taken, so it can’t be restored as it was.',
+    },
+    {
+      taken: ['canonicalId', 'rank'],
+      says: 'This business item’s canonical ID and rank are taken, so it can’t be restored as it was.',
+    },
+  ])(
+    'says when another item has its $taken, which refuses restoring it, and stays in the trash',
+    async ({ taken, says }) => {
+      stubTrash(TRASHED, {
+        [RESTORE]: () =>
+          problem(409, 'restoreConflict', {
+            errors: Object.fromEntries(
+              taken.map((field) => [field, ['Another item has it.']]),
+            ),
+            errorCodes: Object.fromEntries(
+              taken.map((field) => [field, ['taken']]),
+            ),
+          }),
+      })
+      const { screen, router } = await renderRoute(TRASHED_PAGE)
+
+      await screen.getByRole('button', { name: 'Restore' }).click()
+
+      await expect.element(screen.getByRole('alert')).toHaveTextContent(says)
+      expect(router.state.location.pathname).toBe(TRASHED_PAGE)
+      await expectNoAccessibilityViolations(screen.container)
+    },
+  )
+
   it('goes to its page at its canonical ID, once it isn’t in the trash', async () => {
     stubTrash(ITEM)
 

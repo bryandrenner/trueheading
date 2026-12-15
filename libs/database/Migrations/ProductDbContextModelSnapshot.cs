@@ -123,11 +123,13 @@ namespace B2cStarter.Database.Migrations
 
                     b.HasIndex("TeamId", "CanonicalId")
                         .IsUnique()
-                        .HasDatabaseName("ix_business_items_team_id_canonical_id");
+                        .HasDatabaseName("ix_business_items_team_id_canonical_id")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("TeamId", "Rank")
                         .IsUnique()
-                        .HasDatabaseName("ix_business_items_team_id_rank");
+                        .HasDatabaseName("ix_business_items_team_id_rank")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("TeamId", "DeletedAt", "Id")
                         .HasDatabaseName("ix_business_items_team_id_deleted_at_id");

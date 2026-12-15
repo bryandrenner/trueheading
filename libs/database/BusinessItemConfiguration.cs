@@ -59,12 +59,16 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
 
         // Unique within a team, enforced here, so that concurrent saves can't both
         // take one. The canonical ID's collation ignores case, so its index does. They
-        // cover the trash's items too, which keep theirs, so that restoring can't conflict.
+        // leave out the trash, which holds nothing unique, so that a trashed item's
+        // values are free for another, and restoring it can be refused. A list outside
+        // the trash sorts by them, though one of the trash doesn't.
         item.HasIndex(i => new { i.TeamId, i.CanonicalId })
             .IsUnique()
+            .HasFilter(OutsideTheTrash)
             .HasDatabaseName(BusinessItemIndexes.TeamCanonicalId);
         item.HasIndex(i => new { i.TeamId, i.Rank })
             .IsUnique()
+            .HasFilter(OutsideTheTrash)
             .HasDatabaseName(BusinessItemIndexes.TeamRank);
 
         // What a team's items can be sorted by, besides the two above, each then by its
@@ -116,6 +120,10 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
         item.HasIndex(i => i.CreatedBy);
         item.HasIndex(i => i.UpdatedBy);
     }
+
+    // The items that a unique index covers, as PostgreSQL matches it to a query's own
+    // `deleted_at IS NULL`, such as a list's outside the trash.
+    private const string OutsideTheTrash = "deleted_at IS NULL";
 
     // Stored by name, rather than by number, so that a query reads, and reordering the
     // enum changes nothing stored. Each name is fixed here, rather than taken from the

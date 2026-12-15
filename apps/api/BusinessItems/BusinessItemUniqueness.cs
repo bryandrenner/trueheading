@@ -7,58 +7,45 @@ namespace B2cStarter.Api.BusinessItems;
 
 /// <summary>
 /// Which of an item's unique values, its canonical ID and its rank, another item in its
-/// team has already. The team's unique indexes are what decide, when two saves race.
+/// team, outside the trash, has already. The trash holds nothing unique. The team's unique
+/// indexes are what decide, when two saves race.
 /// </summary>
 internal static class BusinessItemUniqueness
 {
     /// <summary>
-    /// The error of each value in the content that an item in the team, other than the one
-    /// with the ID, has too.
+    /// The error of each value, a canonical ID, and a rank, if one's given, that an item in
+    /// the team outside the trash, other than the one with the ID, has too.
     /// </summary>
     public static async Task<List<FieldError>> TakenAsync(
         ProductDbContext database,
-        BusinessItemContent content,
+        string canonicalId,
+        int? rank,
         Guid? exceptId,
         CancellationToken cancellationToken
     )
     {
         // Only a rank that's given, since EF would compare a missing one with `IS NULL`,
         // and drafts without a rank don't collide.
-        var rank = content.Rank;
         var others = await database
             .BusinessItems.AsNoTracking()
-            .Where(i => i.Id != exceptId)
-            .Where(i => i.CanonicalId == content.CanonicalId || (rank != null && i.Rank == rank))
-            .Select(i => new
-            {
-                i.CanonicalId,
-                i.Rank,
-                i.DeletedAt,
-            })
+            .Where(i => i.Id != exceptId && i.DeletedAt == null)
+            .Where(i => i.CanonicalId == canonicalId || (rank != null && i.Rank == rank))
+            .Select(i => new { i.CanonicalId, i.Rank })
             .ToListAsync(cancellationToken);
 
         var taken = new List<FieldError>();
-        var withCanonicalId = others.FirstOrDefault(other =>
-            string.Equals(
-                other.CanonicalId,
-                content.CanonicalId,
-                StringComparison.OrdinalIgnoreCase
+        if (
+            others.Any(other =>
+                string.Equals(other.CanonicalId, canonicalId, StringComparison.OrdinalIgnoreCase)
             )
-        );
-        if (withCanonicalId is not null)
+        )
         {
-            taken.Add(
-                TakenError(
-                    BusinessItemFields.CanonicalIdField,
-                    withCanonicalId.DeletedAt is not null
-                )
-            );
+            taken.Add(TakenError(BusinessItemFields.CanonicalIdField));
         }
 
-        var withRank = rank is null ? null : others.FirstOrDefault(other => other.Rank == rank);
-        if (withRank is not null)
+        if (rank is not null && others.Any(other => other.Rank == rank))
         {
-            taken.Add(TakenError(BusinessItemFields.RankField, withRank.DeletedAt is not null));
+            taken.Add(TakenError(BusinessItemFields.RankField));
         }
 
         return taken;
@@ -82,33 +69,12 @@ internal static class BusinessItemUniqueness
         };
 
     /// <summary>The error of a field whose value another item has.</summary>
-    /// <param name="field">The field.</param>
-    /// <param name="isInTrash">
-    /// Whether that item is in the trash. When a unique index decides, it isn't known, so
-    /// it's as if it isn't.
-    /// </param>
-    public static FieldError TakenError(string field, bool isInTrash = false) =>
-        (field == BusinessItemFields.CanonicalIdField, isInTrash) switch
-        {
-            (true, false) => new(
-                field,
-                BusinessItemErrorCodes.Taken,
-                "Another item in your team has this canonical ID."
-            ),
-            (false, false) => new(
-                field,
-                BusinessItemErrorCodes.Taken,
-                "Another item in your team has this rank."
-            ),
-            (true, true) => new(
-                field,
-                BusinessItemErrorCodes.TakenInTrash,
-                "An item in your team's trash has this canonical ID. Restore it, or choose another."
-            ),
-            (false, true) => new(
-                field,
-                BusinessItemErrorCodes.TakenInTrash,
-                "An item in your team's trash has this rank. Restore it, or choose another."
-            ),
-        };
+    public static FieldError TakenError(string field) =>
+        new(
+            field,
+            BusinessItemErrorCodes.Taken,
+            field == BusinessItemFields.CanonicalIdField
+                ? "Another item in your team has this canonical ID."
+                : "Another item in your team has this rank."
+        );
 }

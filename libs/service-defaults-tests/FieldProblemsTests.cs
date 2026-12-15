@@ -29,4 +29,40 @@ public sealed class FieldProblemsTests
             problem.ProblemDetails.Extensions["errorCodes"]
         );
     }
+
+    [Fact]
+    public void Coded_HasItsCode_AndSaysEachFieldsErrors_AsOfDoes()
+    {
+        var problem = FieldProblems.Coded(
+            409,
+            "restoreConflict",
+            "It can't be restored.",
+            [
+                new FieldError("canonicalId", "taken", "Another has this canonical ID."),
+                new FieldError("rank", "taken", "Another has this rank."),
+            ]
+        );
+
+        Assert.Equal(409, problem.StatusCode);
+        Assert.Equal("It can't be restored.", problem.ProblemDetails.Title);
+        Assert.Equal("restoreConflict", problem.ProblemDetails.Extensions["code"]);
+        Assert.Equal(
+            new Dictionary<string, string[]>
+            {
+                ["canonicalId"] = ["Another has this canonical ID."],
+                ["rank"] = ["Another has this rank."],
+            },
+            problem.ProblemDetails.Extensions["errors"]
+        );
+        Assert.Equal(
+            new Dictionary<string, string[]> { ["canonicalId"] = ["taken"], ["rank"] = ["taken"] },
+            problem.ProblemDetails.Extensions["errorCodes"]
+        );
+    }
+
+    [Fact]
+    public void Coded_WithoutAnError_Throws() =>
+        Assert.Throws<ArgumentException>(() =>
+            FieldProblems.Coded(409, "restoreConflict", "It can't be restored.", [])
+        );
 }

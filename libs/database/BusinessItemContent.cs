@@ -52,14 +52,11 @@ public sealed record BusinessItemFields(
 /// </summary>
 public static class BusinessItemErrorCodes
 {
-    /// <summary>Another item in the team has it, such as its canonical ID or rank.</summary>
-    public const string Taken = "taken";
-
     /// <summary>
-    /// An item in the team's trash has it, such as its canonical ID or rank, which it keeps,
-    /// so that restoring it can't conflict.
+    /// Another item in the team, outside the trash, has it, such as its canonical ID or
+    /// rank.
     /// </summary>
-    public const string TakenInTrash = "takenInTrash";
+    public const string Taken = "taken";
 
     /// <summary>The end is before the start.</summary>
     public const string BeforeStart = "beforeStart";

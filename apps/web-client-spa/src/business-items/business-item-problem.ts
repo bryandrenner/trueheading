@@ -24,7 +24,24 @@ export function businessItemProblemMessage(
         id: 'businessItems.problem.notInTrash',
         defaultMessage: 'This business item isn’t in the trash anymore.',
       })
+    case 'restoreConflict':
+      return intl.formatMessage(
+        {
+          id: 'businessItems.problem.restoreConflict',
+          defaultMessage:
+            '{taken, select, canonicalId {This business item’s canonical ID is taken} rank {This business item’s rank is taken} other {This business item’s canonical ID and rank are taken}}, so it can’t be restored as it was.',
+        },
+        { taken: takenByRestore(problem) },
+      )
     default:
       return problemMessage(intl, problem)
   }
+}
+
+// Which of the item's values another item has, as the problem names them by field, or
+// both, when it names both, or, unexpectedly, neither.
+function takenByRestore(problem: Problem): 'canonicalId' | 'rank' | 'both' {
+  const canonicalId = problem.errorCodes?.['canonicalId'] !== undefined
+  const rank = problem.errorCodes?.['rank'] !== undefined
+  return canonicalId === rank ? 'both' : canonicalId ? 'canonicalId' : 'rank'
 }

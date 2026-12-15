@@ -157,4 +157,31 @@ describe('the trash', () => {
       .poll(() => requestsTo(fetch, LIST).length)
       .toBeGreaterThanOrEqual(2)
   })
+
+  it('says which of an item’s values another has, when that refuses restoring it, and keeps it', async () => {
+    stubApi({
+      [LIST]: () => businessItems(TRASHED),
+      [RESTORE]: () =>
+        problem(409, 'restoreConflict', {
+          errors: {
+            canonicalId: ['Another item in your team has this canonical ID.'],
+            rank: ['Another item in your team has this rank.'],
+          },
+          errorCodes: { canonicalId: ['taken'], rank: ['taken'] },
+        }),
+    })
+    const { screen } = await renderRoute('/business-items/~/trash')
+
+    await screen.getByRole('button', { name: 'Restore widget-1' }).click()
+
+    await expect
+      .element(screen.getByRole('alert'))
+      .toHaveTextContent(
+        'This business item’s canonical ID and rank are taken, so it can’t be restored as it was.',
+      )
+    await expect
+      .element(screen.getByRole('link', { name: 'widget-1' }))
+      .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+  })
 })

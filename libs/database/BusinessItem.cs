@@ -21,9 +21,9 @@ public sealed class BusinessItem : ITeamOwned
     public required Guid TeamId { get; init; }
 
     /// <summary>
-    /// What the team's users call the item, unique within the team, ignoring case. It
-    /// can't be changed once the item is saved, so nothing that refers to an item
-    /// should key by it.
+    /// What the team's users call the item, unique within the team, ignoring case, outside
+    /// the trash. It can't be changed once the item is saved, so nothing that refers to an
+    /// item should key by it.
     /// </summary>
     public required string CanonicalId { get; init; }
 
@@ -42,8 +42,8 @@ public sealed class BusinessItem : ITeamOwned
     public required decimal? Measure { get; set; }
 
     /// <summary>
-    /// Unique within the team, when it's given. Saving another item's rank doesn't shift
-    /// it, and drafts without one don't collide.
+    /// Unique within the team, outside the trash, when it's given. Saving another item's
+    /// rank doesn't shift it, and drafts without one don't collide.
     /// </summary>
     public required int? Rank { get; set; }
 
@@ -60,7 +60,8 @@ public sealed class BusinessItem : ITeamOwned
 
     /// <summary>
     /// When it was moved to the trash, or none, while it isn't there. A trashed item can't be
-    /// changed, but keeps its canonical ID and rank, so that restoring it can't conflict.
+    /// changed, and its canonical ID and rank are free for another item to take, which
+    /// refuses restoring it.
     /// </summary>
     public DateTimeOffset? DeletedAt { get; private set; }
 
@@ -150,7 +151,7 @@ public sealed class BusinessItem : ITeamOwned
 
     /// <summary>
     /// Moves it to the trash, as its next version, keeping its content, canonical ID, and
-    /// rank.
+    /// rank, though another item may then take them.
     /// </summary>
     /// <exception cref="InvalidOperationException">It's in the trash already.</exception>
     public void Trash(BusinessItemWrite write)
@@ -165,7 +166,10 @@ public sealed class BusinessItem : ITeamOwned
         Record(write);
     }
 
-    /// <summary>Brings it back from the trash, as it was, as its next version.</summary>
+    /// <summary>
+    /// Brings it back from the trash, as it was, as its next version. Whether another item
+    /// has its canonical ID or rank now is for the caller to check.
+    /// </summary>
     /// <exception cref="InvalidOperationException">It isn't in the trash.</exception>
     public void Restore(BusinessItemWrite write)
     {

@@ -11,7 +11,7 @@ namespace B2cStarter.Api.Database.Tests;
 /// <summary>
 /// Deleting a BusinessItem, which moves it to the trash, and restoring it, against a real
 /// database: what's stored, the version that each names, the trash's list, and the
-/// canonical ID and rank that a trashed item keeps reserved.
+/// canonical ID and rank that a trashed item no longer holds.
 /// </summary>
 public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLifetime
 {
@@ -293,35 +293,22 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
     }
 
     [Fact]
-    public async Task Create_WithATrashedItemsCanonicalIdOrRank_SaysTheTrashHoldsIt()
+    public async Task Create_WithATrashedItemsCanonicalIdAndRank_SavesIt()
     {
         using var client = await _database.CreateJoinedClientAsync();
-        using var created = await CreateAsync(client);
-        (await DeleteAsync(client, created.Headers.Location!, "\"1\""))
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
             .EnsureSuccessStatusCode()
             .Dispose();
 
-        using var response = await client.PostAsJsonAsync(
-            "/business-items",
-            new
-            {
-                canonicalId = "WIDGET-1",
-                rank = 3,
-                draft = true,
-            },
-            CancellationToken
-        );
+        using var created = await CreateAsync(client, "WIDGET-1", rank: 3);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.ReadProblemAsync(CancellationToken);
-        Assert.Equal(
-            [("canonicalId", "takenInTrash"), ("rank", "takenInTrash")],
-            problem.FieldErrorCodes()
-        );
+        Assert.Equal(["WIDGET-1"], await CanonicalIdsAsync(client, "/business-items"));
+        Assert.Equal(["widget-1"], await CanonicalIdsAsync(client, "/business-items?trashed=true"));
     }
 
     [Fact]
-    public async Task Update_ToATrashedItemsRank_SaysTheTrashHoldsIt()
+    public async Task Update_ToATrashedItemsRank_SavesIt()
     {
         using var client = await _database.CreateJoinedClientAsync();
         using var trashed = await CreateAsync(client, "trashed", rank: 7);
@@ -332,14 +319,153 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
 
         using var request = new HttpRequestMessage(HttpMethod.Put, created.Headers.Location)
         {
-            Content = JsonContent.Create(new { rank = 7, draft = true }),
+            Content = JsonContent.Create(
+                new
+                {
+                    name = "Widget",
+                    start = "2026-11-17T09:30:00Z",
+                    end = "2026-11-17T11:30:00Z",
+                    measure = "12.5",
+                    rank = 7,
+                    tier = "B",
+                }
+            ),
         };
         request.Headers.TryAddWithoutValidation("If-Match", "\"1\"");
         using var response = await client.SendAsync(request, CancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(7, (await StoredAsync()).Rank);
+    }
+
+    [Theory]
+    [InlineData("widget-1", 4, new[] { "canonicalId" })]
+    [InlineData("widget-2", 3, new[] { "rank" })]
+    [InlineData("WIDGET-1", 3, new[] { "canonicalId", "rank" })]
+    public async Task Restore_WhenAnItemOutsideTheTrashHasItsValues_GetsARestoreConflictProblem_NamingEach_ChangingNothing(
+        string otherCanonicalId,
+        int otherRank,
+        string[] takenFields
+    )
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var trashed = await CreateAsync(client);
+        (await DeleteAsync(client, trashed.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+        using var other = await CreateAsync(client, otherCanonicalId, otherRank);
+
+        using var response = await RestoreAsync(client, trashed.Headers.Location!, "\"2\"");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var problem = await response.ReadProblemAsync(CancellationToken);
-        Assert.Equal([("rank", "takenInTrash")], problem.FieldErrorCodes());
+        Assert.Equal("restoreConflict", problem.GetProperty("code").GetString());
+        Assert.Equal(
+            takenFields.Select(field => (field, (string?)"taken")),
+            problem.FieldErrorCodes()
+        );
+        Assert.Equal(
+            takenFields,
+            problem.GetProperty("errors").EnumerateObject().Select(field => field.Name)
+        );
+        var stored = await StoredAsync(trashed.Headers.Location!);
+        Assert.Equal((TestTokens.Now, 2), (stored.DeletedAt, stored.Version));
+    }
+
+    // Until drafts hold nothing unique either.
+    [Fact]
+    public async Task Restore_OfADraftWhoseRankIsTaken_GetsARestoreConflictProblem()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var draft = await client.PostAsJsonAsync(
+            "/business-items",
+            new
+            {
+                canonicalId = "draft-1",
+                rank = 3,
+                draft = true,
+            },
+            CancellationToken
+        );
+        Assert.Equal(HttpStatusCode.Created, draft.StatusCode);
+        (await DeleteAsync(client, draft.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+        using var other = await CreateAsync(client, rank: 3);
+
+        using var response = await RestoreAsync(client, draft.Headers.Location!, "\"2\"");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.ReadProblemAsync(CancellationToken);
+        Assert.Equal("restoreConflict", problem.GetProperty("code").GetString());
+        Assert.Equal([("rank", "taken")], problem.FieldErrorCodes());
+    }
+
+    [Fact]
+    public async Task Restore_OfAnItemWhoseValuesOnlyTheTrashHas_BringsItBack()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        using var first = await CreateAsync(client);
+        (await DeleteAsync(client, first.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+        using var second = await CreateAsync(client);
+        (await DeleteAsync(client, second.Headers.Location!, "\"1\""))
+            .EnsureSuccessStatusCode()
+            .Dispose();
+
+        using var restored = await RestoreAsync(client, first.Headers.Location!, "\"2\"");
+
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.Equal(["widget-1"], await CanonicalIdsAsync(client, "/business-items"));
+        Assert.Equal(["widget-1"], await CanonicalIdsAsync(client, "/business-items?trashed=true"));
+    }
+
+    // The unique indexes decide, so no two restores at once both bring back one value.
+    [Theory]
+    [InlineData("rank")]
+    [InlineData("canonicalId")]
+    public async Task Restore_ConcurrentRestoresOfOneValue_RestoreOnlyOne_AndRefuseTheRestByTheField(
+        string field
+    )
+    {
+        const int restores = 8;
+        using var client = await _database.CreateJoinedClientAsync();
+        var locations = new List<Uri>();
+        for (var n = 1; n <= restores; n++)
+        {
+            using var created =
+                field == "rank"
+                    ? await CreateAsync(client, $"widget-{n}", rank: 7)
+                    : await CreateAsync(client, "widget", rank: n);
+            (await DeleteAsync(client, created.Headers.Location!, "\"1\""))
+                .EnsureSuccessStatusCode()
+                .Dispose();
+            locations.Add(created.Headers.Location!);
+        }
+
+        var responses = await Task.WhenAll(
+            locations.Select(location => RestoreAsync(client, location, "\"2\""))
+        );
+
+        try
+        {
+            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+            foreach (var refused in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+            {
+                Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+                var problem = await refused.ReadProblemAsync(CancellationToken);
+                Assert.Equal("restoreConflict", problem.GetProperty("code").GetString());
+                Assert.Equal([(field, "taken")], problem.FieldErrorCodes());
+            }
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
     }
 
     // Not `403`, which would say that it exists.
@@ -419,6 +545,7 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
         return await client.SendAsync(request, CancellationToken);
     }
 
+    // The only item whose canonical ID is `widget-1`.
     private async Task<BusinessItem> StoredAsync()
     {
         await using var context = _database.NewContext();
@@ -426,6 +553,17 @@ public sealed class BusinessItemTrashTests(ApiDatabaseServer server) : IAsyncLif
             .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
             .AsNoTracking()
             .SingleAsync(i => i.CanonicalId == "widget-1", CancellationToken);
+    }
+
+    // The item at the location, which ends in its ID.
+    private async Task<BusinessItem> StoredAsync(Uri location)
+    {
+        var id = Guid.Parse(location.OriginalString.Split('/')[^1]);
+        await using var context = _database.NewContext();
+        return await context
+            .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+            .AsNoTracking()
+            .SingleAsync(i => i.Id == id, CancellationToken);
     }
 
     private static async Task<List<string>> CanonicalIdsAsync(HttpClient client, string uri)
