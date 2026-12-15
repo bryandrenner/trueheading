@@ -160,16 +160,21 @@ function TrashedSubitem({
         {intl.formatMessage(
           {
             id: 'subitems.item.inTrash',
-            defaultMessage: 'In the trash since {when}. Restore it to edit it.',
+            defaultMessage:
+              'In the trash since {when}.{isRestorable, select, true { Restore it to edit it.} other {}}',
           },
           {
             when: intl.formatDate(deletedAt, {
               dateStyle: 'medium',
               timeStyle: 'short',
             }),
+            isRestorable: String(businessItem.deletedAt === null),
           },
         )}
       </p>
+      {businessItem.deletedAt === null ? null : (
+        <p>{intl.formatMessage(subitemMessages.businessItemInTrash)}</p>
+      )}
       {refusal === undefined ? null : <p role="alert">{refusal.message}</p>}
       <SubitemFields subitem={subitem} />
       {/* As a business item in the trash takes no new subitem, none of its subitems is

@@ -201,11 +201,13 @@ internal sealed class DemoDataSet : IDataSet
 
     /// <summary>
     /// The subitems of each demo user's BusinessItems, numbered for their IDs, each with the
-    /// number of its business item, in <see cref="Items"/>, and checked as the API checks
-    /// what a user gives. Two business items each have a subitem with one canonical ID and
-    /// month, which only a subitem of the same business item can't share. A draft has one
-    /// too, at its own address. A subitem draft, which has no canonical ID yet, has a month
-    /// that a finished subitem of its business item has, which only finishing it refuses.
+    /// number of its business item, in <see cref="Items"/> or <see cref="TrashedItems"/>,
+    /// and checked as the API checks what a user gives. Two business items each have a
+    /// subitem with one canonical ID and month, which only a subitem of the same business
+    /// item can't share. A draft has one too, at its own address. A subitem draft, which has
+    /// no canonical ID yet, has a month that a finished subitem of its business item has,
+    /// which only finishing it refuses. The hazel crate, in the trash, has some, which show
+    /// read-only there, until it's restored.
     /// </summary>
     public static readonly IReadOnlyList<(
         int Number,
@@ -221,14 +223,17 @@ internal sealed class DemoDataSet : IDataSet
         (6, 3, new SubitemFields("spring-delivery", "Spring delivery", "2026-04", Draft: false)),
         (7, 6, new SubitemFields("may-sample", "May sample", "2026-05", Draft: false)),
         (8, 1, new SubitemFields(null, "Second March batch", "2026-03", Draft: true)),
+        (11, 31, new SubitemFields("february-crates", "February crates", "2026-02", Draft: false)),
+        (12, 31, new SubitemFields("march-crates", "March crates", "2026-03", Draft: false)),
     ];
 
     /// <summary>
-    /// The subitems in the subitem trash of each demo user's BusinessItems, numbered after
-    /// those in <see cref="Subitems"/>, with when each was deleted. One has a month that no
-    /// other subitem of its business item has, so that it's restored as it was. Another has
-    /// a finished subitem's month, so that restoring it is refused, and it can be restored
-    /// as a draft instead.
+    /// The subitems in the subitem trash of each demo user's BusinessItems, numbered apart
+    /// from those in <see cref="Subitems"/>, with when each was deleted. One has a month that
+    /// no other subitem of its business item has, so that it's restored as it was. Another
+    /// has a finished subitem's month, so that restoring it is refused, and it can be
+    /// restored as a draft instead. One is the hazel crate's, deleted before the crate was,
+    /// so that restoring the crate shows that its subitem trash comes back too.
     /// </summary>
     public static readonly IReadOnlyList<(
         int Number,
@@ -248,6 +253,12 @@ internal sealed class DemoDataSet : IDataSet
             1,
             new SubitemFields("early-march-batch", "Early March batch", "2026-03", Draft: false),
             new DateTimeOffset(2026, 1, 6, 14, 0, 0, TimeSpan.Zero)
+        ),
+        (
+            13,
+            31,
+            new SubitemFields("january-crates", "January crates", "2026-01", Draft: false),
+            new DateTimeOffset(2026, 1, 2, 16, 0, 0, TimeSpan.Zero)
         ),
     ];
 
@@ -395,8 +406,9 @@ internal sealed class DemoDataSet : IDataSet
         }
     }
 
-    // As the user adds them, in their personal team, then deletes the trash's, and adds the
-    // subitems, then deletes the subitem trash's.
+    // As the user adds them, in their personal team, and their subitems, then deletes the
+    // subitem trash's, then the trash's, since a business item in the trash takes no new
+    // subitem. Each is upserted once it's as it ends, since upserting copies its values.
     private static async Task ApplyItemsAsync(
         SeedTarget target,
         DemoUser user,
@@ -406,97 +418,65 @@ internal sealed class DemoDataSet : IDataSet
         var items = new Dictionary<int, BusinessItem>();
         foreach (var (number, fields) in Items)
         {
-            items[number] = await UpsertItemAsync(
-                target,
-                user,
-                number,
-                fields,
-                deletedAt: null,
-                cancellationToken
-            );
+            items[number] = CreateItem(user, number, fields);
         }
 
-        foreach (var (number, fields, deletedAt) in TrashedItems)
+        foreach (var (number, fields, _) in TrashedItems)
         {
-            await UpsertItemAsync(target, user, number, fields, deletedAt, cancellationToken);
+            items[number] = CreateItem(user, number, fields);
         }
 
+        var subitems = new List<Subitem>();
         foreach (var (number, itemNumber, fields) in Subitems)
         {
-            await UpsertSubitemAsync(
-                target,
-                user,
-                number,
-                items[itemNumber],
-                fields,
-                deletedAt: null,
-                cancellationToken
-            );
+            subitems.Add(CreateSubitem(user, number, items[itemNumber], fields));
         }
 
         foreach (var (number, itemNumber, fields, deletedAt) in TrashedSubitems)
         {
-            await UpsertSubitemAsync(
-                target,
-                user,
-                number,
-                items[itemNumber],
-                fields,
-                deletedAt,
-                cancellationToken
-            );
+            var subitem = CreateSubitem(user, number, items[itemNumber], fields);
+            subitem.Trash(new SubitemWrite(deletedAt, user.UserId, ItemDevice));
+            subitems.Add(subitem);
         }
-    }
 
-    private static async Task UpsertSubitemAsync(
-        SeedTarget target,
-        DemoUser user,
-        int number,
-        BusinessItem item,
-        SubitemFields fields,
-        DateTimeOffset? deletedAt,
-        CancellationToken cancellationToken
-    )
-    {
-        var id = user.SubitemId(number);
-        var subitem = Subitem.Create(
-            id,
-            item,
-            SubitemContent.Parse(fields),
-            new SubitemWrite(SeededAt, user.UserId, ItemDevice)
-        );
-        if (deletedAt is { } at)
+        foreach (var (number, _, deletedAt) in TrashedItems)
         {
-            subitem.Trash(new SubitemWrite(at, user.UserId, ItemDevice));
+            items[number].Trash(new BusinessItemWrite(deletedAt, user.UserId, ItemDevice));
         }
 
-        await target.Product.UpsertAsync(subitem, s => s.Id == id, cancellationToken);
+        foreach (var item in items.Values)
+        {
+            var id = item.Id;
+            await target.Product.UpsertAsync(item, i => i.Id == id, cancellationToken);
+        }
+
+        foreach (var subitem in subitems)
+        {
+            var id = subitem.Id;
+            await target.Product.UpsertAsync(subitem, s => s.Id == id, cancellationToken);
+        }
     }
 
-    private static async Task<BusinessItem> UpsertItemAsync(
-        SeedTarget target,
-        DemoUser user,
-        int number,
-        BusinessItemFields fields,
-        DateTimeOffset? deletedAt,
-        CancellationToken cancellationToken
-    )
-    {
-        var id = user.ItemId(number);
-        var item = BusinessItem.Create(
-            id,
+    private static BusinessItem CreateItem(DemoUser user, int number, BusinessItemFields fields) =>
+        BusinessItem.Create(
+            user.ItemId(number),
             user.PersonalTeamId,
             BusinessItemContent.Parse(fields),
             new BusinessItemWrite(SeededAt, user.UserId, ItemDevice)
         );
-        if (deletedAt is { } at)
-        {
-            item.Trash(new BusinessItemWrite(at, user.UserId, ItemDevice));
-        }
 
-        await target.Product.UpsertAsync(item, i => i.Id == id, cancellationToken);
-        return item;
-    }
+    private static Subitem CreateSubitem(
+        DemoUser user,
+        int number,
+        BusinessItem item,
+        SubitemFields fields
+    ) =>
+        Subitem.Create(
+            user.SubitemId(number),
+            item,
+            SubitemContent.Parse(fields),
+            new SubitemWrite(SeededAt, user.UserId, ItemDevice)
+        );
 }
 
 /// <summary>

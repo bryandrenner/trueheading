@@ -51,6 +51,13 @@ export const subitemMessages = defineMessages({
     id: 'subitems.notFound.heading',
     defaultMessage: 'Subitem not found',
   },
+  // On a subitem's page, or its trash's, while its business item is in the trash, which
+  // keeps its subitems as they are.
+  businessItemInTrash: {
+    id: 'subitems.businessItemInTrash',
+    defaultMessage:
+      'Its business item is in the trash, so it can’t be changed. Restore the business item first.',
+  },
   // The page that lists a business item's subitem trash, and the links to it.
   trashHeading: {
     id: 'subitems.trash.heading',

@@ -8,7 +8,10 @@ namespace B2cStarter.Database;
 /// field, and holds nothing unique. It records who wrote it, when, and on what device, from
 /// its first row, since none of that can be backfilled. Deleting it moves it to its business
 /// item's subitem trash, from which it can be restored, and while it's there, it can't be
-/// changed, and another subitem may take its canonical ID or month.
+/// changed, and another subitem may take its canonical ID or month. While its business item
+/// is in the trash, its subitems are kept as they are, and none can be added, changed,
+/// trashed, or restored, which only <see cref="Create"/> can tell by itself. Each other
+/// write is for the caller to refuse.
 /// </summary>
 public sealed class Subitem : ITeamOwned
 {
@@ -74,6 +77,9 @@ public sealed class Subitem : ITeamOwned
     public string? UpdatedDevice { get; set; }
 
     /// <summary>A new subitem of the business item, with the content, as the user writes it.</summary>
+    /// <exception cref="ArgumentException">
+    /// The business item is in the trash, where its subitems can't be added to.
+    /// </exception>
     public static Subitem Create(
         Guid id,
         BusinessItem businessItem,
@@ -84,6 +90,13 @@ public sealed class Subitem : ITeamOwned
         ArgumentNullException.ThrowIfNull(businessItem);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(write);
+        if (businessItem.IsInTrash)
+        {
+            throw new ArgumentException(
+                "A business item in the trash takes no new subitem.",
+                nameof(businessItem)
+            );
+        }
 
         return new Subitem
         {

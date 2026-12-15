@@ -6,6 +6,7 @@ import {
 import { attempt, type Problem } from '../api/problem.ts'
 import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from '../business-items/business-item.ts'
+import { businessItemQueries } from '../business-items/business-item-queries.ts'
 import type { Subitem } from './subitem.ts'
 import {
   type SubitemValues,
@@ -16,10 +17,12 @@ import { subitemQueries } from './subitem-queries.ts'
 
 // Each write of a subitem. One that changes a subitem names the version that it was given,
 // so that it can't change a newer one unknowingly. Its `data` is a `Result`, so that a page
-// shows a refusal by its code, rather than catching an error.
+// shows a refusal by its code, rather than catching an error. One that's refused because
+// the business item is in the trash marks what's known of it as wrong.
 
 /** Adds a subitem to the business item, from what the form holds. */
 export function useCreateSubitem(businessItem: BusinessItem) {
+  const queryClient = useQueryClient()
   const remember = useRememberSubitem(businessItem)
   return useMutation({
     mutationFn: (values: SubitemValues) =>
@@ -32,6 +35,8 @@ export function useCreateSubitem(businessItem: BusinessItem) {
     onSuccess: (result) => {
       if (result.ok) {
         remember(result.data)
+      } else {
+        forgetTrashedBusinessItem(queryClient, result.problem)
       }
     },
   })
@@ -49,6 +54,7 @@ export type SubitemUpdateResult =
  * finished subitem's canonical ID, which it keeps.
  */
 export function useUpdateSubitem(businessItem: BusinessItem) {
+  const queryClient = useQueryClient()
   const remember = useRememberSubitem(businessItem)
   return useMutation({
     mutationFn: async ({
@@ -85,6 +91,9 @@ export function useUpdateSubitem(businessItem: BusinessItem) {
       if (current !== undefined) {
         remember(current)
       }
+      if (!result.ok) {
+        forgetTrashedBusinessItem(queryClient, result.problem)
+      }
     },
   })
 }
@@ -109,6 +118,8 @@ export function useTrashSubitem(businessItem: BusinessItem) {
       } else if (result.problem.code === 'inTrash') {
         // Someone else moved it there, so it's no longer at its canonical ID.
         forgetCanonicalId(queryClient, businessItem, subitem)
+      } else {
+        forgetTrashedBusinessItem(queryClient, result.problem)
       }
     },
   })
@@ -126,6 +137,7 @@ export interface SubitemRestore {
 
 /** Brings a subitem of the business item back from the trash, as it was, or as a draft. */
 export function useRestoreSubitem(businessItem: BusinessItem) {
+  const queryClient = useQueryClient()
   const remember = useRememberSubitem(businessItem)
   return useMutation({
     mutationFn: ({ subitem, asDraft }: SubitemRestore) =>
@@ -145,6 +157,8 @@ export function useRestoreSubitem(businessItem: BusinessItem) {
     onSuccess: (result) => {
       if (result.ok) {
         remember(result.data)
+      } else {
+        forgetTrashedBusinessItem(queryClient, result.problem)
       }
     },
   })
@@ -195,6 +209,21 @@ function forgetCanonicalId(
   void queryClient.invalidateQueries({
     queryKey: subitemQueries.byCanonicalId(businessItem.id, subitem.canonicalId)
       .queryKey,
+    refetchType: 'none',
+  })
+}
+
+// Marks what's known of every business item as wrong, once a write is refused because the
+// subitem's business item is in the trash, which someone else moved it to, so that its
+// pages go to its address in the trash, and its lists move it there, as each loads again.
+// Not refetched now, since the page that was refused is still showing it, and the user may
+// still be editing the subitem there.
+function forgetTrashedBusinessItem(queryClient: QueryClient, problem: Problem) {
+  if (problem.code !== 'businessItemInTrash') {
+    return
+  }
+  void queryClient.invalidateQueries({
+    queryKey: businessItemQueries.all(),
     refetchType: 'none',
   })
 }

@@ -70,7 +70,7 @@ internal static partial class BusinessItemEndpoints
             .WithName("deleteBusinessItem")
             .WithSummary("Moves a BusinessItem to the trash, from which it can be restored.")
             .WithDescription(
-                $"{IfMatchDescription} The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. An item that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
+                $"{IfMatchDescription} The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. Its subitems stay as they are, and can't be added, changed, trashed, or restored until it's restored. An item that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -82,7 +82,7 @@ internal static partial class BusinessItemEndpoints
             .WithName("restoreBusinessItem")
             .WithSummary("Brings a BusinessItem back from the trash, as it was, or as a draft.")
             .WithDescription(
-                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back."
+                $"{IfMatchDescription} An item that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{BusinessItemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back. Either way, its subitems come back as they were, those in its subitem trash included."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)

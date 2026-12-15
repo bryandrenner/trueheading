@@ -42,7 +42,7 @@ export interface paths {
         post?: never;
         /**
          * Moves a BusinessItem to the trash, from which it can be restored.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. An item that's in the trash already is a `409` whose `code` is `inTrash`.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. The item is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and rank are free for another item to take, which refuses restoring it, unless it's a draft. Its subitems stay as they are, and can't be added, changed, trashed, or restored until it's restored. An item that's in the trash already is a `409` whose `code` is `inTrash`.
          */
         delete: operations["deleteBusinessItem"];
         options?: never;
@@ -61,7 +61,7 @@ export interface paths {
         put?: never;
         /**
          * Brings a BusinessItem back from the trash, as it was, or as a draft.
-         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back.
+         * @description Give the item's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the item has a newer version. An item that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished item whose canonical ID or rank another finished item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the item comes back as a draft, with its values, whichever another item has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back. Either way, its subitems come back as they were, those in its subitem trash included.
          */
         post: operations["restoreBusinessItem"];
         delete?: never;
@@ -83,7 +83,10 @@ export interface paths {
          */
         get: operations["listSubitems"];
         put?: never;
-        /** Adds a subitem to a BusinessItem. */
+        /**
+         * Adds a subitem to a BusinessItem.
+         * @description While its business item is in the trash, it's a `409` whose `code` is `businessItemInTrash`, and changes nothing.
+         */
         post: operations["createSubitem"];
         delete?: never;
         options?: never;
@@ -102,13 +105,13 @@ export interface paths {
         get: operations["getSubitem"];
         /**
          * Replaces every field of a subitem of a BusinessItem.
-         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `inTrash`.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `inTrash`. While its business item is in the trash, it's a `409` whose `code` is `businessItemInTrash`, and changes nothing.
          */
         put: operations["updateSubitem"];
         post?: never;
         /**
          * Moves a subitem of a BusinessItem to its subitem trash, from which it can be restored.
-         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `inTrash`.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `inTrash`. While its business item is in the trash, it's a `409` whose `code` is `businessItemInTrash`, and changes nothing.
          */
         delete: operations["deleteSubitem"];
         options?: never;
@@ -127,7 +130,7 @@ export interface paths {
         put?: never;
         /**
          * Brings a subitem of a BusinessItem back from the trash, as it was, or as a draft.
-         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that isn't in the trash is a `409` whose `code` is `notInTrash`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `restoreConflict`, which names each in `errors`, with the code `taken` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back. While its business item is in the trash, it's a `409` whose `code` is `businessItemInTrash`, and changes nothing.
          */
         post: operations["restoreSubitem"];
         delete?: never;
@@ -966,6 +969,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

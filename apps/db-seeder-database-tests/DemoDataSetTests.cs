@@ -212,6 +212,18 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
                 );
             Assert.Contains(trashed, subitem => !MonthIsTaken(subitem));
             Assert.Contains(trashed, MonthIsTaken);
+            // So that the demo shows a trashed business item's subitems, read-only, as they
+            // were when it was deleted, and that restoring it brings them back, those in its
+            // subitem trash included.
+            var hazelCrate = Assert.Single(
+                items,
+                i => i.TeamId == demoUser.PersonalTeamId && i.CanonicalId == "hazel-crate"
+            );
+            Assert.True(hazelCrate.IsInTrash);
+            var hazelCrates = theirs.Where(s => s.BusinessItemId == hazelCrate.Id).ToList();
+            Assert.Contains(hazelCrates, s => !s.IsDraft && !s.IsInTrash);
+            Assert.Contains(hazelCrates, s => s.IsInTrash);
+            Assert.All(hazelCrates, s => Assert.True(s.UpdatedAt < hazelCrate.DeletedAt));
             // So that the demo shows that only a subitem of the same business item can't
             // share a canonical ID or a month.
             Assert.Contains(

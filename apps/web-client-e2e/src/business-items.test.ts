@@ -27,7 +27,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * drafts, by its ID, and finish it, refused that month until they give it another. They
  * delete a subitem, undo it, delete it again, find it in the item's subitem trash, give
  * its month to another, which refuses restoring it as it was, so restore it as a draft.
- * Each test signs up as a new email, whose personal team has no items yet.
+ * They delete the item, find its subitems on its page in the trash, which can't be
+ * changed there, and restore it, which brings them all back. Each test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -901,6 +902,66 @@ test.describe('adding a subitem', () => {
       await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
       await expect(page.getByText('Draft', { exact: true })).toBeVisible()
       await expectNoAccessibilityViolations(page)
+    })
+
+    await test.step('trashes the business item, which keeps its subitems as they are, read-only, and restores it, with them', async () => {
+      await page.goto(`${WEB_CLIENT_URL}/business-items/widget-1`)
+      await page.getByRole('button', { name: 'Delete' }).click()
+      await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items`)
+      await page.getByRole('link', { name: 'Trash' }).click()
+      await page
+        .getByRole('grid', { name: 'Trash' })
+        .getByRole('link', { name: 'widget-1' })
+        .click()
+
+      // Its page in the trash lists them, but takes no new one.
+      await expect(page.getByText(/^In the trash since /)).toBeVisible()
+      const subitems = page.getByRole('grid', { name: 'Subitems' })
+      await expect(subitems.getByRole('rowheader')).toHaveText([
+        'january-delivery',
+        'february-delivery',
+        'march-delivery',
+      ])
+      await expect(
+        page.getByRole('link', { name: 'Add a subitem' }),
+      ).toHaveCount(0)
+      await expectNoAccessibilityViolations(page)
+
+      // Each opens under its address in the trash, and can't be changed there.
+      await subitems.getByRole('link', { name: 'march-delivery' }).click()
+      await expect(page).toHaveURL(
+        new RegExp(
+          `^${WEB_CLIENT_URL}/business-items/~/trash/[0-9a-f-]{36}/subitems/march-delivery$`,
+        ),
+      )
+      await expect(
+        page.getByText(
+          'Its business item is in the trash, so it can’t be changed. Restore the business item first.',
+        ),
+      ).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+      await expectNoAccessibilityViolations(page)
+
+      await followBackLink(page, 'Widget')
+      await page.getByRole('button', { name: 'Restore' }).click()
+
+      await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
+      await expect(
+        page.getByRole('alertdialog').getByText('Restored widget-1.'),
+      ).toBeVisible()
+      await expect(subitems.getByRole('rowheader')).toHaveText([
+        'january-delivery',
+        'february-delivery',
+        'march-delivery',
+      ])
+      // The draft that was restored as one, before, is still one.
+      await page.getByRole('link', { name: 'Subitem drafts' }).click()
+      await expect(
+        page
+          .getByRole('grid', { name: 'Subitem drafts' })
+          .getByRole('rowheader'),
+      ).toHaveText(['sketch'])
     })
   })
 })

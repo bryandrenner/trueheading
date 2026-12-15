@@ -19,6 +19,12 @@ export function subitemProblemMessage(
         defaultMessage:
           'This subitem is in the trash, so it can’t be changed. Restore it first.',
       })
+    case 'businessItemInTrash':
+      return intl.formatMessage({
+        id: 'subitems.problem.businessItemInTrash',
+        defaultMessage:
+          'The business item is in the trash, so its subitems can’t be added or changed. Restore it first.',
+      })
     case 'notInTrash':
       return intl.formatMessage({
         id: 'subitems.problem.notInTrash',

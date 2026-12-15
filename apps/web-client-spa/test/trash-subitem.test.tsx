@@ -40,6 +40,10 @@ const TRASHED_ITEM: BusinessItem = {
 }
 const TRASHED_ITEM_PAGE = `/business-items/~/trash/${ITEM.id}`
 
+// What a subitem's page says while its business item is in the trash.
+const BUSINESS_ITEM_IN_TRASH_NOTE =
+  'Its business item is in the trash, so it can’t be changed. Restore the business item first.'
+
 // Toasts show over every page, outside the app's own element.
 const toasts = () => page.getByRole('alertdialog')
 
@@ -265,6 +269,9 @@ describe('trashing a subitem', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'March delivery' }))
       .toBeVisible()
+    await expect
+      .element(screen.getByText(BUSINESS_ITEM_IN_TRASH_NOTE))
+      .toBeVisible()
     expect(screen.getByRole('button', { name: 'Delete' }).all()).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Edit' }).all()).toHaveLength(0)
   })
@@ -333,6 +340,14 @@ describe('a business item’s subitem trash', () => {
     const { screen, router } = await renderRoute(
       `${TRASHED_ITEM_PAGE}/subitems/~/trash`,
     )
+    // Since nothing is restored there until the business item is.
+    await expect
+      .element(
+        screen.getByText(
+          'Subitems that you delete wait here. Restore the business item, then open one to restore it.',
+        ),
+      )
+      .toBeVisible()
 
     await screen.getByRole('link', { name: 'march-delivery' }).click()
 
@@ -561,9 +576,79 @@ describe('a subitem in the trash', () => {
       `${TRASHED_ITEM_PAGE}/subitems/~/trash/${SUBITEM.id}`,
     )
 
-    await expect.element(screen.getByText(/^In the trash since /)).toBeVisible()
+    await expect
+      .element(screen.getByText(/^In the trash since /))
+      .toHaveTextContent(`In the trash since ${shown(DELETED_AT)}.`)
+    await expect
+      .element(screen.getByText(BUSINESS_ITEM_IN_TRASH_NOTE))
+      .toBeVisible()
     expect(screen.getByRole('button', { name: 'Restore' }).all()).toHaveLength(
       0,
     )
+  })
+})
+
+describe('a subitem write, once its business item is in the trash', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const REFUSAL =
+    'The business item is in the trash, so its subitems can’t be added or changed. Restore it first.'
+
+  it('says so when saving an edit', async () => {
+    stubSubitemTrash(SUBITEM, {
+      [PUT_SUBITEM]: () => problem(409, 'businessItemInTrash'),
+    })
+    const { screen } = await renderRoute(SUBITEM_PAGE)
+    await screen.getByRole('button', { name: 'Edit' }).click()
+
+    await screen.getByRole('textbox', { name: 'Name' }).fill('Late delivery')
+    await screen.getByRole('button', { name: 'Save' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent(REFUSAL)
+  })
+
+  it('says so when restoring a trashed subitem', async () => {
+    stubSubitemTrash(TRASHED, {
+      [RESTORE_SUBITEM]: () => problem(409, 'businessItemInTrash'),
+    })
+    const { screen } = await renderRoute(TRASHED_PAGE)
+
+    await screen.getByRole('button', { name: 'Restore' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent(REFUSAL)
+  })
+
+  it('says so when deleting, then no longer finds the business item at its canonical ID, once its page loads again', async () => {
+    let item: BusinessItem = ITEM
+    stubSubitemTrash(SUBITEM, {
+      // The list by canonical ID leaves out the trash.
+      [LIST_ITEMS]: () =>
+        businessItems(...(item.deletedAt === null ? [item] : [])),
+      [GET_ITEM]: () => Response.json(item),
+      [DELETE_SUBITEM]: () => {
+        item = TRASHED_ITEM
+        return problem(409, 'businessItemInTrash')
+      },
+    })
+    const { screen, router } = await renderRoute(SUBITEM_PAGE)
+
+    await screen.getByRole('button', { name: 'Delete' }).click()
+
+    await expect.element(screen.getByRole('alert')).toHaveTextContent(REFUSAL)
+    await expect
+      .element(screen.getByRole('heading', { name: 'March delivery' }))
+      .toBeVisible()
+    // Rather than showing it as it was, from what's cached, as its page does when it
+    // loads it again.
+    await router.navigate({ to: '/business-items/~/trash' })
+    await router.navigate({
+      to: '/business-items/$canonicalId',
+      params: { canonicalId: 'widget-1' },
+    })
+    await expect
+      .element(screen.getByRole('heading', { name: 'Business item not found' }))
+      .toBeVisible()
   })
 })

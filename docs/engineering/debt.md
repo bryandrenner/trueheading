@@ -157,6 +157,13 @@ The business items' trash has a **Restore** button in each row, and offers **Res
 - **Effect:** restoring a subitem takes one more click than restoring a business item, and the two trashes look alike but don't work alike.
 - **Fix, if users want it:** give the subitem trash's rows the business items' trash's **Restore**, or take it from the business items', when [the recipe](../upcoming-stories.md#story-42-write-the-recipe-for-adding-a-business-entity) decides which one every entity's trash follows.
 
+### A business item trashed elsewhere shows as it was, back from its subitem
+
+A subitem write that's refused because its business item is in the trash, as someone else moved it there, says so, and marks what the web client knows of the business item as wrong, without fetching it again, so that the refused page doesn't give way to the business item's not being found. The parent route under the business item's address doesn't load it again while the user stays under that address, so its page, through the subitem's back link, shows it as it was, with **Edit** and **Delete**, until the page loads again, such as from the list.
+
+- **Effect:** the user sees a business item outside the trash, whose edit or delete then says that it's in the trash.
+- **Fix, if it matters:** have the parent route load the item again when its query is invalidated, such as through the router's `shouldReload`, or go to the business item's own address once the refusal is shown.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

@@ -57,11 +57,14 @@ function SubitemTrash({ businessItem }: { businessItem: BusinessItem }) {
         {intl.formatMessage(subitemMessages.trashHeading)}
       </PageHeading>
       <p>
-        {intl.formatMessage({
-          id: 'subitems.trash.intro',
-          defaultMessage:
-            'Subitems that you delete wait here. Open one to restore it.',
-        })}
+        {intl.formatMessage(
+          {
+            id: 'subitems.trash.intro',
+            defaultMessage:
+              'Subitems that you delete wait here. {isRestorable, select, true {Open one to restore it.} other {Restore the business item, then open one to restore it.}}',
+          },
+          { isRestorable: String(businessItem.deletedAt === null) },
+        )}
       </p>
       {/* Always there, so that assistive technology announces each change to it. */}
       <p

@@ -29,7 +29,7 @@ Alongside those, it will ship a minimal example feature ("BusinessItem") and the
 
 - Signing up, joining, and signing in, by an emailed link or code. Each user gets a personal team, whose data is kept apart from every other team's.
 - Account settings, where a user changes their display name and their email.
-- BusinessItems, with drafts, the trash, and edit conflicts.
+- BusinessItems, and each one's subitems, with drafts, the trash, and edit conflicts.
 - The API, the identity host, the web client, and a public website with placeholder pages.
 
 **Not built yet,** each with the epic that brings it:

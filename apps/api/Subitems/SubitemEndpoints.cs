@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using B2cStarter.Api.Access;
 using B2cStarter.Api.Paging;
 using B2cStarter.Database;
@@ -17,7 +18,8 @@ namespace B2cStarter.Api.Subitems;
 /// draft may take any. A draft's canonical ID can change until it's finished. Deleting a
 /// subitem moves it to its business item's subitem trash, from which it can be restored,
 /// and while it's there, it can't be changed, and another subitem may take its canonical ID
-/// or month.
+/// or month. While the business item is in the trash, its subitems are kept as they are, and
+/// listed, but none can be added, changed, trashed, or restored.
 /// </summary>
 internal static partial class SubitemEndpoints
 {
@@ -35,6 +37,13 @@ internal static partial class SubitemEndpoints
         /// <summary>The subitem is in the trash, so it can't be changed until it's restored.</summary>
         public const string InTrash = "inTrash";
 
+        /// <summary>
+        /// The subitem's business item is in the trash, so none of its subitems can be added,
+        /// changed, trashed, or restored until it's restored. Not <see cref="InTrash"/>, so
+        /// that a client words each.
+        /// </summary>
+        public const string BusinessItemInTrash = "businessItemInTrash";
+
         /// <summary>The subitem isn't in the trash, so there's nothing to restore.</summary>
         public const string NotInTrash = "notInTrash";
 
@@ -45,6 +54,9 @@ internal static partial class SubitemEndpoints
         public const string RestoreConflict = "restoreConflict";
     }
 
+    private const string BusinessItemInTrashDescription =
+        $"While its business item is in the trash, it's a `409` whose `code` is `{Codes.BusinessItemInTrash}`, and changes nothing.";
+
     private const string IfMatchDescription =
         "Give the subitem's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version.";
 
@@ -54,7 +66,9 @@ internal static partial class SubitemEndpoints
             .MapPost("", CreateAsync)
             .WithName("createSubitem")
             .WithSummary("Adds a subitem to a BusinessItem.")
+            .WithDescription(BusinessItemInTrashDescription)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .RequirePermission(ProductScopes.SubitemsWrite);
         endpoints
             .MapGet("/{id:guid}", GetAsync)
@@ -67,7 +81,7 @@ internal static partial class SubitemEndpoints
             .WithName("updateSubitem")
             .WithSummary("Replaces every field of a subitem of a BusinessItem.")
             .WithDescription(
-                $"{IfMatchDescription} A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `{Codes.InTrash}`."
+                $"{IfMatchDescription} A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another. A subitem in the trash can't be changed, which is a `409` whose `code` is `{Codes.InTrash}`. {BusinessItemInTrashDescription}"
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -81,7 +95,7 @@ internal static partial class SubitemEndpoints
                 "Moves a subitem of a BusinessItem to its subitem trash, from which it can be restored."
             )
             .WithDescription(
-                $"{IfMatchDescription} The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`."
+                $"{IfMatchDescription} The subitem is answered with its `deletedAt`, and its new `ETag`, which restoring it gives. In the trash, its canonical ID and month are free for another subitem of its business item to take, which refuses restoring it, unless it's a draft. A subitem that's in the trash already is a `409` whose `code` is `{Codes.InTrash}`. {BusinessItemInTrashDescription}"
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -95,7 +109,7 @@ internal static partial class SubitemEndpoints
                 "Brings a subitem of a BusinessItem back from the trash, as it was, or as a draft."
             )
             .WithDescription(
-                $"{IfMatchDescription} A subitem that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{SubitemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back."
+                $"{IfMatchDescription} A subitem that isn't in the trash is a `409` whose `code` is `{Codes.NotInTrash}`. A finished subitem whose canonical ID or month another finished subitem of its business item outside the trash has now is a `409` whose `code` is `{Codes.RestoreConflict}`, which names each in `errors`, with the code `{SubitemErrorCodes.Taken}` in `errorCodes`, and changes nothing. With `asDraft` as `true`, the subitem comes back as a draft, with its values, whichever another subitem has, to be fixed before it's finished. A draft, which holds nothing unique, always comes back. {BusinessItemInTrashDescription}"
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -133,12 +147,10 @@ internal static partial class SubitemEndpoints
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(member);
 
-        var businessItem = await database
-            .BusinessItems.AsNoTracking()
-            .SingleOrDefaultAsync(i => i.Id == businessItemId, cancellationToken);
-        if (businessItem is null)
+        var businessItem = await LockBusinessItemAsync(database, businessItemId, cancellationToken);
+        if (IsRefusedUnder(businessItem, out var refusal))
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+            return refusal;
         }
 
         if (!SubitemContent.TryParse(request.ToFields(), out var content, out var errors))
@@ -223,6 +235,12 @@ internal static partial class SubitemEndpoints
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(member);
 
+        var businessItem = await LockBusinessItemAsync(database, businessItemId, cancellationToken);
+        if (IsRefusedUnder(businessItem, out var refusal))
+        {
+            return refusal;
+        }
+
         var subitem = await database.Subitems.SingleOrDefaultAsync(
             s => s.BusinessItemId == businessItemId && s.Id == id,
             cancellationToken
@@ -239,9 +257,9 @@ internal static partial class SubitemEndpoints
         }
 
         // Before the content, which was written for the version that's named.
-        if (EntityVersions.Check(ifMatch, subitem.Version) is { } refusal)
+        if (EntityVersions.Check(ifMatch, subitem.Version) is { } versionRefusal)
         {
-            return TypedResults.Problem(statusCode: refusal);
+            return TypedResults.Problem(statusCode: versionRefusal);
         }
 
         // With every other field's error, so that each shows at once.
@@ -361,6 +379,12 @@ internal static partial class SubitemEndpoints
         CancellationToken cancellationToken
     )
     {
+        var businessItem = await LockBusinessItemAsync(database, businessItemId, cancellationToken);
+        if (IsRefusedUnder(businessItem, out var refusal))
+        {
+            return refusal;
+        }
+
         var subitem = await database.Subitems.SingleOrDefaultAsync(
             s => s.BusinessItemId == businessItemId && s.Id == id,
             cancellationToken
@@ -377,9 +401,9 @@ internal static partial class SubitemEndpoints
             return ConflictProblem(toTrash ? Codes.InTrash : Codes.NotInTrash);
         }
 
-        if (EntityVersions.Check(ifMatch, subitem.Version) is { } refusal)
+        if (EntityVersions.Check(ifMatch, subitem.Version) is { } versionRefusal)
         {
-            return TypedResults.Problem(statusCode: refusal);
+            return TypedResults.Problem(statusCode: versionRefusal);
         }
 
         switch (move)
@@ -467,6 +491,44 @@ internal static partial class SubitemEndpoints
         return TypedResults.Ok(
             new SubitemPage([.. page.Items.Select(SubitemResponse.From)], page.NextCursor)
         );
+    }
+
+    // The business item, read with a lock on its row, which holds until the operation's
+    // transaction ends, so that trashing it at the same time waits for this write, or this
+    // write for it, rather than slipping between the check that it's outside the trash and
+    // the write. `FOR SHARE`, rather than `FOR UPDATE`, so that writes of its subitems don't
+    // wait for each other. Its team filter, and row-level security, still apply, so another
+    // team's business item isn't found.
+    private static Task<BusinessItem?> LockBusinessItemAsync(
+        ProductDbContext database,
+        Guid businessItemId,
+        CancellationToken cancellationToken
+    ) =>
+        database
+            .BusinessItems.FromSql(
+                $"SELECT * FROM business_items WHERE id = {businessItemId} FOR SHARE"
+            )
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+
+    // Whether a write under the business item is refused, since it isn't found, or it's in
+    // the trash, before anything about the write itself.
+    private static bool IsRefusedUnder(
+        [NotNullWhen(false)] BusinessItem? businessItem,
+        [NotNullWhen(true)] out ProblemHttpResult? refusal
+    )
+    {
+        refusal = businessItem switch
+        {
+            null => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound),
+            { IsInTrash: true } => CodedProblems.Of(
+                StatusCodes.Status409Conflict,
+                Codes.BusinessItemInTrash,
+                "The subitem's business item is in the trash. Restore it to change its subitems."
+            ),
+            _ => null,
+        };
+        return refusal is not null;
     }
 
     private static SubitemWrite WriteOf(

@@ -263,6 +263,7 @@ function EditableSubitem({
       {backLink}
       <SubitemDetails
         subitem={subitem}
+        isChangeable={isChangeable}
         lastChange={lastChange}
         refusal={refusal}
         isDeleting={trash.isPending}
@@ -294,6 +295,7 @@ function refusalMessage(intl: IntlShape, problem: Problem): string {
 
 function SubitemDetails({
   subitem,
+  isChangeable,
   lastChange,
   refusal,
   isDeleting,
@@ -301,6 +303,8 @@ function SubitemDetails({
   onDelete,
 }: {
   subitem: Subitem
+  /** Whether it can be changed, which it can't while its business item is in the trash. */
+  isChangeable: boolean
   /** How the user last changed it, if they have, on this page. */
   lastChange: LastChange | undefined
   /** Why deleting it was refused, if it was. */
@@ -324,6 +328,9 @@ function SubitemDetails({
   return (
     <>
       <SubitemHeading subitem={subitem} ref={heading} />
+      {isChangeable ? null : (
+        <p>{intl.formatMessage(subitemMessages.businessItemInTrash)}</p>
+      )}
       {lastChange === 'saved' ? (
         <p role="status">{intl.formatMessage(subitemMessages.saved)}</p>
       ) : null}

@@ -286,6 +286,17 @@ public sealed class SubitemTests
         Assert.Equal(("March delivery", 2), (subitem.Name, subitem.Version));
     }
 
+    [Fact]
+    public void Create_UnderABusinessItemInTheTrash_IsABug()
+    {
+        var businessItem = BusinessItemOf(teamId: Guid.CreateVersion7(Now));
+        businessItem.Trash(new BusinessItemWrite(Now.AddHours(1), businessItem.CreatedBy, null));
+
+        Assert.Throws<ArgumentException>(() =>
+            Subitem.Create(Guid.CreateVersion7(Now), businessItem, Content(), WriteBy(businessItem))
+        );
+    }
+
     // A finished subitem, in its first version.
     private static Subitem NewSubitem()
     {

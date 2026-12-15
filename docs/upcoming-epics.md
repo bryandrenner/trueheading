@@ -16,56 +16,6 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
     - While the local epics run, `dev` stays down (see [Status](../README.md#status)). Bringing it back before the live epic would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
-## Epic 7: Subitems (local)
-
-### Goal
-
-A user manages each business item's subitems on its page, at the locally running web client, and the codebase gains its example of a child entity, which belongs to one business item (see [The BusinessItem exemplar](product/product-vision.md#the-businessitem-exemplar)). Its operations join BusinessItem's in the `public` document.
-
-Why now: a second entity, and the first child entity, tries the exemplar's patterns before [the recipe](#epic-8-the-local-demo) writes them down, and shows what two entities repeat.
-
-[Upcoming stories](upcoming-stories.md#epic-7-subitems) breaks the epic into stories.
-
-### Outcomes
-
-Users:
-
-- See a business item's subitems on its page, by month, and add, edit, save as a draft, trash, and restore them, with each validation error by its field.
-- Open a subitem at `/business-items/{canonicalId}/subitems/{subitemCanonicalId}`, with a link back to its business item, and find a business item's subitem drafts and trash at `…/subitems/~/drafts` and `…/subitems/~/trash`.
-- Give each finished subitem a month that no other finished subitem of its business item has, outside the trash, and restore a trashed subitem whose month another now has, as a draft.
-- Resolve an edit conflict on a subitem, as on a business item.
-- Trash a business item, and still see its subitems, unchanged and read-only, on its page in the trash, then restore it, and find them all back.
-
-Contributing developers, human or agent:
-
-- Copy a child entity's table, operations, pages, demo data, and tests.
-
-### Decisions
-
-- **A subitem has** a generated ID, a canonical ID, a name, which can change, a month, which is a year and a month, such as `2027-03`, as ISO 8601 writes it, and the database stores as a `date`, the first of its month, which a check constraint enforces, a draft flag, a version, who created and last updated it, when, and on what device, and when it was trashed. Its canonical ID, name, and month are required, except in a draft.
-- **Uniqueness follows drafts, the trash, and uniqueness:** a subitem's canonical ID and month are unique among its business item's finished subitems outside the trash. A canonical ID is unique within its business item, rather than its team, since its address is under its business item's.
-- **`subitems` is team-owned,** with row-level security. A composite foreign key, from `(team_id, business_item_id)` to `business_items (team_id, id)`, keeps each subitem in its business item's team, and needs a unique key on `business_items (team_id, id)`. It deletes a business item's subitems with it, through `ON DELETE CASCADE`, which a database test proves, until the worker's purge arrives.
-- **The API's paths** are `/business-items/{businessItemId}/subitems` and `/business-items/{businessItemId}/subitems/{id}`, each naming an entity by its ID, as the [technical spec](engineering/technical-spec.md#api-paths) says, with the scopes `subitems:read` and `subitems:write`. The BFF forwards them already, under `/api/business-items/`.
-- **The web client's paths** follow the `~` control root under the business item's page, whichever of its three addresses that is: `…/subitems/{canonicalId}`, `…/subitems/~/new`, `…/subitems/~/drafts` and `…/subitems/~/drafts/{id}`, and `…/subitems/~/trash` and `…/subitems/~/trash/{id}`, as in `/business-items/~/drafts/{id}/subitems/~/new`. `…/subitems` itself has no page, since the business item's page lists them.
-- **Trashing a business item leaves its subitems as they are.** While it's in the trash, its subitems can't be added, changed, trashed, or restored, and restoring it brings them back as they were.
-- **What the two entities repeat isn't abstracted yet** (see [DRY with the Rule of Three](engineering/engineering-principles.md#dry-with-the-rule-of-three)). The recipe names it.
-- **The demo data** gives demo users' business items subitems, including a draft, one in the trash, one in the trash whose month another now has, and some under `hazel-crate`, which is itself in the trash.
-
-### Out of scope
-
-| Left out | Arrives with |
-| --- | --- |
-| Purging subitems from the trash | [Events, audit, and background work](#epic-12-events-audit-and-background-work) |
-| Subitems in the personal data export | [Data export and account deletion](#epic-17-data-export-and-account-deletion) |
-| Moving a subitem to another business item | [After the MVP](#after-the-mvp), if a product needs it |
-
-### Done when
-
-- A demo user adds, edits, drafts, trashes, and restores subitems, restores one whose month is taken as a draft, and trashes and restores a business item with its subitems.
-- The isolation tests cover `subitems`, and a database test shows that deleting a business item deletes its subitems.
-- The subitem operations are in the committed `public` OpenAPI document, marked unstable, and the web client calls them through `api-client`.
-- The end-to-end journey covers subitems.
-
 ## Epic 8: The local demo
 
 ### Goal
@@ -358,5 +308,16 @@ Drafts and the trash hold nothing unique, so only a team's finished items outsid
 - Drafts are listed at `/business-items/~/drafts`, beside the trash, and the list of business items has only finished items. Each draft opens at `/business-items/~/drafts/{id}`, and each trashed item at `/business-items/~/trash/{id}`, by its database ID.
 - Restoring a finished item whose canonical ID or rank another finished item now has is refused, by field, and offers **Restore as a draft**, which brings back the same item, as a draft.
 - The demo data has a draft that shares a finished item's canonical ID, and a trashed item whose rank a finished item has. A Playwright journey covers each of the above.
+
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### Epic 7: Subitems (local)
+
+A user manages each business item's subitems on its page, and the codebase has its example of a child entity, whose operations join BusinessItem's in the `public` document. A subitem's canonical ID and month are unique among its business item's finished subitems outside the trash, which partial unique indexes decide, and a composite foreign key keeps it in its business item's team, and deletes it with the business item.
+
+- A business item's page, at each of its addresses, lists its finished subitems by month, a page at a time, and links to its subitem drafts and its subitem trash, under `…/subitems/~/`. Each finished subitem opens at `…/subitems/{canonicalId}`, and each draft and trashed subitem by its ID.
+- A subitem is added, edited with `If-Match`, with **Reload** and **Overwrite** when it changed meanwhile, saved as a draft, trashed with **Undo**, and restored, as it was, or as a draft when its canonical ID or month is taken.
+- Trashing a business item leaves its subitems as they are, and shows them read-only, until restoring it brings them all back. Meanwhile, each subitem write is a `409` `businessItemInTrash`, and reads the business item `FOR SHARE`, so that trashing it at the same time can't slip in between.
+- The demo data has subitems, a subitem draft, two trashed subitems, one of whose month another has, and subitems under `hazel-crate`, which is in the trash. A Playwright journey covers each of the above.
 
 The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.

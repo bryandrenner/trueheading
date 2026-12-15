@@ -22,33 +22,9 @@ Besides its own acceptance scenarios, each story:
 - Follows every convention in [conventions.md](engineering/conventions.md). A review looks for those that no check enforces, which it marks.
 - Needs no cloud service, and adds no infrastructure (see [Local first, then live](upcoming-epics.md#how-to-read-this-document)). A new host runs under `mise start`, with no image, until a later epic deploys it. Each existing image still builds, and passes its tests and scan, in `CI=true mise verify`, with stand-ins for any setting that only a deployment would supply, as the identity host's image tests do for its certificates.
 
-## Epic 7: Subitems
-
-The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories, and each story keeps to the vision's [subitem rules](product/product-vision.md#the-businessitem-exemplar). Each story extends the end-to-end journey with what it adds.
-
-### Drafts and the trash
-
-#### Story 65: Keep a trashed business item's subitems
-
-As a user, I want trashing a business item to leave its subitems as they are, so that restoring it brings them all back.
-
-Depends on [story 64](#story-64-trash-and-restore-a-subitem-as-it-was-or-as-a-draft).
-
-Acceptance:
-
-- A business item's page in the trash lists its subitems, unchanged and read-only, and each subitem's page under it opens read-only, with no **Add**, **Edit**, **Delete**, or **Restore**.
-- While a business item is in the trash, adding, changing, trashing, or restoring one of its subitems is a `409` problem that says its business item is in the trash, and changes nothing.
-- Restoring the business item, as it was or as a draft, brings back its subitems as they were, those in its subitem trash included.
-- The demo data has subitems under `hazel-crate`, which is in the trash.
-
-Notes:
-
-- The problem's `code`, such as `businessItemInTrash`, differs from a trashed subitem's `inTrash`, so that the web client words each.
-- A subitem's write reads its business item with a lock, such as `FOR SHARE`, so that trashing the business item at the same time can't slip between the check and the write.
-
 ## Epic 8: The local demo
 
-The epic's [decisions](upcoming-epics.md#decisions-1) apply to each of its stories.
+The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories.
 
 ### The demo and the recipe
 
@@ -61,7 +37,7 @@ Depends on every story of the epics before it.
 Acceptance:
 
 - Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#outcomes): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
+- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#epic-7-subitems-local): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
 - `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
 - After a demo, `mise drop-db`, then `mise start`, returns the local system to its demo data.
 
@@ -92,26 +68,4 @@ Notes:
 
 ## Done
 
-#### Story 59: Load a business item once for the pages under it
-
-Each of a business item's three addresses is a parent route, which loads the item, decides whether it's at the address, and gives the pages under it its answer through `useBusinessItemAtAddress`: the item, or what to show instead, that it isn't found, or going to the item's own address. Each page shows that once it no longer shows the item, so that the editor stays while the user edits it, as before.
-
-#### Story 60: Add a subitem, and open it
-
-A business item's page, outside the trash, offers **Add a subitem**, whose form takes a canonical ID, a name, and a month, chosen as a month of the year and a year, and goes to the subitem's page, under each of the business item's addresses. `createSubitem`, `getSubitem`, and `listSubitems`, which filters by canonical ID and answers a page of subitems by month, without a cursor yet, are in the `public` document. The `subitems` table has the draft flag and `deleted_at` that later stories use, and the demo users' business items have subitems.
-
-#### Story 61: List a business item's subitems on its page, by month
-
-A business item's page, at each of its addresses, lists its finished subitems by month, with each one's canonical ID, linked to its page, its name, and its month, and loads more a page at a time. With none, it says so, and offers adding one, outside the trash. `listSubitems` takes `sort`, only `month` or `-month` for now, and `cursor`, and answers `nextCursor`, paged by [apps/api/Paging/](../apps/api/Paging). A cursor from another business item's list, or another sort or filter, is refused as `mismatched`, a code that every list's cursor now shares.
-
-#### Story 62: Edit a subitem, and resolve its edit conflicts
-
-**Edit**, on a subitem's page outside the trash, changes its name and its month, but not its canonical ID, and saves with `If-Match`. A save over a newer version says where and when the subitem changed, with **Reload** and **Overwrite**, copied from a business item's editor, and a form with unsaved edits asks before it's left. `updateSubitem` is in the `public` document. It doesn't refuse a change while the business item is in the trash yet, which [story 65](#story-65-keep-a-trashed-business-items-subitems) adds.
-
-#### Story 63: Save a subitem as a draft
-
-Adding or editing a subitem saves it as a draft, which may leave out any field, and may share a canonical ID or a month, though a month of the year needs its year, and a year its month. Finishing one refuses another finished subitem's canonical ID or month, by field, even when two saves finish drafts at once, and a draft's canonical ID can change until then. A business item's subitem drafts are listed at `…/subitems/~/drafts`, linked from its page, with the latest changed first, and each opens at `…/subitems/~/drafts/{id}`, marked as a draft. `listSubitems` takes `draft`, and sorts by `updatedAt`, over an index of its own, and the demo data has a subitem draft.
-
-#### Story 64: Trash and restore a subitem, as it was or as a draft
-
-**Delete**, on a subitem's page outside a business item's trash, moves it to the business item's subitem trash, and goes to the business item's page, with a toast that undoes it. The trash is listed at `…/subitems/~/trash`, with the latest deleted first, and each trashed subitem opens read-only at `…/subitems/~/trash/{id}`, with **Restore**, under each of the business item's addresses. Restoring a finished subitem whose canonical ID or month another finished subitem now has is a `409` `restoreConflict`, by field, and offers **Restore as a draft**. Changing a trashed subitem is a `409` `inTrash`. `deleteSubitem` and `restoreSubitem` are in the `public` document, `listSubitems` takes `trashed` and sorts by `deletedAt`, over an index of its own, and the demo data has two trashed subitems, one whose month a finished subitem now has.
+No story is done since the last epic was. [Done](upcoming-epics.md#done), in the epics, summarizes each finished epic.
