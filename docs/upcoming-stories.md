@@ -28,24 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### Drafts and the trash
 
-#### Story 63: Save a subitem as a draft
-
-As a user, I want to save an unfinished subitem as a draft, so that I can come back to it without losing what I've entered.
-
-Depends on [story 61](#story-61-list-a-business-items-subitems-on-its-page-by-month) and [story 62](#story-62-edit-a-subitem-and-resolve-its-edit-conflicts).
-
-Acceptance:
-
-- Adding or editing a subitem can save it as a draft, with any field empty, its canonical ID too, which shows it as untitled, and with a canonical ID or a month that another subitem has. What it has is checked as a finished subitem's is.
-- A draft's canonical ID can be changed, or left out. Finishing a draft requires each field, and refuses a canonical ID or a month that another finished subitem of its business item has, by field, even when two saves finish drafts with one value at once.
-- A business item's subitem drafts are listed at `…/subitems/~/drafts`, with the latest changed first, linked from its page, and each opens at `…/subitems/~/drafts/{id}`. The business item's page lists only finished subitems. Finishing a draft, or turning a finished subitem back into one, goes to its page at its new address.
-- A draft is marked as one, in text, wherever it's shown.
-- The demo data has a subitem draft.
-
-Notes:
-
-- `listSubitems` gains a `draft` filter, and the `updatedAt` sort, as `listBusinessItems` has. `updateSubitem` takes `canonicalId` for a draft, as `updateBusinessItem` does.
-
 #### Story 64: Trash and restore a subitem, as it was or as a draft
 
 As a user, I want a deleted subitem to go to its business item's trash, and to restore it, as a draft when another subitem has its values now, so that deleting by mistake costs nothing.
@@ -143,3 +125,7 @@ A business item's page, at each of its addresses, lists its finished subitems by
 #### Story 62: Edit a subitem, and resolve its edit conflicts
 
 **Edit**, on a subitem's page outside the trash, changes its name and its month, but not its canonical ID, and saves with `If-Match`. A save over a newer version says where and when the subitem changed, with **Reload** and **Overwrite**, copied from a business item's editor, and a form with unsaved edits asks before it's left. `updateSubitem` is in the `public` document. It doesn't refuse a change while the business item is in the trash yet, which [story 65](#story-65-keep-a-trashed-business-items-subitems) adds.
+
+#### Story 63: Save a subitem as a draft
+
+Adding or editing a subitem saves it as a draft, which may leave out any field, and may share a canonical ID or a month, though a month of the year needs its year, and a year its month. Finishing one refuses another finished subitem's canonical ID or month, by field, even when two saves finish drafts at once, and a draft's canonical ID can change until then. A business item's subitem drafts are listed at `…/subitems/~/drafts`, linked from its page, with the latest changed first, and each opens at `…/subitems/~/drafts/{id}`, marked as a draft. `listSubitems` takes `draft`, and sorts by `updatedAt`, over an index of its own, and the demo data has a subitem draft.

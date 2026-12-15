@@ -12,8 +12,11 @@ public sealed class SubitemContentTests
     private static readonly SubitemFields Valid = new(
         CanonicalId: "march-delivery",
         Name: "March delivery",
-        Month: "2027-03"
+        Month: "2027-03",
+        Draft: false
     );
+
+    private static readonly SubitemFields Nothing = new(null, null, null, Draft: false);
 
     [Fact]
     public void TryParse_WithEveryField_GivesTheContent_WithTheFirstDayOfItsMonth()
@@ -24,12 +27,13 @@ public sealed class SubitemContentTests
         Assert.Equal("march-delivery", content.CanonicalId);
         Assert.Equal("March delivery", content.Name);
         Assert.Equal(new DateOnly(2027, 3, 1), content.Month);
+        Assert.False(content.IsDraft);
     }
 
     [Fact]
     public void TryParse_WithNothing_IsRequired_ForEveryField()
     {
-        var errors = ErrorsOf(new SubitemFields(null, null, null));
+        var errors = ErrorsOf(Nothing);
 
         Assert.Equal(
             [("canonicalId", "required"), ("name", "required"), ("month", "required")],
@@ -40,7 +44,7 @@ public sealed class SubitemContentTests
     [Fact]
     public void TryParse_WithOnlySpaces_IsRequired_ForEveryField()
     {
-        var errors = ErrorsOf(new SubitemFields(" ", "\t", "  "));
+        var errors = ErrorsOf(new SubitemFields(" ", "\t", "  ", Draft: false));
 
         Assert.Equal(
             [("canonicalId", "required"), ("name", "required"), ("month", "required")],
@@ -135,7 +139,62 @@ public sealed class SubitemContentTests
     public void TryParse_WithAMistakeInEachField_GivesEachFieldsError_InTheirOrder() =>
         Assert.Equal(
             [("canonicalId", "invalid"), ("name", "invalid"), ("month", "invalid")],
-            ErrorsOf(new SubitemFields("-x", "a\nb", "March"))
+            ErrorsOf(new SubitemFields("-x", "a\nb", "March", Draft: false))
+        );
+
+    [Fact]
+    public void TryParse_ADraftWithNothing_GivesTheDraft_LeavingOutEachField()
+    {
+        Assert.True(
+            SubitemContent.TryParse(Nothing with { Draft = true }, out var content, out var errors)
+        );
+
+        Assert.Empty(errors);
+        Assert.True(content.IsDraft);
+        Assert.Equal((null, null, null), (content.CanonicalId, content.Name, content.Month));
+    }
+
+    [Fact]
+    public void TryParse_ADraftWithOnlySpaces_LeavesOutEachField()
+    {
+        Assert.True(
+            SubitemContent.TryParse(
+                new SubitemFields(" ", "\t", "  ", Draft: true),
+                out var content,
+                out _
+            )
+        );
+
+        Assert.Equal((null, null, null), (content.CanonicalId, content.Name, content.Month));
+    }
+
+    [Fact]
+    public void TryParse_ADraftWithSomeFields_KeepsThem()
+    {
+        Assert.True(
+            SubitemContent.TryParse(
+                Nothing with
+                {
+                    Month = "2027-03",
+                    Draft = true,
+                },
+                out var content,
+                out _
+            )
+        );
+
+        Assert.Equal(
+            (null, null, new DateOnly(2027, 3, 1)),
+            (content.CanonicalId, content.Name, content.Month)
+        );
+    }
+
+    // Only "required" is relaxed, as the vision says.
+    [Fact]
+    public void TryParse_ADraft_IsStillCheckedForWhatItHas() =>
+        Assert.Equal(
+            [("canonicalId", "invalid"), ("name", "invalid"), ("month", "invalid")],
+            ErrorsOf(new SubitemFields("-x", "a\nb", "March", Draft: true))
         );
 
     [Fact]

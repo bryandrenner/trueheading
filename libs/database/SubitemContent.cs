@@ -14,17 +14,19 @@ namespace B2cStarter.Database;
 /// <param name="CanonicalId">What its business item's users call it.</param>
 /// <param name="Name">What it's called, on one line.</param>
 /// <param name="Month">A year and a month, such as <c>2027-03</c>.</param>
-public sealed record SubitemFields(string? CanonicalId, string? Name, string? Month)
+/// <param name="Draft">Whether it's a draft, which may leave out every field.</param>
+public sealed record SubitemFields(string? CanonicalId, string? Name, string? Month, bool Draft)
 {
     // The names that a client knows each field by, which its errors are keyed by.
     public const string CanonicalIdField = "canonicalId";
     public const string NameField = "name";
     public const string MonthField = "month";
+    public const string DraftField = "draft";
 }
 
 /// <summary>
 /// The code of each error that a subitem's field can have, besides those that any field
-/// can, in <see cref="FieldErrorCodes"/>.
+/// can, in <see cref="FieldErrorCodes"/>. A draft's empty field isn't an error.
 /// </summary>
 public static class SubitemErrorCodes
 {
@@ -42,8 +44,9 @@ public static class SubitemErrorCodes
 
 /// <summary>
 /// A subitem's content, once checked, so that nothing unchecked can be stored. Text is
-/// trimmed and normalized to NFC, and a month is the first day of it. Every field is
-/// required.
+/// trimmed and normalized to NFC, and a month is the first day of it. A draft may leave out
+/// every field, its canonical ID too. Otherwise, every field is required. What a draft
+/// holds is checked as a finished subitem's is.
 /// </summary>
 /// <remarks>
 /// Its canonical ID follows <see cref="BusinessItemContent"/>'s rules, which the vision says
@@ -60,11 +63,14 @@ public sealed partial record SubitemContent
 
     private SubitemContent() { }
 
-    public required string CanonicalId { get; init; }
-    public required string Name { get; init; }
+    public required bool IsDraft { get; init; }
+
+    // Each is present unless it's a draft, as `TryParse` makes sure.
+    public required string? CanonicalId { get; init; }
+    public required string? Name { get; init; }
 
     /// <summary>The first day of its month.</summary>
-    public required DateOnly Month { get; init; }
+    public required DateOnly? Month { get; init; }
 
     /// <summary>The content, or every field's error, in the order of the fields.</summary>
     public static bool TryParse(
@@ -76,18 +82,21 @@ public sealed partial record SubitemContent
         ArgumentNullException.ThrowIfNull(fields);
 
         var found = new List<FieldError>();
-        var canonicalId = ParseCanonicalId(fields.CanonicalId, found);
-        var name = ParseName(fields.Name, found);
-        var month = ParseMonth(fields.Month, found);
+        // A draft's empty field is left out, rather than an error.
+        var isRequired = !fields.Draft;
+        var canonicalId = ParseCanonicalId(fields.CanonicalId, isRequired, found);
+        var name = ParseName(fields.Name, isRequired, found);
+        var month = ParseMonth(fields.Month, isRequired, found);
 
         errors = found;
         content =
-            canonicalId is not null && name is not null && month is { } first
+            found.Count == 0
                 ? new SubitemContent
                 {
+                    IsDraft = fields.Draft,
                     CanonicalId = canonicalId,
                     Name = name,
-                    Month = first,
+                    Month = month,
                 }
                 : null;
         return content is not null;
@@ -112,12 +121,16 @@ public sealed partial record SubitemContent
     public static string FormatMonth(DateOnly month) =>
         month.ToString(MonthFormat, CultureInfo.InvariantCulture);
 
-    private static string? ParseCanonicalId(string? input, List<FieldError> errors)
+    private static string? ParseCanonicalId(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim();
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(SubitemFields.CanonicalIdField, "Enter a canonical ID."));
+            if (isRequired)
+            {
+                errors.Add(Required(SubitemFields.CanonicalIdField, "Enter a canonical ID."));
+            }
+
             return null;
         }
 
@@ -135,12 +148,16 @@ public sealed partial record SubitemContent
         return value;
     }
 
-    private static string? ParseName(string? input, List<FieldError> errors)
+    private static string? ParseName(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim().Normalize(NormalizationForm.FormC);
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(SubitemFields.NameField, "Enter a name."));
+            if (isRequired)
+            {
+                errors.Add(Required(SubitemFields.NameField, "Enter a name."));
+            }
+
             return null;
         }
 
@@ -158,12 +175,16 @@ public sealed partial record SubitemContent
         return value;
     }
 
-    private static DateOnly? ParseMonth(string? input, List<FieldError> errors)
+    private static DateOnly? ParseMonth(string? input, bool isRequired, List<FieldError> errors)
     {
         var value = input?.Trim();
         if (string.IsNullOrEmpty(value))
         {
-            errors.Add(Required(SubitemFields.MonthField, "Enter a month."));
+            if (isRequired)
+            {
+                errors.Add(Required(SubitemFields.MonthField, "Enter a month."));
+            }
+
             return null;
         }
 

@@ -3,6 +3,7 @@ import {
   type QueryClient,
   queryOptions,
 } from '@tanstack/react-query'
+import type { operations } from '@workspace/api-client/public'
 import { dataOf } from '../api/data-of.ts'
 import { publicApi } from '../api/public-api.ts'
 import type { BusinessItem } from '../business-items/business-item.ts'
@@ -24,26 +25,12 @@ export const subitemQueries = {
   lists: (businessItemId: string) =>
     [...subitemQueries.of(businessItemId), 'list'] as const,
 
-  /**
-   * The business item's finished subitems outside the trash, by month, a page at a time,
-   * each from the cursor that the one before it ended with.
-   */
-  byMonth: (businessItemId: string) =>
-    infiniteQueryOptions({
-      queryKey: [...subitemQueries.lists(businessItemId), 'byMonth'] as const,
-      queryFn: ({ pageParam, signal }) =>
-        dataOf(
-          publicApi.GET('/business-items/{businessItemId}/subitems', {
-            params: {
-              path: { businessItemId },
-              query: pageParam === null ? {} : { cursor: pageParam },
-            },
-            signal,
-          }),
-        ),
-      initialPageParam: null as string | null,
-      getNextPageParam: (page) => page.nextCursor,
-    }),
+  /** The business item's finished subitems outside the trash, by month, a page at a time. */
+  byMonth: (businessItemId: string) => pagesOf(businessItemId, {}),
+
+  /** The business item's drafts, with the latest changed first, a page at a time. */
+  drafts: (businessItemId: string) =>
+    pagesOf(businessItemId, { draft: true, sort: '-updatedAt' }),
 
   /**
    * The business item's finished subitem outside the trash with the canonical ID,
@@ -75,6 +62,42 @@ export const subitemQueries = {
         return items[0] ?? null
       },
     }),
+
+  /**
+   * The business item's subitem with the ID, whether or not it's a draft, or `null` when
+   * it has none, as for a draft's page, at `…/subitems/~/drafts/{id}`.
+   */
+  byId: (businessItemId: string, id: string) =>
+    queryOptions({
+      queryKey: [...subitemQueries.of(businessItemId), 'byId', id] as const,
+      queryFn: async ({ signal }): Promise<Subitem | null> => {
+        const call = publicApi.GET(
+          '/business-items/{businessItemId}/subitems/{id}',
+          { params: { path: { businessItemId, id } }, signal },
+        )
+        const { response } = await call
+        // Also for an ID that isn't a UUID, which the API's route doesn't match.
+        return response.status === 404 ? null : dataOf(call)
+      },
+    }),
+}
+
+/**
+ * Loads the business item's subitem with the ID, for a route's `loader`, once its business
+ * item has loaded, when there is one, as `loadSubitem` does by its canonical ID.
+ */
+export async function loadSubitemById(
+  queryClient: QueryClient,
+  businessItem: Promise<BusinessItem | null>,
+  id: string,
+): Promise<void> {
+  const item = await businessItem
+  if (item !== null) {
+    await queryClient.query({
+      ...subitemQueries.byId(item.id, id),
+      staleTime: itemLoaderStaleTime,
+    })
+  }
 }
 
 /**
@@ -93,4 +116,31 @@ export async function loadSubitem(
       staleTime: itemLoaderStaleTime,
     })
   }
+}
+
+type SubitemListQuery = NonNullable<
+  operations['listSubitems']['parameters']['query']
+>
+
+// A list of the business item's subitems, a page at a time, each from the cursor that the
+// one before it ended with, keyed by the query that decides which subitems it has.
+function pagesOf(
+  businessItemId: string,
+  query: Omit<SubitemListQuery, 'cursor'>,
+) {
+  return infiniteQueryOptions({
+    queryKey: [...subitemQueries.lists(businessItemId), query] as const,
+    queryFn: ({ pageParam, signal }) =>
+      dataOf(
+        publicApi.GET('/business-items/{businessItemId}/subitems', {
+          params: {
+            path: { businessItemId },
+            query: pageParam === null ? query : { ...query, cursor: pageParam },
+          },
+          signal,
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+  })
 }

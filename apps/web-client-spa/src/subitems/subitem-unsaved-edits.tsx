@@ -3,7 +3,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 import {
   type EditableField,
   type SubitemValues,
-  toMonth,
+  toRequest,
 } from './subitem-form.ts'
 import { subitemMessages } from './subitem-messages.ts'
 import { formatMonth } from './subitem-month.ts'
@@ -69,6 +69,13 @@ export function SubitemUnsavedEdits({
 // As the form labels each field, and the subitem's page its month.
 function labelOf(intl: IntlShape, field: EditableField): string {
   switch (field) {
+    case 'draft':
+      return intl.formatMessage({
+        id: 'subitems.unsavedEdits.draft',
+        defaultMessage: 'Draft',
+      })
+    case 'canonicalId':
+      return intl.formatMessage(subitemMessages.canonicalId)
     case 'name':
       return intl.formatMessage(subitemMessages.name)
     case 'month':
@@ -76,16 +83,38 @@ function labelOf(intl: IntlShape, field: EditableField): string {
   }
 }
 
-// As the user entered it, with its month as the subitem's page shows one.
+// As the user entered it, with its month as the subitem's page shows one, and what a
+// draft leaves out as empty.
 function valueOf(
   intl: IntlShape,
   values: SubitemValues,
   field: EditableField,
 ): string {
+  const request = toRequest(values)
   switch (field) {
+    case 'draft':
+      return values.draft
+        ? intl.formatMessage({
+            id: 'subitems.unsavedEdits.yes',
+            defaultMessage: 'Yes',
+          })
+        : intl.formatMessage({
+            id: 'subitems.unsavedEdits.no',
+            defaultMessage: 'No',
+          })
+    case 'canonicalId':
     case 'name':
-      return values.name.trim()
+      return request[field] ?? empty(intl)
     case 'month':
-      return formatMonth(intl, toMonth(values))
+      return request.month === null
+        ? empty(intl)
+        : formatMonth(intl, request.month)
   }
+}
+
+function empty(intl: IntlShape): string {
+  return intl.formatMessage({
+    id: 'subitems.unsavedEdits.empty',
+    defaultMessage: 'Empty',
+  })
 }

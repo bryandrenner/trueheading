@@ -4,65 +4,86 @@ using B2cStarter.ServiceDefaults;
 namespace B2cStarter.Api.Subitems;
 
 /// <summary>
-/// What a client gives for a subitem of a BusinessItem. Every field is required. Each
-/// mistake is answered by its field, in a validation problem's <c>errors</c>, with a stable
-/// code for each in its <c>errorCodes</c>.
+/// What a client gives for a subitem of a BusinessItem. Every field is required, unless
+/// it's a draft, which may leave out every field. Whatever is given is checked, draft or
+/// not, and each mistake is answered by its field, in a validation problem's
+/// <c>errors</c>, with a stable code for each in its <c>errorCodes</c>.
 /// </summary>
 /// <param name="CanonicalId">
 /// What its business item's users call it: 1 to 64 letters, digits, <c>.</c>, <c>_</c>, and
 /// <c>-</c>, starting with a letter or digit, as a BusinessItem's is, unique among its
-/// business item's subitems, ignoring case. Another business item's subitems may have it.
+/// business item's finished subitems, ignoring case. Another business item's subitems may
+/// have it. A draft's may be shared, changed, or left out, but a finished subitem's can't
+/// be changed.
 /// </param>
 /// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
 /// <param name="Month">
 /// A year and a month, as ISO 8601 writes them, such as <c>2027-03</c>, unique among its
-/// business item's subitems.
+/// business item's finished subitems. Drafts don't collide.
+/// </param>
+/// <param name="Draft">
+/// Whether it's a draft, which may leave out every field. Left out, it isn't one.
 /// </param>
 internal sealed record SubitemRequest(
     string? CanonicalId = null,
     string? Name = null,
-    string? Month = null
+    string? Month = null,
+    bool? Draft = null
 )
 {
-    public SubitemFields ToFields() => new(CanonicalId, Name, Month);
+    public SubitemFields ToFields() => new(CanonicalId, Name, Month, Draft ?? false);
 }
 
 /// <summary>
-/// What a client gives to change a subitem: every field, but its canonical ID, which a
-/// finished subitem keeps, so it may be left out. Each mistake is answered as adding one
-/// answers it.
+/// What a client gives to change a subitem, which replaces every field. Each is as
+/// <see cref="SubitemRequest"/> says, and one that's left out is empty, but the
+/// <c>canonicalId</c> of a subitem that's finished before the update, which can't be
+/// changed. For one, it's kept when it's left out, and refused when it's another.
 /// </summary>
 /// <param name="CanonicalId">
-/// Its canonical ID as it is, or none, since a finished subitem's can't be changed.
+/// A draft's canonical ID, which may finish it, or a finished subitem's as it is, or none,
+/// since a finished subitem's can't be changed.
 /// </param>
 /// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
 /// <param name="Month">
 /// A year and a month, as ISO 8601 writes them, such as <c>2027-03</c>, unique among its
-/// business item's subitems.
+/// business item's finished subitems.
+/// </param>
+/// <param name="Draft">
+/// Whether it's a draft, which may leave out every field. Left out, it isn't one.
 /// </param>
 internal sealed record SubitemUpdateRequest(
     string? CanonicalId = null,
     string? Name = null,
-    string? Month = null
+    string? Month = null,
+    bool? Draft = null
 )
 {
-    /// <summary>The fields, with the subitem's own canonical ID, which it keeps.</summary>
+    /// <summary>
+    /// The fields, with the subitem's own canonical ID, if it's finished, or the request's,
+    /// if it's a draft.
+    /// </summary>
     public SubitemFields ToFields(Subitem subitem)
     {
         ArgumentNullException.ThrowIfNull(subitem);
 
-        return new(subitem.CanonicalId, Name, Month);
+        return new(
+            subitem.IsDraft ? CanonicalId : subitem.CanonicalId,
+            Name,
+            Month,
+            Draft ?? false
+        );
     }
 
     /// <summary>
-    /// The error of a canonical ID that would change the subitem's, which can't be changed,
-    /// if the request gives one.
+    /// The error of a canonical ID that would change a finished subitem's, which can't be
+    /// changed, if the request gives one.
     /// </summary>
     public FieldError? UnchangeableCanonicalId(Subitem subitem)
     {
         ArgumentNullException.ThrowIfNull(subitem);
 
-        return CanonicalId is null || CanonicalId.Trim() == subitem.CanonicalId
+        return subitem.IsDraft || CanonicalId is null || CanonicalId.Trim() == subitem.CanonicalId
             ? null
             : new FieldError(
                 SubitemFields.CanonicalIdField,
@@ -72,10 +93,17 @@ internal sealed record SubitemUpdateRequest(
     }
 }
 
-/// <summary>A subitem of one of the team's BusinessItems.</summary>
+/// <summary>
+/// A subitem of one of the team's BusinessItems. Each field is present, unless it's a
+/// draft.
+/// </summary>
 /// <param name="Id">Its ID, which names it in the API, and never changes.</param>
 /// <param name="BusinessItemId">The ID of the business item it belongs to.</param>
-/// <param name="CanonicalId">What its business item's users call it.</param>
+/// <param name="CanonicalId">
+/// What its business item's users call it, which a finished subitem has, and never changes,
+/// while a draft's may be shared, changed, or left out.
+/// </param>
+/// <param name="Draft">Whether it's a draft, which may leave out every other field.</param>
 /// <param name="Name">What it's called.</param>
 /// <param name="Month">Its year and month, such as <c>2027-03</c>.</param>
 /// <param name="Version">
@@ -93,9 +121,10 @@ internal sealed record SubitemUpdateRequest(
 internal sealed record SubitemResponse(
     Guid Id,
     Guid BusinessItemId,
-    string CanonicalId,
-    string Name,
-    string Month,
+    string? CanonicalId,
+    bool Draft,
+    string? Name,
+    string? Month,
     int Version,
     DateTimeOffset CreatedAt,
     Guid CreatedBy,
@@ -105,25 +134,17 @@ internal sealed record SubitemResponse(
     string? UpdatedDevice
 )
 {
-    /// <exception cref="InvalidOperationException">
-    /// The subitem leaves out a field, as only a draft may, though there are none yet.
-    /// </exception>
     public static SubitemResponse From(Subitem subitem)
     {
         ArgumentNullException.ThrowIfNull(subitem);
-        if (subitem is not { CanonicalId: { } canonicalId, Name: { } name, Month: { } month })
-        {
-            throw new InvalidOperationException(
-                $"The subitem {subitem.Id} leaves out a field, which only a draft may."
-            );
-        }
 
         return new SubitemResponse(
             subitem.Id,
             subitem.BusinessItemId,
-            canonicalId,
-            name,
-            SubitemContent.FormatMonth(month),
+            subitem.CanonicalId,
+            subitem.IsDraft,
+            subitem.Name,
+            subitem.Month is { } month ? SubitemContent.FormatMonth(month) : null,
             subitem.Version,
             subitem.CreatedAt,
             subitem.CreatedBy,

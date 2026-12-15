@@ -14,16 +14,21 @@ import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
 import type { Subitem } from './subitem.ts'
-import { newSubitemAddress, subitemAddress } from './subitem-address.ts'
+import {
+  newSubitemAddress,
+  subitemAddress,
+  subitemDraftsAddress,
+} from './subitem-address.ts'
+import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
 import { formatMonth } from './subitem-month.ts'
 import { subitemQueries } from './subitem-queries.ts'
 
 /**
  * The business item's finished subitems, by month, in a table that the user loads more
- * of, each linked to its page under the business item's address. Outside the trash, it
- * offers adding one. The business item's page is of use without them, so the section
- * shows that they're loading, or failed, itself.
+ * of, each linked to its page under the business item's address, and a link to its
+ * subitem drafts. Outside the trash, it offers adding one. The business item's page is of
+ * use without them, so the section shows that they're loading, or failed, itself.
  */
 export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
   const intl = useIntl()
@@ -50,9 +55,14 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
       <h2 id={headingId} className="text-lg font-medium">
         {intl.formatMessage(subitemMessages.heading)}
       </h2>
-      {takesSubitems && subitems?.length !== 0 ? (
-        <AddSubitemLink businessItem={businessItem} />
-      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        {takesSubitems && subitems?.length !== 0 ? (
+          <AddSubitemLink businessItem={businessItem} />
+        ) : null}
+        <RouterLink {...subitemDraftsAddress(businessItem)}>
+          {intl.formatMessage(subitemMessages.draftsHeading)}
+        </RouterLink>
+      </div>
       {/* Always there, so that assistive technology announces each change to it. */}
       <p
         ref={status}
@@ -161,11 +171,13 @@ function SubitemTable({
           <TableRow>
             <TableCell>
               <RouterLink {...subitemAddress(businessItem, subitem)}>
-                {subitem.canonicalId}
+                {subitemLabel(intl, subitem)}
               </RouterLink>
             </TableCell>
             <TableCell className="max-w-64 truncate">{subitem.name}</TableCell>
-            <TableCell>{formatMonth(intl, subitem.month)}</TableCell>
+            <TableCell>
+              {subitem.month === null ? null : formatMonth(intl, subitem.month)}
+            </TableCell>
           </TableRow>
         )}
       </TableBody>

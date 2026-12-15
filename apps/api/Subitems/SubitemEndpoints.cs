@@ -11,9 +11,10 @@ namespace B2cStarter.Api.Subitems;
 /// <summary>
 /// The operations on a BusinessItem's subitems, in the <c>public</c> document: the exemplar
 /// of a child entity's. Each acts in the caller's team, so another team's business item, and
-/// its subitems, aren't found, rather than forbidden, which would say that they exist. A
-/// subitem's canonical ID and month are unique among its business item's subitems, so
-/// another business item's may have them. Its canonical ID can't be changed.
+/// its subitems, aren't found, rather than forbidden, which would say that they exist. Only
+/// a finished subitem's canonical ID and month are unique, among its business item's
+/// finished subitems, so another business item's may have them, and a draft may take any.
+/// A draft's canonical ID can change until it's finished.
 /// </summary>
 internal static partial class SubitemEndpoints
 {
@@ -44,7 +45,7 @@ internal static partial class SubitemEndpoints
             .WithName("updateSubitem")
             .WithSummary("Replaces every field of a subitem of a BusinessItem.")
             .WithDescription(
-                $"{IfMatchDescription} A subitem's canonical ID can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another."
+                $"{IfMatchDescription} A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status412PreconditionFailed)
@@ -54,10 +55,10 @@ internal static partial class SubitemEndpoints
             .MapGet("", ListAsync)
             .WithName("listSubitems")
             .WithSummary(
-                "A BusinessItem's finished subitems that the filter matches, a page at a time."
+                "A BusinessItem's finished subitems, or its drafts, that every filter matches, a page at a time."
             )
             .WithDescription(
-                $"`canonicalId` ignores case. `sort` is `month`, or `-month` for the latest first, and is `{SubitemSort.Default}` when left out. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filter, for the next page. No page repeats or skips a subitem while others are added."
+                $"`canonicalId` ignores case. Drafts are listed only when `draft` is `true`, and then alone. `sort` is `month` or `{SubitemSort.UpdatedAtName}`, with a hyphen before it for the latest first, such as `-month`, and is `{SubitemSort.Default}` when left out. A draft's empty month comes after every month, and so first when descending. `limit` is {SubitemListQuery.DefaultLimit} when left out, and at most {SubitemListQuery.MaxLimit}. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added."
             )
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequirePermission(ProductScopes.SubitemsRead);

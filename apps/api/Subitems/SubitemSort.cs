@@ -12,6 +12,9 @@ internal static class SubitemSort
     /// <summary>A list's order when the caller gives none.</summary>
     public const string Default = SubitemFields.MonthField;
 
+    /// <summary>The name of the field that says when a subitem was last changed.</summary>
+    public const string UpdatedAtName = "updatedAt";
+
     private static readonly SortField<Subitem> Id = new SortField<Subitem, Guid>(
         "id",
         subitem => subitem.Id
@@ -22,6 +25,8 @@ internal static class SubitemSort
         // How the business item's page lists its finished subitems, over the unique index
         // of their months.
         new SortField<Subitem, DateOnly?>(SubitemFields.MonthField, subitem => subitem.Month),
+        // How the drafts are listed, with the latest changed first.
+        new SortField<Subitem, DateTimeOffset>(UpdatedAtName, subitem => subitem.UpdatedAt),
     ];
 
     /// <summary>

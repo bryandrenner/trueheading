@@ -89,6 +89,7 @@ export const SUBITEM = {
   id: '0198f1a2-7b3c-7d4e-8f50-6a7b8c9d0e50',
   businessItemId: ITEM.id,
   canonicalId: 'march-delivery',
+  draft: false,
   name: 'March delivery',
   month: '2027-03',
   version: 1,

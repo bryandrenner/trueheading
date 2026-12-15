@@ -184,6 +184,7 @@ describe('adding a subitem', () => {
       canonicalId: 'march-delivery',
       name: 'March delivery',
       month: '2027-03',
+      draft: false,
     })
   })
 

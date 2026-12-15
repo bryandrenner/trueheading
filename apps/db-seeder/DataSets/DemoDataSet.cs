@@ -204,7 +204,8 @@ internal sealed class DemoDataSet : IDataSet
     /// number of its business item, in <see cref="Items"/>, and checked as the API checks
     /// what a user gives. Two business items each have a subitem with one canonical ID and
     /// month, which only a subitem of the same business item can't share. A draft has one
-    /// too, at its own address.
+    /// too, at its own address. A subitem draft, which has no canonical ID yet, has a month
+    /// that a finished subitem of its business item has, which only finishing it refuses.
     /// </summary>
     public static readonly IReadOnlyList<(
         int Number,
@@ -212,13 +213,14 @@ internal sealed class DemoDataSet : IDataSet
         SubitemFields Fields
     )> Subitems =
     [
-        (1, 1, new SubitemFields("january-batch", "January batch", "2026-01")),
-        (2, 1, new SubitemFields("february-batch", "February batch", "2026-02")),
-        (3, 1, new SubitemFields("march-restock", "March restock", "2026-03")),
-        (4, 2, new SubitemFields("march-restock", "March seedlings", "2026-03")),
-        (5, 2, new SubitemFields("june-harvest", "June harvest", "2026-06")),
-        (6, 3, new SubitemFields("spring-delivery", "Spring delivery", "2026-04")),
-        (7, 6, new SubitemFields("may-sample", "May sample", "2026-05")),
+        (1, 1, new SubitemFields("january-batch", "January batch", "2026-01", Draft: false)),
+        (2, 1, new SubitemFields("february-batch", "February batch", "2026-02", Draft: false)),
+        (3, 1, new SubitemFields("march-restock", "March restock", "2026-03", Draft: false)),
+        (4, 2, new SubitemFields("march-restock", "March seedlings", "2026-03", Draft: false)),
+        (5, 2, new SubitemFields("june-harvest", "June harvest", "2026-06", Draft: false)),
+        (6, 3, new SubitemFields("spring-delivery", "Spring delivery", "2026-04", Draft: false)),
+        (7, 6, new SubitemFields("may-sample", "May sample", "2026-05", Draft: false)),
+        (8, 1, new SubitemFields(null, "Second March batch", "2026-03", Draft: true)),
     ];
 
     /// <summary>The device that each demo item was written on.</summary>

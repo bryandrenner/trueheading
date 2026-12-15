@@ -4,12 +4,13 @@ namespace B2cStarter.Database;
 /// The exemplar of a child entity, which belongs to one <see cref="BusinessItem"/>, in its
 /// team: a subitem, with a canonical ID that its users choose, a name, and a month, each as
 /// <see cref="SubitemContent"/> checks them. Its canonical ID and its month are unique among
-/// its business item's finished subitems outside the trash. It records who wrote it, when,
-/// and on what device, from its first row, since none of that can be backfilled.
+/// its business item's finished subitems outside the trash. A draft may leave out every
+/// field, and holds nothing unique. It records who wrote it, when, and on what device, from
+/// its first row, since none of that can be backfilled.
 /// </summary>
 /// <remarks>
-/// Its table has a draft flag and a trash already, so that its unique indexes, which leave
-/// both out, were written once, though no subitem can be a draft, or trashed, yet.
+/// Its table has a trash already, so that its unique indexes, which leave it out, were
+/// written once, though no subitem can be trashed yet.
 /// </remarks>
 public sealed class Subitem : ITeamOwned
 {
@@ -27,7 +28,8 @@ public sealed class Subitem : ITeamOwned
     /// <summary>
     /// What its business item's users call it, unique among its business item's finished
     /// subitems outside the trash, ignoring case, since its address is under its business
-    /// item's. Nothing that refers to a subitem should key by it.
+    /// item's. A draft's can be changed, shared, or left out, but a finished subitem's can't
+    /// be changed, so nothing that refers to a subitem should key by it.
     /// </summary>
     public required string? CanonicalId { get; set; }
 
@@ -70,7 +72,7 @@ public sealed class Subitem : ITeamOwned
     /// <summary>A coarse label of the device that last changed it.</summary>
     public string? UpdatedDevice { get; set; }
 
-    /// <summary>A new finished subitem of the business item, with the content, as the user writes it.</summary>
+    /// <summary>A new subitem of the business item, with the content, as the user writes it.</summary>
     public static Subitem Create(
         Guid id,
         BusinessItem businessItem,
@@ -89,7 +91,7 @@ public sealed class Subitem : ITeamOwned
             TeamId = businessItem.TeamId,
             BusinessItemId = businessItem.Id,
             CanonicalId = content.CanonicalId,
-            IsDraft = false,
+            IsDraft = content.IsDraft,
             Name = content.Name,
             Month = content.Month,
             CreatedAt = write.At,
@@ -102,17 +104,17 @@ public sealed class Subitem : ITeamOwned
     }
 
     /// <summary>
-    /// The subitem's next version, with the content, as the user writes it. Its canonical ID
-    /// can't change, since it's finished.
+    /// The subitem's next version, with the content, as the user writes it. While it's a
+    /// draft, that may change its canonical ID, as finishing it may.
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// The content has another canonical ID, which can't be changed.
+    /// It's finished, and the content has another canonical ID, which can't be changed.
     /// </exception>
     public void Update(SubitemContent content, SubitemWrite write)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(write);
-        if (content.CanonicalId != CanonicalId)
+        if (!IsDraft && content.CanonicalId != CanonicalId)
         {
             throw new ArgumentException(
                 "A finished subitem's canonical ID can't be changed.",
@@ -120,6 +122,8 @@ public sealed class Subitem : ITeamOwned
             );
         }
 
+        CanonicalId = content.CanonicalId;
+        IsDraft = content.IsDraft;
         Name = content.Name;
         Month = content.Month;
         Record(write);

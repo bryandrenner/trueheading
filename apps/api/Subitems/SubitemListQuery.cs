@@ -13,12 +13,20 @@ namespace B2cStarter.Api.Subitems;
 internal sealed class SubitemListRequest
 {
     public const string CanonicalIdParameter = "canonicalId";
+    public const string DraftParameter = "draft";
     public const string SortParameter = "sort";
     public const string LimitParameter = "limit";
     public const string CursorParameter = "cursor";
 
     [FromQuery(Name = CanonicalIdParameter)]
     public string? CanonicalId { get; init; }
+
+    /// <summary>
+    /// Whether to list drafts, rather than finished subitems. Left out, it lists finished
+    /// subitems.
+    /// </summary>
+    [FromQuery(Name = DraftParameter)]
+    public bool? Draft { get; init; }
 
     [FromQuery(Name = SortParameter)]
     public string? Sort { get; init; }
@@ -31,8 +39,9 @@ internal sealed class SubitemListRequest
 }
 
 /// <summary>
-/// What a client asks a list of a business item's subitems for, once checked: its filter,
-/// its order, and its page. It lists the finished subitems outside the trash.
+/// What a client asks a list of a business item's subitems for, once checked: its filters,
+/// its order, and its page. It lists the finished subitems outside the trash, or the
+/// drafts, but never both, since a subitem is found at another address while it's a draft.
 /// </summary>
 /// <remarks>
 /// It repeats <see cref="BusinessItems.BusinessItemListQuery"/>'s cursor and fingerprint,
@@ -46,6 +55,7 @@ internal sealed class SubitemListQuery
 
     private Guid _businessItemId;
     private string? _canonicalId;
+    private bool _draft;
     private IReadOnlyList<Sort<Subitem>> _sorts = [];
     private Expression<Func<Subitem, bool>>? _isOnPage;
 
@@ -70,6 +80,7 @@ internal sealed class SubitemListQuery
             _businessItemId = businessItemId,
             Limit = ParseLimit(request.Limit, found),
             _canonicalId = request.CanonicalId?.Trim(),
+            _draft = request.Draft ?? false,
             _sorts = ParseSort(request.Sort, found),
         };
         // A cursor belongs to a list, so it's read only for one that has no mistake.
@@ -84,15 +95,20 @@ internal sealed class SubitemListQuery
     }
 
     /// <summary>
-    /// The business item's finished subitems outside the trash that the filter matches,
-    /// after the cursor, in the list's order.
+    /// The business item's finished subitems, or its drafts, outside the trash, that the
+    /// filters match, after the cursor, in the list's order.
     /// </summary>
     public IQueryable<Subitem> ApplyTo(IQueryable<Subitem> subitems)
     {
-        // As the unique indexes' filter is written, so that PostgreSQL reads them in order.
-        subitems = subitems.Where(s =>
-            s.BusinessItemId == _businessItemId && !s.IsDraft && s.DeletedAt == null
-        );
+        // The draft flag as a constant, rather than a parameter, and the finished subitems
+        // as the unique indexes' filter is written, so that PostgreSQL reads them in order.
+        subitems = _draft
+            ? subitems.Where(s =>
+                s.BusinessItemId == _businessItemId && s.IsDraft && s.DeletedAt == null
+            )
+            : subitems.Where(s =>
+                s.BusinessItemId == _businessItemId && !s.IsDraft && s.DeletedAt == null
+            );
 
         if (_canonicalId is { } canonicalId)
         {
@@ -121,7 +137,7 @@ internal sealed class SubitemListQuery
                 new FieldError(
                     SubitemListRequest.CursorParameter,
                     CursorErrorCodes.Mismatched,
-                    "This cursor is from another business item's subitems, or a list with another sort, or another filter. Use the ones it came from, or leave it out to start again."
+                    "This cursor is from another business item's subitems, or a list with another sort, or other filters. Use the ones it came from, or leave it out to start again."
                 )
             );
             return null;
@@ -155,6 +171,7 @@ internal sealed class SubitemListQuery
                         string.Join(',', _sorts),
                         // Canonical IDs are ASCII, and ignore case.
                         _canonicalId?.ToUpperInvariant(),
+                        _draft,
                     }
                 )
             )
@@ -183,7 +200,7 @@ internal sealed class SubitemListQuery
         errors.Add(
             Invalid(
                 SubitemListRequest.SortParameter,
-                "Sort by month, with a hyphen before it for the latest first, as -month."
+                "Sort by month, or by when each was last changed, as updatedAt, with a hyphen before either for the latest first, such as -month."
             )
         );
         return [];

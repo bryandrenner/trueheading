@@ -55,7 +55,8 @@ public sealed class SubitemListQueryTests
     [InlineData("month", new[] { "month", "id" })]
     // The ID breaks ties in the last one's direction.
     [InlineData("-month", new[] { "-month", "-id" })]
-    public void ParseSort_OfMonth_EndsWithTheId(string text, string[] expected) =>
+    [InlineData("-updatedAt", new[] { "-updatedAt", "-id" })]
+    public void ParseSort_OfMonthOrWhenItChanged_EndsWithTheId(string text, string[] expected) =>
         Assert.Equal(expected, SubitemSort.Parse(text)?.Select(sort => sort.ToString()));
 
     // Only what the pages list subitems by, until another page needs another.
@@ -134,6 +135,24 @@ public sealed class SubitemListQueryTests
                     CanonicalId = canonicalId,
                     Cursor = cursor,
                 },
+                out _,
+                out var errors
+            )
+        );
+
+        Assert.Equal([("cursor", "mismatched")], errors.Select(e => (e.Field, e.Code)));
+    }
+
+    // Since the drafts and the finished subitems are other lists.
+    [Fact]
+    public void Cursor_FromTheDrafts_IsMismatched_InTheFinishedSubitems()
+    {
+        var cursor = CursorAfterMarch(BusinessItemId, new() { Draft = true });
+
+        Assert.False(
+            SubitemListQuery.TryParse(
+                BusinessItemId,
+                new() { Draft = false, Cursor = cursor },
                 out _,
                 out var errors
             )

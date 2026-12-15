@@ -1,10 +1,9 @@
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { FormButton } from '../api-form.tsx'
 import type { BusinessItem } from '../business-items/business-item.ts'
 import type { Subitem } from './subitem.ts'
-import { BackToBusinessItemLink } from './subitem-back-link.tsx'
 import { SubitemEditConflict } from './subitem-edit-conflict.tsx'
 import {
   type EditableField,
@@ -13,6 +12,7 @@ import {
   toValues,
 } from './subitem-form.ts'
 import { SubitemForm } from './subitem-form-view.tsx'
+import { subitemLabel } from './subitem-label.ts'
 import { useUpdateSubitem } from './subitem-mutations.ts'
 import { SubitemUnsavedEdits } from './subitem-unsaved-edits.tsx'
 
@@ -24,20 +24,24 @@ interface Conflict {
 }
 
 /**
- * Where a user changes a subitem's name and month. Its canonical ID can't be changed. It
- * saves over only the version that it was given, so the caller keeps giving it the one
- * that editing started from, whatever has been fetched since. When the subitem changed
- * meanwhile, it says where and when, and the user reloads the newer version, with their
- * edits listed beside it, or overwrites it.
+ * Where a user changes a subitem's name and month, and whether it's a draft, and a
+ * draft's canonical ID, though a finished subitem's can't be changed. It saves over only
+ * the version that it was given, so the caller keeps giving it the one that editing
+ * started from, whatever has been fetched since. When the subitem changed meanwhile, it
+ * says where and when, and the user reloads the newer version, with their edits listed
+ * beside it, or overwrites it.
  */
 export function SubitemEditor({
   businessItem,
   subitem,
+  backLink,
   onSaved,
   onCancel,
 }: {
   businessItem: BusinessItem
   subitem: Subitem
+  /** Back to the page above the subitem's, as its page has it. */
+  backLink: ReactNode
   /** Once it's saved, with the subitem as it is now. */
   onSaved: (saved: Subitem) => void
   onCancel: () => void
@@ -98,14 +102,14 @@ export function SubitemEditor({
 
   return (
     <Page>
-      <BackToBusinessItemLink item={businessItem} />
+      {backLink}
       <PageHeading ref={heading} tabIndex={-1}>
         {intl.formatMessage(
           {
             id: 'subitems.edit.heading',
             defaultMessage: 'Edit {subitem}',
           },
-          { subitem: subitem.canonicalId },
+          { subitem: subitemLabel(intl, subitem) },
         )}
       </PageHeading>
       {unsaved === undefined ? null : (
@@ -120,7 +124,7 @@ export function SubitemEditor({
         // So that reloading fills it from the newer version.
         key={base.version}
         initialValues={toValues(base)}
-        isCanonicalIdEditable={false}
+        isCanonicalIdEditable={base.draft}
         isPending={update.isPending}
         // The notice says more about a conflict, once the newer version is found.
         problem={refusal?.newer === undefined ? refusal?.problem : undefined}

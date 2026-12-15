@@ -76,6 +76,14 @@ internal sealed class SubitemConfiguration : IEntityTypeConfiguration<Subitem>
             .IsUnique()
             .HasFilter(FinishedOutsideTheTrash)
             .HasDatabaseName(SubitemIndexes.BusinessItemMonth);
+        // How the drafts are listed, with the latest changed first, then by the ID, as a
+        // page's cursor breaks ties.
+        subitem.HasIndex(s => new
+        {
+            s.BusinessItemId,
+            s.UpdatedAt,
+            s.Id,
+        });
 
         subitem.HasIndex(s => s.CreatedBy);
         subitem.HasIndex(s => s.UpdatedBy);

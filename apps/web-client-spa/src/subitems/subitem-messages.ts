@@ -27,4 +27,28 @@ export const subitemMessages = defineMessages({
     id: 'subitems.year.label',
     defaultMessage: 'Year',
   },
+  // The page that lists a business item's subitem drafts, and the links to it.
+  draftsHeading: {
+    id: 'subitems.drafts.heading',
+    defaultMessage: 'Subitem drafts',
+  },
+  // When it was last changed.
+  updated: {
+    id: 'subitems.updated',
+    defaultMessage: 'Last changed',
+  },
+  // Only a draft leaves a field out.
+  notSet: {
+    id: 'subitems.item.notSet',
+    defaultMessage: 'Not set',
+  },
+  // Once the user's edits to a subitem are saved.
+  saved: {
+    id: 'subitems.saved',
+    defaultMessage: 'Your changes are saved.',
+  },
+  notFoundHeading: {
+    id: 'subitems.notFound.heading',
+    defaultMessage: 'Subitem not found',
+  },
 })

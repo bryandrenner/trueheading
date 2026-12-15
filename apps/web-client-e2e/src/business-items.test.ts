@@ -23,7 +23,9 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * item's, and are refused its canonical ID and month for another of the item's subitems,
  * so give that one others, then find both on the item's page, by month. They edit a
  * subitem, are refused another's month for it, and resolve a conflict with another tab.
- * Each test signs up as a new email, whose personal team has no items yet.
+ * They save a subitem as a draft, with another's month, find it among the item's subitem
+ * drafts, by its ID, and finish it, refused that month until they give it another. Each
+ * test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
   test('saves it, shows it, and refuses its canonical ID and rank for another', async ({
@@ -615,7 +617,7 @@ test.describe('trashing a BusinessItem', () => {
 })
 
 test.describe('adding a subitem', () => {
-  test('saves it under its business item, shows it, refuses its canonical ID and month for another of the item’s, lists each on the item’s page, by month, and edits it', async ({
+  test('saves it under its business item, shows it, refuses its canonical ID and month for another of the item’s, lists each on the item’s page, by month, edits it, and saves one as a draft', async ({
     page,
     request,
   }) => {
@@ -760,6 +762,57 @@ test.describe('adding a subitem', () => {
       ).toBeVisible()
       await otherTab.close()
     })
+
+    await test.step('saves one as a draft, with another’s month, and finishes it', async () => {
+      await followBackLink(page, 'Widget')
+      await page.getByRole('link', { name: 'Add a subitem' }).click()
+      await draftCheckbox(page).click()
+      await page.getByRole('textbox', { name: 'Name' }).fill('Sketch')
+      await chooseMonth(page, 'January')
+      await page.getByRole('textbox', { name: 'Year' }).fill('2027')
+      await page.getByRole('button', { name: 'Save' }).click()
+
+      await expect(page).toHaveURL(SUBITEM_DRAFT_URL)
+      await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
+      await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+      await expectNoAccessibilityViolations(page)
+      const draftUrl = page.url()
+
+      // Among the item's subitem drafts, though not among its finished subitems.
+      await followBackLink(page, 'Subitem drafts')
+      await expect(page).toHaveURL(
+        `${WEB_CLIENT_URL}/business-items/widget-1/subitems/~/drafts`,
+      )
+      const drafts = page.getByRole('grid', { name: 'Subitem drafts' })
+      await expect(drafts.getByRole('rowheader')).toHaveText(['Untitled draft'])
+      await expectNoAccessibilityViolations(page)
+      await drafts.getByRole('link', { name: 'Untitled draft' }).click()
+      await expect(page).toHaveURL(draftUrl)
+
+      // Finishing it refuses the month that a finished subitem has.
+      await page.getByRole('button', { name: 'Edit' }).click()
+      await draftCheckbox(page).click()
+      await page.getByRole('textbox', { name: 'Canonical ID' }).fill('sketch')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        page.getByText(
+          'Another subitem of this business item has this month.',
+          { exact: true },
+        ),
+      ).toBeVisible()
+      await chooseMonth(page, 'February')
+      await page.getByRole('button', { name: 'Save' }).click()
+
+      await expect(page).toHaveURL(
+        `${WEB_CLIENT_URL}/business-items/widget-1/subitems/sketch`,
+      )
+      await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible()
+      await expect(page.getByText('Draft', { exact: true })).toBeHidden()
+      await followBackLink(page, 'Widget')
+      await expect(
+        page.getByRole('grid', { name: 'Subitems' }).getByRole('rowheader'),
+      ).toHaveText(['january-delivery', 'sketch', 'march-delivery'])
+    })
   })
 })
 
@@ -784,6 +837,11 @@ function draftLinks(page: Page) {
 // A draft's page, by its ID, which the API generates.
 const DRAFT_URL = new RegExp(
   `^${WEB_CLIENT_URL}/business-items/~/drafts/[0-9a-f-]{36}$`,
+)
+
+// A subitem draft's page, under its business item's, by its ID, which the API generates.
+const SUBITEM_DRAFT_URL = new RegExp(
+  `^${WEB_CLIENT_URL}/business-items/widget-1/subitems/~/drafts/[0-9a-f-]{36}$`,
 )
 
 // Back to the page above this one, through the link above its heading, rather than the

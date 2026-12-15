@@ -315,7 +315,7 @@ public sealed class TeamIsolationTests(ApiDatabaseServer server) : IAsyncLifetim
         Subitem.Create(
             id,
             businessItem,
-            SubitemContent.Parse(new SubitemFields("march", "March", "2027-03")),
+            SubitemContent.Parse(new SubitemFields("march", "March", "2027-03", Draft: false)),
             new SubitemWrite(Now, userId, null)
         );
 

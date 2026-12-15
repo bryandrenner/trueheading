@@ -1,8 +1,9 @@
+import { Checkbox } from '@workspace/ui/components/checkbox'
 import { Select } from '@workspace/ui/components/select'
 import { TextField } from '@workspace/ui/components/text-field'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { ApiForm, FormButton } from '../api-form.tsx'
+import { ApiForm, FormButton, showMistakes } from '../api-form.tsx'
 import type { Problem } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import {
@@ -11,6 +12,7 @@ import {
   fieldErrorCodes,
   fieldErrorMessage,
   hasEdits,
+  isRequired,
   NAME_MAX_LENGTH,
   type SubitemField,
   type SubitemValues,
@@ -23,9 +25,10 @@ import { subitemProblemMessage } from './subitem-problem.ts'
  * Where a user fills in a subitem, to add it or to change it. Each field shows its
  * mistakes as an `ApiForm`'s do: those that the client's schema finds, and those that only
  * the API can, such as a month that another subitem of the business item has. Its month of
- * the year is chosen from a list, and its year is typed. While the user has edits, leaving
- * the page asks first, so a navigation that the caller starts while it's shown, such as
- * after a save, passes the router's `ignoreBlocker`.
+ * the year is chosen from a list, and its year is typed. A draft may leave every field
+ * empty, and clearing the draft flag shows each empty field that's then required. While
+ * the user has edits, leaving the page asks first, so a navigation that the caller starts
+ * while it's shown, such as after a save, passes the router's `ignoreBlocker`.
  */
 export function SubitemForm({
   initialValues,
@@ -38,8 +41,8 @@ export function SubitemForm({
 }: {
   initialValues: SubitemValues
   /**
-   * Whether its canonical ID is asked for, as it is while it's added, though not once
-   * it's saved, when it can't be changed.
+   * Whether its canonical ID is asked for, as it is while it's added, or while it's a
+   * draft, though not once it's finished, when it can't be changed.
    */
   isCanonicalIdEditable: boolean
   /** Whether what the user entered is being saved. */
@@ -54,6 +57,7 @@ export function SubitemForm({
   cancel: ReactNode
 }) {
   const intl = useIntl()
+  const form = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState(initialValues)
   const codes = fieldErrorCodes(values)
   const refused = useMemo(() => refusedFields(intl, problem), [intl, problem])
@@ -69,12 +73,16 @@ export function SubitemForm({
     }
   }
 
-  function set<K extends SubitemField>(field: K, value: SubitemValues[K]) {
+  function set<K extends keyof SubitemValues>(
+    field: K,
+    value: SubitemValues[K],
+  ) {
     setValues((current) => ({ ...current, [field]: value }))
   }
 
   return (
     <ApiForm
+      formRef={form}
       className="flex w-full max-w-md flex-col items-start gap-6"
       validationErrors={refused}
       onSubmit={() => {
@@ -82,6 +90,24 @@ export function SubitemForm({
       }}
     >
       <UnsavedEditsGuard hasEdits={hasEdits(values, initialValues)} />
+      <Checkbox
+        name="draft"
+        isSelected={values.draft}
+        onChange={(isDraft) => {
+          set('draft', isDraft)
+          // Which the draft flag decides whether to require.
+          showMistakes(form, FIELDS)
+        }}
+        label={intl.formatMessage({
+          id: 'subitems.draft.label',
+          defaultMessage: 'Save as a draft',
+        })}
+        description={intl.formatMessage({
+          id: 'subitems.draft.description',
+          defaultMessage:
+            'A draft can leave any field empty, or share its canonical ID or month with another subitem, to finish later.',
+        })}
+      />
       {isCanonicalIdEditable ? (
         <TextField
           {...validation('canonicalId')}
@@ -89,14 +115,14 @@ export function SubitemForm({
           onChange={(value) => {
             set('canonicalId', value)
           }}
-          isRequired
+          isRequired={isRequired(values, 'canonicalId')}
           maxLength={CANONICAL_ID_MAX_LENGTH}
           autoComplete="off"
           label={intl.formatMessage(subitemMessages.canonicalId)}
           description={intl.formatMessage({
             id: 'subitems.canonicalId.description',
             defaultMessage:
-              'What your team calls it, such as march-delivery, which no other subitem of this business item has. It can’t be changed once it’s saved.',
+              'What your team calls it, such as march-delivery, which no other finished subitem of this business item has. It can’t be changed once the subitem is finished.',
           })}
         />
       ) : null}
@@ -106,7 +132,7 @@ export function SubitemForm({
         onChange={(value) => {
           set('name', value)
         }}
-        isRequired
+        isRequired={isRequired(values, 'name')}
         maxLength={NAME_MAX_LENGTH}
         autoComplete="off"
         label={intl.formatMessage(subitemMessages.name)}
@@ -119,7 +145,7 @@ export function SubitemForm({
           onChange={(key) => {
             set('month', key === null ? '' : String(key))
           }}
-          isRequired
+          isRequired={isRequired(values, 'month')}
           // React Aria doesn't ask `validate` about an empty select, which is the browser's
           // to require, in words of its own.
           errorMessage={({ validationDetails, validationErrors }) =>
@@ -136,7 +162,7 @@ export function SubitemForm({
           description={intl.formatMessage({
             id: 'subitems.month.description',
             defaultMessage:
-              'No other subitem of this business item has its month and year.',
+              'No other finished subitem of this business item has its month and year.',
           })}
         />
         <TextField
@@ -145,7 +171,7 @@ export function SubitemForm({
           onChange={(value) => {
             set('year', value)
           }}
-          isRequired
+          isRequired={isRequired(values, 'year')}
           inputMode="numeric"
           maxLength={4}
           autoComplete="off"

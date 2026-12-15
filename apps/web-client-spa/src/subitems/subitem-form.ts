@@ -7,17 +7,19 @@ import type { Subitem } from './subitem.ts'
 // form forgets fails to compile.
 export type SubitemRequest = Required<components['schemas']['SubitemRequest']>
 
-// Every field but the canonical ID, which a finished subitem keeps, and the API keeps too
-// when it's left out.
+/** Every field but the canonical ID, which is left out of a finished subitem's. */
 export type SubitemUpdateRequest = Required<
   Omit<components['schemas']['SubitemUpdateRequest'], 'canonicalId'>
->
+> &
+  Pick<components['schemas']['SubitemUpdateRequest'], 'canonicalId'>
 
 /**
  * What the form holds, as the user enters it. The API's month is a year and a month,
  * which the form takes apart, as a month of the year, chosen from a list, and a year.
  */
 export interface SubitemValues {
+  /** Whether it's a draft, which may leave out every field. */
+  draft: boolean
   canonicalId: string
   name: string
   /** The month of the year, from `1` to `12`, as the list's key, or `''` until chosen. */
@@ -30,7 +32,7 @@ export interface SubitemValues {
  * Each field that can have an error, by its name. The API's errors key the whole month by
  * `month`, which the form shows on the month of the year.
  */
-export type SubitemField = keyof SubitemValues
+export type SubitemField = Exclude<keyof SubitemValues, 'draft'>
 
 export const FIELDS: readonly SubitemField[] = [
   'canonicalId',
@@ -40,6 +42,7 @@ export const FIELDS: readonly SubitemField[] = [
 ]
 
 export const EMPTY_VALUES: SubitemValues = {
+  draft: false,
   canonicalId: '',
   name: '',
   month: '',
@@ -59,9 +62,11 @@ const INVALID = 'invalid'
 
 /**
  * The API's rules for a subitem, but uniqueness, so that the user sees each mistake as
- * they make it. The API checks them again, and stays the authority.
+ * they make it. The API checks them again, and stays the authority. A draft's empty
+ * fields, its canonical ID too, are left out by `fieldErrorCodes`, rather than here.
  */
 export const subitemSchema = z.object({
+  draft: z.boolean(),
   canonicalId: z
     .string()
     .trim()
@@ -86,7 +91,12 @@ export const subitemSchema = z.object({
     .refine((value) => Number(value) >= YEAR_MIN, INVALID),
 })
 
-/** What's wrong with each field, as its first error's code, by the field's name. */
+/**
+ * What's wrong with each field, as its first error's code, by the field's name. A
+ * draft's empty field has no error, as the API leaves it out, though its month of the
+ * year and its year are one month to the API, so a draft has both, or neither. What a
+ * draft has is checked as any subitem's is.
+ */
 export function fieldErrorCodes(
   values: SubitemValues,
 ): Partial<Record<SubitemField, string>> {
@@ -97,17 +107,34 @@ export function fieldErrorCodes(
   }
 
   for (const issue of result.error.issues) {
-    codes[issue.path[0] as SubitemField] ??= issue.message
+    const field = issue.path[0] as SubitemField
+    if (values.draft && isLeftOut(values, field)) {
+      continue
+    }
+    codes[field] ??= issue.message
   }
   return codes
 }
 
-/** What the API takes, from values that pass the schema. */
+/**
+ * Whether the field is required, as it is unless the subitem is a draft, and then only
+ * its month of the year, with a year, or its year, with a month of the year.
+ */
+export function isRequired(
+  values: SubitemValues,
+  field: SubitemField,
+): boolean {
+  return !values.draft || !isLeftOut(values, field)
+}
+
+/** What the API takes, from values that pass the schema, with each empty field as `null`. */
 export function toRequest(values: SubitemValues): SubitemRequest {
   return {
-    canonicalId: values.canonicalId.trim(),
-    name: values.name.trim(),
-    month: toMonth(values),
+    canonicalId: textOrNull(values.canonicalId),
+    name: textOrNull(values.name),
+    month:
+      isEmpty(values.month) && isEmpty(values.year) ? null : toMonth(values),
+    draft: values.draft,
   }
 }
 
@@ -119,20 +146,29 @@ export function toMonth(values: Pick<SubitemValues, 'month' | 'year'>): string {
   return `${values.year.trim().padStart(4, '0')}-${values.month.padStart(2, '0')}`
 }
 
-/** What the API takes to change a subitem, from values that pass the schema. */
-export function toUpdateRequest(values: SubitemValues): SubitemUpdateRequest {
-  return { name: values.name.trim(), month: toMonth(values) }
+/**
+ * What the API takes to change the subitem, from values that pass the schema, which is
+ * every field, but a finished subitem's canonical ID, which can't be changed, so it's left
+ * out, and the API keeps it.
+ */
+export function toUpdateRequest(
+  values: SubitemValues,
+  subitem: Subitem,
+): SubitemUpdateRequest {
+  const { canonicalId, ...request } = toRequest(values)
+  return subitem.draft ? { canonicalId, ...request } : request
 }
 
 /** What the form holds for a subitem, as it is, to change it. */
 export function toValues(subitem: Subitem): SubitemValues {
-  const [year = '', monthOfYear = ''] = subitem.month.split('-')
+  const [year = '', monthOfYear = ''] = subitem.month?.split('-') ?? []
   return {
-    canonicalId: subitem.canonicalId,
-    name: subitem.name,
+    draft: subitem.draft,
+    canonicalId: subitem.canonicalId ?? '',
+    name: subitem.name ?? '',
     // As the list's key, and as a user types a year, without the leading zeros.
-    month: String(Number(monthOfYear)),
-    year: String(Number(year)),
+    month: monthOfYear === '' ? '' : String(Number(monthOfYear)),
+    year: year === '' ? '' : String(Number(year)),
   }
 }
 
@@ -144,16 +180,19 @@ export function hasEdits(
   values: SubitemValues,
   initialValues: SubitemValues,
 ): boolean {
-  return FIELDS.some(
-    (field) => values[field].trim() !== initialValues[field].trim(),
+  return (
+    values.draft !== initialValues.draft ||
+    FIELDS.some((field) => values[field].trim() !== initialValues[field].trim())
   )
 }
 
 /**
  * Each part of a subitem that a user can change, as a user sees it, rather than as the
- * form takes it apart: its month is its month of the year and its year together.
+ * form takes it apart: its month is its month of the year and its year together. A
+ * finished subitem's canonical ID can't change, so the form shows it only while the
+ * subitem is a draft.
  */
-export type EditableField = 'name' | 'month'
+export type EditableField = 'draft' | 'canonicalId' | 'name' | 'month'
 
 /**
  * The parts whose values differ from the subitem's, in the form's order, such as what a
@@ -164,8 +203,8 @@ export function editedFields(
   values: SubitemValues,
   subitem: Subitem,
 ): EditableField[] {
-  const edited = toUpdateRequest(values)
-  return (['name', 'month'] as const).filter(
+  const edited = toRequest(values)
+  return (['draft', 'canonicalId', 'name', 'month'] as const).filter(
     (field) => edited[field] !== subitem[field],
   )
 }
@@ -246,6 +285,28 @@ export function fieldErrorMessage(
         defaultMessage: 'Check this field.',
       })
   }
+}
+
+// Whether a draft leaves the field out, which its month of the year and its year do only
+// together.
+function isLeftOut(values: SubitemValues, field: SubitemField): boolean {
+  switch (field) {
+    case 'month':
+    case 'year':
+      return isEmpty(values.month) && isEmpty(values.year)
+    case 'canonicalId':
+    case 'name':
+      return isEmpty(values[field])
+  }
+}
+
+function isEmpty(value: string): boolean {
+  return value.trim() === ''
+}
+
+function textOrNull(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
 }
 
 function isMonthOfTheYear(value: string): boolean {

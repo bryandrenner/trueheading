@@ -78,8 +78,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A BusinessItem's finished subitems that the filter matches, a page at a time.
-         * @description `canonicalId` ignores case. `sort` is `month`, or `-month` for the latest first, and is `month` when left out. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filter, for the next page. No page repeats or skips a subitem while others are added.
+         * A BusinessItem's finished subitems, or its drafts, that every filter matches, a page at a time.
+         * @description `canonicalId` ignores case. Drafts are listed only when `draft` is `true`, and then alone. `sort` is `month` or `updatedAt`, with a hyphen before it for the latest first, such as `-month`, and is `month` when left out. A draft's empty month comes after every month, and so first when descending. `limit` is 25 when left out, and at most 100. Give a page's `nextCursor` as `cursor`, with the same BusinessItem, sort, and filters, for the next page. No page repeats or skips a subitem while others are added.
          */
         get: operations["listSubitems"];
         put?: never;
@@ -102,7 +102,7 @@ export interface paths {
         get: operations["getSubitem"];
         /**
          * Replaces every field of a subitem of a BusinessItem.
-         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem's canonical ID can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem that's a draft before the update takes its `canonicalId`, which may finish it. A finished subitem's can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another.
          */
         put: operations["updateSubitem"];
         post?: never;
@@ -298,26 +298,34 @@ export interface components {
             nextCursor: null | string;
         };
         /**
-         * @description What a client gives for a subitem of a BusinessItem. Every field is required. Each
-         *     mistake is answered by its field, in a validation problem's `errors`, with a stable
-         *     code for each in its `errorCodes`.
+         * @description What a client gives for a subitem of a BusinessItem. Every field is required, unless
+         *     it's a draft, which may leave out every field. Whatever is given is checked, draft or
+         *     not, and each mistake is answered by its field, in a validation problem's
+         *     `errors`, with a stable code for each in its `errorCodes`.
          */
         SubitemRequest: {
             /**
              * @description What its business item's users call it: 1 to 64 letters, digits, `.`, `_`, and
              *     `-`, starting with a letter or digit, as a BusinessItem's is, unique among its
-             *     business item's subitems, ignoring case. Another business item's subitems may have it.
+             *     business item's finished subitems, ignoring case. Another business item's subitems may
+             *     have it. A draft's may be shared, changed, or left out, but a finished subitem's can't
+             *     be changed.
              */
             canonicalId?: null | string;
             /** @description What it's called: 1 to 200 characters, on one line. */
             name?: null | string;
             /**
              * @description A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its
-             *     business item's subitems.
+             *     business item's finished subitems. Drafts don't collide.
              */
             month?: null | string;
+            /** @description Whether it's a draft, which may leave out every field. Left out, it isn't one. */
+            draft?: null | boolean;
         };
-        /** @description A subitem of one of the team's BusinessItems. */
+        /**
+         * @description A subitem of one of the team's BusinessItems. Each field is present, unless it's a
+         *     draft.
+         */
         SubitemResponse: {
             /**
              * Format: uuid
@@ -329,12 +337,17 @@ export interface components {
              * @description The ID of the business item it belongs to.
              */
             businessItemId: string;
-            /** @description What its business item's users call it. */
-            canonicalId: string;
+            /**
+             * @description What its business item's users call it, which a finished subitem has, and never changes,
+             *     while a draft's may be shared, changed, or left out.
+             */
+            canonicalId: null | string;
+            /** @description Whether it's a draft, which may leave out every other field. */
+            draft: boolean;
             /** @description What it's called. */
-            name: string;
+            name: null | string;
             /** @description Its year and month, such as `2027-03`. */
-            month: string;
+            month: null | string;
             /**
              * Format: int32
              * @description Which writing of it this is, from 1. Its `ETag` is the same, in quotes.
@@ -369,20 +382,26 @@ export interface components {
             updatedDevice: null | string;
         };
         /**
-         * @description What a client gives to change a subitem: every field, but its canonical ID, which a
-         *     finished subitem keeps, so it may be left out. Each mistake is answered as adding one
-         *     answers it.
+         * @description What a client gives to change a subitem, which replaces every field. Each is as
+         *     SubitemRequest says, and one that's left out is empty, but the
+         *     `canonicalId` of a subitem that's finished before the update, which can't be
+         *     changed. For one, it's kept when it's left out, and refused when it's another.
          */
         SubitemUpdateRequest: {
-            /** @description Its canonical ID as it is, or none, since a finished subitem's can't be changed. */
+            /**
+             * @description A draft's canonical ID, which may finish it, or a finished subitem's as it is, or none,
+             *     since a finished subitem's can't be changed.
+             */
             canonicalId?: null | string;
             /** @description What it's called: 1 to 200 characters, on one line. */
             name?: null | string;
             /**
              * @description A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its
-             *     business item's subitems.
+             *     business item's finished subitems.
              */
             month?: null | string;
+            /** @description Whether it's a draft, which may leave out every field. Left out, it isn't one. */
+            draft?: null | boolean;
         };
     };
     responses: never;
@@ -803,6 +822,7 @@ export interface operations {
         parameters: {
             query?: {
                 canonicalId?: string;
+                draft?: boolean;
                 sort?: string;
                 limit?: number;
                 cursor?: string;

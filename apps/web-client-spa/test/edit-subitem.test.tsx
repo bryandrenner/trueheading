@@ -200,6 +200,7 @@ describe('editing a subitem', () => {
     expect(await saved?.json()).toEqual({
       name: 'Late delivery',
       month: '2027-04',
+      draft: false,
     })
   })
 
@@ -394,7 +395,11 @@ describe('a subitem’s edit conflict', () => {
       .toHaveFocus()
     expect(ifMatches(fetch)).toEqual(['"1"', '"9"'])
     const overwritten: unknown = await requestsTo(fetch, PUT)[1]?.json()
-    expect(overwritten).toEqual({ name: 'Late delivery', month: '2027-04' })
+    expect(overwritten).toEqual({
+      name: 'Late delivery',
+      month: '2027-04',
+      draft: false,
+    })
   })
 
   it('names its own version, rather than the newer one, when saved after a conflict', async () => {

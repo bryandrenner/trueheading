@@ -185,6 +185,18 @@ public sealed class DemoDataSetTests(SeederDatabaseServer server) : IAsyncLifeti
                 theirs,
                 subitem => items.Single(i => i.Id == subitem.BusinessItemId).IsDraft
             );
+            // So that the demo shows a subitem draft, among its business item's drafts, and
+            // that a draft may share a finished subitem's month.
+            Assert.Contains(
+                theirs,
+                subitem =>
+                    subitem.IsDraft
+                    && theirs.Any(other =>
+                        !other.IsDraft
+                        && other.BusinessItemId == subitem.BusinessItemId
+                        && other.Month == subitem.Month
+                    )
+            );
             // So that the demo shows that only a subitem of the same business item can't
             // share a canonical ID or a month.
             Assert.Contains(

@@ -3,6 +3,7 @@ import type { Subitem } from '../src/subitems/subitem.ts'
 import {
   EMPTY_VALUES,
   editedFields,
+  fieldErrorCodes,
   hasEdits,
   type SubitemValues,
   toRequest,
@@ -12,10 +13,19 @@ import {
 import { SUBITEM } from './support/stub-api.ts'
 
 const VALID: SubitemValues = {
+  draft: false,
   canonicalId: ' march-delivery ',
   name: ' March delivery ',
   month: '3',
   year: '2027',
+}
+
+const DRAFT: Subitem = {
+  ...SUBITEM,
+  draft: true,
+  canonicalId: null,
+  name: 'Sketch',
+  month: null,
 }
 
 describe('adding a subitem', () => {
@@ -24,13 +34,55 @@ describe('adding a subitem', () => {
       canonicalId: 'march-delivery',
       name: 'March delivery',
       month: '0207-03',
+      draft: false,
     })
+  })
+
+  it('sends a draft’s empty fields as none', () => {
+    expect(toRequest({ ...EMPTY_VALUES, draft: true, name: ' ' })).toEqual({
+      canonicalId: null,
+      name: null,
+      month: null,
+      draft: true,
+    })
+  })
+})
+
+describe('a subitem’s mistakes', () => {
+  it('include each empty field, which a finished subitem requires', () => {
+    expect(fieldErrorCodes(EMPTY_VALUES)).toEqual({
+      canonicalId: 'required',
+      name: 'required',
+      month: 'required',
+      year: 'required',
+    })
+  })
+
+  it('leave out a draft’s empty fields', () => {
+    expect(fieldErrorCodes({ ...EMPTY_VALUES, draft: true })).toEqual({})
+  })
+
+  it('include what a draft has that a finished subitem couldn’t', () => {
+    expect(
+      fieldErrorCodes({ ...EMPTY_VALUES, draft: true, canonicalId: '-x' }),
+    ).toEqual({ canonicalId: 'invalid' })
+  })
+
+  // Since the API takes them together, as the month.
+  it('require a draft’s year with its month of the year, and its month with its year', () => {
+    expect(
+      fieldErrorCodes({ ...EMPTY_VALUES, draft: true, month: '3' }),
+    ).toEqual({ year: 'required' })
+    expect(
+      fieldErrorCodes({ ...EMPTY_VALUES, draft: true, year: '2027' }),
+    ).toEqual({ month: 'required' })
   })
 })
 
 describe('editing a subitem', () => {
   it('starts with what the subitem has, its month taken apart', () => {
     expect(toValues(SUBITEM)).toEqual({
+      draft: false,
       canonicalId: 'march-delivery',
       name: 'March delivery',
       month: '3',
@@ -45,10 +97,35 @@ describe('editing a subitem', () => {
     })
   })
 
-  it('sends every field but the canonical ID, which the subitem keeps', () => {
+  it('starts with what a draft leaves out as empty', () => {
+    expect(toValues(DRAFT)).toEqual({
+      draft: true,
+      canonicalId: '',
+      name: 'Sketch',
+      month: '',
+      year: '',
+    })
+  })
+
+  it('sends every field of a finished subitem but its canonical ID, which it keeps', () => {
     expect(
-      toUpdateRequest({ ...VALID, canonicalId: 'april-delivery' }),
-    ).toEqual({ name: 'March delivery', month: '2027-03' })
+      toUpdateRequest({ ...VALID, canonicalId: 'april-delivery' }, SUBITEM),
+    ).toEqual({ name: 'March delivery', month: '2027-03', draft: false })
+  })
+
+  it('sends a draft’s canonical ID, which may change, or none', () => {
+    expect(toUpdateRequest(VALID, DRAFT)).toEqual({
+      canonicalId: 'march-delivery',
+      name: 'March delivery',
+      month: '2027-03',
+      draft: false,
+    })
+    expect(toUpdateRequest({ ...EMPTY_VALUES, draft: true }, DRAFT)).toEqual({
+      canonicalId: null,
+      name: null,
+      month: null,
+      draft: true,
+    })
   })
 
   it('finds no edits in what the subitem has', () => {
@@ -65,6 +142,19 @@ describe('editing a subitem', () => {
       editedFields({ ...VALID, name: 'Late', year: '2028' }, subitem),
     ).toEqual(['name', 'month'])
   })
+
+  it('finds a draft’s flag, canonical ID, and emptied fields among its edits', () => {
+    expect(editedFields(toValues(DRAFT), DRAFT)).toEqual([])
+    expect(editedFields(VALID, DRAFT)).toEqual([
+      'draft',
+      'canonicalId',
+      'name',
+      'month',
+    ])
+    expect(
+      editedFields({ ...toValues(SUBITEM), name: '', draft: true }, SUBITEM),
+    ).toEqual(['draft', 'name'])
+  })
 })
 
 describe('whether a form has edits', () => {
@@ -80,4 +170,8 @@ describe('whether a form has edits', () => {
       expect(hasEdits({ ...VALID, [field]: '1' }, VALID)).toBe(true)
     },
   )
+
+  it('has some for its draft flag changed', () => {
+    expect(hasEdits({ ...VALID, draft: true }, VALID)).toBe(true)
+  })
 })

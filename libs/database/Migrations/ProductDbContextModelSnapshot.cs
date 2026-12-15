@@ -328,6 +328,9 @@ namespace B2cStarter.Database.Migrations
                     b.HasIndex("TeamId", "BusinessItemId")
                         .HasDatabaseName("ix_subitems_team_id_business_item_id");
 
+                    b.HasIndex("BusinessItemId", "UpdatedAt", "Id")
+                        .HasDatabaseName("ix_subitems_business_item_id_updated_at_id");
+
                     b.ToTable("subitems", null, t =>
                         {
                             t.HasCheckConstraint("ck_subitems_complete", "is_draft OR (canonical_id IS NOT NULL AND name IS NOT NULL AND month IS NOT NULL)");
