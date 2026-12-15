@@ -27,7 +27,7 @@ Why now:
 - A trashed item keeps its canonical ID and rank until it's purged, and nothing purges the trash until the worker arrives, so today it holds them for good.
 - Subitems follow the same rules, so the rules settle before subitems' first migration.
 
-Its stories are planned once account settings is nearly done.
+[Upcoming stories](upcoming-stories.md#epic-6-drafts-the-trash-and-uniqueness) breaks the epic into stories.
 
 ### Outcomes
 
