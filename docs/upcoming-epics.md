@@ -24,7 +24,7 @@ A user manages each business item's subitems on its page, at the locally running
 
 Why now: a second entity, and the first child entity, tries the exemplar's patterns before [the recipe](#epic-8-the-local-demo) writes them down, and shows what two entities repeat.
 
-Its stories are planned once drafts, the trash, and uniqueness is nearly done.
+[Upcoming stories](upcoming-stories.md#epic-7-subitems) breaks the epic into stories.
 
 ### Outcomes
 
@@ -42,7 +42,7 @@ Contributing developers, human or agent:
 
 ### Decisions
 
-- **A subitem has** a generated ID, a canonical ID, a name, which can change, a month, which is a year and a month, such as `2027-03`, as ISO 8601 writes it, a draft flag, a version, who created and last updated it, when, and on what device, and when it was trashed. Its canonical ID, name, and month are required, except in a draft.
+- **A subitem has** a generated ID, a canonical ID, a name, which can change, a month, which is a year and a month, such as `2027-03`, as ISO 8601 writes it, and the database stores as a `date`, the first of its month, which a check constraint enforces, a draft flag, a version, who created and last updated it, when, and on what device, and when it was trashed. Its canonical ID, name, and month are required, except in a draft.
 - **Uniqueness follows drafts, the trash, and uniqueness:** a subitem's canonical ID and month are unique among its business item's finished subitems outside the trash. A canonical ID is unique within its business item, rather than its team, since its address is under its business item's.
 - **`subitems` is team-owned,** with row-level security. A composite foreign key, from `(team_id, business_item_id)` to `business_items (team_id, id)`, keeps each subitem in its business item's team, and needs a unique key on `business_items (team_id, id)`. It deletes a business item's subitems with it, through `ON DELETE CASCADE`, which a database test proves, until the worker's purge arrives.
 - **The API's paths** are `/business-items/{businessItemId}/subitems` and `/business-items/{businessItemId}/subitems/{id}`, each naming an entity by its ID, as the [technical spec](engineering/technical-spec.md#api-paths) says, with the scopes `subitems:read` and `subitems:write`. The BFF forwards them already, under `/api/business-items/`.
