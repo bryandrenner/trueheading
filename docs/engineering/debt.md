@@ -193,13 +193,6 @@ React Aria puts a shown tooltip in a container at the end of the body, which axe
 - **Effect:** none for users, since the tooltip only repeats its trigger's name, and its trigger is in a landmark. A journey that checked a page with a tooltip shown would fail.
 - **Fix:** if a journey needs to, render tooltips into a container inside the page's landmarks, through React Aria's `UNSTABLE_PortalProvider`, or leave the `region` rule out of the check for tooltips' containers.
 
-### Enter in a date field doesn't submit its form
-
-`ui`'s `DateTimeField` is React Aria's, whose segments are spin buttons, rather than an `<input>`, so the browser doesn't submit their form on Enter, as it does for a text field, or for a native date field. In the business items' filters, a user who types a date and presses Enter applies nothing.
-
-- **Effect:** a keyboard user tabs to **Apply** or **Apply and close**, rather than pressing Enter where they typed.
-- **Fix, if it matters:** have `DateTimeField` submit its form on Enter, through `requestSubmit()`, so that every form gets it.
-
 ## Tooling and operations
 
 ### A .NET host that fails at startup never exits in a container

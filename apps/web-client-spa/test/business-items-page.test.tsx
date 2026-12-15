@@ -1,5 +1,6 @@
 import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
@@ -289,6 +290,28 @@ describe('the list of BusinessItems', () => {
     })
     expect(router.state.location.search).toEqual({ tier: 'B' })
     await expect.element(applyButton(screen)).toHaveFocus()
+    await expect
+      .element(filtersToggle(screen))
+      .toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('applies a date on Enter, keeping the filters open', async () => {
+    const fetch = stubApi({ [LIST]: () => businessItems(ITEM) })
+    const { screen, router } = await renderRoute('/business-items')
+    await openFilters(screen)
+    await screen
+      .getByRole('spinbutton', { name: /^month, Starts on or after/ })
+      .click()
+    await userEvent.keyboard('01312026')
+
+    await userEvent.keyboard('{Enter}')
+
+    await vi.waitFor(() => {
+      expect(router.state.location.search).toEqual({ startFrom: '2026-01-31' })
+    })
+    expect(lastQuery(fetch)).toEqual({
+      startFrom: new Date(2026, 0, 31).toISOString(),
+    })
     await expect
       .element(filtersToggle(screen))
       .toHaveAttribute('aria-expanded', 'true')

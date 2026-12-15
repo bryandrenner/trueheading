@@ -1,5 +1,6 @@
 import { parseZonedDateTime } from '@internationalized/date'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { Form } from 'react-aria-components'
 import { expect, userEvent, within } from 'storybook/test'
 import { Button } from './button.tsx'
@@ -73,5 +74,52 @@ export const WithTheFormsValidationErrors: Story = {
 
     await expect(month).toHaveAttribute('aria-invalid', 'true')
     await expect(month).toHaveAccessibleDescription(/Enter when it starts\./)
+  },
+}
+
+// Says which button submitted its form, as the form's `onSubmit` sees it.
+function FormWithTwoButtons(args: React.ComponentProps<typeof DateTimeField>) {
+  const [submitter, setSubmitter] = useState<string>()
+  return (
+    <Form
+      className="flex flex-col items-start gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const { nativeEvent } = event
+        setSubmitter(
+          nativeEvent instanceof SubmitEvent
+            ? (nativeEvent.submitter?.textContent ?? undefined)
+            : undefined,
+        )
+      }}
+    >
+      <DateTimeField {...args} />
+      <Button type="submit" variant="outline">
+        Apply
+      </Button>
+      <Button type="submit">Apply and close</Button>
+      <output>
+        {submitter === undefined ? null : `Submitted by ${submitter}`}
+      </output>
+    </Form>
+  )
+}
+
+// As Enter in a text field does, through the form's first submit button, though React
+// Aria's segments aren't inputs, which the browser would submit on its own.
+export const SubmitsItsFormOnEnter: Story = {
+  args: { defaultValue: NOVEMBER_17 },
+  render: (args) => <FormWithTwoButtons {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.click(
+      canvas.getByRole('spinbutton', { name: /^day, Start/ }),
+    )
+    await userEvent.keyboard('{Enter}')
+
+    await expect(canvas.getByRole('status')).toHaveTextContent(
+      'Submitted by Apply',
+    )
   },
 }
