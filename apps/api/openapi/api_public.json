@@ -821,6 +821,123 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Subitems"
+        ],
+        "summary": "Replaces every field of a subitem of a BusinessItem.",
+        "description": "Give the subitem's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem's canonical ID can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another.",
+        "operationId": "updateSubitem",
+        "parameters": [
+          {
+            "name": "businessItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubitemUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubitemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1350,6 +1467,33 @@
           }
         },
         "description": "A subitem of one of the team's BusinessItems."
+      },
+      "SubitemUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "canonicalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its canonical ID as it is, or none, since a finished subitem's can't be changed."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it's called: 1 to 200 characters, on one line."
+          },
+          "month": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its\nbusiness item's subitems."
+          }
+        },
+        "description": "What a client gives to change a subitem: every field, but its canonical ID, which a\nfinished subitem keeps, so it may be left out. Each mistake is answered as adding one\nanswers it."
       }
     }
   },

@@ -3,6 +3,7 @@ using B2cStarter.Api.Paging;
 using B2cStarter.Database;
 using B2cStarter.ServiceDefaults;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace B2cStarter.Api.Subitems;
@@ -12,7 +13,7 @@ namespace B2cStarter.Api.Subitems;
 /// of a child entity's. Each acts in the caller's team, so another team's business item, and
 /// its subitems, aren't found, rather than forbidden, which would say that they exist. A
 /// subitem's canonical ID and month are unique among its business item's subitems, so
-/// another business item's may have them.
+/// another business item's may have them. Its canonical ID can't be changed.
 /// </summary>
 internal static partial class SubitemEndpoints
 {
@@ -20,6 +21,9 @@ internal static partial class SubitemEndpoints
     /// Under the business item's own path, by its ID, as each entity is named in the API.
     /// </summary>
     public const string Path = "/business-items/{businessItemId:guid}/subitems";
+
+    private const string IfMatchDescription =
+        "Give the subitem's `ETag`, such as `\"3\"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version.";
 
     public static IEndpointRouteBuilder MapSubitems(this IEndpointRouteBuilder endpoints)
     {
@@ -35,6 +39,17 @@ internal static partial class SubitemEndpoints
             .WithSummary("A subitem of a BusinessItem, by its ID.")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .RequirePermission(ProductScopes.SubitemsRead);
+        endpoints
+            .MapPut("/{id:guid}", UpdateAsync)
+            .WithName("updateSubitem")
+            .WithSummary("Replaces every field of a subitem of a BusinessItem.")
+            .WithDescription(
+                $"{IfMatchDescription} A subitem's canonical ID can't be changed, so it's kept when it's left out, and is an error whose code is `{SubitemErrorCodes.Unchangeable}` when it's another."
+            )
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+            .ProducesProblem(StatusCodes.Status428PreconditionRequired)
+            .RequirePermission(ProductScopes.SubitemsWrite);
         endpoints
             .MapGet("", ListAsync)
             .WithName("listSubitems")
@@ -85,6 +100,7 @@ internal static partial class SubitemEndpoints
             database,
             businessItem.Id,
             content,
+            exceptId: null,
             cancellationToken
         );
         if (taken.Count > 0)
@@ -97,25 +113,11 @@ internal static partial class SubitemEndpoints
             Guid.CreateVersion7(now),
             businessItem,
             content,
-            new SubitemWrite(
-                now,
-                member.User.Id,
-                DeviceLabels.FromUserAgent(http.Request.Headers.UserAgent)
-            )
+            WriteOf(now, member, http)
         );
         database.Subitems.Add(subitem);
-        try
+        if (await SaveAsync(database, subitem, loggers, cancellationToken) is { } takenField)
         {
-            // In a savepoint of the operation's transaction, which a refusal rolls back to,
-            // so that the transaction goes on.
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception)
-            when (SubitemUniqueness.TakenBy(exception) is { } takenField)
-        {
-            var logger = loggers.CreateLogger(typeof(SubitemEndpoints));
-            LogValueRaceLost(logger, businessItem.Id, subitem.Id, takenField);
-            database.ChangeTracker.Clear();
             return FieldProblems.Of([SubitemUniqueness.TakenError(takenField)]);
         }
 
@@ -143,6 +145,86 @@ internal static partial class SubitemEndpoints
         if (subitem is null)
         {
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
+
+        EntityVersions.Set(http.Response, subitem.Version);
+        return TypedResults.Ok(SubitemResponse.From(subitem));
+    }
+
+    private static async Task<
+        Results<Ok<SubitemResponse>, ValidationProblem, ProblemHttpResult>
+    > UpdateAsync(
+        Guid businessItemId,
+        Guid id,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        SubitemUpdateRequest request,
+        CurrentMember member,
+        ProductDbContext database,
+        TimeProvider clock,
+        ILoggerFactory loggers,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(member);
+
+        var subitem = await database.Subitems.SingleOrDefaultAsync(
+            s => s.BusinessItemId == businessItemId && s.Id == id,
+            cancellationToken
+        );
+        if (subitem is null)
+        {
+            return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
+
+        // Before the content, which was written for the version that's named.
+        if (EntityVersions.Check(ifMatch, subitem.Version) is { } refusal)
+        {
+            return TypedResults.Problem(statusCode: refusal);
+        }
+
+        // With every other field's error, so that each shows at once.
+        var unchangeable = request.UnchangeableCanonicalId(subitem);
+        if (!SubitemContent.TryParse(request.ToFields(subitem), out var content, out var errors))
+        {
+            return FieldProblems.Of(unchangeable is null ? errors : [unchangeable, .. errors]);
+        }
+
+        if (unchangeable is not null)
+        {
+            return FieldProblems.Of([unchangeable]);
+        }
+
+        // Each that another subitem has, though the unique indexes are what decide, below,
+        // when another save takes one first.
+        var taken = await SubitemUniqueness.TakenAsync(
+            database,
+            businessItemId,
+            content,
+            exceptId: id,
+            cancellationToken
+        );
+        if (taken.Count > 0)
+        {
+            return FieldProblems.Of(taken);
+        }
+
+        subitem.Update(content, WriteOf(clock.GetUtcNow(), member, http));
+        try
+        {
+            if (await SaveAsync(database, subitem, loggers, cancellationToken) is { } takenField)
+            {
+                return FieldProblems.Of([SubitemUniqueness.TakenError(takenField)]);
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another save took the version first.
+            var logger = loggers.CreateLogger(typeof(SubitemEndpoints));
+            LogVersionRaceLost(logger, businessItemId, subitem.Id);
+            database.ChangeTracker.Clear();
+            return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed);
         }
 
         EntityVersions.Set(http.Response, subitem.Version);
@@ -182,6 +264,37 @@ internal static partial class SubitemEndpoints
         );
     }
 
+    private static SubitemWrite WriteOf(
+        DateTimeOffset now,
+        CurrentMember member,
+        HttpContext http
+    ) => new(now, member.User.Id, DeviceLabels.FromUserAgent(http.Request.Headers.UserAgent));
+
+    // The field that's taken, if another save took it first, in which case nothing is saved.
+    private static async Task<string?> SaveAsync(
+        ProductDbContext database,
+        Subitem subitem,
+        ILoggerFactory loggers,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            // In a savepoint of the operation's transaction, which a refusal rolls back
+            // to, so that the transaction goes on.
+            await database.SaveChangesAsync(cancellationToken);
+            return null;
+        }
+        catch (DbUpdateException exception)
+            when (SubitemUniqueness.TakenBy(exception) is { } takenField)
+        {
+            var logger = loggers.CreateLogger(typeof(SubitemEndpoints));
+            LogValueRaceLost(logger, subitem.BusinessItemId, subitem.Id, takenField);
+            database.ChangeTracker.Clear();
+            return takenField;
+        }
+    }
+
     [LoggerMessage(
         EventId = 1401,
         Level = LogLevel.Debug,
@@ -192,5 +305,16 @@ internal static partial class SubitemEndpoints
         Guid businessItemId,
         Guid subitemId,
         string field
+    );
+
+    [LoggerMessage(
+        EventId = 1402,
+        Level = LogLevel.Debug,
+        Message = "Another request changed subitem {SubitemId} of BusinessItem {BusinessItemId} first, so this one changed nothing."
+    )]
+    private static partial void LogVersionRaceLost(
+        ILogger logger,
+        Guid businessItemId,
+        Guid subitemId
     );
 }

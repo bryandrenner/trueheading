@@ -100,7 +100,11 @@ export interface paths {
         };
         /** A subitem of a BusinessItem, by its ID. */
         get: operations["getSubitem"];
-        put?: never;
+        /**
+         * Replaces every field of a subitem of a BusinessItem.
+         * @description Give the subitem's `ETag`, such as `"3"`, as `If-Match`, so that it changes only the version that you read. It's a `428` without one, and a `412`, which changes nothing, once the subitem has a newer version. A subitem's canonical ID can't be changed, so it's kept when it's left out, and is an error whose code is `unchangeable` when it's another.
+         */
+        put: operations["updateSubitem"];
         post?: never;
         delete?: never;
         options?: never;
@@ -363,6 +367,22 @@ export interface components {
             updatedBy: string;
             /** @description A coarse label of the device that last changed it. */
             updatedDevice: null | string;
+        };
+        /**
+         * @description What a client gives to change a subitem: every field, but its canonical ID, which a
+         *     finished subitem keeps, so it may be left out. Each mistake is answered as adding one
+         *     answers it.
+         */
+        SubitemUpdateRequest: {
+            /** @description Its canonical ID as it is, or none, since a finished subitem's can't be changed. */
+            canonicalId?: null | string;
+            /** @description What it's called: 1 to 200 characters, on one line. */
+            name?: null | string;
+            /**
+             * @description A year and a month, as ISO 8601 writes them, such as `2027-03`, unique among its
+             *     business item's subitems.
+             */
+            month?: null | string;
         };
     };
     responses: never;
@@ -945,6 +965,89 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateSubitem: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                businessItemId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubitemUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubitemResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Failed */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

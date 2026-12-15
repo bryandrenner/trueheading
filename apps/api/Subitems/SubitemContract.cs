@@ -1,4 +1,5 @@
 using B2cStarter.Database;
+using B2cStarter.ServiceDefaults;
 
 namespace B2cStarter.Api.Subitems;
 
@@ -24,6 +25,51 @@ internal sealed record SubitemRequest(
 )
 {
     public SubitemFields ToFields() => new(CanonicalId, Name, Month);
+}
+
+/// <summary>
+/// What a client gives to change a subitem: every field, but its canonical ID, which a
+/// finished subitem keeps, so it may be left out. Each mistake is answered as adding one
+/// answers it.
+/// </summary>
+/// <param name="CanonicalId">
+/// Its canonical ID as it is, or none, since a finished subitem's can't be changed.
+/// </param>
+/// <param name="Name">What it's called: 1 to 200 characters, on one line.</param>
+/// <param name="Month">
+/// A year and a month, as ISO 8601 writes them, such as <c>2027-03</c>, unique among its
+/// business item's subitems.
+/// </param>
+internal sealed record SubitemUpdateRequest(
+    string? CanonicalId = null,
+    string? Name = null,
+    string? Month = null
+)
+{
+    /// <summary>The fields, with the subitem's own canonical ID, which it keeps.</summary>
+    public SubitemFields ToFields(Subitem subitem)
+    {
+        ArgumentNullException.ThrowIfNull(subitem);
+
+        return new(subitem.CanonicalId, Name, Month);
+    }
+
+    /// <summary>
+    /// The error of a canonical ID that would change the subitem's, which can't be changed,
+    /// if the request gives one.
+    /// </summary>
+    public FieldError? UnchangeableCanonicalId(Subitem subitem)
+    {
+        ArgumentNullException.ThrowIfNull(subitem);
+
+        return CanonicalId is null || CanonicalId.Trim() == subitem.CanonicalId
+            ? null
+            : new FieldError(
+                SubitemFields.CanonicalIdField,
+                SubitemErrorCodes.Unchangeable,
+                "A finished subitem's canonical ID can't be changed. Leave it out, or give the one it has."
+            );
+    }
 }
 
 /// <summary>A subitem of one of the team's BusinessItems.</summary>

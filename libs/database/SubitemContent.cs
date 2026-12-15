@@ -33,6 +33,11 @@ public static class SubitemErrorCodes
     /// canonical ID or month, which a finished subitem can't share.
     /// </summary>
     public const string Taken = "taken";
+
+    /// <summary>
+    /// It would change a finished subitem's canonical ID, which can't be changed.
+    /// </summary>
+    public const string Unchangeable = "unchangeable";
 }
 
 /// <summary>

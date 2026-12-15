@@ -1,10 +1,17 @@
 import type { components } from '@workspace/api-client/public'
 import type { IntlShape } from 'react-intl'
 import { z } from 'zod'
+import type { Subitem } from './subitem.ts'
 
 // Every field, though the API lets a request leave some out, so that a field that the
 // form forgets fails to compile.
 export type SubitemRequest = Required<components['schemas']['SubitemRequest']>
+
+// Every field but the canonical ID, which a finished subitem keeps, and the API keeps too
+// when it's left out.
+export type SubitemUpdateRequest = Required<
+  Omit<components['schemas']['SubitemUpdateRequest'], 'canonicalId'>
+>
 
 /**
  * What the form holds, as the user enters it. The API's month is a year and a month,
@@ -100,18 +107,66 @@ export function toRequest(values: SubitemValues): SubitemRequest {
   return {
     canonicalId: values.canonicalId.trim(),
     name: values.name.trim(),
-    // As ISO 8601 writes a year and a month, such as `2027-03`.
-    month: `${values.year.trim().padStart(4, '0')}-${values.month.padStart(2, '0')}`,
+    month: toMonth(values),
   }
 }
 
-/** Whether a user has entered anything, ignoring the spaces around text. */
-export function hasEdits(values: SubitemValues): boolean {
-  return (
-    values.canonicalId.trim() !== '' ||
-    values.name.trim() !== '' ||
-    values.month !== '' ||
-    values.year.trim() !== ''
+/**
+ * The month that the form's month of the year and year make, as the API writes it, as
+ * ISO 8601 writes a year and a month, such as `2027-03`, from values that pass the schema.
+ */
+export function toMonth(values: Pick<SubitemValues, 'month' | 'year'>): string {
+  return `${values.year.trim().padStart(4, '0')}-${values.month.padStart(2, '0')}`
+}
+
+/** What the API takes to change a subitem, from values that pass the schema. */
+export function toUpdateRequest(values: SubitemValues): SubitemUpdateRequest {
+  return { name: values.name.trim(), month: toMonth(values) }
+}
+
+/** What the form holds for a subitem, as it is, to change it. */
+export function toValues(subitem: Subitem): SubitemValues {
+  const [year = '', monthOfYear = ''] = subitem.month.split('-')
+  return {
+    canonicalId: subitem.canonicalId,
+    name: subitem.name,
+    // As the list's key, and as a user types a year, without the leading zeros.
+    month: String(Number(monthOfYear)),
+    year: String(Number(year)),
+  }
+}
+
+/**
+ * Whether a user has changed what the form started with, in any field, ignoring the
+ * spaces around text, which saving trims.
+ */
+export function hasEdits(
+  values: SubitemValues,
+  initialValues: SubitemValues,
+): boolean {
+  return FIELDS.some(
+    (field) => values[field].trim() !== initialValues[field].trim(),
+  )
+}
+
+/**
+ * Each part of a subitem that a user can change, as a user sees it, rather than as the
+ * form takes it apart: its month is its month of the year and its year together.
+ */
+export type EditableField = 'name' | 'month'
+
+/**
+ * The parts whose values differ from the subitem's, in the form's order, such as what a
+ * user edited, ignoring the spaces around text, which saving trims. For values that pass
+ * the schema.
+ */
+export function editedFields(
+  values: SubitemValues,
+  subitem: Subitem,
+): EditableField[] {
+  const edited = toUpdateRequest(values)
+  return (['name', 'month'] as const).filter(
+    (field) => edited[field] !== subitem[field],
   )
 }
 

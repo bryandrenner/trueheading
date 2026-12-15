@@ -3,11 +3,10 @@ import { TextField } from '@workspace/ui/components/text-field'
 import { type ReactNode, useMemo, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { ApiForm, FormButton } from '../api-form.tsx'
-import { type Problem, problemMessage } from '../api/problem.ts'
+import type { Problem } from '../api/problem.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import {
   CANONICAL_ID_MAX_LENGTH,
-  EMPTY_VALUES,
   FIELDS,
   fieldErrorCodes,
   fieldErrorMessage,
@@ -18,32 +17,44 @@ import {
 } from './subitem-form.ts'
 import { subitemMessages } from './subitem-messages.ts'
 import { monthsOfTheYear } from './subitem-month.ts'
+import { subitemProblemMessage } from './subitem-problem.ts'
 
 /**
- * Where a user fills in a subitem, to add it. Each field shows its mistakes as an
- * `ApiForm`'s do: those that the client's schema finds, and those that only the API can,
- * such as a month that another subitem of the business item has. Its month of the year is
- * chosen from a list, and its year is typed. While the user has
- * edits, leaving the page asks first, so a navigation that the caller starts while it's
- * shown, such as after a save, passes the router's `ignoreBlocker`.
+ * Where a user fills in a subitem, to add it or to change it. Each field shows its
+ * mistakes as an `ApiForm`'s do: those that the client's schema finds, and those that only
+ * the API can, such as a month that another subitem of the business item has. Its month of
+ * the year is chosen from a list, and its year is typed. While the user has edits, leaving
+ * the page asks first, so a navigation that the caller starts while it's shown, such as
+ * after a save, passes the router's `ignoreBlocker`.
  */
 export function SubitemForm({
+  initialValues,
+  isCanonicalIdEditable,
   isPending,
   problem,
   onSave,
+  notice,
   cancel,
 }: {
+  initialValues: SubitemValues
+  /**
+   * Whether its canonical ID is asked for, as it is while it's added, though not once
+   * it's saved, when it can't be changed.
+   */
+  isCanonicalIdEditable: boolean
   /** Whether what the user entered is being saved. */
   isPending: boolean
-  /** What the last save was refused with. */
+  /** What the last save was refused with, unless the caller shows it itself. */
   problem: Problem | undefined
   /** Saves what the user entered, which has no mistake that the schema finds. */
   onSave: (values: SubitemValues) => void
+  /** What the caller shows above the buttons, such as how it handles a refusal. */
+  notice?: ReactNode
   /** What leaves the form, beside what saves it. */
   cancel: ReactNode
 }) {
   const intl = useIntl()
-  const [values, setValues] = useState(EMPTY_VALUES)
+  const [values, setValues] = useState(initialValues)
   const codes = fieldErrorCodes(values)
   const refused = useMemo(() => refusedFields(intl, problem), [intl, problem])
   const months = useMemo(() => monthsOfTheYear(intl), [intl])
@@ -70,23 +81,25 @@ export function SubitemForm({
         onSave(values)
       }}
     >
-      <UnsavedEditsGuard hasEdits={hasEdits(values)} />
-      <TextField
-        {...validation('canonicalId')}
-        value={values.canonicalId}
-        onChange={(value) => {
-          set('canonicalId', value)
-        }}
-        isRequired
-        maxLength={CANONICAL_ID_MAX_LENGTH}
-        autoComplete="off"
-        label={intl.formatMessage(subitemMessages.canonicalId)}
-        description={intl.formatMessage({
-          id: 'subitems.canonicalId.description',
-          defaultMessage:
-            'What your team calls it, such as march-delivery, which no other subitem of this business item has.',
-        })}
-      />
+      <UnsavedEditsGuard hasEdits={hasEdits(values, initialValues)} />
+      {isCanonicalIdEditable ? (
+        <TextField
+          {...validation('canonicalId')}
+          value={values.canonicalId}
+          onChange={(value) => {
+            set('canonicalId', value)
+          }}
+          isRequired
+          maxLength={CANONICAL_ID_MAX_LENGTH}
+          autoComplete="off"
+          label={intl.formatMessage(subitemMessages.canonicalId)}
+          description={intl.formatMessage({
+            id: 'subitems.canonicalId.description',
+            defaultMessage:
+              'What your team calls it, such as march-delivery, which no other subitem of this business item has. It can’t be changed once it’s saved.',
+          })}
+        />
+      ) : null}
       <TextField
         {...validation('name')}
         value={values.name}
@@ -139,9 +152,10 @@ export function SubitemForm({
           label={intl.formatMessage(subitemMessages.year)}
         />
       </div>
+      {notice}
       {problem === undefined || Object.keys(refused).length > 0 ? null : (
         <p role="alert" className="text-sm text-destructive">
-          {problemMessage(intl, problem)}
+          {subitemProblemMessage(intl, problem)}
         </p>
       )}
       <div className="flex gap-3">

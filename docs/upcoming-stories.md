@@ -26,25 +26,6 @@ Besides its own acceptance scenarios, each story:
 
 The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories, and each story keeps to the vision's [subitem rules](product/product-vision.md#the-businessitem-exemplar). Each story extends the end-to-end journey with what it adds.
 
-### Adding, finding, and editing
-
-#### Story 62: Edit a subitem, and resolve its edit conflicts
-
-As a user, I want to edit a subitem, and choose what wins when my save conflicts with another device's, so that it stays correct, and I never lose an edit without knowing.
-
-Depends on [story 60](#story-60-add-a-subitem-and-open-it).
-
-Acceptance:
-
-- **Edit**, on a subitem's page, changes its name and its month, with the same validation as adding one, and saves, naming its version with `If-Match`. Its canonical ID can't be changed, as a finished business item's can't.
-- A save over a newer version says where and when the subitem changed, with **Reload** and **Overwrite**, as a business item's does. A save without a version is a `428`.
-- A form with unsaved edits asks before it's left.
-- `updateSubitem` is in the `public` OpenAPI document.
-
-Notes:
-
-- The editor copies [business-item-editor.tsx](../apps/web-client-spa/src/business-items/business-item-editor.tsx), and its conflict handling, rather than sharing them, as the epic decides. `UnsavedEditsGuard` is shared already.
-
 ### Drafts and the trash
 
 #### Story 63: Save a subitem as a draft
@@ -158,3 +139,7 @@ A business item's page, outside the trash, offers **Add a subitem**, whose form 
 #### Story 61: List a business item's subitems on its page, by month
 
 A business item's page, at each of its addresses, lists its finished subitems by month, with each one's canonical ID, linked to its page, its name, and its month, and loads more a page at a time. With none, it says so, and offers adding one, outside the trash. `listSubitems` takes `sort`, only `month` or `-month` for now, and `cursor`, and answers `nextCursor`, paged by [apps/api/Paging/](../apps/api/Paging). A cursor from another business item's list, or another sort or filter, is refused as `mismatched`, a code that every list's cursor now shares.
+
+#### Story 62: Edit a subitem, and resolve its edit conflicts
+
+**Edit**, on a subitem's page outside the trash, changes its name and its month, but not its canonical ID, and saves with `If-Match`. A save over a newer version says where and when the subitem changed, with **Reload** and **Overwrite**, copied from a business item's editor, and a form with unsaved edits asks before it's left. `updateSubitem` is in the `public` document. It doesn't refuse a change while the business item is in the trash yet, which [story 65](#story-65-keep-a-trashed-business-items-subitems) adds.

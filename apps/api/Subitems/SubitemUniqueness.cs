@@ -14,12 +14,15 @@ internal static class SubitemUniqueness
 {
     /// <summary>
     /// The error of each of the subitem's values, its canonical ID and its month, that
-    /// another finished subitem of the business item outside the trash has too.
+    /// another finished subitem of the business item outside the trash has too, other than
+    /// the one with <paramref name="exceptId"/>, which is the subitem itself, when it's
+    /// changed.
     /// </summary>
     public static async Task<List<FieldError>> TakenAsync(
         ProductDbContext database,
         Guid businessItemId,
         SubitemContent content,
+        Guid? exceptId,
         CancellationToken cancellationToken
     )
     {
@@ -29,6 +32,7 @@ internal static class SubitemUniqueness
         var others = await database
             .Subitems.AsNoTracking()
             .Where(s => s.BusinessItemId == businessItemId && !s.IsDraft && s.DeletedAt == null)
+            .Where(s => s.Id != exceptId)
             .Where(s => s.CanonicalId == content.CanonicalId || s.Month == content.Month)
             .Select(s => new { s.CanonicalId, s.Month })
             .ToListAsync(cancellationToken);

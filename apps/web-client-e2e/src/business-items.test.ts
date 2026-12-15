@@ -21,7 +21,8 @@ import { WEB_CLIENT_URL } from './support/system.ts'
  * another, which refuses restoring it as it was, so restores it as a draft, and fixes
  * them to finish it. They add a subitem to an item, open it at its own page, under the
  * item's, and are refused its canonical ID and month for another of the item's subitems,
- * so give that one others, then find both on the item's page, by month.
+ * so give that one others, then find both on the item's page, by month. They edit a
+ * subitem, are refused another's month for it, and resolve a conflict with another tab.
  * Each test signs up as a new email, whose personal team has no items yet.
  */
 test.describe('adding a BusinessItem', () => {
@@ -614,7 +615,7 @@ test.describe('trashing a BusinessItem', () => {
 })
 
 test.describe('adding a subitem', () => {
-  test('saves it under its business item, shows it, refuses its canonical ID and month for another of the item’s, and lists each on the item’s page, by month', async ({
+  test('saves it under its business item, shows it, refuses its canonical ID and month for another of the item’s, lists each on the item’s page, by month, and edits it', async ({
     page,
     request,
   }) => {
@@ -671,8 +672,7 @@ test.describe('adding a subitem', () => {
     await page
       .getByRole('textbox', { name: 'Canonical ID' })
       .fill('january-delivery')
-    await page.getByRole('button', { name: /Month/ }).click()
-    await page.getByRole('option', { name: 'January' }).click()
+    await chooseMonth(page, 'January')
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page).toHaveURL(
       `${WEB_CLIENT_URL}/business-items/widget-1/subitems/january-delivery`,
@@ -701,6 +701,65 @@ test.describe('adding a subitem', () => {
     await expect(
       page.getByRole('heading', { name: 'March delivery' }),
     ).toBeVisible()
+
+    await test.step('edits it, refusing another subitem’s month', async () => {
+      await page.getByRole('button', { name: 'Edit' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'Edit march-delivery' }),
+      ).toBeVisible()
+      await expect(
+        page.getByRole('textbox', { name: 'Canonical ID' }),
+      ).toHaveCount(0)
+      await chooseMonth(page, 'January')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        page.getByText(
+          'Another subitem of this business item has this month.',
+          { exact: true },
+        ),
+      ).toBeVisible()
+
+      await page.getByRole('textbox', { name: 'Name' }).fill('April delivery')
+      await chooseMonth(page, 'April')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'April delivery' }),
+      ).toBeVisible()
+      await expect(page.getByText('Your changes are saved.')).toBeVisible()
+      await expect(page.getByText('April 2027', { exact: true })).toBeVisible()
+      await expectNoAccessibilityViolations(page)
+    })
+
+    await test.step('resolves a conflict with another tab, by overwriting', async () => {
+      const otherTab = await page.context().newPage()
+      await otherTab.goto(page.url())
+      await page.getByRole('button', { name: 'Edit' }).click()
+      await otherTab.getByRole('button', { name: 'Edit' }).click()
+      await otherTab
+        .getByRole('textbox', { name: 'Name' })
+        .fill('From the other tab')
+      await otherTab.getByRole('button', { name: 'Save' }).click()
+      await expect(
+        otherTab.getByRole('heading', { name: 'From the other tab' }),
+      ).toBeVisible()
+
+      await page.getByRole('textbox', { name: 'Name' }).fill('From this tab')
+      await page.getByRole('button', { name: 'Save' }).click()
+      await expect(page.getByRole('alert')).toContainText(
+        'This subitem was changed ',
+      )
+      await expectNoAccessibilityViolations(page)
+      await page.getByRole('button', { name: 'Overwrite' }).click()
+      await expect(
+        page.getByRole('heading', { name: 'From this tab' }),
+      ).toBeVisible()
+
+      await otherTab.reload()
+      await expect(
+        otherTab.getByRole('heading', { name: 'From this tab' }),
+      ).toBeVisible()
+      await otherTab.close()
+    })
   })
 })
 
@@ -780,9 +839,14 @@ async function fillInSubitem(page: Page): Promise<void> {
     .getByRole('textbox', { name: 'Canonical ID' })
     .fill('march-delivery')
   await page.getByRole('textbox', { name: 'Name' }).fill('March delivery')
-  await page.getByRole('button', { name: /Month/ }).click()
-  await page.getByRole('option', { name: 'March' }).click()
+  await chooseMonth(page, 'March')
   await page.getByRole('textbox', { name: 'Year' }).fill('2027')
+}
+
+// Chooses a subitem's month of the year from its list.
+async function chooseMonth(page: Page, month: string): Promise<void> {
+  await page.getByRole('button', { name: /Month/ }).click()
+  await page.getByRole('option', { name: month }).click()
 }
 
 // Typed into each segment in turn, from the month, in the `en-US` locale's order, such

@@ -2,7 +2,10 @@ using B2cStarter.Database;
 
 namespace B2cStarter.Database.Tests;
 
-/// <summary>What creating a subitem records of it, and of its business item.</summary>
+/// <summary>
+/// What creating a subitem records of it, and of its business item, and what changing it
+/// records.
+/// </summary>
 public sealed class SubitemTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
@@ -47,8 +50,62 @@ public sealed class SubitemTests
         );
     }
 
-    private static SubitemContent Content() =>
-        SubitemContent.Parse(new SubitemFields("march-delivery", "March delivery", "2027-03"));
+    [Fact]
+    public void Update_TakesTheContent_AndTheNextVersion_AndKeepsWhoCreatedIt()
+    {
+        var businessItem = BusinessItemOf(teamId: Guid.CreateVersion7(Now));
+        var subitem = Subitem.Create(
+            Guid.CreateVersion7(Now),
+            businessItem,
+            Content(),
+            WriteBy(businessItem)
+        );
+        var (createdBy, createdAt, createdDevice) = (
+            subitem.CreatedBy,
+            subitem.CreatedAt,
+            subitem.CreatedDevice
+        );
+        var write = new SubitemWrite(Now.AddHours(2), Guid.CreateVersion7(Now), "iPhone · Safari");
+
+        subitem.Update(Content(name: "Late March delivery", month: "2027-04"), write);
+
+        Assert.Equal(
+            ("march-delivery", "Late March delivery", new DateOnly(2027, 4, 1), 2),
+            (subitem.CanonicalId, subitem.Name, subitem.Month, subitem.Version)
+        );
+        Assert.Equal(
+            (write.At, write.By, write.Device),
+            (subitem.UpdatedAt, subitem.UpdatedBy, subitem.UpdatedDevice)
+        );
+        Assert.Equal(
+            (createdBy, createdAt, createdDevice),
+            (subitem.CreatedBy, subitem.CreatedAt, subitem.CreatedDevice)
+        );
+    }
+
+    [Fact]
+    public void Update_WithAnotherCanonicalId_IsABug()
+    {
+        var businessItem = BusinessItemOf(teamId: Guid.CreateVersion7(Now));
+        var subitem = Subitem.Create(
+            Guid.CreateVersion7(Now),
+            businessItem,
+            Content(),
+            WriteBy(businessItem)
+        );
+
+        Assert.Throws<ArgumentException>(() =>
+            subitem.Update(Content(canonicalId: "april-delivery"), WriteBy(businessItem))
+        );
+
+        Assert.Equal(("march-delivery", 1), (subitem.CanonicalId, subitem.Version));
+    }
+
+    private static SubitemContent Content(
+        string canonicalId = "march-delivery",
+        string name = "March delivery",
+        string month = "2027-03"
+    ) => SubitemContent.Parse(new SubitemFields(canonicalId, name, month));
 
     private static SubitemWrite WriteBy(BusinessItem businessItem) =>
         new(Now.AddHours(1), businessItem.CreatedBy, "Mac · Safari");

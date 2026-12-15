@@ -100,6 +100,39 @@ public sealed class Subitem : ITeamOwned
             UpdatedDevice = write.Device,
         };
     }
+
+    /// <summary>
+    /// The subitem's next version, with the content, as the user writes it. Its canonical ID
+    /// can't change, since it's finished.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// The content has another canonical ID, which can't be changed.
+    /// </exception>
+    public void Update(SubitemContent content, SubitemWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(write);
+        if (content.CanonicalId != CanonicalId)
+        {
+            throw new ArgumentException(
+                "A finished subitem's canonical ID can't be changed.",
+                nameof(content)
+            );
+        }
+
+        Name = content.Name;
+        Month = content.Month;
+        Record(write);
+    }
+
+    // Each write is a version, which a conflict names by its device and time.
+    private void Record(SubitemWrite write)
+    {
+        UpdatedAt = write.At;
+        UpdatedBy = write.By;
+        UpdatedDevice = write.Device;
+        Version++;
+    }
 }
 
 /// <summary>Who wrote a subitem, when, and on what device.</summary>

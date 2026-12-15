@@ -8,7 +8,7 @@ import type { BusinessItemAtAddress } from '../business-items/business-item-at-a
 import { RouterLinkButton } from '../router-links.ts'
 import { BackToBusinessItemLink } from './subitem-back-link.tsx'
 import { subitemAddress } from './subitem-address.ts'
-import type { SubitemValues } from './subitem-form.ts'
+import { EMPTY_VALUES, type SubitemValues } from './subitem-form.ts'
 import { SubitemForm } from './subitem-form-view.tsx'
 import { subitemMessages } from './subitem-messages.ts'
 import { useCreateSubitem } from './subitem-mutations.ts'
@@ -43,6 +43,8 @@ function NewSubitem({ businessItem }: { businessItem: BusinessItem }) {
       <BackToBusinessItemLink item={businessItem} />
       <PageHeading>{intl.formatMessage(subitemMessages.add)}</PageHeading>
       <SubitemForm
+        initialValues={EMPTY_VALUES}
+        isCanonicalIdEditable
         isPending={create.isPending}
         problem={refusalOf(create.data)}
         onSave={(values) => {
