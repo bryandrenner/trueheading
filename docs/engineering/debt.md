@@ -337,3 +337,10 @@ The AWS layer is [frozen](how-tos/deploying.md#whats-deployed), rather than dele
 
 - **Effect:** an environment's files can hold only `key: value` lines, and each new need widens hand-written parsing.
 - **Fix, when the deploy layer is next used:** replace them with the `yaml` package and Zod.
+
+### The code and inherited docs still say B2C Starter
+
+Trueheading merges from B2C Starter, so its code keeps the foundation's names and display name, and its inherited docs still mention B2C Starter's epics and stories, whose links the link check skips. Renaming them now would conflict on most merges, and break silently where a new upstream file names a namespace that no longer exists.
+
+- **Effect:** users see "B2C Starter", and contributors meet two names. The `b2c_starter`, `b2c-starter`, and `b2cstarter` identifiers can't be renamed without moving data once an environment is deployed.
+- **Fix:** before Trueheading's first deployment, follow [Rename the product](how-tos/reskinning.md#rename-the-product). Do the rest once merges from B2C Starter stop.

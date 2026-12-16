@@ -1,3 +1,15 @@
 {
-  "plugins": ["remark-gfm", "remark-validate-links"]
+  "plugins": [
+    "remark-gfm",
+    [
+      "remark-validate-links",
+      {
+        "skipPathPatterns": [
+          "/docs/upcoming-",
+          "/docs/product/",
+          "/docs/engineering/proposals/"
+        ]
+      }
+    ]
+  ]
 }

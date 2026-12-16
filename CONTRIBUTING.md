@@ -2,7 +2,7 @@
 
 <!-- Agents start from AGENTS.md, which points here. Keep instructions for contributors here, not in agent instruction files. -->
 
-This guide gets you from a fresh clone to running, checking, and changing B2C Starter. It's for every contributor, human or agent. The setup is tuned for macOS and Visual Studio Code. It should work on common Linux distributions too, but only macOS is tested. Setup that's the same in every repository is in the [dev handbook](https://github.com/bryandrenner/dev-handbook), which the steps below link to.
+This guide gets you from a fresh clone to running, checking, and changing Trueheading. It's for every contributor, human or agent. The setup is tuned for macOS and Visual Studio Code. It should work on common Linux distributions too, but only macOS is tested. Setup that's the same in every repository is in the [dev handbook](https://github.com/bryandrenner/dev-handbook), which the steps below link to.
 
 ## Workstation prerequisites
 
@@ -173,7 +173,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 
 ## Making a change
 
-1. Find the story in [docs/upcoming-stories.md](docs/upcoming-stories.md). Its "Every story" list applies to every change.
+1. Know who the change is for, and the scenarios that show it's done.
 1. Follow the [conventions](docs/engineering/conventions.md), and copy the nearest existing example.
 1. Add tests at the right level. The [conventions](docs/engineering/conventions.md#tests) list the kinds of test, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run each.
 1. Run `mise verify` as you go, and `CI=true mise verify` before you push.
@@ -187,15 +187,12 @@ Each kind of fact has one home. Link to it rather than restating it.
 | Fact | Home |
 | --- | --- |
 | What the product is, how much of it is built, what's true only for now, and its domain terms | [README.md](README.md) |
-| What a feature should do, and for whom | The [product vision](docs/product/product-vision.md) |
 | Getting started, and everyday commands | This guide |
 | How to write code here: projects, hosts, API operations, the database, SPAs, email, tests, and mise tasks | [Conventions](docs/engineering/conventions.md) |
 | How to do a less common task | The [guides](#guides) |
 | Which tools we use, and why, and the decisions at one-way doors, such as names, hostnames, identifiers, and errors | The [technical spec](docs/engineering/technical-spec.md) |
 | The principles the code leans on, and how to weigh a trade-off | The [engineering principles](docs/engineering/engineering-principles.md). Start with its [In this repository](docs/engineering/engineering-principles.md#in-this-repository). |
-| What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md). Each story follows the stories' "Every story" list. |
 | Known shortcomings, to revisit | [Debt](docs/engineering/debt.md) |
-| Refactors considered, and decided against | [Rejected refactors](docs/engineering/proposals/rejected-refactors.md) |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
 
