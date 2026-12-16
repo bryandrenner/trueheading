@@ -5,6 +5,10 @@ import type { BusinessItem } from '../src/business-items/business-item.ts'
 import type { Subitem } from '../src/subitems/subitem.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
+  labelsMarkedRequired,
+  requiredFieldsNote,
+} from './support/required-marks.ts'
+import {
   ANTIFORGERY_TOKEN,
   businessItems,
   ITEM,
@@ -98,6 +102,39 @@ describe('adding a subitem', () => {
     await expect
       .element(page.getByRole('option', { name: 'December' }))
       .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('marks each required field with an asterisk, which a note explains, as its draft flag requires', async () => {
+    stubItemWithSubitem()
+    const { screen } = await renderRoute(
+      '/business-items/widget-1/subitems/~/new',
+    )
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBe('* Required fields')
+    expect(labelsMarkedRequired(screen.container)).toEqual([
+      'Canonical ID',
+      'Name',
+      'Month',
+      'Year',
+    ])
+
+    await screen.getByText('Save as a draft', { exact: true }).click()
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBeUndefined()
+    expect(labelsMarkedRequired(screen.container)).toEqual([])
+
+    // A draft's year needs its month, and its month its year.
+    await screen.getByRole('textbox', { name: 'Year' }).fill('2027')
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBe('* Required fields')
+    expect(labelsMarkedRequired(screen.container)).toEqual(['Month', 'Year'])
     await expectNoAccessibilityViolations(screen.container)
   })
 

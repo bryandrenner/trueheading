@@ -1,10 +1,12 @@
 import { Checkbox } from '@workspace/ui/components/checkbox'
 import { Select } from '@workspace/ui/components/select'
+import { RequiredFieldsNote } from '@workspace/ui/components/required-fields-note'
 import { TextField } from '@workspace/ui/components/text-field'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { ApiForm, FormButton, showMistakes } from '../api-form.tsx'
 import type { Problem } from '../api/problem.ts'
+import { formMessages } from '../form-messages.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import {
   CANONICAL_ID_MAX_LENGTH,
@@ -108,6 +110,14 @@ export function SubitemForm({
             'A draft can leave any field empty, or share its canonical ID or month with another subitem, to finish later.',
         })}
       />
+      {/* What the asterisks mean, while any field has one, as a draft's month and year
+          do once either is entered. Below the draft flag, so that it doesn't move as
+          it's shown or hidden. */}
+      {FIELDS.some((field) => isRequired(values, field)) ? (
+        <RequiredFieldsNote
+          label={intl.formatMessage(formMessages.requiredFields)}
+        />
+      ) : null}
       {isCanonicalIdEditable ? (
         <TextField
           {...validation('canonicalId')}

@@ -1,6 +1,7 @@
 import { Checkbox } from '@workspace/ui/components/checkbox'
 import { DateTimeField } from '@workspace/ui/components/date-time-field'
 import { RadioGroup } from '@workspace/ui/components/radio-group'
+import { RequiredFieldsNote } from '@workspace/ui/components/required-fields-note'
 import { TextField } from '@workspace/ui/components/text-field'
 import { getLocalTimeZone, now } from '@internationalized/date'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import type { ValidationResult } from 'react-aria-components'
 import { type IntlShape, useIntl } from 'react-intl'
 import { ApiForm, FormButton, showMistakes } from '../api-form.tsx'
 import type { Problem } from '../api/problem.ts'
+import { formMessages } from '../form-messages.ts'
 import { UnsavedEditsGuard } from '../unsaved-edits-guard.tsx'
 import {
   type BusinessItemField,
@@ -115,6 +117,13 @@ export function BusinessItemForm({
             'A draft can leave any field empty, or share its canonical ID or rank with another item, to finish later.',
         })}
       />
+      {/* What the asterisks mean, unless it's a draft, which requires nothing. Below
+          the draft flag, so that it doesn't move as it's shown or hidden. */}
+      {values.draft ? null : (
+        <RequiredFieldsNote
+          label={intl.formatMessage(formMessages.requiredFields)}
+        />
+      )}
       {isCanonicalIdEditable ? (
         <TextField
           {...bind('canonicalId')}
