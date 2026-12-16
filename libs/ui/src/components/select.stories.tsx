@@ -36,6 +36,18 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+// A red asterisk ends its label, which only sighted users need, so its name is unchanged.
+export const Required: Story = {
+  args: { isRequired: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole('button', { name: /Month/ })
+
+    await expect(canvas.getByText('*')).toBeVisible()
+    await expect(button).not.toHaveAccessibleName(/\*/)
+  },
+}
+
 // Its list opens from the keyboard, and an option is chosen with it.
 export const ChosenWithTheKeyboard: Story = {
   play: async ({ canvasElement }) => {

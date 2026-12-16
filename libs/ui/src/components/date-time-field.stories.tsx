@@ -35,6 +35,17 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+// A red asterisk ends its label, which only sighted users need, so its name is unchanged.
+export const Required: Story = {
+  args: { isRequired: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(canvas.getByText('*')).toBeVisible()
+    await expect(canvas.getByRole('group', { name: 'Start' })).toBeVisible()
+  },
+}
+
 // Each segment takes typing, and moves on to the next once it's full.
 export const TypedWithTheKeyboard: Story = {
   args: { defaultValue: NOVEMBER_17 },

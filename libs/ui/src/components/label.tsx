@@ -6,7 +6,15 @@ import {
   type LabelProps,
 } from 'react-aria-components'
 
-function Label({ className, htmlFor, slot, ...props }: LabelProps) {
+/** What marks a required field, to sighted users. */
+const REQUIRED_MARK = '*'
+
+// Inside a field that's required, such as a `TextField` with `isRequired`, it ends with a
+// red asterisk. React Aria marks the field's `group/field` root `data-required`, so it
+// follows the field as that changes. Only sighted users need the asterisk: it's hidden
+// from assistive technology, which hears the field's `aria-required` instead, so it's not
+// part of the field's name.
+function Label({ className, htmlFor, slot, children, ...props }: LabelProps) {
   const label = (
     <LabelPrimitive
       data-slot="label"
@@ -17,7 +25,16 @@ function Label({ className, htmlFor, slot, ...props }: LabelProps) {
       {...props}
       htmlFor={htmlFor}
       slot={slot}
-    />
+    >
+      {children}
+      <span
+        aria-hidden="true"
+        data-slot="label-required"
+        className="-ms-1 hidden text-destructive group-data-required/field:inline"
+      >
+        {REQUIRED_MARK}
+      </span>
+    </LabelPrimitive>
   )
 
   if (htmlFor && slot === undefined) {
@@ -27,4 +44,4 @@ function Label({ className, htmlFor, slot, ...props }: LabelProps) {
   return label
 }
 
-export { Label }
+export { Label, REQUIRED_MARK }
