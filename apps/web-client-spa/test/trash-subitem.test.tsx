@@ -286,15 +286,25 @@ describe('a business item’s subitem trash', () => {
     stubSubitemTrash(SUBITEM)
     const { screen, router } = await renderRoute(ITEM_PAGE)
 
-    await screen
-      .getByRole('region', { name: 'Subitems' })
-      .getByRole('link', { name: 'Trash' })
-      .click()
+    await screen.getByRole('link', { name: 'Subitem trash' }).click()
 
     await expect
       .element(screen.getByRole('heading', { name: 'Subitem trash', level: 1 }))
       .toBeVisible()
     expect(router.state.location.pathname).toBe(TRASH_PAGE)
+  })
+
+  it('is linked as Trash, named apart from a trashed business item’s own Trash link', async () => {
+    stubSubitemTrash(SUBITEM, {}, TRASHED_ITEM)
+    const { screen } = await renderRoute(TRASHED_ITEM_PAGE)
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Subitem trash' }))
+      .toHaveTextContent('Trash')
+    // The back link to the business items' trash, alone.
+    await expect
+      .element(screen.getByRole('link', { name: 'Trash' }))
+      .toHaveAttribute('href', '/business-items/~/trash')
   })
 
   it('lists the trashed subitems, with the latest deleted first, and when each was deleted, linked to its page', async () => {

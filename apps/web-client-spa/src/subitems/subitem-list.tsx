@@ -61,11 +61,17 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
           {intl.formatMessage(subitemMessages.heading)}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <RouterLink {...subitemDraftsAddress(businessItem)}>
+          <RouterLink
+            {...subitemDraftsAddress(businessItem)}
+            aria-label={intl.formatMessage(subitemMessages.draftsHeading)}
+          >
             <DraftsIcon />
             {intl.formatMessage(subitemMessages.draftsLink)}
           </RouterLink>
-          <RouterLink {...subitemTrashAddress(businessItem)}>
+          <RouterLink
+            {...subitemTrashAddress(businessItem)}
+            aria-label={intl.formatMessage(subitemMessages.trashHeading)}
+          >
             <TrashIcon />
             {intl.formatMessage(subitemMessages.trashLink)}
           </RouterLink>

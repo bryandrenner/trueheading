@@ -158,9 +158,8 @@ describe('a draft’s page', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'Sketch' }))
       .toBeVisible()
-    // Above the heading, before the subitems' own Drafts link.
     await expect
-      .element(screen.getByRole('link', { name: 'Drafts' }).first())
+      .element(screen.getByRole('link', { name: 'Drafts' }))
       .toHaveAttribute('href', '/business-items/~/drafts')
   })
 

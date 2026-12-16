@@ -27,12 +27,15 @@ export const subitemMessages = defineMessages({
     id: 'subitems.year.label',
     defaultMessage: 'Year',
   },
-  // The page that lists a business item's subitem drafts, and the links back to it.
+  // The page that lists a business item's subitem drafts, the links back to it, and the
+  // name of the link to it beside the subitems' heading.
   draftsHeading: {
     id: 'subitems.drafts.heading',
     defaultMessage: 'Subitem drafts',
   },
-  // The link to it from beside the subitems' heading, which already says whose they are.
+  // What the link to it beside the subitems' heading shows, since the heading says whose
+  // they are. Its name, for assistive technology, is the page's heading, which tells it
+  // apart from a draft business item's back link, Drafts.
   draftsLink: {
     id: 'subitems.drafts.link',
     defaultMessage: 'Drafts',
@@ -68,12 +71,15 @@ export const subitemMessages = defineMessages({
     defaultMessage:
       'Its business item is in the trash, so it can’t be changed. Restore the business item first.',
   },
-  // The page that lists a business item's subitem trash, and the links back to it.
+  // The page that lists a business item's subitem trash, the links back to it, and the
+  // name of the link to it beside the subitems' heading.
   trashHeading: {
     id: 'subitems.trash.heading',
     defaultMessage: 'Subitem trash',
   },
-  // The link to it from beside the subitems' heading, which already says whose they are.
+  // What the link to it beside the subitems' heading shows, since the heading says whose
+  // they are. Its name, for assistive technology, is the page's heading, which tells it
+  // apart from a trashed business item's back link, Trash.
   trashLink: {
     id: 'subitems.trash.link',
     defaultMessage: 'Trash',

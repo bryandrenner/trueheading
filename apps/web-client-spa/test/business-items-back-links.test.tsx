@@ -20,9 +20,7 @@ async function expectBackLink(
   screen: Screen,
   { name, href, heading }: { name: string; href: string; heading: string },
 ) {
-  // The first, since an item's subitems link to their own drafts and trash too, named
-  // Drafts and Trash, below its heading.
-  const link = page(screen).getByRole('link', { name, exact: true }).first()
+  const link = page(screen).getByRole('link', { name, exact: true })
   const title = page(screen).getByRole('heading', { level: 1, name: heading })
   await expect.element(title).toBeVisible()
   await expect.element(link).toHaveAttribute('href', href)
@@ -111,15 +109,8 @@ describe('the business items pages’ links', () => {
       href: '/business-items/~/trash',
       heading: 'Widget',
     })
-    // The subitems' own Trash link goes to theirs, rather than the items'.
     expect(
-      page(screen)
-        .getByRole('link', { name: 'Trash' })
-        .all()
-        .filter(
-          (link) =>
-            link.element().getAttribute('href') === '/business-items/~/trash',
-        ),
+      page(screen).getByRole('link', { name: 'Trash' }).all(),
     ).toHaveLength(1)
     await expectNoAccessibilityViolations(screen.container)
   })

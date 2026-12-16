@@ -214,13 +214,6 @@ React Aria puts a shown tooltip in a container at the end of the body, which axe
 - **Effect:** none for users, since the tooltip only repeats its trigger's name, and its trigger is in a landmark. A journey that checked a page with a tooltip shown would fail.
 - **Fix:** if a journey needs to, render tooltips into a container inside the page's landmarks, through React Aria's `UNSTABLE_PortalProvider`, or leave the `region` rule out of the check for tooltips' containers.
 
-### A draft's or trashed item's page has two links named Drafts, or Trash
-
-The links to an item's subitem drafts and subitem trash, beside its subitems' heading, are named Drafts and Trash, as the list's are. A draft's page has a back link named Drafts too, to the business items' drafts, and a trashed item's has one named Trash. The Subitems region, which each subitem link is in, tells them apart, which meets WCAG's link purpose in context, at AA, though not its link purpose from the link alone, at AAA.
-
-- **Effect:** a screen reader's list of links shows two of the same name, which go to different pages.
-- **Fix, if users find it confusing:** name the subitem links Subitem drafts and Subitem trash, for assistive technology, through an `aria-label` that starts with what they show.
-
 ## Tooling and operations
 
 ### A .NET host that fails at startup never exits in a container

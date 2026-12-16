@@ -356,11 +356,7 @@ describe('a business item’s subitem drafts', () => {
       stubSubitem(DRAFT, {}, item)
       const { screen, router } = await renderRoute(address)
 
-      // Beside the subitems' heading, rather than the draft item's back link, also Drafts.
-      await screen
-        .getByRole('region', { name: 'Subitems' })
-        .getByRole('link', { name: 'Drafts' })
-        .click()
+      await screen.getByRole('link', { name: 'Subitem drafts' }).click()
 
       await expect
         .element(screen.getByRole('heading', { name: 'Subitem drafts' }))
@@ -370,6 +366,19 @@ describe('a business item’s subitem drafts', () => {
       )
     },
   )
+
+  it('are linked as Drafts, named apart from a draft business item’s own Drafts link', async () => {
+    stubSubitem(DRAFT, {}, DRAFT_ITEM)
+    const { screen } = await renderRoute(`/business-items/~/drafts/${ITEM.id}`)
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Subitem drafts' }))
+      .toHaveTextContent('Drafts')
+    // The back link to the business items' drafts, alone.
+    await expect
+      .element(screen.getByRole('link', { name: 'Drafts' }))
+      .toHaveAttribute('href', '/business-items/~/drafts')
+  })
 
   it('lists each, with the latest changed first, linked to its page by its ID', async () => {
     const fetch = stubSubitem(DRAFT, {
