@@ -15,7 +15,7 @@
 
 <!-- MAINTAINER: Describe what Trueheading is, and who it's for, here. -->
 
-Trueheading is built on [B2C Starter](https://github.com/bryandrenner/b2c-starter), a foundation for consumer SaaS, and merges its improvements, so its code still uses B2C Starter's names.
+Trueheading is built on [B2C Starter](https://github.com/bryandrenner/b2c-starter), a foundation for consumer SaaS, and merges its improvements, so its code still uses B2C Starter's names. [Merging from B2C Starter](CONTRIBUTING.md#merging-from-b2c-starter) says how.
 
 ## Status
 

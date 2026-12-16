@@ -198,6 +198,17 @@ Update the docs when a change alters how to set up, run, check, or deploy, or ch
 
 Write each paragraph on one line. Prettier joins a paragraph's lines, which keeps a wide table compact. So put a blank `>` line after an alert's marker, such as `> [!NOTE]`, or Prettier joins the marker to the text, and GitHub shows a plain quote.
 
+## Merging from B2C Starter
+
+Trueheading is forked from [B2C Starter](https://github.com/bryandrenner/b2c-starter), and merges its improvements from the `upstream` remote. B2C Starter's names stay in the code until those merges stop, as the [debt](docs/engineering/debt.md#the-code-and-inherited-docs-still-say-b2c-starter) says.
+
+1. Once per clone, so that a mistaken push can't send Trueheading to B2C Starter: `git remote set-url --push upstream DISABLED`.
+1. Run `tools/merge-upstream.sh`. It merges `upstream/main`, and keeps deleted the B2C Starter docs that Trueheading deleted.
+1. Resolve any conflicts. Expect them in README.md, this guide, AGENTS.md, and the technical spec: keep upstream's new facts, without B2C Starter's epics and stories.
+1. Run `CI=true mise verify`, then `git commit` and `git push origin main`.
+
+Merge, rather than rebase or squash: each merge commit moves the merge base forward, so a conflict you've resolved doesn't come back. If a merge goes wrong, `git merge --abort` undoes it while it's open, and `git reset --hard ORIG_HEAD` after its commit, until you push.
+
 ## Troubleshooting
 
 - **A check dies with no error of its own, or Podman runs out of memory.** Give the Podman machine at least 4 GiB: `podman machine stop`, `podman machine set --memory 4096`, then `podman machine start`.
