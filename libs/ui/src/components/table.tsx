@@ -61,6 +61,11 @@ function TableBody<T>({
   )
 }
 
+/**
+ * A row, which `onAction` makes a target of its own, such as to open what it shows: a
+ * click anywhere in it, or Enter on it, calls it, and the pointer shows that it can.
+ * What's inside it, such as a link or a button, still does what it does alone.
+ */
 function TableRow<T>({
   className,
   ...props
@@ -68,7 +73,11 @@ function TableRow<T>({
   return (
     <RowPrimitive
       data-slot="table-row"
-      className={cn('border-b transition-colors hover:bg-muted/50', className)}
+      className={cn(
+        'border-b transition-colors hover:bg-muted/50',
+        props.onAction !== undefined && 'cursor-pointer',
+        className,
+      )}
       {...props}
     />
   )

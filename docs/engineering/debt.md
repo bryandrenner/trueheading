@@ -171,6 +171,13 @@ The business items list, and an item's subitems, link to their drafts and their 
 - **Effect:** the user leaves the list for its drafts or its trash, and comes back by the back link, rather than switching between them.
 - **Fix, if an entity gains more views:** make them tabs above the list, and drop those pages' back links. Each view can keep its own columns.
 
+### A table's row opens its item by script, rather than as a link
+
+Clicking anywhere in a row of a business items or subitems table, or pressing Enter on it, opens its item, through the row's `onAction`, which navigates with the router. React Aria can make the row a link itself, through its `href`, but only once its `RouterProvider` is wired to TanStack Router, with string paths, which gives up the typed `to` and `params` that the links check.
+
+- **Effect:** a middle-click, or Cmd-click, on a row's other cells opens the item in the same tab, rather than a new one. The link in its first cell still opens a new tab.
+- **Fix, if users expect it of the whole row:** wire React Aria's `RouterProvider` to the router, with `useHref` from `router.buildLocation`, and give each row an `href` built from its address.
+
 ## Accessibility
 
 ### The web client's component tests check contrast only in light

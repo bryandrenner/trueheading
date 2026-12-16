@@ -10,10 +10,12 @@ import {
   TableRow,
 } from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
+import { businessItemAddress } from './business-item-address.ts'
 import { businessItemLabel } from './business-item-label.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import {
@@ -192,6 +194,7 @@ function TrashTable({
   onRestore: (item: BusinessItem) => void
 }) {
   const intl = useIntl()
+  const navigate = useNavigate()
   return (
     <Table aria-label={trashHeading(intl)}>
       <TableHeader>
@@ -216,7 +219,11 @@ function TrashTable({
       </TableHeader>
       <TableBody items={items}>
         {(item) => (
-          <TableRow>
+          <TableRow
+            onAction={() => {
+              void navigate(businessItemAddress(item))
+            }}
+          >
             <TableCell>
               <RouterLinkButton
                 to="/business-items/~/trash/$id"

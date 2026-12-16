@@ -71,6 +71,17 @@ describe('the list of BusinessItems', () => {
     await expectNoAccessibilityViolations(screen.container)
   })
 
+  it('opens an item from anywhere in its row', async () => {
+    stubApi({ [LIST]: () => businessItems(ITEM, SECOND) })
+    const { screen, router } = await renderRoute('/business-items')
+
+    await screen.getByRole('gridcell', { name: 'Second widget' }).click()
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items/widget-2')
+  })
+
   it('links to the drafts and the trash', async () => {
     stubApi({ [LIST]: () => businessItems(ITEM) })
 

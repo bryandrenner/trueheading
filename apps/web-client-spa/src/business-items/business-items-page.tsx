@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
@@ -166,6 +167,7 @@ function ItemsTable({
   onSearchChange: (search: BusinessItemListSearch) => void
 }) {
   const intl = useIntl()
+  const navigate = useNavigate()
   const { field, isDescending } = primarySort(search.sort)
 
   return (
@@ -200,7 +202,11 @@ function ItemsTable({
       </TableHeader>
       <TableBody items={items}>
         {(item) => (
-          <TableRow>
+          <TableRow
+            onAction={() => {
+              void navigate(businessItemAddress(item))
+            }}
+          >
             <TableCell>
               <RouterLinkButton
                 {...businessItemAddress(item)}

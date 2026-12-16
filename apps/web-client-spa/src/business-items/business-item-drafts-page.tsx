@@ -9,11 +9,13 @@ import {
   TableRow,
 } from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLinkButton } from '../router-links.ts'
 import type { BusinessItem } from './business-item.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
+import { businessItemAddress } from './business-item-address.ts'
 import { businessItemLabel } from './business-item-label.ts'
 import {
   businessItemCountMessages,
@@ -108,6 +110,7 @@ export function BusinessItemDraftsPage() {
 
 function DraftsTable({ items }: { items: BusinessItem[] }) {
   const intl = useIntl()
+  const navigate = useNavigate()
   return (
     <Table aria-label={draftsHeading(intl)}>
       <TableHeader>
@@ -123,7 +126,11 @@ function DraftsTable({ items }: { items: BusinessItem[] }) {
       </TableHeader>
       <TableBody items={items}>
         {(item) => (
-          <TableRow>
+          <TableRow
+            onAction={() => {
+              void navigate(businessItemAddress(item))
+            }}
+          >
             <TableCell>
               <RouterLinkButton
                 to="/business-items/~/drafts/$id"

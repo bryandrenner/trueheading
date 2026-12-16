@@ -364,6 +364,20 @@ describe('a business item’s subitems', () => {
     },
   )
 
+  it('opens a subitem from anywhere in its row', async () => {
+    stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems(SUBITEM, APRIL) })
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+
+    await screen
+      .getByRole('grid', { name: 'Subitems' })
+      .getByRole('gridcell', { name: 'April 2027' })
+      .click()
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items/widget-1/subitems/april-delivery')
+  })
+
   it('says when there are none, and offers adding one', async () => {
     stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems() })
     const { screen } = await renderRoute('/business-items/widget-1')

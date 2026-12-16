@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
@@ -135,6 +136,7 @@ function TrashTable({
   trashed: Subitem[]
 }) {
   const intl = useIntl()
+  const navigate = useNavigate()
   const notSet = intl.formatMessage(subitemMessages.notSet)
   return (
     <Table aria-label={intl.formatMessage(subitemMessages.trashHeading)}>
@@ -157,7 +159,11 @@ function TrashTable({
       </TableHeader>
       <TableBody items={trashed}>
         {(subitem) => (
-          <TableRow>
+          <TableRow
+            onAction={() => {
+              void navigate(subitemAddress(businessItem, subitem))
+            }}
+          >
             <TableCell>
               <RouterLink {...subitemAddress(businessItem, subitem)}>
                 {subitemLabel(intl, subitem)}

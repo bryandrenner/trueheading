@@ -9,6 +9,7 @@ import {
   TableRow,
 } from '@workspace/ui/components/table'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useId, useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
@@ -161,6 +162,7 @@ function SubitemTable({
   label: string
 }) {
   const intl = useIntl()
+  const navigate = useNavigate()
   return (
     <Table aria-label={label}>
       <TableHeader>
@@ -176,7 +178,11 @@ function SubitemTable({
       </TableHeader>
       <TableBody items={subitems}>
         {(subitem) => (
-          <TableRow>
+          <TableRow
+            onAction={() => {
+              void navigate(subitemAddress(businessItem, subitem))
+            }}
+          >
             <TableCell>
               <RouterLink {...subitemAddress(businessItem, subitem)}>
                 {subitemLabel(intl, subitem)}

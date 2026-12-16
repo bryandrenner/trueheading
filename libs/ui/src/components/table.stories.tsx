@@ -18,8 +18,11 @@ const ITEMS = [
 
 function Items({
   onSortChange,
+  onOpen,
 }: {
   onSortChange?: (sort: SortDescriptor) => void
+  /** Makes each row open its item, which it's given the ID of. */
+  onOpen?: (id: string) => void
 }) {
   const [sort, setSort] = useState<SortDescriptor>({
     column: 'name',
@@ -45,7 +48,15 @@ function Items({
       </TableHeader>
       <TableBody items={ITEMS}>
         {(item) => (
-          <TableRow>
+          <TableRow
+            {...(onOpen === undefined
+              ? {}
+              : {
+                  onAction: () => {
+                    onOpen(item.id)
+                  },
+                })}
+          >
             <TableCell>{item.name}</TableCell>
             <TableCell>{item.rank}</TableCell>
             <TableCell>Fragile.</TableCell>
@@ -124,5 +135,43 @@ export const AColumnThatCantBeSorted: Story = {
     await expect(
       within(canvasElement).getByRole('columnheader', { name: 'Notes' }),
     ).not.toHaveAttribute('aria-sort')
+  },
+}
+
+export const RowsThatOpenTheirItem: Story = {
+  args: { onOpen: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const row = canvas.getByRole('row', { name: /Basil grow kit/ })
+    await expect(getComputedStyle(row).cursor).toBe('pointer')
+
+    await userEvent.click(within(row).getByText('Fragile.'))
+
+    await expect(args.onOpen).toHaveBeenLastCalledWith('basil-kit')
+  },
+}
+
+export const ARowOpenedWithTheKeyboard: Story = {
+  args: { onOpen: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    // Into the first row, whose action makes it a stop of its own, then down a row.
+    await userEvent.tab()
+    await expect(
+      canvas.getByRole('row', { name: /Aurora desk lamp/ }),
+    ).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+
+    await expect(args.onOpen).toHaveBeenLastCalledWith('basil-kit')
+  },
+}
+
+export const RowsWithoutAnAction: Story = {
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getByRole('row', {
+      name: /Basil grow kit/,
+    })
+    await expect(getComputedStyle(row).cursor).not.toBe('pointer')
   },
 }

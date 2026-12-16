@@ -137,7 +137,7 @@ describe('the trash', () => {
         return Response.json({ ...TRASHED, version: 5, deletedAt: null })
       },
     })
-    const { screen } = await renderRoute('/business-items/~/trash')
+    const { screen, router } = await renderRoute('/business-items/~/trash')
 
     await screen.getByRole('button', { name: 'Restore widget-1' }).click()
 
@@ -145,6 +145,8 @@ describe('the trash', () => {
       .element(screen.getByRole('status'))
       .toHaveTextContent('Restored widget-1. 1 business item shown.')
     await expect.element(screen.getByRole('status')).toHaveFocus()
+    // Its row would open it, but the button is pressed alone.
+    expect(router.state.location.pathname).toBe('/business-items/~/trash')
     expect(screen.getByRole('link', { name: 'widget-1' }).all()).toHaveLength(0)
     await expectNoAccessibilityViolations(screen.container)
     const [request] = requestsTo(fetch, RESTORE)
