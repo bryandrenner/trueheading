@@ -60,11 +60,11 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <RouterLink {...subitemDraftsAddress(businessItem)}>
             <DraftsIcon />
-            {intl.formatMessage(subitemMessages.draftsHeading)}
+            {intl.formatMessage(subitemMessages.draftsLink)}
           </RouterLink>
           <RouterLink {...subitemTrashAddress(businessItem)}>
             <TrashIcon />
-            {intl.formatMessage(subitemMessages.trashHeading)}
+            {intl.formatMessage(subitemMessages.trashLink)}
           </RouterLink>
           {takesSubitems && subitems?.length !== 0 ? (
             <AddSubitemLink businessItem={businessItem} />

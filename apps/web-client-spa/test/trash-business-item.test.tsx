@@ -267,9 +267,10 @@ describe('a BusinessItem in the trash', () => {
       .toBeVisible()
     expect(screen.getByRole('button', { name: 'Edit' }).all()).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Delete' }).all()).toHaveLength(0)
+    // The back link, above the subitems' own Trash link.
     await expect
-      .element(screen.getByRole('link', { name: 'Trash' }))
-      .toBeVisible()
+      .element(screen.getByRole('link', { name: 'Trash' }).first())
+      .toHaveAttribute('href', '/business-items/~/trash')
     await expectNoAccessibilityViolations(screen.container)
     expect(requestsTo(fetch, GET)).toHaveLength(1)
   })
@@ -322,9 +323,10 @@ describe('a BusinessItem in the trash', () => {
     await screen.getByRole('button', { name: 'Restore' }).click()
 
     await expect.element(toasts().getByText('Restored widget-1.')).toBeVisible()
+    // The back link, above the subitems' own Drafts link.
     await expect
-      .element(screen.getByRole('link', { name: 'Drafts' }))
-      .toBeVisible()
+      .element(screen.getByRole('link', { name: 'Drafts' }).first())
+      .toHaveAttribute('href', '/business-items/~/drafts')
     expect(router.state.location.pathname).toBe(DRAFT_PAGE)
   })
 

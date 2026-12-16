@@ -27,10 +27,15 @@ export const subitemMessages = defineMessages({
     id: 'subitems.year.label',
     defaultMessage: 'Year',
   },
-  // The page that lists a business item's subitem drafts, and the links to it.
+  // The page that lists a business item's subitem drafts, and the links back to it.
   draftsHeading: {
     id: 'subitems.drafts.heading',
     defaultMessage: 'Subitem drafts',
+  },
+  // The link to it from beside the subitems' heading, which already says whose they are.
+  draftsLink: {
+    id: 'subitems.drafts.link',
+    defaultMessage: 'Drafts',
   },
   // When it was last changed.
   updated: {
@@ -58,10 +63,15 @@ export const subitemMessages = defineMessages({
     defaultMessage:
       'Its business item is in the trash, so it can’t be changed. Restore the business item first.',
   },
-  // The page that lists a business item's subitem trash, and the links to it.
+  // The page that lists a business item's subitem trash, and the links back to it.
   trashHeading: {
     id: 'subitems.trash.heading',
     defaultMessage: 'Subitem trash',
+  },
+  // The link to it from beside the subitems' heading, which already says whose they are.
+  trashLink: {
+    id: 'subitems.trash.link',
+    defaultMessage: 'Trash',
   },
   restore: {
     id: 'subitems.trash.restore',

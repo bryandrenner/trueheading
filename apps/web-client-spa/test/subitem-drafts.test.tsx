@@ -356,7 +356,11 @@ describe('a business item’s subitem drafts', () => {
       stubSubitem(DRAFT, {}, item)
       const { screen, router } = await renderRoute(address)
 
-      await screen.getByRole('link', { name: 'Subitem drafts' }).click()
+      // Beside the subitems' heading, rather than the draft item's back link, also Drafts.
+      await screen
+        .getByRole('region', { name: 'Subitems' })
+        .getByRole('link', { name: 'Drafts' })
+        .click()
 
       await expect
         .element(screen.getByRole('heading', { name: 'Subitem drafts' }))

@@ -286,7 +286,10 @@ describe('a business item’s subitem trash', () => {
     stubSubitemTrash(SUBITEM)
     const { screen, router } = await renderRoute(ITEM_PAGE)
 
-    await screen.getByRole('link', { name: 'Subitem trash' }).click()
+    await screen
+      .getByRole('region', { name: 'Subitems' })
+      .getByRole('link', { name: 'Trash' })
+      .click()
 
     await expect
       .element(screen.getByRole('heading', { name: 'Subitem trash', level: 1 }))

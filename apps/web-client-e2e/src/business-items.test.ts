@@ -857,7 +857,10 @@ test.describe('adding a subitem', () => {
       await subitems.getByRole('link', { name: 'sketch' }).click()
       await page.getByRole('button', { name: 'Delete' }).click()
       await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items/widget-1`)
-      await page.getByRole('link', { name: 'Subitem trash' }).click()
+      await page
+        .getByRole('region', { name: 'Subitems' })
+        .getByRole('link', { name: 'Trash' })
+        .click()
 
       await expect(page).toHaveURL(
         `${WEB_CLIENT_URL}/business-items/widget-1/subitems/~/trash`,
@@ -966,7 +969,10 @@ test.describe('adding a subitem', () => {
         'march-delivery',
       ])
       // The draft that was restored as one, before, is still one.
-      await page.getByRole('link', { name: 'Subitem drafts' }).click()
+      await page
+        .getByRole('region', { name: 'Subitems' })
+        .getByRole('link', { name: 'Drafts' })
+        .click()
       await expect(
         page
           .getByRole('grid', { name: 'Subitem drafts' })
@@ -1005,9 +1011,14 @@ const SUBITEM_DRAFT_URL = new RegExp(
 )
 
 // Back to the page above this one, through the link above its heading, rather than the
-// navigation's link of the same name.
+// navigation's link of the same name, or, on a draft's or a trashed item's page, its
+// subitems' Drafts or Trash link, which comes after it.
 async function followBackLink(page: Page, name: string): Promise<void> {
-  await page.getByRole('main').getByRole('link', { name, exact: true }).click()
+  await page
+    .getByRole('main')
+    .getByRole('link', { name, exact: true })
+    .first()
+    .click()
 }
 
 // From an item's page, back to the list, and its button.

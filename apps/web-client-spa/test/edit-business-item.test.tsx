@@ -655,9 +655,10 @@ describe('editing a BusinessItem', () => {
     await expect
       .element(screen.getByText('Draft', { exact: true }))
       .toBeVisible()
+    // The back link, above the subitems' own Drafts link.
     await expect
-      .element(screen.getByRole('link', { name: 'Drafts' }))
-      .toBeVisible()
+      .element(screen.getByRole('link', { name: 'Drafts' }).first())
+      .toHaveAttribute('href', '/business-items/~/drafts')
   })
 
   it('changes a draft’s canonical ID as it finishes it, then goes to its page at that ID', async () => {
