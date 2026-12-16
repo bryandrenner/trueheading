@@ -1,7 +1,8 @@
 import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
+import { expectOnTheLineAfter } from './support/layout.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
   badGateway,
@@ -161,6 +162,20 @@ describe('the list of BusinessItems', () => {
       .element(screen.getByRole('radio', { name: 'B', exact: true }))
       .toBeChecked()
     await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('puts Clear filters beside the toggle, before the applied filters', async () => {
+    await page.viewport(1280, 800)
+    stubApi({ [LIST]: () => businessItems(ITEM) })
+
+    const { screen } = await renderRoute('/business-items?tier=B')
+
+    const clear = screen.getByRole('button', { name: 'Clear filters' })
+    await expect.element(clear).toBeVisible()
+    expectOnTheLineAfter(filtersToggle(screen), [clear])
+    expectOnTheLineAfter(clear, [
+      screen.getByRole('grid', { name: 'Applied filters' }),
+    ])
   })
 
   it('removes one filter at a time, keeping the others and the sort', async () => {
