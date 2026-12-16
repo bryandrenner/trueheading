@@ -1,6 +1,6 @@
 import { Checkbox } from '@workspace/ui/components/checkbox'
-import { Select } from '@workspace/ui/components/select'
 import { RequiredFieldsNote } from '@workspace/ui/components/required-fields-note'
+import { Select } from '@workspace/ui/components/select'
 import { TextField } from '@workspace/ui/components/text-field'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
