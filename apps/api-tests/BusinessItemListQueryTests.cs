@@ -54,6 +54,7 @@ public sealed class BusinessItemListQueryTests
     [InlineData("tier,-rank", new[] { "tier", "-rank", "-id" })]
     [InlineData("-deletedAt", new[] { "-deletedAt", "-id" })]
     [InlineData("-updatedAt", new[] { "-updatedAt", "-id" })]
+    [InlineData("createdAt", new[] { "createdAt", "id" })]
     public void ParseSort_OfFields_EndsWithTheId(string text, string[] expected) =>
         Assert.Equal(expected, BusinessItemSort.Parse(text)?.Select(sort => sort.ToString()));
 

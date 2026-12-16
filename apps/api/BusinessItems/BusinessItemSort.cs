@@ -9,6 +9,9 @@ internal static class BusinessItemSort
     /// <summary>A list's order when the caller gives none.</summary>
     public const string Default = BusinessItemFields.CanonicalIdField;
 
+    /// <summary>The name of the field that says when an item was added.</summary>
+    public const string CreatedAtName = "createdAt";
+
     /// <summary>The name of the field that says when an item was last changed.</summary>
     public const string UpdatedAtName = "updatedAt";
 
@@ -45,6 +48,7 @@ internal static class BusinessItemSort
             item => item.Tier,
             [BusinessItemTier.A, BusinessItemTier.B, BusinessItemTier.C]
         ),
+        new SortField<BusinessItem, DateTimeOffset>(CreatedAtName, item => item.CreatedAt),
         // How the drafts are listed, with the latest changed first. Nothing sorts by
         // whether an item is a draft, since a list outside the trash has only drafts, or
         // only finished items.
