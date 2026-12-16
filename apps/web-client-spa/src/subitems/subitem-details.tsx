@@ -1,6 +1,7 @@
 import { Page, PageHeading } from '@workspace/ui/components/page'
 import type { ReactNode, Ref } from 'react'
 import { useIntl } from 'react-intl'
+import { ItemHeadingRow } from '../item-heading-row.tsx'
 import type { Subitem } from './subitem.ts'
 import { SubitemDraftBadge } from './subitem-draft-badge.tsx'
 import { subitemLabel } from './subitem-label.ts'
@@ -10,23 +11,29 @@ import { formatMonth } from './subitem-month.ts'
 // What each of a subitem's pages shows of it, whether it can be edited there, or is in
 // the trash.
 
-/** The subitem's page heading: its name, or what names it, and whether it's a draft. */
+/**
+ * The subitem's page heading: its name, or what names it, and whether it's a draft, with
+ * what the page can do to it on the same line, at its end.
+ */
 export function SubitemHeading({
   subitem,
+  actions,
   ref,
 }: {
   subitem: Subitem
+  /** The page's buttons for the subitem, such as Edit and Delete, if it has any. */
+  actions?: ReactNode
   /** So that the page can focus it, once what had the focus is gone. */
   ref?: Ref<HTMLHeadingElement>
 }) {
   const intl = useIntl()
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <ItemHeadingRow actions={actions}>
       <PageHeading ref={ref} tabIndex={-1}>
         {subitem.name ?? subitemLabel(intl, subitem)}
       </PageHeading>
       {subitem.draft ? <SubitemDraftBadge /> : null}
-    </div>
+    </ItemHeadingRow>
   )
 }
 

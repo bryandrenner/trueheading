@@ -1,6 +1,7 @@
 import { PageHeading } from '@workspace/ui/components/page'
 import type { ReactNode, Ref } from 'react'
 import { useIntl } from 'react-intl'
+import { ItemHeadingRow } from '../item-heading-row.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { BusinessItemDraftBadge } from './business-item-draft-badge.tsx'
 import { businessItemLabel } from './business-item-label.ts'
@@ -10,24 +11,27 @@ import { businessItemMessages } from './business-item-messages.ts'
 
 /**
  * The item's name, or, for a draft without one, its canonical ID, or that it's untitled,
- * and whether it's a draft.
+ * and whether it's a draft, with what the page can do to it on the same line, at its end.
  */
 export function BusinessItemHeading({
   item,
+  actions,
   ref,
 }: {
   item: BusinessItem
+  /** The page's buttons for the item, such as Edit and Delete, if it has any. */
+  actions?: ReactNode
   /** So that the page can focus it, once what had the focus is gone. */
   ref?: Ref<HTMLHeadingElement>
 }) {
   const intl = useIntl()
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <ItemHeadingRow actions={actions}>
       <PageHeading ref={ref} tabIndex={-1}>
         {item.name ?? businessItemLabel(intl, item)}
       </PageHeading>
       {item.draft ? <BusinessItemDraftBadge /> : null}
-    </div>
+    </ItemHeadingRow>
   )
 }
 
