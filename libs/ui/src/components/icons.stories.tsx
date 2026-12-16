@@ -9,15 +9,22 @@ import {
   BackIcon,
   BusinessItemsIcon,
   ClearIcon,
+  ColumnActionsIcon,
+  ColumnsIcon,
   DeleteIcon,
   EditIcon,
   ExpandIcon,
   FiltersIcon,
+  HideIcon,
   HomeIcon,
   NavigationIcon,
   RemoveIcon,
+  ResetIcon,
+  ResizeIcon,
   RestoreIcon,
   SignOutIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
   StandaloneEditIcon,
   TrashIcon,
 } from './icons.tsx'
@@ -78,6 +85,31 @@ const meta = {
         <AccountSettingsIcon />
         Account settings
       </Button>
+      <Button variant="outline">
+        <ColumnsIcon />
+        Columns
+        <ExpandIcon />
+      </Button>
+      <Button variant="outline">
+        <ResetIcon />
+        Reset table
+      </Button>
+      <Button variant="ghost">
+        <SortAscendingIcon />
+        Sort ascending
+      </Button>
+      <Button variant="ghost">
+        <SortDescendingIcon />
+        Sort descending
+      </Button>
+      <Button variant="ghost">
+        <ResizeIcon />
+        Resize
+      </Button>
+      <Button variant="ghost">
+        <HideIcon />
+        Hide column
+      </Button>
       <Link href="#items">
         <BackIcon />
         Business items
@@ -90,6 +122,9 @@ const meta = {
       </IconButton>
       <IconButton aria-label="Remove Tier: B">
         <RemoveIcon />
+      </IconButton>
+      <IconButton aria-label="Name column actions" size="icon-xs">
+        <ColumnActionsIcon />
       </IconButton>
     </div>
   ),

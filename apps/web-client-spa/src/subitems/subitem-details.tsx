@@ -65,12 +65,7 @@ export function SubitemFields({ subitem }: { subitem: Subitem }) {
       <Detail term={intl.formatMessage(subitemMessages.month)}>
         {subitem.month === null ? notSet : formatMonth(intl, subitem.month)}
       </Detail>
-      <Detail
-        term={intl.formatMessage({
-          id: 'subitems.created',
-          defaultMessage: 'Added',
-        })}
-      >
+      <Detail term={intl.formatMessage(subitemMessages.created)}>
         {written(subitem.createdAt, subitem.createdDevice)}
       </Detail>
       <Detail term={intl.formatMessage(subitemMessages.updated)}>

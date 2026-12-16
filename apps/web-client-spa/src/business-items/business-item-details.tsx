@@ -81,12 +81,7 @@ export function BusinessItemFields({ item }: { item: BusinessItem }) {
           <span className="whitespace-pre-line">{item.notes}</span>
         </Detail>
       )}
-      <Detail
-        term={intl.formatMessage({
-          id: 'businessItems.item.created',
-          defaultMessage: 'Added',
-        })}
-      >
+      <Detail term={intl.formatMessage(businessItemMessages.created)}>
         {written(item.createdAt, item.createdDevice)}
       </Detail>
       <Detail term={intl.formatMessage(businessItemMessages.updated)}>

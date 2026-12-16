@@ -496,7 +496,11 @@ test.describe('finding BusinessItems', () => {
     ).toHaveText(['Tier: B'])
     await expectNoAccessibilityViolations(page)
 
-    await page.getByRole('link', { name: 'widget-2' }).click()
+    // Anywhere in its row opens it.
+    await page
+      .getByRole('grid', { name: 'Business items' })
+      .getByRole('gridcell', { name: 'Beta widget' })
+      .click()
     await expect(
       page.getByRole('heading', { name: 'Beta widget' }),
     ).toBeVisible()
@@ -512,6 +516,23 @@ test.describe('finding BusinessItems', () => {
     await page.getByRole('button', { name: 'Remove Tier: B' }).click()
     await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items?sort=-name`)
     await expect(itemLinks(page)).toHaveText(['widget-2', 'widget-1'])
+
+    // A column shown stays shown on reload, until the table is reset.
+    const added = page.getByRole('columnheader', { name: 'Added' })
+    await expect(added).toHaveCount(0)
+    await page.getByRole('button', { name: 'Columns' }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Added' }).click()
+    await page.keyboard.press('Escape')
+    await expect(added).toBeVisible()
+    await page.reload()
+    await expect(added).toBeVisible()
+    await expectNoAccessibilityViolations(page)
+    await page.getByRole('button', { name: 'Reset table' }).click()
+    await expect(added).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Reset table' })).toHaveCount(
+      0,
+    )
+    await expect(page).toHaveURL(`${WEB_CLIENT_URL}/business-items?sort=-name`)
 
     // The drafts, beside the trash.
     await page.getByRole('main').getByRole('link', { name: 'Drafts' }).click()

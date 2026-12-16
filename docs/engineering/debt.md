@@ -178,7 +178,21 @@ Clicking anywhere in a row of a business items or subitems table, or pressing En
 - **Effect:** a middle-click, or Cmd-click, on a row's other cells opens the item in the same tab, rather than a new one. The link in its first cell still opens a new tab.
 - **Fix, if users expect it of the whole row:** wire React Aria's `RouterProvider` to the router, with `useHref` from `router.buildLocation`, and give each row an `href` built from its address.
 
+### A table's columns are chosen for one browser
+
+Each business items or subitems table saves the columns a user shows or hides, and their widths, in the browser's storage, through [use-table-columns.ts](../../libs/ui/src/hooks/use-table-columns.ts), under a key of its own. The subitems' tables share their keys across business items. Another browser or device starts from the defaults.
+
+- **Effect:** a user who tailors a table does it again on each device.
+- **Fix, with the other user preferences that the localization and notifications epics bring:** save them with the user, through the API, as [a colour scheme should be](#a-users-colour-scheme-is-chosen-for-one-browser-and-one-gui).
+
 ## Accessibility
+
+### A table's column headers are named by script
+
+A column header in `ui`'s [table.tsx](../../libs/ui/src/components/table.tsx) holds its label, its options button, and its resizer, so its accessible name would be all three, such as "Name Name column options Resize column Name", which a screen reader reads as it moves through the column's cells. React Aria's `Column` passes neither `aria-label` nor `aria-labelledby` through, so `TableHead`'s ref callback sets the header's `aria-labelledby` to its label, and points the resizer's at the label too.
+
+- **Effect:** none for users. A React Aria upgrade that renames the resizer's input, or names the header itself, can undo it, which the stories' and the web client's tests, which find headers by their exact names, would catch.
+- **Fix, once React Aria lets a column be named:** pass the name as a prop, and drop the ref callback.
 
 ### The web client's component tests check contrast only in light
 

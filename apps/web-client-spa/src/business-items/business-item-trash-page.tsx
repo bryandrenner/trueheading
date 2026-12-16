@@ -2,20 +2,19 @@ import { Button } from '@workspace/ui/components/button'
 import { RestoreIcon } from '@workspace/ui/components/icons'
 import { Page, PageHeading } from '@workspace/ui/components/page'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@workspace/ui/components/table'
+  type TableColumns,
+  useTableColumns,
+} from '@workspace/ui/hooks/use-table-columns'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { RouterLinkButton } from '../router-links.ts'
+import type { DataColumn } from '../tables/data-column.ts'
+import { DataTable } from '../tables/data-table.tsx'
+import { TableToolbar } from '../tables/table-toolbar.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { businessItemAddress } from './business-item-address.ts'
+import { businessItemColumns } from './business-item-columns.tsx'
 import { businessItemLabel } from './business-item-label.ts'
 import { BackToBusinessItemsLink } from './business-item-back-links.tsx'
 import {
@@ -25,6 +24,9 @@ import {
 import { useRestoreBusinessItem } from './business-item-mutations.ts'
 import { businessItemProblemMessage } from './business-item-problem.ts'
 import { businessItemQueries } from './business-item-queries.ts'
+
+// In this browser, for every tab and visit, as `useTableColumns` keeps it.
+const COLUMNS_STORAGE_KEY = 'businessItems.trash.columns'
 
 /**
  * What the page last said about restoring an item, if anything, and, when another item
@@ -46,11 +48,14 @@ type Outcome =
  */
 export function BusinessItemTrashPage() {
   const intl = useIntl()
+  const navigate = useNavigate()
   const list = useInfiniteQuery(businessItemQueries.trash())
   const restore = useRestoreBusinessItem()
   const status = useRef<HTMLParagraphElement>(null)
   const [outcome, setOutcome] = useState<Outcome>()
   const items = list.data?.pages.flatMap((page) => page.items)
+  const columns = trashColumns(intl)
+  const tableColumns = useTableColumns(COLUMNS_STORAGE_KEY, columns)
 
   async function loadMore() {
     const { hasNextPage } = await list.fetchNextPage()
@@ -104,20 +109,27 @@ export function BusinessItemTrashPage() {
             'Business items that you delete wait here. Restore one to bring it back as it was.',
         })}
       </p>
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending,
-          count: items?.length,
-          hasMore: list.hasNextPage,
-          restored: outcome?.kind === 'restored' ? outcome : undefined,
-        })}
-      </p>
+      <TableToolbar
+        // Always there, so that assistive technology announces each change to it.
+        status={
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className="text-sm text-muted-foreground"
+          >
+            {statusMessage(intl, {
+              isLoading: list.isPending,
+              count: items?.length,
+              hasMore: list.hasNextPage,
+              restored: outcome?.kind === 'restored' ? outcome : undefined,
+            })}
+          </p>
+        }
+        columns={columns}
+        tableColumns={tableColumns}
+        isTableShown={items !== undefined && items.length > 0}
+      />
       {outcome?.kind === 'refused' ? (
         <p role="alert">{outcome.message}</p>
       ) : null}
@@ -133,6 +145,8 @@ export function BusinessItemTrashPage() {
       ) : null}
       {items !== undefined && items.length > 0 ? (
         <TrashTable
+          columns={columns}
+          tableColumns={tableColumns}
           items={items}
           restoring={
             restore.isPending && !restore.variables.asDraft
@@ -141,6 +155,9 @@ export function BusinessItemTrashPage() {
           }
           onRestore={(item) => {
             void bringBack(item, false)
+          }}
+          onOpen={(item) => {
+            void navigate(businessItemAddress(item))
           }}
         />
       ) : items?.length === 0 ? (
@@ -183,94 +200,79 @@ export function BusinessItemTrashPage() {
   )
 }
 
+// When each was deleted, as the trash is listed, and, hidden, when each was added and
+// last changed.
+function trashColumns(intl: IntlShape): DataColumn<BusinessItem>[] {
+  const columns = businessItemColumns(intl)
+  return [
+    columns.canonicalId,
+    columns.name,
+    columns.deletedAt,
+    { ...columns.createdAt, isHiddenByDefault: true },
+    { ...columns.updatedAt, isHiddenByDefault: true },
+  ]
+}
+
+// The trash's columns, then a button in each row that restores its item, whose column
+// can't be hidden or resized, and isn't in the menu of columns.
 function TrashTable({
+  columns,
+  tableColumns,
   items,
   restoring,
   onRestore,
+  onOpen,
 }: {
+  columns: DataColumn<BusinessItem>[]
+  tableColumns: TableColumns
   items: BusinessItem[]
   /** The ID of the item that's being restored, if one is. */
   restoring: string | undefined
   onRestore: (item: BusinessItem) => void
+  onOpen: (item: BusinessItem) => void
 }) {
   const intl = useIntl()
-  const navigate = useNavigate()
-  return (
-    <Table aria-label={trashHeading(intl)}>
-      <TableHeader>
-        <TableHead id="canonicalId" isRowHeader>
-          {intl.formatMessage(businessItemMessages.canonicalId)}
-        </TableHead>
-        <TableHead id="name">
-          {intl.formatMessage(businessItemMessages.name)}
-        </TableHead>
-        <TableHead id="deletedAt">
-          {intl.formatMessage({
-            id: 'businessItems.trash.deletedAt',
-            defaultMessage: 'Deleted',
-          })}
-        </TableHead>
-        <TableHead id="actions">
-          {intl.formatMessage({
-            id: 'businessItems.trash.actions',
-            defaultMessage: 'Actions',
-          })}
-        </TableHead>
-      </TableHeader>
-      <TableBody items={items}>
-        {(item) => (
-          <TableRow
-            onAction={() => {
-              void navigate(businessItemAddress(item))
-            }}
-          >
-            <TableCell>
-              <RouterLinkButton
-                to="/business-items/~/trash/$id"
-                params={{ id: item.id }}
-                variant="link"
-                className="h-auto px-0"
-              >
-                {businessItemLabel(intl, item)}
-              </RouterLinkButton>
-            </TableCell>
-            <TableCell className="max-w-64 truncate">
-              {item.name ?? intl.formatMessage(businessItemMessages.notSet)}
-            </TableCell>
-            <TableCell>
-              {item.deletedAt === null
-                ? null
-                : intl.formatDate(item.deletedAt, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-            </TableCell>
-            <TableCell>
-              <Button
-                variant="outline"
-                size="sm"
-                isPending={restoring === item.id}
-                // Each button says which item it restores, since a screen reader may
-                // reach it without its row.
-                aria-label={intl.formatMessage(
-                  {
-                    id: 'businessItems.trash.restoreItem',
-                    defaultMessage: 'Restore {item}',
-                  },
-                  { item: businessItemLabel(intl, item) },
-                )}
-                onPress={() => {
-                  onRestore(item)
-                }}
-              >
-                <RestoreIcon />
-                {intl.formatMessage(businessItemMessages.restore)}
-              </Button>
-            </TableCell>
-          </TableRow>
+  const restoreColumn: DataColumn<BusinessItem> = {
+    id: 'actions',
+    label: intl.formatMessage({
+      id: 'businessItems.trash.actions',
+      defaultMessage: 'Actions',
+    }),
+    isHideable: false,
+    allowsResizing: false,
+    minWidth: 130,
+    cell: (item) => (
+      <Button
+        variant="outline"
+        size="sm"
+        isPending={restoring === item.id}
+        // Each button says which item it restores, since a screen reader may reach it
+        // without its row.
+        aria-label={intl.formatMessage(
+          {
+            id: 'businessItems.trash.restoreItem',
+            defaultMessage: 'Restore {item}',
+          },
+          { item: businessItemLabel(intl, item) },
         )}
-      </TableBody>
-    </Table>
+        onPress={() => {
+          onRestore(item)
+        }}
+      >
+        <RestoreIcon />
+        {intl.formatMessage(businessItemMessages.restore)}
+      </Button>
+    ),
+  }
+
+  return (
+    <DataTable
+      label={trashHeading(intl)}
+      columns={[...columns, restoreColumn]}
+      tableColumns={tableColumns}
+      items={items}
+      onOpen={onOpen}
+    />
   )
 }
 

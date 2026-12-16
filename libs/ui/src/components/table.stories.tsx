@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import type { SortDescriptor } from 'react-aria-components'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import type { Key, SortDescriptor } from 'react-aria-components'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import type { ColumnSize } from '../lib/table-column-preferences.ts'
 import {
   Table,
   TableBody,
@@ -173,5 +174,197 @@ export const RowsWithoutAnAction: Story = {
       name: /Basil grow kit/,
     })
     await expect(getComputedStyle(row).cursor).not.toBe('pointer')
+  },
+}
+
+const MENU_LABELS = (column: string) => ({
+  menu: `${column} column options`,
+  sortAscending: 'Sort ascending',
+  sortDescending: 'Sort descending',
+  resize: 'Resize column',
+  hide: 'Hide column',
+})
+
+// A table whose columns can be resized, each by its end, or from its menu, which hides it
+// too, as a page's list of items does.
+function ResizableItems({
+  onResizeEnd,
+  onHide,
+}: {
+  onResizeEnd?: (widths: Map<Key, ColumnSize>) => void
+  onHide?: (column: string) => void
+}) {
+  const [sort, setSort] = useState<SortDescriptor>({
+    column: 'name',
+    direction: 'ascending',
+  })
+  return (
+    <Table
+      aria-label="Items"
+      sortDescriptor={sort}
+      onSortChange={setSort}
+      resizing={onResizeEnd === undefined ? {} : { onResizeEnd }}
+    >
+      <TableHeader>
+        <TableHead
+          id="name"
+          isRowHeader
+          allowsSorting
+          allowsResizing
+          minWidth={120}
+          menuLabels={MENU_LABELS('Name')}
+        >
+          Name
+        </TableHead>
+        <TableHead
+          id="rank"
+          allowsSorting
+          allowsResizing
+          minWidth={80}
+          menuLabels={MENU_LABELS('Rank')}
+          {...(onHide === undefined
+            ? {}
+            : {
+                onHide: () => {
+                  onHide('rank')
+                },
+              })}
+        >
+          Rank
+        </TableHead>
+        <TableHead id="notes" allowsResizing minWidth={80}>
+          Notes
+        </TableHead>
+      </TableHeader>
+      <TableBody items={ITEMS}>
+        {(item) => (
+          <TableRow>
+            <TableCell>{item.name}</TableCell>
+            <TableCell>{item.rank}</TableCell>
+            <TableCell>
+              Fragile, and to be kept dry, away from the sun.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  )
+}
+
+export const ResizableColumns: Story = {
+  render: () => <ResizableItems />,
+}
+
+// What the stories below are told, as their table's columns change.
+const resizeEnded = fn()
+const hidden = fn()
+
+export const ResizedWithThePointer: Story = {
+  render: () => <ResizableItems onResizeEnd={resizeEnded} />,
+  play: async ({ canvasElement }) => {
+    resizeEnded.mockClear()
+    const name = within(canvasElement).getByRole('columnheader', {
+      name: /^Name/,
+    })
+    const before = name.getBoundingClientRect().width
+    const resizer = name.querySelector('[data-resizable-direction]')
+    if (!(resizer instanceof HTMLElement)) {
+      throw new Error('The Name column has no resizer.')
+    }
+    const box = resizer.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+
+    // As a mouse does, which React Aria follows on the window once it's pressed.
+    const at = (clientX: number) => ({
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX,
+      clientY: y,
+    })
+    resizer.dispatchEvent(new PointerEvent('pointerdown', at(x)))
+    window.dispatchEvent(new PointerEvent('pointermove', at(x - 40)))
+    window.dispatchEvent(new PointerEvent('pointerup', at(x - 40)))
+
+    await waitFor(() =>
+      expect(name.getBoundingClientRect().width).toBeLessThan(before - 20),
+    )
+    await expect(resizeEnded).toHaveBeenCalled()
+  },
+}
+
+export const ResizedWithTheKeyboard: Story = {
+  render: () => <ResizableItems />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const name = canvas.getByRole('columnheader', { name: /^Name/ })
+    const before = name.getBoundingClientRect().width
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Name column options' }),
+    )
+    await userEvent.click(
+      within(document.body).getByRole('menuitem', { name: 'Resize column' }),
+    )
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAccessibleName('Resize column Name'),
+    )
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+
+    await expect(name.getBoundingClientRect().width).toBeGreaterThan(before)
+  },
+}
+
+export const SortedFromAColumnsMenu: Story = {
+  render: () => <ResizableItems />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Name column options' }),
+    )
+    await userEvent.click(
+      within(document.body).getByRole('menuitem', { name: 'Sort descending' }),
+    )
+
+    await expect(
+      canvas.getByRole('columnheader', { name: /^Name/ }),
+    ).toHaveAttribute('aria-sort', 'descending')
+  },
+}
+
+export const HiddenFromAColumnsMenu: Story = {
+  render: () => <ResizableItems onHide={hidden} />,
+  play: async ({ canvasElement }) => {
+    hidden.mockClear()
+    const canvas = within(canvasElement)
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Rank column options' }),
+    )
+    await userEvent.click(
+      within(document.body).getByRole('menuitem', { name: 'Hide column' }),
+    )
+
+    await expect(hidden).toHaveBeenCalledWith('rank')
+  },
+}
+
+// Since the Name column can't be hidden, its menu doesn't offer it.
+export const AColumnThatCantBeHidden: Story = {
+  render: () => <ResizableItems />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', {
+        name: 'Name column options',
+      }),
+    )
+
+    await expect(
+      within(document.body).queryByRole('menuitem', { name: 'Hide column' }),
+    ).toBeNull()
   },
 }

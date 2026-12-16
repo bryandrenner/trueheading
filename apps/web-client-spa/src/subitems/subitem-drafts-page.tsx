@@ -1,27 +1,25 @@
 import { Button } from '@workspace/ui/components/button'
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@workspace/ui/components/table'
+import { useTableColumns } from '@workspace/ui/hooks/use-table-columns'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
 import type { BusinessItemAtAddress } from '../business-items/business-item-at-address.ts'
-import { RouterLink } from '../router-links.ts'
+import type { DataColumn } from '../tables/data-column.ts'
+import { DataTable } from '../tables/data-table.tsx'
+import { TableToolbar } from '../tables/table-toolbar.tsx'
 import type { Subitem } from './subitem.ts'
 import { subitemAddress } from './subitem-address.ts'
 import { BackToBusinessItemLink } from './subitem-back-link.tsx'
-import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
-import { formatMonth } from './subitem-month.ts'
+import { subitemColumns } from './subitem-columns.tsx'
 import { subitemQueries } from './subitem-queries.ts'
+
+// In this browser, for every tab and visit, and for every business item, as
+// `useTableColumns` keeps it.
+const COLUMNS_STORAGE_KEY = 'subitems.drafts.columns'
 
 /**
  * The business item's subitem drafts, with the latest changed first, each of which opens
@@ -38,6 +36,9 @@ export function SubitemDraftsPage({
 
 function SubitemDrafts({ businessItem }: { businessItem: BusinessItem }) {
   const intl = useIntl()
+  const navigate = useNavigate()
+  const columns = draftsColumns(intl, businessItem)
+  const tableColumns = useTableColumns(COLUMNS_STORAGE_KEY, columns)
   const list = useInfiniteQuery(subitemQueries.drafts(businessItem.id))
   const status = useRef<HTMLParagraphElement>(null)
   const drafts = list.data?.pages.flatMap((page) => page.items)
@@ -63,21 +64,36 @@ function SubitemDrafts({ businessItem }: { businessItem: BusinessItem }) {
             'Subitems that you save as drafts wait here until you finish them.',
         })}
       </p>
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending,
-          count: drafts?.length,
-          hasMore: list.hasNextPage,
-        })}
-      </p>
+      <TableToolbar
+        // Always there, so that assistive technology announces each change to it.
+        status={
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className="text-sm text-muted-foreground"
+          >
+            {statusMessage(intl, {
+              isLoading: list.isPending,
+              count: drafts?.length,
+              hasMore: list.hasNextPage,
+            })}
+          </p>
+        }
+        columns={columns}
+        tableColumns={tableColumns}
+        isTableShown={drafts !== undefined && drafts.length > 0}
+      />
       {drafts !== undefined && drafts.length > 0 ? (
-        <DraftsTable businessItem={businessItem} drafts={drafts} />
+        <DataTable
+          label={intl.formatMessage(subitemMessages.draftsHeading)}
+          columns={columns}
+          tableColumns={tableColumns}
+          items={drafts}
+          onOpen={(subitem) => {
+            void navigate(subitemAddress(businessItem, subitem))
+          }}
+        />
       ) : drafts?.length === 0 ? (
         <p>
           {intl.formatMessage({
@@ -124,61 +140,19 @@ function SubitemDrafts({ businessItem }: { businessItem: BusinessItem }) {
   )
 }
 
-function DraftsTable({
-  businessItem,
-  drafts,
-}: {
-  businessItem: BusinessItem
-  drafts: Subitem[]
-}) {
-  const intl = useIntl()
-  const navigate = useNavigate()
-  const notSet = intl.formatMessage(subitemMessages.notSet)
-  return (
-    <Table aria-label={intl.formatMessage(subitemMessages.draftsHeading)}>
-      <TableHeader>
-        <TableHead id="canonicalId" isRowHeader>
-          {intl.formatMessage(subitemMessages.canonicalId)}
-        </TableHead>
-        <TableHead id="name">
-          {intl.formatMessage(subitemMessages.name)}
-        </TableHead>
-        <TableHead id="month">
-          {intl.formatMessage(subitemMessages.month)}
-        </TableHead>
-        <TableHead id="updatedAt">
-          {intl.formatMessage(subitemMessages.updated)}
-        </TableHead>
-      </TableHeader>
-      <TableBody items={drafts}>
-        {(draft) => (
-          <TableRow
-            onAction={() => {
-              void navigate(subitemAddress(businessItem, draft))
-            }}
-          >
-            <TableCell>
-              <RouterLink {...subitemAddress(businessItem, draft)}>
-                {subitemLabel(intl, draft)}
-              </RouterLink>
-            </TableCell>
-            <TableCell className="max-w-64 truncate">
-              {draft.name ?? notSet}
-            </TableCell>
-            <TableCell>
-              {draft.month === null ? notSet : formatMonth(intl, draft.month)}
-            </TableCell>
-            <TableCell>
-              {intl.formatDate(draft.updatedAt, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
-  )
+// When each was last changed, as the drafts are listed, and, hidden, when each was added.
+function draftsColumns(
+  intl: IntlShape,
+  businessItem: BusinessItem,
+): DataColumn<Subitem>[] {
+  const columns = subitemColumns(intl, businessItem)
+  return [
+    columns.canonicalId,
+    columns.name,
+    columns.month,
+    columns.updatedAt,
+    { ...columns.createdAt, isHiddenByDefault: true },
+  ]
 }
 
 function statusMessage(

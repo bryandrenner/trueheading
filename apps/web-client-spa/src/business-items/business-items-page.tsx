@@ -1,29 +1,24 @@
 import { Button } from '@workspace/ui/components/button'
 import { AddIcon, DraftsIcon, TrashIcon } from '@workspace/ui/components/icons'
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@workspace/ui/components/table'
+import { useTableColumns } from '@workspace/ui/hooks/use-table-columns'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
+import type { DataColumn } from '../tables/data-column.ts'
+import { DataTable, type DataTableSorting } from '../tables/data-table.tsx'
+import { TableToolbar } from '../tables/table-toolbar.tsx'
 import type { BusinessItem } from './business-item.ts'
 import { businessItemAddress } from './business-item-address.ts'
-import { businessItemLabel } from './business-item-label.ts'
+import { businessItemColumns } from './business-item-columns.tsx'
 import { BusinessItemFilters } from './business-item-filters.tsx'
 import {
   type BusinessItemListSearch,
   hasFilters,
   primarySort,
   SORT_FIELDS,
-  type SortField,
   sortBy,
 } from './business-item-list.ts'
 import {
@@ -32,10 +27,15 @@ import {
 } from './business-item-messages.ts'
 import { businessItemQueries } from './business-item-queries.ts'
 
+// In this browser, for every tab and visit, as `useTableColumns` keeps it.
+const COLUMNS_STORAGE_KEY = 'businessItems.list.columns'
+
 /**
  * The team's finished BusinessItems, in a table, which a user sorts by a column, filters,
- * and loads more of. The URL keeps the sort and the filters, so that reloading or sharing
- * it keeps the view. Drafts, and the trash, are each listed on a page of their own.
+ * and loads more of, and whose columns they choose and resize. The URL keeps the sort and
+ * the filters, so that reloading or sharing it keeps the view, and the browser keeps the
+ * columns. Each row opens its item. Drafts, and the trash, are each listed on a page of
+ * their own.
  */
 export function BusinessItemsPage({
   search,
@@ -45,6 +45,9 @@ export function BusinessItemsPage({
   onSearchChange: (search: BusinessItemListSearch) => void
 }) {
   const intl = useIntl()
+  const navigate = useNavigate()
+  const columns = listColumns(intl)
+  const tableColumns = useTableColumns(COLUMNS_STORAGE_KEY, columns)
   const list = useInfiniteQuery(businessItemQueries.list(search))
   const status = useRef<HTMLParagraphElement>(null)
   const items = list.data?.pages.flatMap((page) => page.items)
@@ -78,24 +81,36 @@ export function BusinessItemsPage({
         </div>
       </div>
       <BusinessItemFilters search={search} onSearchChange={onSearchChange} />
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending || list.isPlaceholderData,
-          count: items?.length,
-          hasMore: list.hasNextPage,
-        })}
-      </p>
+      <TableToolbar
+        // Always there, so that assistive technology announces each change to it.
+        status={
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className="text-sm text-muted-foreground"
+          >
+            {statusMessage(intl, {
+              isLoading: list.isPending || list.isPlaceholderData,
+              count: items?.length,
+              hasMore: list.hasNextPage,
+            })}
+          </p>
+        }
+        columns={columns}
+        tableColumns={tableColumns}
+        isTableShown={items !== undefined && items.length > 0}
+      />
       {items !== undefined && items.length > 0 ? (
-        <ItemsTable
+        <DataTable
+          label={listHeading(intl)}
+          columns={columns}
+          tableColumns={tableColumns}
           items={items}
-          search={search}
-          onSearchChange={onSearchChange}
+          sorting={listSorting(search, onSearchChange)}
+          onOpen={(item) => {
+            void navigate(businessItemAddress(item))
+          }}
         />
       ) : isEmpty ? (
         <>
@@ -157,80 +172,45 @@ function AddItemLink() {
   )
 }
 
-function ItemsTable({
-  items,
-  search,
-  onSearchChange,
-}: {
-  items: BusinessItem[]
-  search: BusinessItemListSearch
-  onSearchChange: (search: BusinessItemListSearch) => void
-}) {
-  const intl = useIntl()
-  const navigate = useNavigate()
-  const { field, isDescending } = primarySort(search.sort)
+// Each sorts the list, and those that say when an item was added and changed start
+// hidden.
+function listColumns(intl: IntlShape): DataColumn<BusinessItem>[] {
+  const columns = businessItemColumns(intl)
+  return [
+    columns.canonicalId,
+    columns.name,
+    columns.start,
+    columns.end,
+    columns.measure,
+    columns.rank,
+    columns.tier,
+    { ...columns.createdAt, isHiddenByDefault: true },
+    { ...columns.updatedAt, isHiddenByDefault: true },
+  ].map((column) => ({ ...column, allowsSorting: true }))
+}
 
-  return (
-    <Table
-      aria-label={listHeading(intl)}
-      sortDescriptor={{
-        column: field,
-        direction: isDescending ? 'descending' : 'ascending',
-      }}
-      onSortChange={({ column, direction }) => {
-        onSearchChange({
-          ...search,
-          sort: sortBy(
-            search.sort,
-            column as SortField,
-            direction === 'descending',
-          ),
-        })
-      }}
-    >
-      <TableHeader>
-        {SORT_FIELDS.map((column) => (
-          <TableHead
-            key={column}
-            id={column}
-            allowsSorting
-            isRowHeader={column === 'canonicalId'}
-          >
-            {columnLabel(intl, column)}
-          </TableHead>
-        ))}
-      </TableHeader>
-      <TableBody items={items}>
-        {(item) => (
-          <TableRow
-            onAction={() => {
-              void navigate(businessItemAddress(item))
-            }}
-          >
-            <TableCell>
-              <RouterLinkButton
-                {...businessItemAddress(item)}
-                variant="link"
-                className="h-auto px-0"
-              >
-                {businessItemLabel(intl, item)}
-              </RouterLinkButton>
-            </TableCell>
-            <TableCell className="max-w-64 truncate">
-              {item.name ?? notSet(intl)}
-            </TableCell>
-            <TableCell>{dateTime(intl, item.start)}</TableCell>
-            <TableCell>{dateTime(intl, item.end)}</TableCell>
-            <TableCell>{item.measure ?? notSet(intl)}</TableCell>
-            <TableCell>
-              {item.rank === null ? notSet(intl) : intl.formatNumber(item.rank)}
-            </TableCell>
-            <TableCell>{item.tier ?? notSet(intl)}</TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
-  )
+// The list is sorted as the URL says, and sorting it by a column changes the URL.
+function listSorting(
+  search: BusinessItemListSearch,
+  onSearchChange: (search: BusinessItemListSearch) => void,
+): DataTableSorting {
+  const { field, isDescending } = primarySort(search.sort)
+  return {
+    descriptor: {
+      column: field,
+      direction: isDescending ? 'descending' : 'ascending',
+    },
+    onChange: ({ column, direction }) => {
+      const sortField = SORT_FIELDS.find((known) => known === column)
+      if (sortField === undefined) {
+        throw new Error(`The list can't be sorted by ${String(column)}.`)
+      }
+      onSearchChange({
+        ...search,
+        sort: sortBy(search.sort, sortField, direction === 'descending'),
+      })
+    },
+  }
 }
 
 function listHeading(intl: IntlShape): string {
@@ -257,34 +237,4 @@ function statusMessage(
   return hasMore
     ? intl.formatMessage(businessItemCountMessages.countWithMore, { count })
     : intl.formatMessage(businessItemCountMessages.count, { count })
-}
-
-function columnLabel(intl: IntlShape, field: SortField): string {
-  switch (field) {
-    case 'canonicalId':
-      return intl.formatMessage(businessItemMessages.canonicalId)
-    case 'name':
-      return intl.formatMessage(businessItemMessages.name)
-    case 'start':
-      return intl.formatMessage(businessItemMessages.start)
-    case 'end':
-      return intl.formatMessage(businessItemMessages.end)
-    case 'measure':
-      return intl.formatMessage(businessItemMessages.measure)
-    case 'rank':
-      return intl.formatMessage(businessItemMessages.rank)
-    case 'tier':
-      return intl.formatMessage(businessItemMessages.tier)
-  }
-}
-
-// Only a draft leaves a field out, and this list has none, though an item's type allows it.
-function notSet(intl: IntlShape): string {
-  return intl.formatMessage(businessItemMessages.notSet)
-}
-
-function dateTime(intl: IntlShape, value: string | null): string {
-  return value === null
-    ? notSet(intl)
-    : intl.formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
 }

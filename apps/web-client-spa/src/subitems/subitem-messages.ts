@@ -37,6 +37,11 @@ export const subitemMessages = defineMessages({
     id: 'subitems.drafts.link',
     defaultMessage: 'Drafts',
   },
+  // When it was added.
+  created: {
+    id: 'subitems.created',
+    defaultMessage: 'Added',
+  },
   // When it was last changed.
   updated: {
     id: 'subitems.updated',
