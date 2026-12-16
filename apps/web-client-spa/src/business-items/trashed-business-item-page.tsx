@@ -102,7 +102,32 @@ export function TrashedBusinessItemPage({
   return (
     <Page>
       <BackToTrashLink />
-      <BusinessItemHeading item={item} />
+      <BusinessItemHeading
+        item={item}
+        actions={
+          refusal?.canRestoreAsDraft ? (
+            <Button
+              isPending={restore.isPending}
+              onPress={() => {
+                void bringBack(item, true)
+              }}
+            >
+              <RestoreIcon />
+              {intl.formatMessage(businessItemMessages.restoreAsDraft)}
+            </Button>
+          ) : (
+            <Button
+              isPending={restore.isPending}
+              onPress={() => {
+                void bringBack(item, false)
+              }}
+            >
+              <RestoreIcon />
+              {intl.formatMessage(businessItemMessages.restore)}
+            </Button>
+          )
+        }
+      />
       <p>
         {intl.formatMessage(
           {
@@ -119,29 +144,6 @@ export function TrashedBusinessItemPage({
       </p>
       {refusal === undefined ? null : <p role="alert">{refusal.message}</p>}
       <BusinessItemFields item={item} />
-      <div className="flex flex-wrap gap-3">
-        {refusal?.canRestoreAsDraft ? (
-          <Button
-            isPending={restore.isPending}
-            onPress={() => {
-              void bringBack(item, true)
-            }}
-          >
-            <RestoreIcon />
-            {intl.formatMessage(businessItemMessages.restoreAsDraft)}
-          </Button>
-        ) : (
-          <Button
-            isPending={restore.isPending}
-            onPress={() => {
-              void bringBack(item, false)
-            }}
-          >
-            <RestoreIcon />
-            {intl.formatMessage(businessItemMessages.restore)}
-          </Button>
-        )}
-      </div>
       <SubitemList businessItem={item} />
     </Page>
   )

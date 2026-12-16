@@ -12,6 +12,8 @@ export const SORT_FIELDS = [
   'measure',
   'rank',
   'tier',
+  'createdAt',
+  'updatedAt',
 ] as const
 
 export type SortField = (typeof SORT_FIELDS)[number]

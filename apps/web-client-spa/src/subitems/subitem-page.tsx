@@ -327,7 +327,39 @@ function SubitemDetails({
 
   return (
     <>
-      <SubitemHeading subitem={subitem} ref={heading} />
+      <SubitemHeading
+        subitem={subitem}
+        ref={heading}
+        actions={
+          onEdit === undefined && onDelete === undefined ? undefined : (
+            <>
+              {onEdit === undefined ? null : (
+                <Button onPress={onEdit}>
+                  <EditIcon />
+                  {intl.formatMessage({
+                    id: 'subitems.item.edit',
+                    defaultMessage: 'Edit',
+                  })}
+                </Button>
+              )}
+              {/* Rather than asking first, since the toast that says so undoes it. */}
+              {onDelete === undefined ? null : (
+                <Button
+                  variant="destructive"
+                  isPending={isDeleting}
+                  onPress={onDelete}
+                >
+                  <DeleteIcon />
+                  {intl.formatMessage({
+                    id: 'subitems.item.delete',
+                    defaultMessage: 'Delete',
+                  })}
+                </Button>
+              )}
+            </>
+          )
+        }
+      />
       {isChangeable ? null : (
         <p>{intl.formatMessage(subitemMessages.businessItemInTrash)}</p>
       )}
@@ -336,33 +368,6 @@ function SubitemDetails({
       ) : null}
       {refusal === undefined ? null : <p role="alert">{refusal}</p>}
       <SubitemFields subitem={subitem} />
-      {onEdit === undefined && onDelete === undefined ? null : (
-        <div className="flex flex-wrap gap-3">
-          {onEdit === undefined ? null : (
-            <Button onPress={onEdit}>
-              <EditIcon />
-              {intl.formatMessage({
-                id: 'subitems.item.edit',
-                defaultMessage: 'Edit',
-              })}
-            </Button>
-          )}
-          {/* Rather than asking first, since the toast that says so undoes it. */}
-          {onDelete === undefined ? null : (
-            <Button
-              variant="destructive"
-              isPending={isDeleting}
-              onPress={onDelete}
-            >
-              <DeleteIcon />
-              {intl.formatMessage({
-                id: 'subitems.item.delete',
-                defaultMessage: 'Delete',
-              })}
-            </Button>
-          )}
-        </div>
-      )}
     </>
   )
 }

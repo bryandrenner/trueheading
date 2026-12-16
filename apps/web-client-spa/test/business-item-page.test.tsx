@@ -1,5 +1,7 @@
 import { expectNoAccessibilityViolations } from '@workspace/browser-testing/accessibility'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { page } from 'vitest/browser'
+import { expectOnTheLineAfter } from './support/layout.ts'
 import { renderRoute } from './support/render-route.tsx'
 import { badGateway, businessItems, ITEM, stubApi } from './support/stub-api.ts'
 
@@ -105,6 +107,20 @@ describe('a BusinessItem', () => {
       .element(screen.getByRole('heading', { name: 'Widget' }))
       .toBeVisible()
     expect(screen.getByText('Draft', { exact: true }).all()).toHaveLength(0)
+  })
+
+  it('puts Edit and Delete on its heading’s line, at its end, on a wide screen', async () => {
+    await page.viewport(1280, 800)
+    stubApi({ 'GET /api/business-items': () => businessItems(ITEM) })
+
+    const { screen } = await renderRoute('/business-items/widget-1')
+
+    const heading = screen.getByRole('heading', { name: 'Widget' })
+    await expect.element(heading).toBeVisible()
+    expectOnTheLineAfter(heading, [
+      screen.getByRole('button', { name: 'Edit' }),
+      screen.getByRole('button', { name: 'Delete' }),
+    ])
   })
 
   it('says so when no finished item has the canonical ID, offering the drafts, the trash, and to add one', async () => {

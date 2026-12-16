@@ -1,26 +1,25 @@
 import { Button } from '@workspace/ui/components/button'
 import { Page, PageHeading } from '@workspace/ui/components/page'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@workspace/ui/components/table'
+import { useTableColumns } from '@workspace/ui/hooks/use-table-columns'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
 import type { BusinessItemAtAddress } from '../business-items/business-item-at-address.ts'
-import { RouterLink } from '../router-links.ts'
+import type { DataColumn } from '../tables/data-column.ts'
+import { DataTable } from '../tables/data-table.tsx'
+import { TableToolbar } from '../tables/table-toolbar.tsx'
 import type { Subitem } from './subitem.ts'
 import { subitemAddress } from './subitem-address.ts'
 import { BackToBusinessItemLink } from './subitem-back-link.tsx'
-import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
-import { formatMonth } from './subitem-month.ts'
+import { subitemColumns } from './subitem-columns.tsx'
 import { subitemQueries } from './subitem-queries.ts'
+
+// In this browser, for every tab and visit, and for every business item, as
+// `useTableColumns` keeps it.
+const COLUMNS_STORAGE_KEY = 'subitems.trash.columns'
 
 /**
  * The business item's subitem trash: the subitems that its users deleted, with the latest
@@ -38,6 +37,9 @@ export function SubitemTrashPage({
 
 function SubitemTrash({ businessItem }: { businessItem: BusinessItem }) {
   const intl = useIntl()
+  const navigate = useNavigate()
+  const columns = trashColumns(intl, businessItem)
+  const tableColumns = useTableColumns(COLUMNS_STORAGE_KEY, columns)
   const list = useInfiniteQuery(subitemQueries.trash(businessItem.id))
   const status = useRef<HTMLParagraphElement>(null)
   const trashed = list.data?.pages.flatMap((page) => page.items)
@@ -66,21 +68,36 @@ function SubitemTrash({ businessItem }: { businessItem: BusinessItem }) {
           { isRestorable: String(businessItem.deletedAt === null) },
         )}
       </p>
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending,
-          count: trashed?.length,
-          hasMore: list.hasNextPage,
-        })}
-      </p>
+      <TableToolbar
+        // Always there, so that assistive technology announces each change to it.
+        status={
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className="text-sm text-muted-foreground"
+          >
+            {statusMessage(intl, {
+              isLoading: list.isPending,
+              count: trashed?.length,
+              hasMore: list.hasNextPage,
+            })}
+          </p>
+        }
+        columns={columns}
+        tableColumns={tableColumns}
+        isTableShown={trashed !== undefined && trashed.length > 0}
+      />
       {trashed !== undefined && trashed.length > 0 ? (
-        <TrashTable businessItem={businessItem} trashed={trashed} />
+        <DataTable
+          label={intl.formatMessage(subitemMessages.trashHeading)}
+          columns={columns}
+          tableColumns={tableColumns}
+          items={trashed}
+          onOpen={(subitem) => {
+            void navigate(subitemAddress(businessItem, subitem))
+          }}
+        />
       ) : trashed?.length === 0 ? (
         <p>
           {intl.formatMessage({
@@ -127,63 +144,21 @@ function SubitemTrash({ businessItem }: { businessItem: BusinessItem }) {
   )
 }
 
-function TrashTable({
-  businessItem,
-  trashed,
-}: {
-  businessItem: BusinessItem
-  trashed: Subitem[]
-}) {
-  const intl = useIntl()
-  const notSet = intl.formatMessage(subitemMessages.notSet)
-  return (
-    <Table aria-label={intl.formatMessage(subitemMessages.trashHeading)}>
-      <TableHeader>
-        <TableHead id="canonicalId" isRowHeader>
-          {intl.formatMessage(subitemMessages.canonicalId)}
-        </TableHead>
-        <TableHead id="name">
-          {intl.formatMessage(subitemMessages.name)}
-        </TableHead>
-        <TableHead id="month">
-          {intl.formatMessage(subitemMessages.month)}
-        </TableHead>
-        <TableHead id="deletedAt">
-          {intl.formatMessage({
-            id: 'subitems.trash.deletedAt',
-            defaultMessage: 'Deleted',
-          })}
-        </TableHead>
-      </TableHeader>
-      <TableBody items={trashed}>
-        {(subitem) => (
-          <TableRow>
-            <TableCell>
-              <RouterLink {...subitemAddress(businessItem, subitem)}>
-                {subitemLabel(intl, subitem)}
-              </RouterLink>
-            </TableCell>
-            <TableCell className="max-w-64 truncate">
-              {subitem.name ?? notSet}
-            </TableCell>
-            <TableCell>
-              {subitem.month === null
-                ? notSet
-                : formatMonth(intl, subitem.month)}
-            </TableCell>
-            <TableCell>
-              {subitem.deletedAt === null
-                ? null
-                : intl.formatDate(subitem.deletedAt, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
-  )
+// When each was deleted, as the trash is listed, and, hidden, when each was added and
+// last changed.
+function trashColumns(
+  intl: IntlShape,
+  businessItem: BusinessItem,
+): DataColumn<Subitem>[] {
+  const columns = subitemColumns(intl, businessItem)
+  return [
+    columns.canonicalId,
+    columns.name,
+    columns.month,
+    columns.deletedAt,
+    { ...columns.createdAt, isHiddenByDefault: true },
+    { ...columns.updatedAt, isHiddenByDefault: true },
+  ]
 }
 
 function statusMessage(

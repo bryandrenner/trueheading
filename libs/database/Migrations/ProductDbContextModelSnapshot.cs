@@ -133,6 +133,9 @@ namespace B2cStarter.Database.Migrations
                         .HasDatabaseName("ix_business_items_team_id_rank")
                         .HasFilter("NOT is_draft AND deleted_at IS NULL");
 
+                    b.HasIndex("TeamId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_business_items_team_id_created_at_id");
+
                     b.HasIndex("TeamId", "DeletedAt", "Id")
                         .HasDatabaseName("ix_business_items_team_id_deleted_at_id");
 

@@ -27,8 +27,8 @@ const ANY = 'any'
 
 /**
  * The list's filters, in a panel that starts collapsed, behind a toggle that shows how
- * many apply. Beside the toggle is a tag for each filter that applies, which removes it
- * at once, then a button that clears them all. The panel's filters apply together, once
+ * many apply. Beside the toggle is a button that clears them all, then a tag for each
+ * filter that applies, which removes it at once. The panel's filters apply together, once
  * the user says so, rather than as they type a date, and the panel closes too if they
  * say so. Clearing or removing them keeps the sort.
  */
@@ -98,6 +98,15 @@ export function BusinessItemFilters({
           )}
           <ExpandIcon className="transition-transform group-aria-expanded/button:rotate-180" />
         </Button>
+        {filters.length === 0 && !isChosen ? null : (
+          <Button variant="outline" onPress={clear}>
+            <ClearIcon />
+            {intl.formatMessage({
+              id: 'businessItems.filters.clear',
+              defaultMessage: 'Clear filters',
+            })}
+          </Button>
+        )}
         {filters.length === 0 ? null : (
           <TagGroup
             aria-label={intl.formatMessage({
@@ -118,15 +127,6 @@ export function BusinessItemFilters({
               </Tag>
             ))}
           </TagGroup>
-        )}
-        {filters.length === 0 && !isChosen ? null : (
-          <Button variant="ghost" onPress={clear}>
-            <ClearIcon />
-            {intl.formatMessage({
-              id: 'businessItems.filters.clear',
-              defaultMessage: 'Clear filters',
-            })}
-          </Button>
         )}
       </div>
       {/* Its box is inside it, since React Aria hides it with `hidden="until-found"`,

@@ -1,18 +1,15 @@
 import { Button } from '@workspace/ui/components/button'
 import { AddIcon, DraftsIcon, TrashIcon } from '@workspace/ui/components/icons'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@workspace/ui/components/table'
+import { useTableColumns } from '@workspace/ui/hooks/use-table-columns'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useId, useRef } from 'react'
 import { type IntlShape, useIntl } from 'react-intl'
 import type { BusinessItem } from '../business-items/business-item.ts'
 import { RouterLink, RouterLinkButton } from '../router-links.ts'
+import type { DataColumn } from '../tables/data-column.ts'
+import { DataTable } from '../tables/data-table.tsx'
+import { TableToolbar } from '../tables/table-toolbar.tsx'
 import type { Subitem } from './subitem.ts'
 import {
   newSubitemAddress,
@@ -20,10 +17,13 @@ import {
   subitemDraftsAddress,
   subitemTrashAddress,
 } from './subitem-address.ts'
-import { subitemLabel } from './subitem-label.ts'
 import { subitemMessages } from './subitem-messages.ts'
-import { formatMonth } from './subitem-month.ts'
+import { subitemColumns } from './subitem-columns.tsx'
 import { subitemQueries } from './subitem-queries.ts'
+
+// In this browser, for every tab and visit, and for every business item, as
+// `useTableColumns` keeps it.
+const COLUMNS_STORAGE_KEY = 'subitems.list.columns'
 
 /**
  * The business item's finished subitems, by month, in a table that the user loads more
@@ -33,6 +33,9 @@ import { subitemQueries } from './subitem-queries.ts'
  */
 export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
   const intl = useIntl()
+  const navigate = useNavigate()
+  const columns = listColumns(intl, businessItem)
+  const tableColumns = useTableColumns(COLUMNS_STORAGE_KEY, columns)
   const headingId = useId()
   const list = useInfiniteQuery(subitemQueries.byMonth(businessItem.id))
   const status = useRef<HTMLParagraphElement>(null)
@@ -58,37 +61,54 @@ export function SubitemList({ businessItem }: { businessItem: BusinessItem }) {
           {intl.formatMessage(subitemMessages.heading)}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <RouterLink {...subitemDraftsAddress(businessItem)}>
+          <RouterLink
+            {...subitemDraftsAddress(businessItem)}
+            aria-label={intl.formatMessage(subitemMessages.draftsHeading)}
+          >
             <DraftsIcon />
-            {intl.formatMessage(subitemMessages.draftsHeading)}
+            {intl.formatMessage(subitemMessages.draftsLink)}
           </RouterLink>
-          <RouterLink {...subitemTrashAddress(businessItem)}>
+          <RouterLink
+            {...subitemTrashAddress(businessItem)}
+            aria-label={intl.formatMessage(subitemMessages.trashHeading)}
+          >
             <TrashIcon />
-            {intl.formatMessage(subitemMessages.trashHeading)}
+            {intl.formatMessage(subitemMessages.trashLink)}
           </RouterLink>
           {takesSubitems && subitems?.length !== 0 ? (
             <AddSubitemLink businessItem={businessItem} />
           ) : null}
         </div>
       </div>
-      {/* Always there, so that assistive technology announces each change to it. */}
-      <p
-        ref={status}
-        role="status"
-        tabIndex={-1}
-        className="text-sm text-muted-foreground"
-      >
-        {statusMessage(intl, {
-          isLoading: list.isPending,
-          count: subitems?.length,
-          hasMore: list.hasNextPage,
-        })}
-      </p>
+      <TableToolbar
+        // Always there, so that assistive technology announces each change to it.
+        status={
+          <p
+            ref={status}
+            role="status"
+            tabIndex={-1}
+            className="text-sm text-muted-foreground"
+          >
+            {statusMessage(intl, {
+              isLoading: list.isPending,
+              count: subitems?.length,
+              hasMore: list.hasNextPage,
+            })}
+          </p>
+        }
+        columns={columns}
+        tableColumns={tableColumns}
+        isTableShown={subitems !== undefined && subitems.length > 0}
+      />
       {subitems !== undefined && subitems.length > 0 ? (
-        <SubitemTable
-          businessItem={businessItem}
-          subitems={subitems}
+        <DataTable
           label={intl.formatMessage(subitemMessages.heading)}
+          columns={columns}
+          tableColumns={tableColumns}
+          items={subitems}
+          onOpen={(subitem) => {
+            void navigate(subitemAddress(businessItem, subitem))
+          }}
         />
       ) : subitems?.length === 0 ? (
         <>
@@ -151,46 +171,19 @@ function AddSubitemLink({ businessItem }: { businessItem: BusinessItem }) {
   )
 }
 
-function SubitemTable({
-  businessItem,
-  subitems,
-  label,
-}: {
-  businessItem: BusinessItem
-  subitems: Subitem[]
-  label: string
-}) {
-  const intl = useIntl()
-  return (
-    <Table aria-label={label}>
-      <TableHeader>
-        <TableHead id="canonicalId" isRowHeader>
-          {intl.formatMessage(subitemMessages.canonicalId)}
-        </TableHead>
-        <TableHead id="name">
-          {intl.formatMessage(subitemMessages.name)}
-        </TableHead>
-        <TableHead id="month">
-          {intl.formatMessage(subitemMessages.month)}
-        </TableHead>
-      </TableHeader>
-      <TableBody items={subitems}>
-        {(subitem) => (
-          <TableRow>
-            <TableCell>
-              <RouterLink {...subitemAddress(businessItem, subitem)}>
-                {subitemLabel(intl, subitem)}
-              </RouterLink>
-            </TableCell>
-            <TableCell className="max-w-64 truncate">{subitem.name}</TableCell>
-            <TableCell>
-              {subitem.month === null ? null : formatMonth(intl, subitem.month)}
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
-  )
+// When each was added and last changed start hidden.
+function listColumns(
+  intl: IntlShape,
+  businessItem: BusinessItem,
+): DataColumn<Subitem>[] {
+  const columns = subitemColumns(intl, businessItem)
+  return [
+    columns.canonicalId,
+    columns.name,
+    columns.month,
+    { ...columns.createdAt, isHiddenByDefault: true },
+    { ...columns.updatedAt, isHiddenByDefault: true },
+  ]
 }
 
 function statusMessage(

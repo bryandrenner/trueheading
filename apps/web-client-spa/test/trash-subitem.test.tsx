@@ -294,6 +294,19 @@ describe('a business item’s subitem trash', () => {
     expect(router.state.location.pathname).toBe(TRASH_PAGE)
   })
 
+  it('is linked as Trash, named apart from a trashed business item’s own Trash link', async () => {
+    stubSubitemTrash(SUBITEM, {}, TRASHED_ITEM)
+    const { screen } = await renderRoute(TRASHED_ITEM_PAGE)
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Subitem trash' }))
+      .toHaveTextContent('Trash')
+    // The back link to the business items' trash, alone.
+    await expect
+      .element(screen.getByRole('link', { name: 'Trash' }))
+      .toHaveAttribute('href', '/business-items/~/trash')
+  })
+
   it('lists the trashed subitems, with the latest deleted first, and when each was deleted, linked to its page', async () => {
     const fetch = stubSubitemTrash(TRASHED)
     const { screen, router } = await renderRoute(TRASH_PAGE)
