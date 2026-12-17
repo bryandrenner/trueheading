@@ -42,7 +42,7 @@ Browse to `http://localhost:8080/signed-out`, which needs no API or identity hos
 
 ## Run a host without the AppHost
 
-Each host has a `start` target, which runs it alone, with the settings in its launch profile, and reloads it when files change. Telemetry goes nowhere. A host stops at startup, naming any setting it needs that's missing. Set those in your shell, or in its launch profile without committing them. While `mise start` runs, the Aspire dashboard shows each database's connection string.
+Each host has a `start` target, which runs it alone, with the settings in its launch profile, and reloads it when files change. Its launch profile's ports are those of the first clone, in slot 0, whatever this clone's slot is (see [Run another clone beside this one](../../../CONTRIBUTING.md#run-another-clone-beside-this-one)). Telemetry goes nowhere. A host stops at startup, naming any setting it needs that's missing. Set those in your shell, or in its launch profile without committing them. While `mise start` runs, the Aspire dashboard shows each database's connection string.
 
 ```sh
 ConnectionStrings__database='<connection string>' nx start api
@@ -125,4 +125,4 @@ During a rollout, the previous version runs against the new schema. So make each
 1. Test that the host sends it, with the right content, in the host's database tests, where [SentEmails.cs](../../../apps/identity-database-tests/SentEmails.cs) stands in for the SMTP server. Add an accessor there that finds the email by its template's model, as `LatestSignInEmailTo` does. Test `NotSent` too, with `RefuseNext`.
 1. If an end-to-end journey needs the email, add a reader of its plain text to [mailpit.ts](../../../apps/web-client-e2e/src/support/mailpit.ts), as `readSignInEmail` is. The address may have had other emails, such as the one to sign up, so find yours by its subject too, as `readEmailChangedNotice` does.
 
-Under `mise start`, every email that a host sends goes to Mailpit, at `http://localhost:8025`, which keeps nothing once the AppHost stops.
+Under `mise start`, every email that a host sends goes to Mailpit, at `http://localhost:8025` in the first clone, which keeps nothing once the AppHost stops.

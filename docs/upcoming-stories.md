@@ -54,3 +54,7 @@ Notes:
 #### Story 41: Prove the local demo from a fresh clone
 
 Two people who didn't write `CONTRIBUTING.md` followed it from a fresh clone, on a separate workstation, to the demo, and found no gaps. `CONTRIBUTING.md` gained a [demo walkthrough](../CONTRIBUTING.md#demo-walkthrough), and `mise drop-db`, then `mise start`, was shown to return the system to its demo data.
+
+#### Story 66: Run clones side by side
+
+`mise prep` gives each clone of the repository a slot on the workstation, from 0 to 9, in its `clone.local.json`, and records it in a registry of the workstation's clones, in the user's config folder, so that no two clones have the same one. The AppHost moves every port that it fixes, and its dashboard's, by 10 for each slot after 0, and gives each slot a PostgreSQL volume of its own. So two clones run `mise start` at once, `mise drop-db` and `mise seed-db` change only their own clone's databases, and the end-to-end tests run against their own clone's system. The first clone keeps its ports and volume. `mise start` checks that the clone has a slot, through `check-host`, and the AppHost no longer opens a browser, since it printed the dashboard's URL already. [Run another clone beside this one](../CONTRIBUTING.md#run-another-clone-beside-this-one), in `CONTRIBUTING.md`, says how.

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { WEB_CLIENT_URL } from './src/support/system.ts'
+import { WEB_CLIENT_HEALTH_URL, WEB_CLIENT_URL } from './src/support/system.ts'
 
 /**
  * The end-to-end tests: user journeys, in a browser, through every host, as `mise
@@ -23,9 +23,8 @@ export default defineConfig({
   webServer: {
     // `nx e2e-test` builds the AppHost first, and so every host it runs.
     command: 'dotnet run --no-build --project ../app-host',
-    // The web client waits for every host that it needs, so once it's healthy, so are
-    // they. At its `http` endpoint, since the certificate may not be trusted.
-    url: 'http://localhost:5200/health',
+    // This clone's, so that another clone's system, running beside it, is never reused.
+    url: WEB_CLIENT_HEALTH_URL,
     reuseExistingServer: true,
     // Long enough for a cold start of every host on a CI runner.
     timeout: 180_000,

@@ -5,6 +5,9 @@
 # `mise select-deploy-env` selects
 /.env
 
+# This clone's slot on the workstation, which `mise prep-host` gives it
+/clone.local.json
+
 # OS detritus
 .DS_Store
 

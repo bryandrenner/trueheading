@@ -331,6 +331,27 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 
 - **Fix, if it recurs:** rerun it with `--output-style=static` to keep the failing test's message, then look for a startup or timing race between the hosts that the AppHost starts.
 
+### Clones side by side share the browser's cookies
+
+Each clone's hosts are at `localhost`, on ports of its own, and a browser keeps `localhost`'s cookies whatever the port. So in one browser profile, signing in to one clone's web client signs out of another's. [Run another clone beside this one](../../CONTRIBUTING.md#run-another-clone-beside-this-one) says to open each clone in its own profile.
+
+- **Effect:** only on a workstation that runs two clones at once, in one browser profile.
+- **Fix, if it trips people up:** name the hosts' cookies for the clone's slot, as the AppHost sets them, or serve each slot at a host name of its own, under `dev.localhost`, which the HTTPS development certificate covers.
+
+### A host run alone uses the first clone's ports
+
+`nx start <host>`, and VS Code's configuration for one host, run it with its launch profile, whose ports are those of slot 0, whatever the clone's slot. So in a later clone, a host run alone clashes with the first clone's `mise start`, and doesn't match its own clone's ports.
+
+- **Effect:** only when running one host alone, in a clone other than the first, while the first runs.
+- **Fix:** have each host's `start` target move its launch profile's ports to the clone's slot, as the AppHost does.
+
+### A deleted clone leaves its databases' volume
+
+A clone's slot is freed once its folder is gone, but its PostgreSQL volume, `b2c-starter-<slot>-postgres-data`, stays, and the next clone in that slot starts with its data.
+
+- **Effect:** a clone that takes a deleted clone's slot starts with that clone's data, and the volume takes disk space until then.
+- **Fix:** run `mise drop-db` before deleting a clone, or have `mise prep-host` drop the volume of a slot that it frees.
+
 ### Nothing checks that an alert keeps its marker on its own line
 
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.

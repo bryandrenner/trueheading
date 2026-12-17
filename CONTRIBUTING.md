@@ -75,7 +75,7 @@ Only `mise check`, `mise test`, and `mise verify` show Nx's terminal UI, which s
 - `kenji@example.test`
 - `lucia@example.test`
 
-Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, at <http://localhost:8025>, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
+Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, from the dashboard, or at <http://localhost:8025> in the first clone, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
 
 To put back demo data that you've changed, while `mise start` runs:
 
@@ -105,7 +105,13 @@ mise drop-db
 mise start
 ```
 
-Do this too if the DB migrator fails with `password authentication failed`.
+This rebuilds only this clone's databases. Do this too if the DB migrator fails with `password authentication failed`.
+
+### Run another clone beside this one
+
+To try a branch, or a fresh clone, without stopping this one, clone the repository into another folder, and follow [Post-clone setup](#post-clone-setup) there. `mise prep` gives each clone on the workstation a slot, from 0 to 9, which it keeps in the clone's `clone.local.json`. Each slot after 0 adds 10 to every port that `mise start` fixes, so the second clone's web client is at <https://localhost:7210>, and its Mailpit at <http://localhost:8035>. Each clone has its own databases too, which `mise drop-db` and `mise seed-db` change without touching another's. `mise start` prints the clone's dashboard URL, which links to the rest.
+
+Open each clone's web client in its own browser profile, or in a private window. A browser shares its `localhost` cookies across ports, so signing in to one clone would sign you out of the other.
 
 ## Common commands
 

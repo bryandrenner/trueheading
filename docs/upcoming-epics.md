@@ -32,6 +32,7 @@ Contributing developers, human or agent:
 
 - Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise drop-db`, then `mise start`.
 - Sign in as a demo user who already has business items, including drafts and trashed items, and subitems.
+- Run a second clone of the repository beside the first, at the same time, each with its own ports and databases.
 - Follow a recipe to add a business entity, or a child of one, including its demo data and its tests at each level.
 
 ### Decisions
