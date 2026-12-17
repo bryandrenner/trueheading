@@ -331,12 +331,6 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 
 - **Fix, if it recurs:** rerun it with `--output-style=static` to keep the failing test's message, then look for a startup or timing race between the hosts that the AppHost starts.
 
-### The web client SPA's component tests failed once in a full run
-
-`web-client-spa:component-test` failed once in a full run, and passed when the failing file ran alone, and in the runs after it. Three tests of `editing a BusinessItem`, in [edit-business-item.test.tsx](../../apps/web-client-spa/test/edit-business-item.test.tsx), failed, each saving or finishing a draft. Another run, under the load of `CI=true mise verify`, had Vite reload a test while it ran, after which React's hooks failed in the draft page.
-
-- **Fix, if it recurs:** run the suite in a loop to reproduce it, then look for an assertion that depends on how long the page takes, such as a count of requests that the query client's one-second `staleTime` can double, as `the join step`'s did, or for state that one test leaves for the next.
-
 ### Nothing checks that an alert keeps its marker on its own line
 
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
