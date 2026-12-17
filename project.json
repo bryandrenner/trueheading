@@ -29,6 +29,11 @@
       "command": "node tools/commands/src/check-migrations.ts --quiet",
       "cache": false
     },
+    "install-tflint-plugins": {
+      "command": "tools/tflint.sh --install-plugins",
+      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }],
+      "cache": false
+    },
     "lint": {
       "command": "eslint",
       "inputs": [

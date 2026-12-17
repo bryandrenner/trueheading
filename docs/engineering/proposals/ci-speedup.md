@@ -118,7 +118,7 @@ GitHub's larger runners have 8, 16, or more vCPUs. A matrix entry can choose its
 ### Cache container images, OpenTofu providers, and TFLint plugins
 
 - **OpenTofu's providers:** `tofu-check` already keeps them in the `b2c-starter-tofu-providers` Podman volume, which a workstation keeps, and a runner doesn't. Mount a directory instead, in CI, and cache it with `actions/cache`, keyed by the hash of every `.terraform.lock.hcl`.
-- **TFLint's ruleset:** `tflint` already mounts `$TFLINT_PLUGIN_CACHE` when it's set. Set it in CI to a directory that `actions/cache` keeps, keyed by `infra/.tflint.hcl`'s hash.
+- **TFLint's ruleset:** `tflint` already keeps it in `~/.cache/b2c-starter/tflint-plugins/`, which a workstation keeps, and a runner doesn't. Cache that folder with `actions/cache`, keyed by `infra/.tflint.hcl`'s hash.
 - **Container images:** save them with `podman save`, cache the archive, and `podman load` it at the start of a job. Each image is pinned by digest, so the key can be the list of digests. A large archive may take as long to restore as to pull, so measure it first, for one image.
 - **What it saves:** most of the infrastructure checks' 239 s, on a push that changes `infra/`. It also saves the pulls in the container, image, cross-host, and end-to-end jobs.
 - **Interaction:** with Nx's cache persisted, a push that doesn't change `infra/` won't run these targets at all, so this matters less.
