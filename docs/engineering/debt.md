@@ -155,7 +155,7 @@ A subitem's page under `/business-items/~/drafts/{id}` or `/business-items/~/tra
 The business items' trash has a **Restore** button in each row, and offers **Restore as a draft** above the table when one is refused. A business item's subitem trash only links each row to the subitem's page in the trash, which restores it, as story 64 asks.
 
 - **Effect:** restoring a subitem takes one more click than restoring a business item, and the two trashes look alike but don't work alike.
-- **Fix, if users want it:** give the subitem trash's rows the business items' trash's **Restore**, or take it from the business items', when [the recipe](../upcoming-stories.md#story-42-write-the-recipe-for-adding-a-business-entity) decides which one every entity's trash follows.
+- **Fix:** give the subitem trash's rows the business items' trash's **Restore**, and **Restore as a draft**, which every entity's trash has, as the [conventions](conventions.md#spas) say.
 
 ### A business item trashed elsewhere shows as it was, back from its subitem
 
@@ -184,6 +184,20 @@ Each business items or subitems table saves the columns a user shows or hides, a
 
 - **Effect:** a user who tailors a table does it again on each device.
 - **Fix, with the other user preferences that the localization and notifications epics bring:** save them with the user, through the API, as [a colour scheme should be](#a-users-colour-scheme-is-chosen-for-one-browser-and-one-gui).
+
+### A refused field shows no error when it changed last
+
+When the API refuses a field that the user changed last before **Save**, the form doesn't show that field's error, though it shows each other refused field's. Changing a business item's rank last, to a rank that's taken, shows only the canonical ID's error, in `new-business-item-page.test.tsx`'s test of what the API refused. Its tests pass only because they change the tier and the notes after the rank. It's likely in how [api-form.tsx](../../apps/web-client-spa/src/api-form.tsx) holds `validationErrors`, or in React Aria clearing a field's server error as its change commits.
+
+- **Effect:** a user who changes a unique field last, such as a canonical ID, isn't told why the save was refused.
+- **Fix:** find and fix it in `ApiForm`, and test a refusal of the field changed last, in each entity's form tests.
+
+### BusinessItem and Subitem repeat each layer
+
+The two entities copy each other's domain type, mapping, operations, list query, web client modules, demo data, and tests, rather than sharing them, since two entities don't yet show which parts every entity needs. [What the two entities repeat](how-tos/business-entities.md#what-the-two-entities-repeat) lists them.
+
+- **Effect:** a fix to one entity's copy, such as to how a lost race is answered, must be made in the other too.
+- **Fix:** when the third entity is added, extract what all three share, a layer at a time.
 
 ## Accessibility
 

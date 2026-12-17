@@ -188,7 +188,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |
 | [ui](libs/ui) | The SPAs, public website | The React components, with their Storybook stories, and the design tokens that give every GUI its look |
 
-[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one, as [Add an entity](docs/engineering/how-tos/local-development.md#add-an-entity) describes.
+[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity, and subitems the exemplar child: copy them when you add one, as [Add a business entity](docs/engineering/how-tos/business-entities.md) describes.
 
 ## Making a change
 
@@ -231,7 +231,8 @@ Write each paragraph on one line. Prettier joins a paragraph's lines, which keep
 
 | Guide | Read it when you're |
 | --- | --- |
-| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, adding an entity, sending an email, changing the API's contract, or adding a database migration |
+| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending an email, changing the API's contract, or adding a database migration |
+| [Add a business entity](docs/engineering/how-tos/business-entities.md) | adding a business entity, or a child of one, through every layer, with its demo data and its tests |
 | [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) | running one check or test suite on its own, building and scanning a deployable's image, or handling a scanner's finding |
 | [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
 | [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |

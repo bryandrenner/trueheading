@@ -1,6 +1,6 @@
 # Upcoming epics
 
-A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product/product-vision.md) and the [technical spec](engineering/technical-spec.md). The immediate epics are planned in detail, and end with a demo of the product's core, running on a contributor's workstation. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
+A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from the [product vision](product/product-vision.md) and the [technical spec](engineering/technical-spec.md). The local epics, which built the product's core, and its demo, on a contributor's workstation, are [done](#done). The next, [sign-up and BusinessItems (live)](#epic-9-sign-up-and-businessitems-live), is planned in detail once the external repository's interface it deploys to is known. Later epics are only sketched: they're expected to change as earlier epics teach us things, and their order is loose.
 
 ## How to read this document
 
@@ -14,43 +14,7 @@ A roadmap-like sequence of the epics that build B2C Starter's MVP, drawn from th
   - **Outside-in.** Each epic is driven by an outcome a user, staff member, or contributor can see, and builds only the backend that outcome needs.
   - **Dependencies, then value.** An epic that others depend on comes first. Otherwise, order by value.
   - **Local first, then live.** The product's core, through [the local demo](#epic-8-the-local-demo), is built, tried, and demoed on a workstation, under `mise start`, before any more of it is deployed. Its design settles before it carries the cost of new hosts, email delivery, and their secrets, and a demo needs no cloud account. Until then, no story needs `dev`, AWS, or any other cloud service to be done, and none adds infrastructure. The live epic then takes everything to `dev` at once.
-    - While the local epics run, `dev` stays down (see [Status](../README.md#status)). Bringing it back before the live epic would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
-
-## Epic 8: The local demo
-
-### Goal
-
-From a fresh clone, on a workstation set up without the tools that only deploying needs, someone follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes. That's good enough to demo: nothing leaves the workstation, email included, and nothing turns bots away, since those wait for the [live epic](#epic-9-sign-up-and-businessitems-live) and [production on AWS](#epic-21-production-on-aws). A recipe then lets a contributor add an entity of their own.
-
-Why last: the demo and the recipe cover what each epic before them changes, so each is proven once, rather than again after every epic.
-
-[Upcoming stories](upcoming-stories.md#epic-8-the-local-demo) breaks the epic into stories.
-
-### Outcomes
-
-Contributing developers, human or agent:
-
-- Go from a fresh clone to the demo on their own workstation by following `CONTRIBUTING.md`, and return to the demo data afterwards with `mise drop-db`, then `mise start`.
-- Sign in as a demo user who already has business items, including drafts and trashed items, and subitems.
-- Run a second clone of the repository beside the first, at the same time, each with its own ports and databases.
-- Follow a recipe to add a business entity, or a child of one, including its demo data and its tests at each level.
-
-### Decisions
-
-- **The walkthrough is in `CONTRIBUTING.md`,** beside the setup it follows. It says which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs.
-- **The recipe is a how-to in `docs/engineering/how-tos/`,** with BusinessItem as its example of an entity, and Subitem as its example of a child.
-
-### Out of scope
-
-| Left out | Arrives with |
-| --- | --- |
-| Deploying what the local epics built | [Sign-up and BusinessItems (live)](#epic-9-sign-up-and-businessitems-live) |
-
-### Done when
-
-- Someone who didn't write `CONTRIBUTING.md` follows it from a fresh clone, on a clean workstation, to the demo, and shows each of the local epics' user outcomes.
-- Someone who didn't write the recipe adds a throwaway entity by following it.
-- The Playwright journeys pass in `CI=true mise verify`.
+    - Until the live epic, `dev` stays down (see [Status](../README.md#status)). Bringing it back before the live epic would take infrastructure work that the live epic does properly, since the API depends on the identity host, which isn't deployed.
 
 ## Later epics
 
@@ -320,5 +284,15 @@ A user manages each business item's subitems on its page, and the codebase has i
 - A subitem is added, edited with `If-Match`, with **Reload** and **Overwrite** when it changed meanwhile, saved as a draft, trashed with **Undo**, and restored, as it was, or as a draft when its canonical ID or month is taken.
 - Trashing a business item leaves its subitems as they are, and shows them read-only, until restoring it brings them all back. Meanwhile, each subitem write is a `409` `businessItemInTrash`, and reads the business item `FOR SHARE`, so that trashing it at the same time can't slip in between.
 - The demo data has subitems, a subitem draft, two trashed subitems, one of whose month another has, and subitems under `hazel-crate`, which is in the trash. A Playwright journey covers each of the above.
+
+The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
+
+### Epic 8: The local demo
+
+From a fresh clone, a contributor follows `CONTRIBUTING.md` to `mise start`, signs in as a demo user through Mailpit, and shows each of the local epics' user outcomes, through its [demo walkthrough](../CONTRIBUTING.md#demo-walkthrough).
+
+- Two people who didn't write `CONTRIBUTING.md` followed it, from a fresh clone, on a separate workstation, to the demo. `mise drop-db`, then `mise start`, returns the system to its demo data.
+- Clones of the repository run side by side, each with its own ports and databases.
+- [Add a business entity](engineering/how-tos/business-entities.md) is the recipe for an entity, or a child of one, with BusinessItem and Subitem as its examples. It names what the two repeat, for the third entity to abstract. A throwaway entity and child, added by following it, found the gaps it fixed.
 
 The code, its [conventions](engineering/conventions.md), and the [technical spec](engineering/technical-spec.md) describe what it built.
