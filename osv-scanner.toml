@@ -25,3 +25,13 @@ reason = "In openssl 3.0.13-0ubuntu3.18, in the Ubuntu 24.04 layer of the chisel
 id = "UBUNTU-CVE-2026-121481"
 ignoreUntil = 2027-01-08
 reason = "In openssl 3.0.13-0ubuntu3.18, in the Ubuntu 24.04 layer of the chiseled .NET 10.0.16 base images, which Ubuntu hasn't fixed yet. EVP_EncodeBlock() overflows for an input length near INT_MAX. OpenSSL knows no path by which an attacker can trigger it, and the hosts never encode 2 GB at once. Once Ubuntu fixes it, update the .NET base images' digests to an image with the fix, and remove this."
+
+[[IgnoredVulns]]
+id = "ALPINE-CVE-2026-38753"
+ignoreUntil = 2027-01-08
+reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published 1.37.0-r34, its fix, for yet, so the Containerfile's `apk upgrade` can't apply it. A crafted AWK script makes awk's sub() use memory after freeing it, a denial of service. The image only serves static files through nginx, which runs no awk, and nothing runs a script that anyone else supplies. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."
+
+[[IgnoredVulns]]
+id = "ALPINE-CVE-2026-38754"
+ignoreUntil = 2027-01-08
+reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published 1.37.0-r33, its fix, for yet, so the Containerfile's `apk upgrade` can't apply it. Crafted input overflows the heap in ash's word splitting, a denial of service. The image only serves static files through nginx, which runs no shell on what a request supplies. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."

@@ -64,7 +64,9 @@ describe('the join step', () => {
     await expect
       .element(screen.getByRole('heading', { name: 'B2C Starter' }))
       .not.toBeInTheDocument()
-    expect(calls(fetch)).toEqual(['GET /api/internal/join'])
+    // Only the join status, which the join step asks for again if it mounts after the
+    // route's answer has gone stale, as on a slow run.
+    expect(new Set(calls(fetch))).toEqual(new Set(['GET /api/internal/join']))
   })
 
   it('lets the user sign out, but offers nothing else until they’ve joined', async () => {
