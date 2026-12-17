@@ -10,6 +10,9 @@
     <ProjectReference Include="../app-host/B2cStarter.AppHost.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../app-host/CloneSlot.cs" Link="CloneSlot.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Aspire.Hosting" />
     <Using Include="Aspire.Hosting.Testing" />
     <Using Include="Xunit" />

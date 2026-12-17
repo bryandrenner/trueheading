@@ -155,7 +155,7 @@ A subitem's page under `/business-items/~/drafts/{id}` or `/business-items/~/tra
 The business items' trash has a **Restore** button in each row, and offers **Restore as a draft** above the table when one is refused. A business item's subitem trash only links each row to the subitem's page in the trash, which restores it, as story 64 asks.
 
 - **Effect:** restoring a subitem takes one more click than restoring a business item, and the two trashes look alike but don't work alike.
-- **Fix, if users want it:** give the subitem trash's rows the business items' trash's **Restore**, or take it from the business items', when [the recipe](../upcoming-stories.md#story-42-write-the-recipe-for-adding-a-business-entity) decides which one every entity's trash follows.
+- **Fix:** give the subitem trash's rows the business items' trash's **Restore**, and **Restore as a draft**, which every entity's trash has, as the [conventions](conventions.md#spas) say.
 
 ### A business item trashed elsewhere shows as it was, back from its subitem
 
@@ -184,6 +184,20 @@ Each business items or subitems table saves the columns a user shows or hides, a
 
 - **Effect:** a user who tailors a table does it again on each device.
 - **Fix, with the other user preferences that the localization and notifications epics bring:** save them with the user, through the API, as [a colour scheme should be](#a-users-colour-scheme-is-chosen-for-one-browser-and-one-gui).
+
+### A refused field shows no error when it changed last
+
+When the API refuses a field that the user changed last before **Save**, the form doesn't show that field's error, though it shows each other refused field's. Changing a business item's rank last, to a rank that's taken, shows only the canonical ID's error, in `new-business-item-page.test.tsx`'s test of what the API refused. Its tests pass only because they change the tier and the notes after the rank. It's likely in how [api-form.tsx](../../apps/web-client-spa/src/api-form.tsx) holds `validationErrors`, or in React Aria clearing a field's server error as its change commits.
+
+- **Effect:** a user who changes a unique field last, such as a canonical ID, isn't told why the save was refused.
+- **Fix:** find and fix it in `ApiForm`, and test a refusal of the field changed last, in each entity's form tests.
+
+### BusinessItem and Subitem repeat each layer
+
+The two entities copy each other's domain type, mapping, operations, list query, web client modules, demo data, and tests, rather than sharing them, since two entities don't yet show which parts every entity needs. [What the two entities repeat](how-tos/business-entities.md#what-the-two-entities-repeat) lists them.
+
+- **Effect:** a fix to one entity's copy, such as to how a lost race is answered, must be made in the other too.
+- **Fix:** when the third entity is added, extract what all three share, a layer at a time.
 
 ## Accessibility
 
@@ -330,6 +344,27 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 `app-host-tests:cross-host-test` failed once in `CI=true mise verify`, and passed in the run before it and when it ran alone. The full run's output didn't keep the test's error.
 
 - **Fix, if it recurs:** rerun it with `--output-style=static` to keep the failing test's message, then look for a startup or timing race between the hosts that the AppHost starts.
+
+### Clones side by side share the browser's cookies
+
+Each clone's hosts are at `localhost`, on ports of its own, and a browser keeps `localhost`'s cookies whatever the port. So in one browser profile, signing in to one clone's web client signs out of another's. [Run another clone beside this one](../../CONTRIBUTING.md#run-another-clone-beside-this-one) says to open each clone in its own profile.
+
+- **Effect:** only on a workstation that runs two clones at once, in one browser profile.
+- **Fix, if it trips people up:** name the hosts' cookies for the clone's slot, as the AppHost sets them, or serve each slot at a host name of its own, under `dev.localhost`, which the HTTPS development certificate covers.
+
+### A host run alone uses the first clone's ports
+
+`nx start <host>`, and VS Code's configuration for one host, run it with its launch profile, whose ports are those of slot 0, whatever the clone's slot. So in a later clone, a host run alone clashes with the first clone's `mise start`, and doesn't match its own clone's ports.
+
+- **Effect:** only when running one host alone, in a clone other than the first, while the first runs.
+- **Fix:** have each host's `start` target move its launch profile's ports to the clone's slot, as the AppHost does.
+
+### A deleted clone leaves its databases' volume
+
+A clone's slot is freed once its folder is gone, but its PostgreSQL volume, `b2c-starter-<slot>-postgres-data`, stays, and the next clone in that slot starts with its data.
+
+- **Effect:** a clone that takes a deleted clone's slot starts with that clone's data, and the volume takes disk space until then.
+- **Fix:** run `mise drop-db` before deleting a clone, or have `mise prep-host` drop the volume of a slot that it frees.
 
 ### Nothing checks that an alert keeps its marker on its own line
 

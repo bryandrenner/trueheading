@@ -27,6 +27,7 @@ Trueheading is built on [B2C Starter](https://github.com/bryandrenner/b2c-starte
 - Account settings, where a user changes their display name and their email.
 - BusinessItems, and each one's subitems, with drafts, the trash, and edit conflicts.
 - The API, the identity host, the web client, and a public website with placeholder pages.
+- Demo users with demo data, a [walkthrough](CONTRIBUTING.md#demo-walkthrough) to demo it, and a [recipe](docs/engineering/how-tos/business-entities.md) for adding a business entity.
 
 **Not built yet,** and arriving from B2C Starter:
 
@@ -66,7 +67,7 @@ The docs use "account" only as UI language ("account settings", "delete your acc
 
 ### BusinessItems
 
-- A **BusinessItem** is the exemplar of a business entity: a generic, team-owned record that shows how to build one. Copy it to [add an entity of its own](docs/engineering/how-tos/local-development.md#add-an-entity).
+- A **BusinessItem** is the exemplar of a business entity: a generic, team-owned record that shows how to build one. A product org copies it to [add an entity of its own](docs/engineering/how-tos/business-entities.md). See [The BusinessItem exemplar](docs/product/product-vision.md#the-businessitem-exemplar) for its properties and rules.
 - A **canonical ID** is the identifier that users choose for an item, and see in its page's URL. It isn't the item's database ID, which is generated, and which other records refer to it by.
 - A **draft** is an item saved before it's finished, so it may leave out fields that a finished one requires.
 - The **trash** holds deleted items, which can be restored from it.

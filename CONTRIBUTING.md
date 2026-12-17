@@ -75,13 +75,26 @@ Only `mise check`, `mise test`, and `mise verify` show Nx's terminal UI, which s
 - `kenji@example.test`
 - `lucia@example.test`
 
-Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, at <http://localhost:8025>, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
+Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, from the dashboard, or at <http://localhost:8025> in the first clone, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
 
 To put back demo data that you've changed, while `mise start` runs:
 
 ```sh
 mise seed-db
 ```
+
+### Demo walkthrough
+
+To demo the product, sign in as Amara, then open **Business items**. Each step shows an outcome of the local epics, using records that the demo data already holds:
+
+1. **Find business items.** Sort the list by a column's heading, and filter it from **Filters**, such as by tier. Choose, resize, and reset its columns from **Columns**. The view stays as you leave it when you reload the page.
+1. **Add and edit.** Choose **Add a business item**, save it, then choose **Edit**. Open the Aurora desk lamp, and choose **Add a subitem**. The item's page lists its subitems, by month.
+1. **Save drafts.** Check **Save as a draft**, to save an item with empty fields. **Drafts**, beside the list's heading, lists the drafts apart, such as the next version of the Basil grow kit, which shares the finished one's canonical ID.
+1. **Resolve a conflict.** Open the Cedar garden bench in two tabs, and choose **Edit** in each. Save in one, then in the other, which says where the item changed, and offers **Reload** or **Overwrite**.
+1. **Trash and restore.** Choose **Delete** on an item, then **Undo** in the message that follows. **Trash**, beside the list's heading, lists what's deleted. Open the Juniper wall shelf there, and choose **Restore**, which is refused, since the Cedar garden bench has its rank now. Then choose **Restore as a draft**. The Hazel storage crate, in the trash, shows its subitems, which can't be changed until it's restored. Each item's subitems have **Drafts** and **Trash** of their own, beside their heading, such as the Aurora desk lamp's Early March batch, which also restores only as a draft.
+1. **Change account settings.** Sign in as Kenji in a private window, since a browser holds one user's session. Choose **Account settings** from the menu under his name, at the top right, and change his display name. Then choose **Change email**, and use the code or link that Mailpit shows for the new address. Using Kenji keeps Amara's account as this walkthrough describes it.
+
+To return to the demo data afterwards, [rebuild the local databases](#rebuild-the-local-databases).
 
 ### Rebuild the local databases
 
@@ -92,7 +105,13 @@ mise drop-db
 mise start
 ```
 
-Do this too if the DB migrator fails with `password authentication failed`.
+This rebuilds only this clone's databases. Do this too if the DB migrator fails with `password authentication failed`.
+
+### Run another clone beside this one
+
+To try a branch, or a fresh clone, without stopping this one, clone the repository into another folder, and follow [Post-clone setup](#post-clone-setup) there. `mise prep` gives each clone on the workstation a slot, from 0 to 9, which it keeps in the clone's `clone.local.json`. Each slot after 0 adds 10 to every port that `mise start` fixes, so the second clone's web client is at <https://localhost:7210>, and its Mailpit at <http://localhost:8035>. Each clone has its own databases too, which `mise drop-db` and `mise seed-db` change without touching another's. `mise start` prints the clone's dashboard URL, which links to the rest.
+
+Open each clone's web client in its own browser profile, or in a private window. A browser shares its `localhost` cookies across ports, so signing in to one clone would sign you out of the other.
 
 ## Common commands
 
@@ -169,7 +188,7 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |
 | [ui](libs/ui) | The SPAs, public website | The React components, with their Storybook stories, and the design tokens that give every GUI its look |
 
-[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one, as [Add an entity](docs/engineering/how-tos/local-development.md#add-an-entity) describes.
+[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity, and subitems the exemplar child: copy them when you add one, as [Add a business entity](docs/engineering/how-tos/business-entities.md) describes.
 
 ## Making a change
 
@@ -220,7 +239,8 @@ Merge, rather than rebase or squash: each merge commit moves the merge base forw
 
 | Guide | Read it when you're |
 | --- | --- |
-| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, adding an entity, sending an email, changing the API's contract, or adding a database migration |
+| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending an email, changing the API's contract, or adding a database migration |
+| [Add a business entity](docs/engineering/how-tos/business-entities.md) | adding a business entity, or a child of one, through every layer, with its demo data and its tests |
 | [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) | running one check or test suite on its own, building and scanning a deployable's image, or handling a scanner's finding |
 | [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
 | [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |

@@ -1,7 +1,8 @@
 /**
  * Reports whether this checkout is wired up with the workstation for local work,
  * changing nothing: that the workstation trusts the HTTPS development
- * certificate. Each problem names its fix. Exits nonzero if it finds a problem.
+ * certificate, and that this clone has a slot of its own on the workstation (see
+ * prep-clone.ts). Each problem names its fix. Exits nonzero if it finds a problem.
  *
  * Usage, from anywhere in the repository:
  *
@@ -10,6 +11,11 @@
  */
 
 import { fine, type Finding, problem, runCheck } from './check-runner.ts'
+import {
+  checkCloneSlot,
+  type CloneHost,
+  hostOfThisProcess as cloneHostOfThisProcess,
+} from './prep-clone.ts'
 import {
   HostWorkstation,
   hostTerminal,
@@ -34,9 +40,10 @@ export function main(
     'operatingSystem' | 'succeeds'
   > = new HostWorkstation(),
   terminal: Terminal = hostTerminal,
+  clones: CloneHost = cloneHostOfThisProcess(),
 ): number {
   return runCheck(
-    { usage: USAGE, findings: () => check(workstation) },
+    { usage: USAGE, findings: () => check(workstation, clones) },
     args,
     terminal,
   )
@@ -45,8 +52,10 @@ export function main(
 /** Yields what it finds about each thing that a checkout needs wired. */
 export function* check(
   workstation: Pick<Workstation, 'operatingSystem' | 'succeeds'>,
+  clones: CloneHost,
 ): Generator<Finding> {
   yield checkCertificate(workstation)
+  yield checkCloneSlot(clones)
 }
 
 // Off macOS, an untrusted certificate isn't a problem, as with `mise prep-host`,

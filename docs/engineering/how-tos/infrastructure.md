@@ -44,7 +44,7 @@ nx tofu-check infra-dns
 
 `tofu-check` runs `tofu validate` and `tofu test`, whose tests plan against a mocked AWS provider, so neither needs an AWS sign-in. It initializes each configuration in its ignored `.local/` folder, apart from the `.terraform` folder that `mise tofu` uses for the deploy environment. `tflint` runs TFLint's AWS ruleset, and needs Podman. `CI=true mise verify` runs both.
 
-- If GitHub rate-limits TFLint's ruleset download, set `GITHUB_TOKEN=$(gh auth token)`.
+- `tflint` downloads TFLint's AWS ruleset from GitHub once for each version, into `~/.cache/b2c-starter/tflint-plugins/`, and reuses it offline. If GitHub rate-limits that download, set `GITHUB_TOKEN=$(gh auth token)`. To reclaim old versions' space, delete that folder.
 - The configurations share one copy of each provider, in `~/.cache/b2c-starter/tofu-providers/`, since the AWS provider takes over 750 MB. To reclaim old versions' space, delete that folder.
 
 ## Applying a configuration

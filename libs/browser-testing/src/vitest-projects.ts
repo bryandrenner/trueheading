@@ -29,6 +29,10 @@ export function componentProject({
 }: BrowserOptions & { env?: Record<string, string> } = {}) {
   return {
     extends: true,
+    // vitest-browser-react, which renders each test's components, isn't pre-bundled, so
+    // without this, Vite finds react-dom/client only once a test renders, then reloads
+    // that test with a second copy of React, whose hooks then fail.
+    optimizeDeps: { include: ['react-dom/client'] },
     test: {
       name: 'component',
       include: ['test/**/*.test.tsx'],
