@@ -35,3 +35,18 @@ reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website'
 id = "ALPINE-CVE-2026-38754"
 ignoreUntil = 2027-01-08
 reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published 1.37.0-r33, its fix, for yet, so the Containerfile's `apk upgrade` can't apply it. Crafted input overflows the heap in ash's word splitting, a denial of service. The image only serves static files through nginx, which runs no shell on what a request supplies. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."
+
+[[IgnoredVulns]]
+id = "ALPINE-CVE-2025-60876"
+ignoreUntil = 2027-01-08
+reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published a fix for yet, so the Containerfile's `apk upgrade` can't apply it. busybox's wget lets control bytes in a URL's path split the HTTP request line, injecting headers. Nothing in the image runs wget: nginx serves static files, and the load balancer's health check is its own HTTP request. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."
+
+[[IgnoredVulns]]
+id = "ALPINE-CVE-2026-124747"
+ignoreUntil = 2027-01-08
+reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published a fix for yet, so the Containerfile's `apk upgrade` can't apply it. busybox's wget, resuming an FTP download, trusts the server's file size, and overflows the heap. Nothing in the image runs wget, or downloads anything. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."
+
+[[IgnoredVulns]]
+id = "ALPINE-CVE-2026-38755"
+ignoreUntil = 2027-01-08
+reason = "In busybox 1.37.0-r32, in the Alpine 3.24 layer of the public website's nginx image, which Alpine 3.24 hasn't published a fix for yet, so the Containerfile's `apk upgrade` can't apply it. Crafted input overflows the heap in ash's command evaluation, a denial of service. The image only serves static files through nginx, which runs no shell on what a request supplies. Once Alpine 3.24 publishes the fix, rebuild the image, and remove this."
