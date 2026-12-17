@@ -28,23 +28,6 @@ The epic's [decisions](upcoming-epics.md#decisions) apply to each of its stories
 
 ### The demo and the recipe
 
-#### Story 41: Prove the local demo from a fresh clone
-
-As a contributing developer, I want to get from a fresh clone to a demo of the product on my own workstation by following `CONTRIBUTING.md`, so that the demo works on any contributor's machine, not only on the one it was built on.
-
-Depends on every story of the epics before it.
-
-Acceptance:
-
-- Someone who didn't write `CONTRIBUTING.md` follows it on a clean workstation, from cloning to `mise start`, without the tools that only deploying needs, and every gap they find is fixed.
-- They sign in as a demo user through Mailpit, and show each of the local epics' user outcomes, from [web client polish](upcoming-epics.md#epic-4-web-client-polish-local) to [subitems](upcoming-epics.md#epic-7-subitems-local): adding, finding, editing, and saving drafts of business items and subitems, resolving a conflict, trashing and restoring them, restoring one as a draft, and changing their display name and their email.
-- `CONTRIBUTING.md` has a short demo walkthrough: which demo user to sign in as, and how to show each outcome, such as a conflict, from two tabs, and an email change, through Mailpit.
-- After a demo, `mise drop-db`, then `mise start`, returns the local system to its demo data.
-
-Notes:
-
-- The setup is tuned for macOS, so prove it there first. A gap found on Linux is fixed too, or listed in `CONTRIBUTING.md` as a rough edge.
-
 #### Story 42: Write the recipe for adding a business entity
 
 As a contributing developer, human or agent, I want a recipe for adding a business entity, or a child of one, so that each entity after BusinessItem and Subitem gets tenancy, validation, concurrency, paging, drafts, the trash, demo data, and tests right the first time.
@@ -68,4 +51,6 @@ Notes:
 
 ## Done
 
-No story is done since the last epic was. [Done](upcoming-epics.md#done), in the epics, summarizes each finished epic.
+#### Story 41: Prove the local demo from a fresh clone
+
+Two people who didn't write `CONTRIBUTING.md` followed it from a fresh clone, on a separate workstation, to the demo, and found no gaps. `CONTRIBUTING.md` gained a [demo walkthrough](../CONTRIBUTING.md#demo-walkthrough), and `mise drop-db`, then `mise start`, was shown to return the system to its demo data.

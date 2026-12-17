@@ -83,6 +83,19 @@ To put back demo data that you've changed, while `mise start` runs:
 mise seed-db
 ```
 
+### Demo walkthrough
+
+To demo the product, sign in as Amara, then open **Business items**. Each step shows an outcome of the local epics, using records that the demo data already holds:
+
+1. **Find business items.** Sort the list by a column's heading, and filter it from **Filters**, such as by tier. Choose, resize, and reset its columns from **Columns**. The view stays as you leave it when you reload the page.
+1. **Add and edit.** Choose **Add a business item**, save it, then choose **Edit**. Open the Aurora desk lamp, and choose **Add a subitem**. The item's page lists its subitems, by month.
+1. **Save drafts.** Check **Save as a draft**, to save an item with empty fields. **Drafts**, beside the list's heading, lists the drafts apart, such as the next version of the Basil grow kit, which shares the finished one's canonical ID.
+1. **Resolve a conflict.** Open the Cedar garden bench in two tabs, and choose **Edit** in each. Save in one, then in the other, which says where the item changed, and offers **Reload** or **Overwrite**.
+1. **Trash and restore.** Choose **Delete** on an item, then **Undo** in the message that follows. **Trash**, beside the list's heading, lists what's deleted. Open the Juniper wall shelf there, and choose **Restore**, which is refused, since the Cedar garden bench has its rank now. Then choose **Restore as a draft**. The Hazel storage crate, in the trash, shows its subitems, which can't be changed until it's restored. Each item's subitems have **Drafts** and **Trash** of their own, beside their heading, such as the Aurora desk lamp's Early March batch, which also restores only as a draft.
+1. **Change account settings.** Sign in as Kenji in a private window, since a browser holds one user's session. Choose **Account settings** from the menu under his name, at the top right, and change his display name. Then choose **Change email**, and use the code or link that Mailpit shows for the new address. Using Kenji keeps Amara's account as this walkthrough describes it.
+
+To return to the demo data afterwards, [rebuild the local databases](#rebuild-the-local-databases).
+
 ### Rebuild the local databases
 
 To start over with only the demo data, stop `mise start`, then:
