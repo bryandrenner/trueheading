@@ -38,6 +38,19 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+// A red asterisk ends its label, which only sighted users need, so its name is unchanged.
+export const Required: Story = {
+  args: { isRequired: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = canvas.getByRole('radiogroup', { name: 'Tier' })
+
+    await expect(canvas.getByText('*')).toBeVisible()
+    await expect(group).toHaveAccessibleName('Tier')
+    await expect(group).toHaveAttribute('aria-required', 'true')
+  },
+}
+
 export const ChosenWithTheKeyboard: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

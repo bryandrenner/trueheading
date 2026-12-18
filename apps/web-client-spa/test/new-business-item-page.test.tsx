@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { renderRoute } from './support/render-route.tsx'
 import {
+  labelsMarkedRequired,
+  requiredFieldsNote,
+} from './support/required-marks.ts'
+import {
   ANTIFORGERY_TOKEN,
   businessItems,
   ITEM,
@@ -63,6 +67,40 @@ describe('adding a BusinessItem', () => {
     await expect
       .element(screen.getByRole('radiogroup', { name: 'Tier' }))
       .toBeVisible()
+    await expectNoAccessibilityViolations(screen.container)
+  })
+
+  it('marks each required field with an asterisk, which a note explains, until it’s a draft', async () => {
+    stubSaving()
+    const { screen } = await renderRoute('/business-items/~/new')
+    const required = [
+      'Canonical ID',
+      'Name',
+      'Start',
+      'End',
+      'Measure',
+      'Rank',
+      'Tier',
+    ]
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBe('* Required fields')
+    expect(labelsMarkedRequired(screen.container)).toEqual(required)
+
+    await toggleDraft(screen)
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBeUndefined()
+    expect(labelsMarkedRequired(screen.container)).toEqual([])
+
+    await toggleDraft(screen)
+
+    await expect
+      .poll(() => requiredFieldsNote(screen.container))
+      .toBe('* Required fields')
+    expect(labelsMarkedRequired(screen.container)).toEqual(required)
     await expectNoAccessibilityViolations(screen.container)
   })
 

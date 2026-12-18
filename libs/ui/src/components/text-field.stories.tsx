@@ -33,6 +33,25 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } }
 
+// A red asterisk ends its label, which only sighted users need, so its name is unchanged.
+export const Required: Story = {
+  args: { isRequired: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const field = canvas.getByRole('textbox', { name: 'Email' })
+
+    await expect(canvas.getByText('*')).toBeVisible()
+    await expect(field).toHaveAccessibleName('Email')
+    await expect(field).toBeRequired()
+  },
+}
+
+export const NotRequired: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('*')).not.toBeVisible()
+  },
+}
+
 // Named for assistive technology alone, where something beside it shows what it's for.
 export const WithItsLabelHidden: Story = {
   args: { isLabelHidden: true },
