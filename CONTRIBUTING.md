@@ -2,7 +2,7 @@
 
 <!-- Agents start from AGENTS.md, which points here. Keep instructions for contributors here, not in agent instruction files. -->
 
-This guide gets you from a fresh clone to running, checking, and changing B2C Starter. It's for every contributor, human or agent. The setup is tuned for macOS and Visual Studio Code. It should work on common Linux distributions too, but only macOS is tested. Setup that's the same in every repository is in the [dev handbook](https://github.com/bryandrenner/dev-handbook), which the steps below link to.
+This guide gets you from a fresh clone to running, checking, and changing Trueheading. It's for every contributor, human or agent. The setup is tuned for macOS and Visual Studio Code. It should work on common Linux distributions too, but only macOS is tested. Setup that's the same in every repository is in the [dev handbook](https://github.com/bryandrenner/dev-handbook), which the steps below link to.
 
 ## Workstation prerequisites
 
@@ -75,13 +75,26 @@ Only `mise check`, `mise test`, and `mise verify` show Nx's terminal UI, which s
 - `kenji@example.test`
 - `lucia@example.test`
 
-Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, at <http://localhost:8025>, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
+Open the web client from the Aspire dashboard, and continue with a demo user's email. Then open Mailpit's inbox, from the dashboard, or at <http://localhost:8025> in the first clone, and use the email's link or code. Every email the hosts send goes to Mailpit. [DemoDataSet.cs](apps/db-seeder/DataSets/DemoDataSet.cs) defines the demo data.
 
 To put back demo data that you've changed, while `mise start` runs:
 
 ```sh
 mise seed-db
 ```
+
+### Demo walkthrough
+
+To demo the product, sign in as Amara, then open **Business items**. Each step shows an outcome of the local epics, using records that the demo data already holds:
+
+1. **Find business items.** Sort the list by a column's heading, and filter it from **Filters**, such as by tier. Choose, resize, and reset its columns from **Columns**. The view stays as you leave it when you reload the page.
+1. **Add and edit.** Choose **Add a business item**, save it, then choose **Edit**. Open the Aurora desk lamp, and choose **Add a subitem**. The item's page lists its subitems, by month.
+1. **Save drafts.** Check **Save as a draft**, to save an item with empty fields. **Drafts**, beside the list's heading, lists the drafts apart, such as the next version of the Basil grow kit, which shares the finished one's canonical ID.
+1. **Resolve a conflict.** Open the Cedar garden bench in two tabs, and choose **Edit** in each. Save in one, then in the other, which says where the item changed, and offers **Reload** or **Overwrite**.
+1. **Trash and restore.** Choose **Delete** on an item, then **Undo** in the message that follows. **Trash**, beside the list's heading, lists what's deleted. Open the Juniper wall shelf there, and choose **Restore**, which is refused, since the Cedar garden bench has its rank now. Then choose **Restore as a draft**. The Hazel storage crate, in the trash, shows its subitems, which can't be changed until it's restored. Each item's subitems have **Drafts** and **Trash** of their own, beside their heading, such as the Aurora desk lamp's Early March batch, which also restores only as a draft.
+1. **Change account settings.** Sign in as Kenji in a private window, since a browser holds one user's session. Choose **Account settings** from the menu under his name, at the top right, and change his display name. Then choose **Change email**, and use the code or link that Mailpit shows for the new address. Using Kenji keeps Amara's account as this walkthrough describes it.
+
+To return to the demo data afterwards, [rebuild the local databases](#rebuild-the-local-databases).
 
 ### Rebuild the local databases
 
@@ -92,7 +105,13 @@ mise drop-db
 mise start
 ```
 
-Do this too if the DB migrator fails with `password authentication failed`.
+This rebuilds only this clone's databases. Do this too if the DB migrator fails with `password authentication failed`.
+
+### Run another clone beside this one
+
+To try a branch, or a fresh clone, without stopping this one, clone the repository into another folder, and follow [Post-clone setup](#post-clone-setup) there. `mise prep` gives each clone on the workstation a slot, from 0 to 9, which it keeps in the clone's `clone.local.json`. Each slot after 0 adds 10 to every port that `mise start` fixes, so the second clone's web client is at <https://localhost:7210>, and its Mailpit at <http://localhost:8035>. Each clone has its own databases too, which `mise drop-db` and `mise seed-db` change without touching another's. `mise start` prints the clone's dashboard URL, which links to the rest.
+
+Open each clone's web client in its own browser profile, or in a private window. A browser shares its `localhost` cookies across ports, so signing in to one clone would sign you out of the other.
 
 ## Common commands
 
@@ -169,11 +188,11 @@ The libraries, each with its test projects beside it, such as `email-tests` and 
 | [spa-hosting](libs/spa-hosting) | Identity, web client | Serving a host's SPA, from its build, or from Vite's dev server in Development |
 | [ui](libs/ui) | The SPAs, public website | The React components, with their Storybook stories, and the design tokens that give every GUI its look |
 
-[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity: copy them when you add one, as [Add an entity](docs/engineering/how-tos/local-development.md#add-an-entity) describes.
+[README.md](README.md) defines the domain's terms, such as user, team, and membership. BusinessItems are the exemplar entity, and subitems the exemplar child: copy them when you add one, as [Add a business entity](docs/engineering/how-tos/business-entities.md) describes.
 
 ## Making a change
 
-1. Find the story in [docs/upcoming-stories.md](docs/upcoming-stories.md). Its "Every story" list applies to every change.
+1. Know who the change is for, and the scenarios that show it's done.
 1. Follow the [conventions](docs/engineering/conventions.md), and copy the nearest existing example.
 1. Add tests at the right level. The [conventions](docs/engineering/conventions.md#tests) list the kinds of test, and [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) says how to run each.
 1. Run `mise verify` as you go, and `CI=true mise verify` before you push.
@@ -187,19 +206,27 @@ Each kind of fact has one home. Link to it rather than restating it.
 | Fact | Home |
 | --- | --- |
 | What the product is, how much of it is built, what's true only for now, and its domain terms | [README.md](README.md) |
-| What a feature should do, and for whom | The [product vision](docs/product/product-vision.md) |
 | Getting started, and everyday commands | This guide |
 | How to write code here: projects, hosts, API operations, the database, SPAs, email, tests, and mise tasks | [Conventions](docs/engineering/conventions.md) |
 | How to do a less common task | The [guides](#guides) |
 | Which tools we use, and why, and the decisions at one-way doors, such as names, hostnames, identifiers, and errors | The [technical spec](docs/engineering/technical-spec.md) |
 | The principles the code leans on, and how to weigh a trade-off | The [engineering principles](docs/engineering/engineering-principles.md). Start with its [In this repository](docs/engineering/engineering-principles.md#in-this-repository). |
-| What's being built now, and next | [Upcoming epics](docs/upcoming-epics.md) and [upcoming stories](docs/upcoming-stories.md). Each story follows the stories' "Every story" list. |
 | Known shortcomings, to revisit | [Debt](docs/engineering/debt.md) |
-| Refactors considered, and decided against | [Rejected refactors](docs/engineering/proposals/rejected-refactors.md) |
 
 Update the docs when a change alters how to set up, run, check, or deploy, or changes a convention or a recorded decision. Explain how code works in the code itself, through its names, its types, and a comment where the reason isn't obvious, rather than in the docs. Don't repeat what `mise tasks`, `--help`, or a command's own messages already say.
 
 Write each paragraph on one line. Prettier joins a paragraph's lines, which keeps a wide table compact. So put a blank `>` line after an alert's marker, such as `> [!NOTE]`, or Prettier joins the marker to the text, and GitHub shows a plain quote.
+
+## Merging from B2C Starter
+
+Trueheading is forked from [B2C Starter](https://github.com/bryandrenner/b2c-starter), and merges its improvements from the `upstream` remote. B2C Starter's names stay in the code until those merges stop, as the [debt](docs/engineering/debt.md#the-code-and-inherited-docs-still-say-b2c-starter) says.
+
+1. Once per clone, so that a mistaken push can't send Trueheading to B2C Starter: `git remote set-url --push upstream DISABLED`.
+1. Run `tools/merge-upstream.sh`. It merges `upstream/main`, and keeps deleted the B2C Starter docs that Trueheading deleted.
+1. Resolve any conflicts. Expect them in README.md, this guide, AGENTS.md, and the technical spec: keep upstream's new facts, without B2C Starter's epics and stories.
+1. Run `CI=true mise verify`, then `git commit` and `git push origin main`.
+
+Merge, rather than rebase or squash: each merge commit moves the merge base forward, so a conflict you've resolved doesn't come back. If a merge goes wrong, `git merge --abort` undoes it while it's open, and `git reset --hard ORIG_HEAD` after its commit, until you push.
 
 ## Troubleshooting
 
@@ -212,7 +239,8 @@ Write each paragraph on one line. Prettier joins a paragraph's lines, which keep
 
 | Guide | Read it when you're |
 | --- | --- |
-| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, adding an entity, sending an email, changing the API's contract, or adding a database migration |
+| [Local development](docs/engineering/how-tos/local-development.md) | working on one deployable or library, running a host without the AppHost, sending an email, changing the API's contract, or adding a database migration |
+| [Add a business entity](docs/engineering/how-tos/business-entities.md) | adding a business entity, or a child of one, through every layer, with its demo data and its tests |
 | [Checks and tests](docs/engineering/how-tos/checks-and-tests.md) | running one check or test suite on its own, building and scanning a deployable's image, or handling a scanner's finding |
 | [Dependencies](docs/engineering/how-tos/dependencies.md) | adding or upgrading a tool, package, or pinned image |
 | [Reskinning](docs/engineering/how-tos/reskinning.md) | changing the GUIs' look, such as colours, fonts, the favicon, or icons |

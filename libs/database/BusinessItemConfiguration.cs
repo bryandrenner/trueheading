@@ -105,6 +105,12 @@ internal sealed class BusinessItemConfiguration : IEntityTypeConfiguration<Busin
             i.Tier,
             i.Id,
         });
+        item.HasIndex(i => new
+        {
+            i.TeamId,
+            i.CreatedAt,
+            i.Id,
+        });
         // How the drafts are listed, with the latest changed first.
         item.HasIndex(i => new
         {

@@ -1,12 +1,19 @@
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronLeft,
   CircleUser,
+  Columns3,
+  EllipsisVertical,
+  EyeOff,
   FilePenLine,
   House,
   ListFilter,
+  ListRestart,
   LogOut,
   Menu,
+  MoveHorizontal,
   Package,
   Pencil,
   Plus,
@@ -73,10 +80,17 @@ const BusinessItemsIcon = inlineStart(Package, 'BusinessItemsIcon')
 const AccountIcon = inlineStart(CircleUser, 'AccountIcon')
 const AccountSettingsIcon = inlineStart(Settings, 'AccountSettingsIcon')
 const BackIcon = inlineStart(ChevronLeft, 'BackIcon')
+const ColumnsIcon = inlineStart(Columns3, 'ColumnsIcon')
+const ResetIcon = inlineStart(ListRestart, 'ResetIcon')
+const SortAscendingIcon = inlineStart(ArrowUp, 'SortAscendingIcon')
+const SortDescendingIcon = inlineStart(ArrowDown, 'SortDescendingIcon')
+const ResizeIcon = inlineStart(MoveHorizontal, 'ResizeIcon')
+const HideIcon = inlineStart(EyeOff, 'HideIcon')
 const ExpandIcon = inlineEnd(ChevronDown, 'ExpandIcon')
 const NavigationIcon = standalone(Menu, 'NavigationIcon')
 const StandaloneEditIcon = standalone(Pencil, 'StandaloneEditIcon')
 const RemoveIcon = standalone(X, 'RemoveIcon')
+const ColumnActionsIcon = standalone(EllipsisVertical, 'ColumnActionsIcon')
 
 export {
   AccountIcon,
@@ -85,16 +99,23 @@ export {
   BackIcon,
   BusinessItemsIcon,
   ClearIcon,
+  ColumnActionsIcon,
+  ColumnsIcon,
   DeleteIcon,
   DraftsIcon,
   EditIcon,
   ExpandIcon,
   FiltersIcon,
+  HideIcon,
   HomeIcon,
   NavigationIcon,
   RemoveIcon,
+  ResetIcon,
+  ResizeIcon,
   RestoreIcon,
   SignOutIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
   StandaloneEditIcon,
   TrashIcon,
 }

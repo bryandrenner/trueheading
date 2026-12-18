@@ -152,10 +152,35 @@ function TrashedSubitem({
     })
   }
 
+  // As a business item in the trash takes no new subitem, none of its subitems is
+  // restored there.
+  const restoreAction =
+    businessItem.deletedAt !== null ? undefined : refusal?.canRestoreAsDraft ? (
+      <Button
+        isPending={restore.isPending}
+        onPress={() => {
+          void bringBack(subitem, true)
+        }}
+      >
+        <RestoreIcon />
+        {intl.formatMessage(subitemMessages.restoreAsDraft)}
+      </Button>
+    ) : (
+      <Button
+        isPending={restore.isPending}
+        onPress={() => {
+          void bringBack(subitem, false)
+        }}
+      >
+        <RestoreIcon />
+        {intl.formatMessage(subitemMessages.restore)}
+      </Button>
+    )
+
   return (
     <Page>
       <BackToSubitemTrashLink item={businessItem} />
-      <SubitemHeading subitem={subitem} />
+      <SubitemHeading subitem={subitem} actions={restoreAction} />
       <p>
         {intl.formatMessage(
           {
@@ -177,33 +202,6 @@ function TrashedSubitem({
       )}
       {refusal === undefined ? null : <p role="alert">{refusal.message}</p>}
       <SubitemFields subitem={subitem} />
-      {/* As a business item in the trash takes no new subitem, none of its subitems is
-          restored there. */}
-      {businessItem.deletedAt !== null ? null : (
-        <div className="flex flex-wrap gap-3">
-          {refusal?.canRestoreAsDraft ? (
-            <Button
-              isPending={restore.isPending}
-              onPress={() => {
-                void bringBack(subitem, true)
-              }}
-            >
-              <RestoreIcon />
-              {intl.formatMessage(subitemMessages.restoreAsDraft)}
-            </Button>
-          ) : (
-            <Button
-              isPending={restore.isPending}
-              onPress={() => {
-                void bringBack(subitem, false)
-              }}
-            >
-              <RestoreIcon />
-              {intl.formatMessage(subitemMessages.restore)}
-            </Button>
-          )}
-        </div>
-      )}
     </Page>
   )
 }

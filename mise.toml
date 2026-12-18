@@ -72,7 +72,7 @@ ci_test_targets = "story-test component-test database-test smtp-test cross-host-
 # whoever deploys runs `prep-configs`, `prep-secrets`, and `prep-session`, as
 # docs/engineering/how-tos/deploying.md says.
 [tasks.prep]
-description = "Gets everything ready to work, each in its turn: the dependencies, the HTTPS certificate's trust, and the Podman machine. Run it after cloning, after switching commits, and at the start of each day. It stops at anything that needs you, saying what to do. --quiet prints only what it changes."
+description = "Gets everything ready to work, each in its turn: the dependencies, the HTTPS certificate's trust and this clone's slot on the workstation, and the Podman machine. Run it after cloning, after switching commits, and at the start of each day. It stops at anything that needs you, saying what to do. --quiet prints only what it changes."
 usage = 'flag "--quiet" help="Print only what it changes"'
 run = [
   { task = "prep-deps", args = ["--quiet"] },
@@ -256,10 +256,15 @@ run = 'node tools/commands/src/check-secrets.ts ${usage_quiet:+--quiet}'
 
 # --- Host ---
 
+# A clone's slot gives it ports and databases of its own, so that clones of the
+# repository run side by side. See tools/commands/src/clone-slot.ts.
 [tasks.prep-host]
-description = "Trusts the HTTPS development certificate, unless it already is. --quiet prints nothing if it is."
-usage = 'flag "--quiet" help="Print nothing if it is already trusted"'
-run = 'dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} || mise run link-host'
+description = "Trusts the HTTPS development certificate, unless it already is, and gives this clone a slot on the workstation, unless it has one, so that it runs beside the workstation's other clones. --quiet prints only what it changes."
+usage = 'flag "--quiet" help="Print only what it changes"'
+run = [
+  'dotnet dev-certs https --check --trust ${usage_quiet:+--quiet} || mise run link-host',
+  'node tools/commands/src/prep-clone.ts ${usage_quiet:+--quiet}',
+]
 
 # Failing to trust the certificate is only a warning, since everything still
 # runs, and the browser warns about the dashboard. Trust also varies by Linux
@@ -274,7 +279,7 @@ dotnet dev-certs https --trust \
 '''
 
 [tasks.check-host]
-description = "Checks that the workstation trusts the HTTPS development certificate, which only matters on macOS. It changes nothing. --quiet prints only what's wrong."
+description = "Checks that the workstation trusts the HTTPS development certificate, which only matters on macOS, and that this clone has a slot that no other clone on the workstation has. It changes nothing. --quiet prints only what's wrong."
 hide = true
 usage = 'flag "--quiet" help="Print only what is wrong"'
 run = 'node tools/commands/src/check-host.ts ${usage_quiet:+--quiet}'
@@ -342,7 +347,7 @@ depends = ["check-deps --quiet"]
 run = "node tools/commands/src/local-database.ts seed"
 
 [tasks.drop-db]
-description = "Deletes the local databases, once `mise start` has stopped. The next `mise start` creates, migrates, and seeds them."
+description = "Deletes this clone's local databases, once its `mise start` has stopped, leaving other clones' alone. The next `mise start` creates, migrates, and seeds them."
 depends = ["check-deps --quiet"]
 run = "node tools/commands/src/local-database.ts drop"
 

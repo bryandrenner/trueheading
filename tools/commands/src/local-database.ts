@@ -2,9 +2,10 @@
  * Seeds or drops the local databases, which the AppHost runs under `mise start`.
  *
  * `seed` runs the DB seeder again, in the AppHost that `mise start` runs, through the
- * Aspire CLI, and waits until it exits. `drop` deletes PostgreSQL's volume, once
- * `mise start` has stopped, so that the next start creates, migrates, and seeds the
- * databases from scratch.
+ * Aspire CLI, and waits until it exits. `drop` deletes this clone's PostgreSQL volume,
+ * once `mise start` has stopped, so that the next start creates, migrates, and seeds the
+ * databases from scratch. Each clone on the workstation has its own volume, so neither
+ * touches another clone's databases (see clone-slot.ts).
  *
  * Usage, from anywhere in the repository:
  *
@@ -15,12 +16,13 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { postgresVolumeOf, readCloneSlot } from './clone-slot.ts'
 import { hostTerminal, type Terminal } from './workstation.ts'
 
 const USAGE = `Usage: local-database <seed|drop>
 
 seed  Runs the DB seeder again, in the AppHost that \`mise start\` runs.
-drop  Deletes the local databases' volume, once \`mise start\` has stopped.`
+drop  Deletes this clone's local databases, once its \`mise start\` has stopped.`
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
@@ -28,9 +30,6 @@ const APP_HOST_PROJECT = 'apps/app-host/B2cStarter.AppHost.csproj'
 
 /** The AppHost's name for the DB seeder. */
 export const SEEDER = 'db-seeder'
-
-/** The volume that holds PostgreSQL's data, which the AppHost names. */
-export const VOLUME = 'b2c-starter-postgres-data'
 
 // What to do after dropping the databases. Starting the AppHost creates them.
 const RECREATE = 'To create, migrate, and seed them again, run: mise start'
@@ -59,12 +58,13 @@ export function main(
   args: readonly string[],
   host: LocalDatabaseHost = hostOfThisProcess(),
   terminal: Terminal = hostTerminal,
+  volume: () => string = () => postgresVolumeOf(readCloneSlot(REPOSITORY_ROOT)),
 ): number {
   switch (args[0]) {
     case 'seed':
       return seed(host, terminal)
     case 'drop':
-      return drop(host, terminal)
+      return drop(volume(), host, terminal)
     case '--help':
       terminal.out(USAGE)
       return 0
@@ -162,13 +162,17 @@ function describeSeeder(host: LocalDatabaseHost): SeederState | undefined {
   }
 }
 
-function drop(host: LocalDatabaseHost, terminal: Terminal): number {
+function drop(
+  volume: string,
+  host: LocalDatabaseHost,
+  terminal: Terminal,
+): number {
   const using = host.podman([
     'ps',
     '--all',
     '--quiet',
     '--filter',
-    `volume=${VOLUME}`,
+    `volume=${volume}`,
   ])
   if (using.status !== 0) {
     terminal.err(
@@ -178,21 +182,25 @@ function drop(host: LocalDatabaseHost, terminal: Terminal): number {
   }
   if (using.stdout.trim() !== '') {
     terminal.err(
-      'The local databases are in use. Stop `mise start`, with Ctrl+C, then run this again.',
+      "This clone's local databases are in use. Stop its `mise start`, with Ctrl+C, then run this again.",
     )
     return 1
   }
 
-  if (host.podman(['volume', 'inspect', VOLUME]).status !== 0) {
-    terminal.out(`==> The local databases are already gone. ${RECREATE}`)
+  if (host.podman(['volume', 'inspect', volume]).status !== 0) {
+    terminal.out(
+      `==> This clone's local databases are already gone. ${RECREATE}`,
+    )
     return 0
   }
-  const removed = host.podman(['volume', 'rm', VOLUME])
+  const removed = host.podman(['volume', 'rm', volume])
   if (removed.status !== 0) {
-    terminal.err(`The local databases couldn’t be deleted:\n${removed.stderr}`)
+    terminal.err(
+      `This clone's local databases couldn’t be deleted:\n${removed.stderr}`,
+    )
     return 1
   }
-  terminal.out(`==> Deleted the local databases. ${RECREATE}`)
+  terminal.out(`==> Deleted this clone's local databases. ${RECREATE}`)
   return 0
 }
 

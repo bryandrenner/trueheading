@@ -5,9 +5,11 @@ import {
   type LocalDatabaseHost,
   main,
   SEEDER,
-  VOLUME,
 } from './local-database.ts'
 import type { Terminal } from './workstation.ts'
+
+// The volume of a clone in a later slot, rather than the first clone's.
+const VOLUME = 'b2c-starter-2-postgres-data'
 
 const OK: CommandResult = { status: 0, stdout: '', stderr: '' }
 const FAILED: CommandResult = { status: 1, stdout: '', stderr: 'failed\n' }
@@ -79,7 +81,7 @@ function run(
     out: (line) => out.push(line),
     err: (line) => err.push(line),
   }
-  const exitCode = main(args, host, terminal)
+  const exitCode = main(args, host, terminal, () => VOLUME)
   return { exitCode, stdout: out.join('\n'), stderr: err.join('\n') }
 }
 
@@ -172,12 +174,19 @@ describe('seed', () => {
 })
 
 describe('drop', () => {
-  it('deletes the volume, and says how to create the databases again', () => {
+  it('deletes the clone’s volume, and says how to create the databases again', () => {
     const fake = fakeHost([])
 
     const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(0)
+    expect(fake.podmanCalls).toContainEqual([
+      'ps',
+      '--all',
+      '--quiet',
+      '--filter',
+      `volume=${VOLUME}`,
+    ])
     expect(fake.podmanCalls).toContainEqual(['volume', 'rm', VOLUME])
     expect(result.stdout).toContain('run: mise start')
   })
@@ -188,7 +197,7 @@ describe('drop', () => {
     const result = run(['drop'], fake.host)
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain('Stop `mise start`')
+    expect(result.stderr).toContain('Stop its `mise start`')
     expect(fake.podmanCalls).not.toContainEqual(['volume', 'rm', VOLUME])
   })
 

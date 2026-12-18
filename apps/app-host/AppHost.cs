@@ -2,16 +2,22 @@ using B2cStarter.AppHost;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+// This clone's slot on the workstation, which moves each fixed port below, the
+// dashboard's, and the databases' volume, so that clones run side by side. Slot 0 keeps
+// them as they're named. See CloneSlot.cs.
+var slot = CloneSlot.ReadFrom(Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", "..")));
+builder.MoveDashboardToSlot(slot);
+
 // PostgreSQL's latest major that RDS offers. From PostgreSQL 18 on, the image keeps its
 // data in a folder per major version, under `/var/lib/postgresql`. So the volume goes
-// there, rather than where `WithDataVolume` would put it, which the image refuses. See
-// "Rebuild the local databases", in CONTRIBUTING.md.
+// there, rather than where `WithDataVolume` would put it, which the image refuses. Each
+// clone's slot has its own. See "Rebuild the local databases", in CONTRIBUTING.md.
 var postgres = builder
     .AddPostgres("postgres")
     .WithImage(PinnedImages.Postgres)
     // Which `AddPostgres` sets, though the image names its own, so it would be there twice.
     .WithImageRegistry(null)
-    .WithVolume("b2c-starter-postgres-data", "/var/lib/postgresql");
+    .WithVolume(slot.PostgresVolume, "/var/lib/postgresql");
 
 var database = postgres.AddDatabase("database", databaseName: "b2c_starter");
 
@@ -25,12 +31,13 @@ var identityDatabase = postgres.AddDatabase(
 // Every email that a host sends locally goes to Mailpit, which keeps it, rather than to
 // anyone's inbox. The dashboard links to its inbox, to read what was sent. See "Send an
 // email", in docs/engineering/how-tos/local-development.md.
-// Its inbox and API are at a fixed port, its own default, where the end-to-end tests read
-// the email.
+// Its inbox and API are at a fixed port, its own default, in slot 0, where the end-to-end
+// tests read the email.
 var mailpit = builder
     .AddContainer("mailpit", PinnedImages.Mailpit)
     .WithHttpEndpoint(port: 8025, targetPort: 8025, name: "http")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp")
+    .InSlot(slot)
     .WithUrlForEndpoint("http", url => url.DisplayText = "Inbox")
     .WithUrlForEndpoint("smtp", url => url.DisplayLocation = UrlDisplayLocation.DetailsOnly)
     .WithHttpHealthCheck("/readyz", endpointName: "http");
@@ -108,6 +115,7 @@ var webClientOidcClientSecret = builder.AddParameter(
 var mailpitSmtp = mailpit.GetEndpoint("smtp");
 var identity = builder
     .AddProject<Projects.B2cStarter_Identity>("identity")
+    .InSlot(slot)
     .WithEnvironment(
         "ConnectionStrings__identityDatabase",
         ConnectionStringWithoutCredentials(identityDatabase)
@@ -146,11 +154,13 @@ identity.WithEnvironment("SignIn__PublicUrl", identity.GetEndpoint("https"));
 // agent, `astro dev` otherwise starts the server in the background and exits,
 // leaving it outside the AppHost's control.
 //
-// It's at a fixed port, Astro's default, where the end-to-end tests open the homepage.
+// It's at a fixed port, Astro's default, in slot 0, where the end-to-end tests open the
+// homepage.
 var publicWebsite = builder
     .AddJavaScriptApp("public-website", "../public-website")
     .WithNpm(install: false)
-    .WithHttpEndpoint(port: 4321, env: "PORT");
+    .WithHttpEndpoint(port: 4321, env: "PORT")
+    .InSlot(slot);
 
 // The health check calls the `http` endpoint, since on Linux, such as on a CI
 // runner, the HTTPS development certificate isn't trusted. The API accepts the access
@@ -161,6 +171,7 @@ var publicWebsite = builder
 // them and to the public website's homepage.
 var api = builder
     .AddProject<Projects.B2cStarter_Api>("api")
+    .InSlot(slot)
     .WithEnvironment("ConnectionStrings__database", ConnectionStringWithoutCredentials(database))
     .WithEnvironment("PGUSER", apiDatabaseRole)
     .WithEnvironment("PGPASSWORD", apiDatabaseRolePassword)
@@ -194,6 +205,7 @@ var webClientSpa = builder
 // development certificate Aspire has the BFF trust.
 var webClient = builder
     .AddProject<Projects.B2cStarter_WebClient>("web-client")
+    .InSlot(slot)
     .WithEnvironment("Api__Url", api.GetEndpoint("http"))
     .WithEnvironment("ViteDevServer__Url", webClientSpa.GetEndpoint("http"))
     .WithEnvironment("Oidc__Authority", identity.GetEndpoint("https"))

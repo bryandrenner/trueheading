@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import type { BusinessItem } from '../src/business-items/business-item.ts'
 import type { Subitem } from '../src/subitems/subitem.ts'
+import { expectOnTheLineAfter } from './support/layout.ts'
 import { renderRoute } from './support/render-route.tsx'
 import {
   labelsMarkedRequired,
@@ -308,6 +309,21 @@ describe('a subitem’s page', () => {
     },
   )
 
+  it('puts Edit and Delete on its heading’s line, at its end, on a wide screen', async () => {
+    await page.viewport(1280, 800)
+    stubItemWithSubitem()
+    const { screen } = await renderRoute(
+      '/business-items/widget-1/subitems/march-delivery',
+    )
+
+    const heading = screen.getByRole('heading', { name: 'March delivery' })
+    await expect.element(heading).toBeVisible()
+    expectOnTheLineAfter(heading, [
+      screen.getByRole('button', { name: 'Edit' }),
+      screen.getByRole('button', { name: 'Delete' }),
+    ])
+  })
+
   it('says when the business item has no subitem with the canonical ID', async () => {
     stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems() })
     const { screen } = await renderRoute(
@@ -384,6 +400,20 @@ describe('a business item’s subitems', () => {
       )
     },
   )
+
+  it('opens a subitem from anywhere in its row', async () => {
+    stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems(SUBITEM, APRIL) })
+    const { screen, router } = await renderRoute('/business-items/widget-1')
+
+    await screen
+      .getByRole('grid', { name: 'Subitems' })
+      .getByRole('gridcell', { name: 'April 2027' })
+      .click()
+
+    await expect
+      .poll(() => router.state.location.pathname)
+      .toBe('/business-items/widget-1/subitems/april-delivery')
+  })
 
   it('says when there are none, and offers adding one', async () => {
     stubItemWithSubitem({ [LIST_SUBITEMS]: () => subitems() })

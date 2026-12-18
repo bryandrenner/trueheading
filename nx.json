@@ -140,7 +140,10 @@
     },
     "tflint": {
       "command": "tools/tflint.sh {projectRoot}",
-      "dependsOn": [{ "projects": ["commands"], "target": "check-session" }],
+      "dependsOn": [
+        { "projects": ["commands"], "target": "check-session" },
+        { "projects": ["workspace"], "target": "install-tflint-plugins" }
+      ],
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*.tf",

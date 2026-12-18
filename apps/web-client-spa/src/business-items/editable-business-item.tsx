@@ -190,29 +190,38 @@ function ItemDetails({
   return (
     <Page>
       <BackFromItemLink item={item} />
-      <BusinessItemHeading item={item} ref={heading} />
+      <BusinessItemHeading
+        item={item}
+        ref={heading}
+        actions={
+          <>
+            <Button onPress={onEdit}>
+              <EditIcon />
+              {intl.formatMessage({
+                id: 'businessItems.item.edit',
+                defaultMessage: 'Edit',
+              })}
+            </Button>
+            {/* Rather than asking first, since the toast that says so undoes it. */}
+            <Button
+              variant="destructive"
+              isPending={isDeleting}
+              onPress={onDelete}
+            >
+              <DeleteIcon />
+              {intl.formatMessage({
+                id: 'businessItems.item.delete',
+                defaultMessage: 'Delete',
+              })}
+            </Button>
+          </>
+        }
+      />
       {lastChange === 'saved' ? (
         <p role="status">{intl.formatMessage(businessItemMessages.saved)}</p>
       ) : null}
       {refusal === undefined ? null : <p role="alert">{refusal}</p>}
       <BusinessItemFields item={item} />
-      <div className="flex flex-wrap gap-3">
-        <Button onPress={onEdit}>
-          <EditIcon />
-          {intl.formatMessage({
-            id: 'businessItems.item.edit',
-            defaultMessage: 'Edit',
-          })}
-        </Button>
-        {/* Rather than asking first, since the toast that says so undoes it. */}
-        <Button variant="destructive" isPending={isDeleting} onPress={onDelete}>
-          <DeleteIcon />
-          {intl.formatMessage({
-            id: 'businessItems.item.delete',
-            defaultMessage: 'Delete',
-          })}
-        </Button>
-      </div>
       <SubitemList businessItem={item} />
     </Page>
   )

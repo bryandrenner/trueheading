@@ -42,7 +42,7 @@ Browse to `http://localhost:8080/signed-out`, which needs no API or identity hos
 
 ## Run a host without the AppHost
 
-Each host has a `start` target, which runs it alone, with the settings in its launch profile, and reloads it when files change. Telemetry goes nowhere. A host stops at startup, naming any setting it needs that's missing. Set those in your shell, or in its launch profile without committing them. While `mise start` runs, the Aspire dashboard shows each database's connection string.
+Each host has a `start` target, which runs it alone, with the settings in its launch profile, and reloads it when files change. Its launch profile's ports are those of the first clone, in slot 0, whatever this clone's slot is (see [Run another clone beside this one](../../../CONTRIBUTING.md#run-another-clone-beside-this-one)). Telemetry goes nowhere. A host stops at startup, naming any setting it needs that's missing. Set those in your shell, or in its launch profile without committing them. While `mise start` runs, the Aspire dashboard shows each database's connection string.
 
 ```sh
 ConnectionStrings__database='<connection string>' nx start api
@@ -62,25 +62,6 @@ To debug a host, run its configuration in VS Code's **Run and Debug** view, whic
 > [!NOTE]
 >
 > When Astro detects an AI agent, `astro dev` starts its server in the background and exits, unless it's given `--ignore-lock`. The public website's targets pass it. If you run `astro dev` yourself, as an agent, pass it too.
-
-## Add an entity
-
-Copy BusinessItems, a layer at a time, and leave out the parts that your entity doesn't need, such as drafts or the trash. Each step links the files to copy, the conventions behind them, and the test that fails if you miss something. Take care with what's marked **unchecked**: nothing fails if you forget it.
-
-For an entity that belongs to another, copy what Subitems adds too: the composite foreign key, in [SubitemConfiguration.cs](../../../libs/database/SubitemConfiguration.cs), that keeps a subitem in its business item's team, the API paths under its business item's, in [apps/api/Subitems/](../../../apps/api/Subitems), and the web client's routes under each of its business item's addresses.
-
-1. **Entity.** In [libs/database/](../../../libs/database), add the entity, as [BusinessItem.cs](../../../libs/database/BusinessItem.cs) is, and the rules that its values obey, as [BusinessItemContent.cs](../../../libs/database/BusinessItemContent.cs) has them. Test both, as [BusinessItemTests.cs](../../../libs/database-tests/BusinessItemTests.cs) and [BusinessItemContentTests.cs](../../../libs/database-tests/BusinessItemContentTests.cs) do. See [Database and tenancy](../conventions.md#database-and-tenancy).
-1. **Mapping.** Beside the entity, add the class that configures it, as [BusinessItemConfiguration.cs](../../../libs/database/BusinessItemConfiguration.cs) does. Add the entity's `DbSet` to [ProductDbContext.cs](../../../libs/database/ProductDbContext.cs), which finds the class, and adds the team filter to a team-owned entity. [TenancyTests.cs](../../../libs/database-tests/TenancyTests.cs) checks its tenancy, and [ProductDbContextTests.cs](../../../libs/database-tests/ProductDbContextTests.cs) checks the names of its table, columns, keys, and indexes. Name only the table, and an index that code refers to by name, since a convention names the rest. **Unchecked:** an index for each field that a list sorts by.
-1. **Migration.** [Add a database migration](#add-a-database-migration), with the row-level security policy at the end of [AddBusinessItems](../../../libs/database/Migrations/20261117155933_AddBusinessItems.cs). ProductDbContextTests.cs checks that the model has its migration, and [TeamIsolationTests.cs](../../../apps/api-database-tests/TeamIsolationTests.cs) checks the policy.
-1. **Scopes.** Add its read and write scopes to `ProductScopes`, in [Scope.cs](../../../apps/api/Access/Scope.cs). [EndpointConventionsTests.cs](../../../apps/api-tests/EndpointConventionsTests.cs) checks that each product operation names one.
-1. **API operations.** Add a folder beside [apps/api/BusinessItems/](../../../apps/api/BusinessItems), for the [contract](../../../apps/api/BusinessItems/BusinessItemContract.cs), the [endpoints](../../../apps/api/BusinessItems/BusinessItemEndpoints.cs), and the list's [query](../../../apps/api/BusinessItems/BusinessItemListQuery.cs) and [sort fields](../../../apps/api/BusinessItems/BusinessItemSort.cs). Use [Paging/](../../../apps/api/Paging) and [DeviceLabels.cs](../../../apps/api/DeviceLabels.cs) as they are, rather than copying them. Map the endpoints in [Program.cs](../../../apps/api/Program.cs), beside `MapBusinessItems`. EndpointConventionsTests.cs checks their access, document, name, and path. See [API operations](../conventions.md#api-operations).
-1. **API tests.** Test the list's query without a database, as [BusinessItemListQueryTests.cs](../../../apps/api-tests/BusinessItemListQueryTests.cs) does, and the operations with one, as [BusinessItemsTests.cs](../../../apps/api-database-tests/BusinessItemsTests.cs), [BusinessItemListTests.cs](../../../apps/api-database-tests/BusinessItemListTests.cs), [BusinessItemUpdateTests.cs](../../../apps/api-database-tests/BusinessItemUpdateTests.cs), and [BusinessItemTrashTests.cs](../../../apps/api-database-tests/BusinessItemTrashTests.cs) do.
-1. **Contract.** Regenerate and commit the OpenAPI documents and the TypeScript clients, as [Change the API's contract](#change-the-apis-contract) describes. `CI=true mise verify` checks them.
-1. **SPA pages.** In [apps/web-client-spa/src/](../../../apps/web-client-spa/src), add a folder beside [business-items/](../../../apps/web-client-spa/src/business-items), for the entity's modules and pages, and copy the routes in `routes/` named `_signed-in.business-items*`. **Unchecked:** that a route's `loader` waits for `hasJoined`. Word the problems that are the entity's own, such as a conflict, as [business-item-problem.ts](../../../apps/web-client-spa/src/business-items/business-item-problem.ts) does. See [SPAs](../conventions.md#spas).
-1. **Navigation.** Add its link to [web-client-shell.tsx](../../../apps/web-client-spa/src/shell/web-client-shell.tsx), with an icon from [icons.tsx](../../../libs/ui/src/components/icons.tsx). **Unchecked.**
-1. **SPA tests.** Add its stand-in data to [stub-api.ts](../../../apps/web-client-spa/test/support/stub-api.ts), and test its modules and pages, as the tests of BusinessItems in [apps/web-client-spa/test/](../../../apps/web-client-spa/test) do.
-1. **Demo data.** Add it to [DemoDataSet.cs](../../../apps/db-seeder/DataSets/DemoDataSet.cs). [DemoDataSetTests.cs](../../../apps/db-seeder-database-tests/DemoDataSetTests.cs) checks that each of the product's tables has some, and that seeding again changes nothing. Test there what's seeded too. **Unchecked:** that test.
-1. **End-to-end journey.** Cover what users can now do, as [business-items.test.ts](../../../apps/web-client-e2e/src/business-items.test.ts) does. **Unchecked.**
 
 ## Change the API's contract
 
@@ -125,4 +106,4 @@ During a rollout, the previous version runs against the new schema. So make each
 1. Test that the host sends it, with the right content, in the host's database tests, where [SentEmails.cs](../../../apps/identity-database-tests/SentEmails.cs) stands in for the SMTP server. Add an accessor there that finds the email by its template's model, as `LatestSignInEmailTo` does. Test `NotSent` too, with `RefuseNext`.
 1. If an end-to-end journey needs the email, add a reader of its plain text to [mailpit.ts](../../../apps/web-client-e2e/src/support/mailpit.ts), as `readSignInEmail` is. The address may have had other emails, such as the one to sign up, so find yours by its subject too, as `readEmailChangedNotice` does.
 
-Under `mise start`, every email that a host sends goes to Mailpit, at `http://localhost:8025`, which keeps nothing once the AppHost stops.
+Under `mise start`, every email that a host sends goes to Mailpit, at `http://localhost:8025` in the first clone, which keeps nothing once the AppHost stops.

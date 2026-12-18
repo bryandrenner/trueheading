@@ -189,6 +189,35 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     }
 
     [Fact]
+    public async Task List_SortedByWhenEachWasAdded_PagesWithTheLatestFirst()
+    {
+        using var client = await _database.CreateJoinedClientAsync();
+        await CreateAsync(client, Item("first", 1));
+        await CreateAsync(client, Item("second", 2));
+        await CreateAsync(client, Item("third", 3));
+
+        // As if added in the order that they're named, a day apart.
+        await using (var arranging = _database.NewContext())
+        {
+            foreach (var (canonicalId, days) in new[] { ("first", 3), ("second", 2), ("third", 1) })
+            {
+                await arranging
+                    .BusinessItems.IgnoreQueryFilters([Tenancy.TeamFilter])
+                    .Where(i => i.CanonicalId == canonicalId)
+                    .ExecuteUpdateAsync(
+                        set => set.SetProperty(i => i.CreatedAt, TestTokens.Now.AddDays(-days)),
+                        CancellationToken
+                    );
+            }
+        }
+
+        Assert.Equal(
+            ["third", "second", "first"],
+            await PagesAsync(client, "sort=-createdAt&limit=2")
+        );
+    }
+
+    [Fact]
     public async Task List_PagesByTheDefault_AndByALimit()
     {
         using var client = await _database.CreateJoinedClientAsync();
@@ -215,6 +244,8 @@ public sealed class BusinessItemListTests(ApiDatabaseServer server) : IAsyncLife
     [InlineData("-tier")]
     [InlineData("name")]
     [InlineData("-canonicalId")]
+    // Which the items share, as the test's clock stands still.
+    [InlineData("-createdAt")]
     public async Task List_WhileItemsAreAdded_RepeatsAndSkipsNone(string sort)
     {
         using var client = await _database.CreateJoinedClientAsync();

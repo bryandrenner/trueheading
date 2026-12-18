@@ -1,6 +1,6 @@
 # Technical spec
 
-The tools, technologies, and libraries this repository uses, and why. It records decisions, applying the [product vision](../product/product-vision.md) and the [engineering principles](engineering-principles.md) without restating them.
+The tools, technologies, and libraries this repository uses, and why. It records decisions, applying the [engineering principles](engineering-principles.md) without restating them.
 
 It describes the target architecture, and the AWS choices below are `prod`'s. [Status](../../README.md#status), in the README, says what's deployed now, and where `dev` runs.
 
@@ -42,7 +42,7 @@ It describes the target architecture, and the AWS choices below are `prod`'s. [S
 
 - **The latest stable release of every tool,** except for the constraints below. Where a project has LTS lines (Node.js, .NET), the latest LTS.
 - **Pinned by lockfile:** `package-lock.json`, NuGet lock files, and `mise.lock`. Prettier is pinned exactly.
-- **Kept current by Renovate,** once epic 10 adds it, grouped per ecosystem, with majors in their own PRs.
+- **Kept current by Renovate,** once it's added, grouped per ecosystem, with majors in their own PRs.
 
 Constraints, where the latest release would cause a problem:
 
@@ -62,9 +62,9 @@ Every deployable is an OCI image, built once per commit and tagged with the full
 | **API** | In use | ASP.NET Core Minimal APIs. Publishes the `public` and `internal` OpenAPI documents. |
 | **Identity** | In use | ASP.NET Core Identity and OpenIddict, as the OIDC provider, with its own React sign-in UI (`identity-spa`). A separate host, so credential handling stays out of the others, and an external identity provider can replace it. |
 | **Web client** | In use | An ASP.NET Core BFF (`web-client`) that serves the React SPA (`web-client-spa`) and forwards to the API with YARP. |
-| **Staff console** | Planned (epic 13) | Same shape as the web client, with its own OIDC client that requires MFA. |
-| **Worker** | Planned (epic 12) | .NET Worker Service: outbox dispatch, email sending, and purges after retention and grace periods. |
-| **Public website** | In use; Starlight planned (epic 18) | Astro and Starlight, built to static files and served by an unprivileged nginx image. |
+| **Staff console** | Planned | Same shape as the web client, with its own OIDC client that requires MFA. |
+| **Worker** | Planned | .NET Worker Service: outbox dispatch, email sending, and purges after retention and grace periods. |
+| **Public website** | In use; Starlight planned | Astro and Starlight, built to static files and served by an unprivileged nginx image. |
 | **DB migrator** | In use | A .NET worker that applies EF Core migrations to the product's and the identity host's databases, then exits. It runs before each rollout, and under the AppHost locally. |
 | **DB seeder** | In use | A .NET console app that applies [seed data](#back-end) sets. It runs after the DB migrator locally, and in deployed environments that opt in. |
 
@@ -72,8 +72,8 @@ Self-hosted services run their upstream images on the same ECS cluster. Staff si
 
 | Service | Status | Runs | Backing stores |
 | --- | --- | --- | --- |
-| **Weblate** | Planned (epic 19) | Weblate's official image: the web app and its Celery workers | Its own database on the RDS instance; Valkey for its cache and task queue |
-| **Observability** | Planned (epic 21) | OpenTelemetry Collector gateway, Loki, Tempo, Mimir, and Grafana | S3 for logs, traces, and metrics; Grafana's own database on the RDS instance |
+| **Weblate** | Planned | Weblate's official image: the web app and its Celery workers | Its own database on the RDS instance; Valkey for its cache and task queue |
+| **Observability** | Planned | OpenTelemetry Collector gateway, Loki, Tempo, Mimir, and Grafana | S3 for logs, traces, and metrics; Grafana's own database on the RDS instance |
 
 Shared libraries:
 
@@ -90,8 +90,8 @@ Shared libraries:
 A status says whether to look for a decision in the code, or to add it:
 
 - **In use:** it's in the code, and something runs it.
-- **Dormant (epic N):** it's built and kept, but nothing uses it until that [epic](../upcoming-epics.md) revives it. See [Status](../../README.md#status), in the README.
-- **Planned (epic N):** it isn't in the code yet, and that epic adds it. "No epic" means that none names it, and "after the MVP" that none will until then.
+- **Dormant:** it's built and kept, but nothing uses it yet. See [Status](../../README.md#status), in the README.
+- **Planned:** it isn't in the code yet. B2C Starter plans it, and it arrives in a merge from B2C Starter.
 
 A decision that's partly built says which part is which. Update a status in the change that makes it wrong.
 
@@ -137,8 +137,8 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | Forms and validation | In use | React Aria Components forms and Zod | MIT · community | Client schemas give quick feedback. The server stays authoritative, and its field [errors](#errors) map onto fields. |
 | Messages (i18n) | In use | FormatJS (`react-intl`) | MIT · community | ICU MessageFormat (a Unicode standard), with `defaultMessage` in code and CLI extraction. |
 | Dates and numbers | In use | `Intl` and `@internationalized/date` | Apache-2.0 · Adobe | Comes with React Aria. |
-| Cookie consent | Planned (epic 20) | vanilla-cookieconsent | MIT · single maintainer | Gates analytics. Wrapped so it can be replaced. |
-| Bot protection | Planned (epic 21) | ALTCHA, behind an `IBotChallenge` interface | MIT · ALTCHA | Self-hosted proof of work: no puzzles, no third-party tracking. Alternative: Cloudflare Turnstile (proprietary). |
+| Cookie consent | Planned | vanilla-cookieconsent | MIT · single maintainer | Gates analytics. Wrapped so it can be replaced. |
+| Bot protection | Planned | ALTCHA, behind an `IBotChallenge` interface | MIT · ALTCHA | Self-hosted proof of work: no puzzles, no third-party tracking. Alternative: Cloudflare Turnstile (proprietary). |
 
 ### Back end
 
@@ -148,26 +148,26 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 | API style | In use | Minimal APIs, route groups, `TypedResults` | MIT · .NET Foundation | `TypedResults` puts responses in the OpenAPI document. A JSON number can't also be a string, as the web defaults allow, so each schema has one type. |
 | Request validation | In use | Loosely typed request records, parsed into domain types with `TryParse`, and refused through `FieldProblems.Of` | — | Every request field is nullable, so each mistake becomes a field error with a code, rather than a request that can't be read. The domain types hold the invariants. Minimal API validation (`AddValidation`) isn't used, since its problems carry no `errorCodes`. |
 | Errors | In use | RFC 9457 problem details (`AddProblemDetails`) | Open standard | Shaped as [Errors](#errors) says. Never with exception details, even in Development. |
-| OpenAPI generation | In use; oasdiff planned (epic 10) | `Microsoft.AspNetCore.OpenApi`, generated at build time by `Microsoft.Extensions.ApiDescription.Server` | MIT · .NET Foundation | Two documents, `public` and `internal`, one per route group. Committed, and checked against each build. **oasdiff** (Apache-2.0) is planned to flag breaking changes to the `public` document (epic 10). |
-| API reference | Planned (epic 18) | Scalar, rendered in the public website | MIT · Scalar Inc. | Includes a try-it console. Marked unstable, per the vision. |
+| OpenAPI generation | In use; oasdiff planned | `Microsoft.AspNetCore.OpenApi`, generated at build time by `Microsoft.Extensions.ApiDescription.Server` | MIT · .NET Foundation | Two documents, `public` and `internal`, one per route group. Committed, and checked against each build. **oasdiff** (Apache-2.0) is planned to flag breaking changes to the `public` document. |
+| API reference | Planned | Scalar, rendered in the public website | MIT · Scalar Inc. | Includes a try-it console. Marked unstable. |
 | Data access | In use | EF Core and Npgsql | MIT; PostgreSQL License | Npgsql is community-governed. |
 | Migrations | In use | EF Core migrations, applied by the DB migrator | MIT · .NET Foundation | Applied before each rollout, with expand-and-contract schema changes. A one-off worker task, rather than a migration bundle or migrating at startup, so one program runs locally and deployed, instances don't race, and hosts need no schema permissions. Credentials come from `PGUSER` and `PGPASSWORD`, so ECS can inject them from RDS's secret. |
 | Seed data | In use | The DB seeder, with named data sets (such as `demo`) defined in C# | MIT · .NET Foundation | Built with the domain types, so seeds obey its invariants, and a model change that breaks one fails the build. Idempotent upserts by stable keys. Production never seeds. |
-| Identity | In use; MFA planned (epic 11), passkeys (after the MVP) | ASP.NET Core Identity and OpenIddict | MIT; Apache-2.0 · single maintainer | Identity covers TOTP, recovery codes, passkeys, and external logins. OpenIddict issues OIDC tokens to the BFFs, and later to third-party apps. See [Identity host](#identity-host). |
-| Social login | Planned (epic 11) | `Microsoft.AspNetCore.Authentication.Google` | MIT · .NET Foundation | Other providers plug in the same way. An account is linked only after the existing user confirms by email (plus MFA, if enrolled). |
+| Identity | In use; MFA and passkeys planned | ASP.NET Core Identity and OpenIddict | MIT; Apache-2.0 · single maintainer | Identity covers TOTP, recovery codes, passkeys, and external logins. OpenIddict issues OIDC tokens to the BFFs, and later to third-party apps. See [Identity host](#identity-host). |
+| Social login | Planned | `Microsoft.AspNetCore.Authentication.Google` | MIT · .NET Foundation | Other providers plug in the same way. An account is linked only after the existing user confirms by email (plus MFA, if enrolled). |
 | BFF | In use | ASP.NET Core cookie and OpenID Connect handlers, YARP, antiforgery | MIT · .NET Foundation | Tokens never reach the page. Duende BFF is commercial. See [BFF](#bff). |
-| Authorization | In use; OpenFGA planned (after the MVP) | ASP.NET Core authorization policies behind one policy check | MIT · .NET Foundation | Every operation requires a signed-in caller unless marked `AllowAnonymous`. A product operation also requires a caller who has joined and accepted the current terms (`403`, `joinRequired`), and names its permission as a resource-shaped scope, such as `team:read`. Tests enforce both. One check, `PolicyCheck`, decides every permission through `IAuthorizationService`. Roles are levels, viewer < member < owner, each granting the scopes whose minimum it meets (`403`, `permissionDenied`). **OpenFGA** (Apache-2.0, CNCF) joins behind the same check when sharing arrives. |
+| Authorization | In use; OpenFGA planned | ASP.NET Core authorization policies behind one policy check | MIT · .NET Foundation | Every operation requires a signed-in caller unless marked `AllowAnonymous`. A product operation also requires a caller who has joined and accepted the current terms (`403`, `joinRequired`), and names its permission as a resource-shaped scope, such as `team:read`. Tests enforce both. One check, `PolicyCheck`, decides every permission through `IAuthorizationService`. Roles are levels, viewer < member < owner, each granting the scopes whose minimum it meets (`403`, `permissionDenied`). **OpenFGA** (Apache-2.0, CNCF) joins behind the same check when sharing arrives. |
 | Terms and privacy policy | In use | Versions in the API's `appsettings.json`, accepted by users, and shown by the public website | — | Each acceptance of each version is kept. The web client asks a user to accept any current version they haven't. The public website reads the same file at build, so the two can't drift. The file also holds the minimum age that joining asks people to attest to, which is recorded with the user. |
-| Feature flags | Planned (epic 14) | OpenFeature SDKs (.NET and React), with a PostgreSQL-backed provider in this repository | Apache-2.0 · CNCF | Global and per-user flags, overrides from environment variables, and audited staff toggles. Swapping to flagd or Unleash changes only the provider. |
-| Events and audit | Planned (epic 12) | Outbox table written in the change's transaction; immutable audit table | — | Grants deny `UPDATE` and `DELETE` on the audit table. Revisit **Wolverine** (MIT) if delivery needs grow. |
-| Background work | Planned (epic 12) | Hosted services in the worker, with PostgreSQL queues (`FOR UPDATE SKIP LOCKED`) | MIT · .NET Foundation | No extra infrastructure. **Quartz.NET** (Apache-2.0) if scheduling grows. |
-| Caching | Planned (no epic) | `HybridCache`, in memory | MIT · .NET Foundation | Add **Valkey** (BSD-3-Clause, Linux Foundation) as a second level only when needed. |
-| Rate limiting | In use in the identity host; the API's planned (epic 16); WAF dormant (epic 21) | Built-in rate limiter, partitioned by user and by IP; an AWS WAF rate-based rule per IP on unauthenticated paths | MIT; proprietary | The in-process limiter is per instance, so approximate. Back it with Valkey when limits must be exact. The identity host limits sign-in emails per IP in process, and per address by counting sends in its database, so across instances. |
+| Feature flags | Planned | OpenFeature SDKs (.NET and React), with a PostgreSQL-backed provider in this repository | Apache-2.0 · CNCF | Global and per-user flags, overrides from environment variables, and audited staff toggles. Swapping to flagd or Unleash changes only the provider. |
+| Events and audit | Planned | Outbox table written in the change's transaction; immutable audit table | — | Grants deny `UPDATE` and `DELETE` on the audit table. Revisit **Wolverine** (MIT) if delivery needs grow. |
+| Background work | Planned | Hosted services in the worker, with PostgreSQL queues (`FOR UPDATE SKIP LOCKED`) | MIT · .NET Foundation | No extra infrastructure. **Quartz.NET** (Apache-2.0) if scheduling grows. |
+| Caching | Planned | `HybridCache`, in memory | MIT · .NET Foundation | Add **Valkey** (BSD-3-Clause, Linux Foundation) as a second level only when needed. |
+| Rate limiting | In use in the identity host; the API's planned; WAF dormant | Built-in rate limiter, partitioned by user and by IP; an AWS WAF rate-based rule per IP on unauthenticated paths | MIT; proprietary | The in-process limiter is per instance, so approximate. Back it with Valkey when limits must be exact. The identity host limits sign-in emails per IP in process, and per address by counting sends in its database, so across instances. |
 | Database roles | In use | The DB migrator's master user owns the schema. The API connects as `b2c_starter_api`, the identity host as `b2c_starter_identity`. | PostgreSQL License | Row-level security doesn't apply to a superuser or a table's owner, so tenancy needs a role that's neither. Each role reaches only its own host's database, and can't change the schema. The DB migrator sets their passwords on every run, so a new one takes effect with the next rollout. RDS IAM authentication would avoid passwords, but tie the API to AWS. |
-| Data protection keys | In use in the identity host; the web client's planned (epic 9) | Persisted to PostgreSQL (`PersistKeysToDbContext`) | MIT · .NET Foundation | So that cookies work across instances. |
-| Email | In use, with Mailpit; SES planned (epic 21), sending from the worker (epic 12), marketing mail (epic 15) | MailKit over SMTP: Amazon SES in deployed environments, Mailpit locally | MIT · single maintainer | Behind `IEmailSender`, with Razor templates and `.resx` copy. STARTTLS is required by default, so a server without it fails the send instead of sending in the clear. A failed send answers `503` (`emailNotSent`), and isn't retried until the worker sends email. Marketing mail uses a separate SES configuration set and sender subdomain, with one-click unsubscribe (RFC 8058). |
-| Server-side text | In use; Weblate planned (epic 19) | `IStringLocalizer` and `.resx` files, managed in Weblate | MIT · .NET Foundation | Covers email copy. |
-| Disposable email | Planned (epic 21) | `disposable-email-domains` list | CC0 · community | Refreshed by Renovate. Blocking is configurable. |
+| Data protection keys | In use in the identity host; the web client's planned | Persisted to PostgreSQL (`PersistKeysToDbContext`) | MIT · .NET Foundation | So that cookies work across instances. |
+| Email | In use, with Mailpit; SES, sending from the worker, and marketing mail planned | MailKit over SMTP: Amazon SES in deployed environments, Mailpit locally | MIT · single maintainer | Behind `IEmailSender`, with Razor templates and `.resx` copy. STARTTLS is required by default, so a server without it fails the send instead of sending in the clear. A failed send answers `503` (`emailNotSent`), and isn't retried until the worker sends email. Marketing mail uses a separate SES configuration set and sender subdomain, with one-click unsubscribe (RFC 8058). |
+| Server-side text | In use; Weblate planned | `IStringLocalizer` and `.resx` files, managed in Weblate | MIT · .NET Foundation | Covers email copy. |
+| Disposable email | Planned | `disposable-email-domains` list | CC0 · community | Refreshed by Renovate. Blocking is configurable. |
 | Clock | In use | `TimeProvider` | MIT · .NET Foundation | Injected, never read directly, as an analyzer enforces. |
 | Logging | In use | `Microsoft.Extensions.Logging`, with the `[LoggerMessage]` source generator | MIT · .NET Foundation | Each message has a stable `EventId`. Exported through OpenTelemetry. |
 
@@ -191,14 +191,14 @@ A spike on Nx and `@nx/dotnet` 24.0.2, with the .NET SDK 10.0.201, kept the plug
 
 ### Content and localization
 
-The vision's three homes for content, each with its own tool:
+Three homes for content, each with its own tool:
 
 | Home | Status | Choice | License · governance | Notes |
 | --- | --- | --- | --- | --- |
-| Marketing pages, help center | Astro in use, for placeholder pages; Starlight and Pagefind planned (epic 18) | Astro and Starlight, with Pagefind for search | MIT · Cloudflare | Static output, with no JavaScript by default. Built-in i18n, RTL, and accessible defaults. React islands can reuse `ui` components. |
-| Editor for repository content | Planned (epic 18) | Sveltia CMS | MIT · single maintainer | A git-based editor for content editors, with strong multilingual support. Its configuration is Decap-compatible, so Decap CMS is the exit path. |
-| UI text | Planned (epic 19) | Weblate, self-hosted | GPL-3.0 · Weblate s.r.o. | Libre and established. Review before publishing, ICU placeholder checks, and history with rollback. The BFFs serve approved overrides at runtime, falling back to the bundled English. |
-| Announcements and banners | Planned (after the MVP) | The staff console | — | Stored in this repository's own data. |
+| Marketing pages, help center | Astro in use, for placeholder pages; Starlight and Pagefind planned | Astro and Starlight, with Pagefind for search | MIT · Cloudflare | Static output, with no JavaScript by default. Built-in i18n, RTL, and accessible defaults. React islands can reuse `ui` components. |
+| Editor for repository content | Planned | Sveltia CMS | MIT · single maintainer | A git-based editor for content editors, with strong multilingual support. Its configuration is Decap-compatible, so Decap CMS is the exit path. |
+| UI text | Planned | Weblate, self-hosted | GPL-3.0 · Weblate s.r.o. | Libre and established. Review before publishing, ICU placeholder checks, and history with rollback. The BFFs serve approved overrides at runtime, falling back to the bundled English. |
+| Announcements and banners | Planned | The staff console | — | Stored in this repository's own data. |
 
 ### Testing
 
@@ -210,7 +210,7 @@ The vision's three homes for content, each with its own tool:
 | JS unit and component tests | In use | Vitest, with browser mode (Playwright provider) and `vitest-browser-react` for components | MIT · VoidZero |
 | Component catalog | In use | Storybook, with `addon-a11y`, and `addon-vitest` to run stories as tests that fail on an accessibility violation | MIT · Chromatic |
 | End-to-end tests | In use | Playwright and `@axe-core/playwright` | Apache-2.0 · Microsoft; MPL-2.0 · Deque |
-| Visual regression | Planned (epic 10) | Vitest browser-mode screenshots | MIT · VoidZero |
+| Visual regression | Planned | Vitest browser-mode screenshots | MIT · VoidZero |
 
 axe-core checks accessibility in stories, component tests, and end-to-end tests.
 
@@ -244,37 +244,37 @@ Image tests run a deployable's image with Podman, and check what it serves over 
 
 | Concern | Status | Choice | Notes |
 | --- | --- | --- | --- |
-| Infrastructure as code | Dormant (epic 21) | OpenTofu (MPL-2.0, Linux Foundation) | S3 state backend with native locking. State is encrypted client-side with a passphrase that operators keep, so no KMS key has to exist, or be paid for, first. Each environment is split by lifecycle into [configurations](how-tos/infrastructure.md#the-configurations), each with its own state. Operators apply them; CI only checks. Anything other repositories may share, such as an account's GitHub OIDC provider, is made by hand and looked up, so this repository never becomes their dependency. So is the state bucket, which OpenTofu needs before it can run (see [bootstrap](how-tos/bootstrap.md)). The trade-off is that nothing reports drift in them. |
-| Hosting | Dormant (epic 21); SES planned (epic 21) | AWS: ECS on Fargate, ECR, ALB, RDS for PostgreSQL, Secrets Manager, SES, ACM, Route 53, WAF | The accepted compromise, with a portable exit path: OCI images, PostgreSQL's wire protocol, OTLP, SMTP, and OIDC. Tasks run in private subnets behind one NAT gateway, not one per availability zone, to keep the fixed cost down. The API is reachable only through an internal ALB, whose health check gates each rollout. ECS Service Connect would save that ALB, but a chiseled image can't run a container health check, so nothing would gate the rollout. Production's resilience is decided with [launch readiness](../upcoming-epics.md#epic-22-launch-readiness). |
-| Environments | Dormant (epic 21) | One AWS account per environment, each with its own OpenTofu state and base domain | Self-contained, so each can live in its own account without restructuring the others. Accounts are in an AWS Organization. Operators sign in through IAM Identity Center, with MFA and short-lived credentials. |
-| DNS | Dormant (epic 21) | Route 53, with one hosted zone for each environment's base domain | A parent domain hosted elsewhere delegates only the base domain, so its other subdomains stay free. One ACM certificate and one wildcard record cover every host, so a new host needs only a listener rule. |
-| Images | Dormant (epic 21) | ECR, with immutable tags set to the full commit SHA | Promotion reuses images and never rebuilds them. Each account has a repository per deployable, such as `b2c-starter-public-website`. |
-| Deployment | Dormant (epic 21) | AWS CLI (Apache-2.0) | Each rollout step is an idempotent Nx target, run by a workflow when CI passes on `main`. The DB migrator runs first, and its failure stops the rollout, so new code never runs against an old schema. It requires TLS but doesn't verify the signer. That would need RDS's certificate bundle in the image, and the connection stays inside the VPC. OpenTofu owns each service and its task definition's shape. A rollout changes only the image. ECS's circuit breaker rolls back a rollout whose tasks keep failing. |
-| Secrets | Options validation in use; Secrets Manager and SOPS dormant (epic 21) | Secrets Manager, injected as environment variables by ECS | Passwords that OpenTofu generates are ephemeral and write-only, so they're in neither the state nor a plan. Code and tools read secrets only from environment variables. On workstations, they're kept in files encrypted with **SOPS** (MPL-2.0, CNCF), as [Secrets](how-tos/deploying.md#secrets) describes. Options are validated at startup. |
-| Cost alerts | Dormant (epic 21) | AWS Budgets, for a daily budget | It emails when a day's costs pass the budget, and counts costs by the `Project` cost allocation tag. |
-| CI | Dormant (epic 9) | GitHub Actions | A proprietary service, accepted. Workflows only call `nx` targets, so they port to Forgejo Actions or Woodpecker. Actions are pinned by commit SHA, since tags can be moved, as in the March 2026 Trivy action compromise. AWS access uses OIDC federation, with no long-lived keys. |
-| Dependency updates | Planned (epic 10) | Renovate (AGPL-3.0, Mend) | One tool covers npm, NuGet, images, OpenTofu providers, and actions. |
+| Infrastructure as code | Dormant | OpenTofu (MPL-2.0, Linux Foundation) | S3 state backend with native locking. State is encrypted client-side with a passphrase that operators keep, so no KMS key has to exist, or be paid for, first. Each environment is split by lifecycle into [configurations](how-tos/infrastructure.md#the-configurations), each with its own state. Operators apply them; CI only checks. Anything other repositories may share, such as an account's GitHub OIDC provider, is made by hand and looked up, so this repository never becomes their dependency. So is the state bucket, which OpenTofu needs before it can run (see [bootstrap](how-tos/bootstrap.md)). The trade-off is that nothing reports drift in them. |
+| Hosting | Dormant; SES planned | AWS: ECS on Fargate, ECR, ALB, RDS for PostgreSQL, Secrets Manager, SES, ACM, Route 53, WAF | The accepted compromise, with a portable exit path: OCI images, PostgreSQL's wire protocol, OTLP, SMTP, and OIDC. Tasks run in private subnets behind one NAT gateway, not one per availability zone, to keep the fixed cost down. The API is reachable only through an internal ALB, whose health check gates each rollout. ECS Service Connect would save that ALB, but a chiseled image can't run a container health check, so nothing would gate the rollout. Production's resilience is decided before launch. |
+| Environments | Dormant | One AWS account per environment, each with its own OpenTofu state and base domain | Self-contained, so each can live in its own account without restructuring the others. Accounts are in an AWS Organization. Operators sign in through IAM Identity Center, with MFA and short-lived credentials. |
+| DNS | Dormant | Route 53, with one hosted zone for each environment's base domain | A parent domain hosted elsewhere delegates only the base domain, so its other subdomains stay free. One ACM certificate and one wildcard record cover every host, so a new host needs only a listener rule. |
+| Images | Dormant | ECR, with immutable tags set to the full commit SHA | Promotion reuses images and never rebuilds them. Each account has a repository per deployable, such as `b2c-starter-public-website`. |
+| Deployment | Dormant | AWS CLI (Apache-2.0) | Each rollout step is an idempotent Nx target, run by a workflow when CI passes on `main`. The DB migrator runs first, and its failure stops the rollout, so new code never runs against an old schema. It requires TLS but doesn't verify the signer. That would need RDS's certificate bundle in the image, and the connection stays inside the VPC. OpenTofu owns each service and its task definition's shape. A rollout changes only the image. ECS's circuit breaker rolls back a rollout whose tasks keep failing. |
+| Secrets | Options validation in use; Secrets Manager and SOPS dormant | Secrets Manager, injected as environment variables by ECS | Passwords that OpenTofu generates are ephemeral and write-only, so they're in neither the state nor a plan. Code and tools read secrets only from environment variables. On workstations, they're kept in files encrypted with **SOPS** (MPL-2.0, CNCF), as [Secrets](how-tos/deploying.md#secrets) describes. Options are validated at startup. |
+| Cost alerts | Dormant | AWS Budgets, for a daily budget | It emails when a day's costs pass the budget, and counts costs by the `Project` cost allocation tag. |
+| CI | Dormant | GitHub Actions | A proprietary service, accepted. Workflows only call `nx` targets, so they port to Forgejo Actions or Woodpecker. Actions are pinned by commit SHA, since tags can be moved, as in the March 2026 Trivy action compromise. AWS access uses OIDC federation, with no long-lived keys. |
+| Dependency updates | Planned | Renovate (AGPL-3.0, Mend) | One tool covers npm, NuGet, images, OpenTofu providers, and actions. |
 | Vulnerability scanning | In use | OSV-Scanner (Apache-2.0, Google, with OpenSSF data) | Scans lockfiles and images. Runs from its pinned upstream image with Podman, the same way locally and in CI. |
-| Secret scanning | gitleaks in use; push protection planned (no epic) | gitleaks (MIT) in CI, plus GitHub push protection | Scans every commit, not only the working tree. Runs from its pinned upstream image with Podman. |
+| Secret scanning | gitleaks in use; push protection planned | gitleaks (MIT) in CI, plus GitHub push protection | Scans every commit, not only the working tree. Runs from its pinned upstream image with Podman. |
 
 ### Observability and analytics
 
 | Concern | Status | Choice | Notes |
 | --- | --- | --- | --- |
-| Instrumentation | In use; metrics from business events planned (epic 12) | OpenTelemetry (CNCF), configured in `service-defaults` | Logs, traces, and metrics over OTLP. A host refuses to start without `OTEL_SERVICE_NAME`, so its telemetry is never `unknown_service`. Business events become metrics through the outbox. |
-| Collection | Planned (epic 21); CloudWatch Logs dormant (epic 21) | OpenTelemetry Collector (contrib build) as an ECS sidecar | Swapping the backend changes only the collector's configuration. Until the Grafana stack runs, each task's output goes to CloudWatch Logs for 7 days, so a failed rollout can be diagnosed. |
-| Backend | Planned (epic 21) | Grafana stack, self-hosted: Loki, Tempo, Mimir, and Grafana (AGPL-3.0, Grafana Labs) | Monolithic mode at MVP scale. Neutrally governed alternative: Jaeger and Prometheus (CNCF). |
+| Instrumentation | In use; metrics from business events planned | OpenTelemetry (CNCF), configured in `service-defaults` | Logs, traces, and metrics over OTLP. A host refuses to start without `OTEL_SERVICE_NAME`, so its telemetry is never `unknown_service`. Business events become metrics through the outbox. |
+| Collection | Planned; CloudWatch Logs dormant | OpenTelemetry Collector (contrib build) as an ECS sidecar | Swapping the backend changes only the collector's configuration. Until the Grafana stack runs, each task's output goes to CloudWatch Logs for 7 days, so a failed rollout can be diagnosed. |
+| Backend | Planned | Grafana stack, self-hosted: Loki, Tempo, Mimir, and Grafana (AGPL-3.0, Grafana Labs) | Monolithic mode at MVP scale. Neutrally governed alternative: Jaeger and Prometheus (CNCF). |
 | Health | In use | ASP.NET Core health checks (`/health`, `/alive`) | `/alive` checks the process. `/health` adds its dependencies, such as the database. Both answer only a status, so they're served in every environment, and left out of traces. |
-| Product analytics | Planned (epic 20) | PostHog (MIT core, open-core), behind an `IProductAnalytics` port | Loaded only after consent. Identifies users by ID only, with no personal data. |
-| Error tracking | Planned (after the MVP) | Deferred (not in the MVP) | Candidates: GlitchTip (MIT), Grafana Faro. Not Sentry (see [Avoided tools](#avoided-tools)). |
+| Product analytics | Planned | PostHog (MIT core, open-core), behind an `IProductAnalytics` port | Loaded only after consent. Identifies users by ID only, with no personal data. |
+| Error tracking | Planned | Deferred (not in the MVP) | Candidates: GlitchTip (MIT), Grafana Faro. Not Sentry (see [Avoided tools](#avoided-tools)). |
 
 ## Conventions at one-way doors
 
-Decisions that are expensive to reverse (see [One-Way Doors](engineering-principles.md#one-way-doors)). They're in use, except that [Hostnames](#hostnames) wait for the first deployment (epic 9), and [API keys](#api-keys) are planned (epic 16). Each lists its rules, then the reasons that they don't give themselves.
+Decisions that are expensive to reverse (see [One-Way Doors](engineering-principles.md#one-way-doors)). They're in use, except that [Hostnames](#hostnames) wait for the first deployment, and [API keys](#api-keys) are planned. Each lists its rules, then the reasons that they don't give themselves.
 
 ### Names
 
-- The product is **B2C Starter**.
+- The product is **Trueheading**. Its code keeps B2C Starter's names, below, since it merges from B2C Starter.
 - The .NET root namespace is `B2cStarter`, such as `B2cStarter.Api`.
 - `b2c-starter` prefixes images, cloud resources, and AWS profiles and accounts.
 - Nx projects take the deployable's or library's name alone, such as `api` and `web-client`.
@@ -305,7 +305,7 @@ Decisions that are expensive to reverse (see [One-Way Doors](engineering-princip
 - Internal operations are under `/internal`.
 - A path has no version segment.
 
-**Why:** an `id` never changes, so links survive if changing a canonical ID arrives. The product vision leaves versioning out of scope.
+**Why:** an `id` never changes, so links survive if changing a canonical ID arrives.
 
 ### Web client paths
 

@@ -155,7 +155,7 @@ A subitem's page under `/business-items/~/drafts/{id}` or `/business-items/~/tra
 The business items' trash has a **Restore** button in each row, and offers **Restore as a draft** above the table when one is refused. A business item's subitem trash only links each row to the subitem's page in the trash, which restores it, as story 64 asks.
 
 - **Effect:** restoring a subitem takes one more click than restoring a business item, and the two trashes look alike but don't work alike.
-- **Fix, if users want it:** give the subitem trash's rows the business items' trash's **Restore**, or take it from the business items', when [the recipe](../upcoming-stories.md#story-42-write-the-recipe-for-adding-a-business-entity) decides which one every entity's trash follows.
+- **Fix:** give the subitem trash's rows the business items' trash's **Restore**, and **Restore as a draft**, which every entity's trash has, as the [conventions](conventions.md#spas) say.
 
 ### A business item trashed elsewhere shows as it was, back from its subitem
 
@@ -171,7 +171,42 @@ The business items list, and an item's subitems, link to their drafts and their 
 - **Effect:** the user leaves the list for its drafts or its trash, and comes back by the back link, rather than switching between them.
 - **Fix, if an entity gains more views:** make them tabs above the list, and drop those pages' back links. Each view can keep its own columns.
 
+### A table's row opens its item by script, rather than as a link
+
+Clicking anywhere in a row of a business items or subitems table, or pressing Enter on it, opens its item, through the row's `onAction`, which navigates with the router. React Aria can make the row a link itself, through its `href`, but only once its `RouterProvider` is wired to TanStack Router, with string paths, which gives up the typed `to` and `params` that the links check.
+
+- **Effect:** a middle-click, or Cmd-click, on a row's other cells opens the item in the same tab, rather than a new one. The link in its first cell still opens a new tab.
+- **Fix, if users expect it of the whole row:** wire React Aria's `RouterProvider` to the router, with `useHref` from `router.buildLocation`, and give each row an `href` built from its address.
+
+### A table's columns are chosen for one browser
+
+Each business items or subitems table saves the columns a user shows or hides, and their widths, in the browser's storage, through [use-table-columns.ts](../../libs/ui/src/hooks/use-table-columns.ts), under a key of its own. The subitems' tables share their keys across business items. Another browser or device starts from the defaults.
+
+- **Effect:** a user who tailors a table does it again on each device.
+- **Fix, with the other user preferences that the localization and notifications epics bring:** save them with the user, through the API, as [a colour scheme should be](#a-users-colour-scheme-is-chosen-for-one-browser-and-one-gui).
+
+### A refused field shows no error when it changed last
+
+When the API refuses a field that the user changed last before **Save**, the form doesn't show that field's error, though it shows each other refused field's. Changing a business item's rank last, to a rank that's taken, shows only the canonical ID's error, in `new-business-item-page.test.tsx`'s test of what the API refused. Its tests pass only because they change the tier and the notes after the rank. It's likely in how [api-form.tsx](../../apps/web-client-spa/src/api-form.tsx) holds `validationErrors`, or in React Aria clearing a field's server error as its change commits.
+
+- **Effect:** a user who changes a unique field last, such as a canonical ID, isn't told why the save was refused.
+- **Fix:** find and fix it in `ApiForm`, and test a refusal of the field changed last, in each entity's form tests.
+
+### BusinessItem and Subitem repeat each layer
+
+The two entities copy each other's domain type, mapping, operations, list query, web client modules, demo data, and tests, rather than sharing them, since two entities don't yet show which parts every entity needs. [What the two entities repeat](how-tos/business-entities.md#what-the-two-entities-repeat) lists them.
+
+- **Effect:** a fix to one entity's copy, such as to how a lost race is answered, must be made in the other too.
+- **Fix:** when the third entity is added, extract what all three share, a layer at a time.
+
 ## Accessibility
+
+### A table's column headers are named by script
+
+A column header in `ui`'s [table.tsx](../../libs/ui/src/components/table.tsx) holds its label, its options button, and its resizer, so its accessible name would be all three, such as "Name Name column options Resize column Name", which a screen reader reads as it moves through the column's cells. React Aria's `Column` passes neither `aria-label` nor `aria-labelledby` through, so `TableHead`'s ref callback sets the header's `aria-labelledby` to its label, and points the resizer's at the label too.
+
+- **Effect:** none for users. A React Aria upgrade that renames the resizer's input, or names the header itself, can undo it, which the stories' and the web client's tests, which find headers by their exact names, would catch.
+- **Fix, once React Aria lets a column be named:** pass the name as a prop, and drop the ref callback.
 
 ### The web client's component tests check contrast only in light
 
@@ -310,6 +345,27 @@ In Development, the identity host signs and encrypts its tokens with OpenIddict'
 
 - **Fix, if it recurs:** rerun it with `--output-style=static` to keep the failing test's message, then look for a startup or timing race between the hosts that the AppHost starts.
 
+### Clones side by side share the browser's cookies
+
+Each clone's hosts are at `localhost`, on ports of its own, and a browser keeps `localhost`'s cookies whatever the port. So in one browser profile, signing in to one clone's web client signs out of another's. [Run another clone beside this one](../../CONTRIBUTING.md#run-another-clone-beside-this-one) says to open each clone in its own profile.
+
+- **Effect:** only on a workstation that runs two clones at once, in one browser profile.
+- **Fix, if it trips people up:** name the hosts' cookies for the clone's slot, as the AppHost sets them, or serve each slot at a host name of its own, under `dev.localhost`, which the HTTPS development certificate covers.
+
+### A host run alone uses the first clone's ports
+
+`nx start <host>`, and VS Code's configuration for one host, run it with its launch profile, whose ports are those of slot 0, whatever the clone's slot. So in a later clone, a host run alone clashes with the first clone's `mise start`, and doesn't match its own clone's ports.
+
+- **Effect:** only when running one host alone, in a clone other than the first, while the first runs.
+- **Fix:** have each host's `start` target move its launch profile's ports to the clone's slot, as the AppHost does.
+
+### A deleted clone leaves its databases' volume
+
+A clone's slot is freed once its folder is gone, but its PostgreSQL volume, `b2c-starter-<slot>-postgres-data`, stays, and the next clone in that slot starts with its data.
+
+- **Effect:** a clone that takes a deleted clone's slot starts with that clone's data, and the volume takes disk space until then.
+- **Fix:** run `mise drop-db` before deleting a clone, or have `mise prep-host` drop the volume of a slot that it frees.
+
 ### Nothing checks that an alert keeps its marker on its own line
 
 Prettier's `proseWrap: "never"`, in [prettier.config.ts](../../prettier.config.ts), joins a paragraph's lines. An alert written in GitHub's usual form, `> [!NOTE]` with its text on the next line, is joined into one line on commit, and GitHub then shows a plain quote that starts with `[!NOTE]`. [Docs](../../CONTRIBUTING.md#docs), in CONTRIBUTING.md, says to put a blank `>` line after the marker, but nothing enforces it.
@@ -337,3 +393,10 @@ The AWS layer is [frozen](how-tos/deploying.md#whats-deployed), rather than dele
 
 - **Effect:** an environment's files can hold only `key: value` lines, and each new need widens hand-written parsing.
 - **Fix, when the deploy layer is next used:** replace them with the `yaml` package and Zod.
+
+### The code and inherited docs still say B2C Starter
+
+Trueheading merges from B2C Starter, so its code keeps the foundation's names and display name, and its inherited docs still mention B2C Starter's epics and stories, whose links the link check skips. Renaming them now would conflict on most merges, and break silently where a new upstream file names a namespace that no longer exists.
+
+- **Effect:** users see "B2C Starter", and contributors meet two names. The `b2c_starter`, `b2c-starter`, and `b2cstarter` identifiers can't be renamed without moving data once an environment is deployed.
+- **Fix:** follow [Divorce from B2C Starter](proposals/b2c-starter-divorce.md): rename the one-way identifiers before Trueheading's first deployment, and do the rest once merges from B2C Starter stop.

@@ -501,6 +501,20 @@ describe('what needs containers', () => {
     )
   })
 
+  // Once, so that the configurations' lints, which run at once, don't all
+  // download it, and write it, at the same time.
+  it('installs TFLint’s plugins before every tflint', () => {
+    const found = targetsNamed('tflint')
+
+    expect(found).not.toHaveLength(0)
+    for (const [project, { dependsOn }] of found) {
+      expect(dependsOn, project).toContainEqual({
+        projects: ['workspace'],
+        target: 'install-tflint-plugins',
+      })
+    }
+  })
+
   it('includes a scan of each image, once it’s packaged', () => {
     const scans = targetsNamed('scan-image')
 

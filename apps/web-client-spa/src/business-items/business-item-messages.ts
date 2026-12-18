@@ -47,6 +47,11 @@ export const businessItemMessages = defineMessages({
     id: 'businessItems.notes.term',
     defaultMessage: 'Notes',
   },
+  // When it was added.
+  created: {
+    id: 'businessItems.item.created',
+    defaultMessage: 'Added',
+  },
   // When it was last changed.
   updated: {
     id: 'businessItems.item.updated',
